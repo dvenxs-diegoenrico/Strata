@@ -13,6 +13,7 @@ use crate::library::{Cast, Copy, Gaze, Library, A_DRAWING};
 use crate::life::{wind, GUST};
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
+use crate::roads::Paths;
 use crate::scenery::{self, Planted, Stock, SWAY};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
@@ -204,6 +205,7 @@ fn key(climate: &Climate) -> Climate {
     Climate {
         dry: Default::default(),
         paved: Default::default(),
+        looks: Default::default(),
         scorched: Default::default(),
         ash: Default::default(),
         ..*climate
@@ -220,6 +222,7 @@ pub(crate) fn show_woods(
     paints: Res<Paints>,
     matte: Res<Matte>,
     time: Res<Time>,
+    mut paths: ResMut<Paths>,
     mut library: ResMut<Library>,
     mut meshes: ResMut<Assets<Mesh>>,
     cameras: Query<&Orbit>,
@@ -241,7 +244,10 @@ pub(crate) fn show_woods(
     if fresh {
         kept.climate = Some(climate);
         let planted = match &kept.island {
-            Some((_, shape)) => scenery::planted(terrain, shape, &climate),
+            Some((_, shape)) => {
+                let roads = paths.of(sim.generation(), terrain, &shown.climate);
+                scenery::planted(terrain, shape, &climate, &roads)
+            }
             None => Vec::new(),
         };
         kept.plant(planted, palette, season);
@@ -292,6 +298,7 @@ fn place(plant: &Planted, shape: Handle<Mesh>) -> Copy {
 mod tests {
     use super::*;
     use crate::kit::bounds;
+    use crate::roads::Roads;
 
     fn upright(id: &str) -> ReliefMesh {
         let palette = Palette::load().unwrap();
@@ -345,7 +352,13 @@ mod tests {
         let sim = Sim::new(42);
         let terrain = sim.world().campaign().unwrap().terrain();
         let climate = Climate::of(sim.world());
-        let planted = scenery::planted(terrain, &ground::Shape::of(terrain), &climate);
+        let planted = scenery::planted(
+            terrain,
+            &ground::Shape::of(terrain),
+            &climate,
+            &Roads::of(terrain, &climate),
+        );
+        println!("{} plants", planted.len());
         let mut kept = Kept::default();
         kept.plant(planted.clone(), &palette, climate.season);
         assert_eq!(kept.stands.len(), planted.len());

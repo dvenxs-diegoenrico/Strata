@@ -1,5 +1,34 @@
 # STRATA — progress log
 
+## La tierra entre los pueblos (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Fuera de los pueblos la isla estaba vacía: no había caminos, una familia que se mudaba cambiaba de pueblo sin que nadie la viera, los
+bosques no se distinguían de lejos, los ríos acababan de golpe y la nieve parecía el ruido de un televisor. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Caminos** (`apps/bevy/src/roads.rs`). Unen cada pueblo habitado con sus vecinos por donde menos cuesta andar (los une todos sin que dos corran a la
+  par), cada aldea con su pueblo y, si hay campos al otro lado del río, el pueblo con ellos. Son senda, camino de carro, calzada o asfalto según la era de su
+  extremo más pobre. Se pintan en el propio suelo: no hay mallas nuevas, y solo se repintan los trozos por donde cambia algo.
+- **Puentes** (`kit/wild.rs`): de madera, de piedra y de acero, donde un camino cruza el agua y en ningún otro sitio. Antes cada pueblo tenía uno en el río
+  más cercano, aunque no llevara a nada; la prueba que lo pedía ahora pide uno por cruce.
+- **Familias en camino** (`journeys.rs`, `kit/journey.rs`). Cada mudanza de la crónica (`Relocation`) se ve: las mismas personas, con su edad y su ropa,
+  andan de un pueblo a otro entre 8 y 40 días según la distancia, con su rastra, carro, carrito o portaequipajes, y pasan los puentes por encima.
+  Mientras van de camino no se ven en el pueblo.
+- **Arboledas** (`scenery::grove`). En los mapas del juego casi no hay casillas de bosque (cinco en la isla 42), pero la simulación cuenta la leña que dan
+  las llanuras, la estepa y las marismas: ahora está junta, en arboledas de robles o de pinos. Se talan, arden y vuelven a crecer con la cuenta de cada
+  pueblo, como los demás árboles. Los bosques de verdad son más espesos (de 1-2 árboles por casilla a 4-5; la prueba que ponía el tope en 2 pide ahora
+  eso).
+- **Ríos.** Nacen como un hilo de agua entre piedras y se abren al llegar al mar.
+- **Nieve** (`toon.wesl`). Se posa en manchas con el borde dibujado, con claros en lo bajo y casi sin ellos en lo alto.
+- `--hasta mudanza` en las capturas espera a que una familia vaya a mitad de camino y para allí los días.
+
+**Decisiones.** La simulación muda a la familia el mismo día; el viaje es lo que se ve después, no un retraso de la regla. Los caminos tampoco existen en ella:
+se deducen del terreno y de quién vive dónde, y son los mismos para la misma isla.
+
+**Medido** (`medir 20 14`, antes y después): 847 plantas pasan a 2 896; el procesador, de 1,69 a 1,83 ms por dibujo; la memoria de mallas, de 63,0 a 63,6 MB.
+
+**Falta.** Comerciantes y ganado por los caminos, y que un camino se borre poco a poco cuando un pueblo queda vacío (hoy desaparece).
+
 ## El fuego, el volcán y la guerra se ven en la isla (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** En la revisión de lo que faltaba por dibujar, lo primero era esto: un incendio, una erupción o una guerra cambiaban la partida y en el mapa apenas

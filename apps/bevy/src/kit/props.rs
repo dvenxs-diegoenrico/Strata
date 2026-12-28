@@ -345,7 +345,7 @@ fn crates(b: &mut Builder) {
 
 /// A sack at `at`: upright with a tied neck, or lying when `size` is longer than tall.
 /// A sack of burlap: a full, round belly, and on a standing one a gathered neck tied with cord.
-fn sack(b: &mut Builder, at: Point, yaw: f32, size: Point, tones: [Color; 3]) {
+pub(super) fn sack(b: &mut Builder, at: Point, yaw: f32, size: Point, tones: [Color; 3]) {
     let tie = b.color("thatch_dark");
     let (s, c) = yaw.sin_cos();
     if size[1] > size[0] {

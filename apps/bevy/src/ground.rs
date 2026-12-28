@@ -29,6 +29,10 @@ const BANK: f32 = 0.2;
 const CUT: f32 = 0.035;
 /// A pond with no stream in or out.
 const POND: f32 = 0.27;
+/// How much narrower a stream is where it springs from the ground than where it runs, and how
+/// much wider on each side it opens by the time it reaches the sea.
+const SPRING: f32 = 0.075;
+const MOUTH: f32 = 0.3;
 
 fn hash(x: i32, z: i32, salt: u32) -> f32 {
     let mut h = (x as u32).wrapping_mul(0x9E37_79B1)
@@ -106,7 +110,7 @@ fn is_site(terrain: &Terrain, index: usize) -> bool {
     terrain.towns.iter().any(|site| site.tile == index)
 }
 
-fn to_segment(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
+pub fn to_segment(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
     let (abx, abz) = (b[0] - a[0], b[1] - a[1]);
     let t = (((p[0] - a[0]) * abx + (p[1] - a[1]) * abz) / (abx * abx + abz * abz).max(1e-9))
         .clamp(0.0, 1.0);
@@ -120,9 +124,29 @@ fn inside(p: [f32; 2], a: [f32; 2], b: [f32; 2], c: [f32; 2]) -> bool {
     !((d1 < 0.0 || d2 < 0.0 || d3 < 0.0) && (d1 > 0.0 || d2 > 0.0 || d3 > 0.0))
 }
 
+/// How far along a piece of stream the point nearest to `p` is, from 0 at `a` to 1 at `b`.
+fn part_way(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
+    let (abx, abz) = (b[0] - a[0], b[1] - a[1]);
+    let along = (p[0] - a[0]) * abx + (p[1] - a[1]) * abz;
+    (along / (abx * abx + abz * abz).max(1e-9)).clamp(0.0, 1.0)
+}
+
+/// Whether a stream springs up on this tile: one end of it is here, and the sea is not beside.
+pub fn is_spring(terrain: &Terrain, index: usize) -> bool {
+    if !is_fresh(terrain, index) || terrain.tiles[index].freshwater != Freshwater::River {
+        return false;
+    }
+    let beside = |is: fn(&Terrain, usize) -> bool| {
+        let next = around(terrain, index).flatten();
+        next.filter(|&next| is(terrain, next)).count()
+    };
+    beside(is_fresh) == 1 && beside(is_sea) == 0
+}
+
 /// How far a point is from the water of one freshwater tile: its streams run from its centre
 /// to each freshwater tile beside it, a lake fills the ground between three of them, an end
-/// by the sea runs out to it and a tile alone is a pond.
+/// by the sea runs out to it and a tile alone is a pond. A stream begins as a thread at its
+/// spring, and opens where it meets the sea.
 fn to_water(terrain: &Terrain, index: usize, p: [f32; 2]) -> f32 {
     let here = centre(terrain, index);
     let next: Vec<Option<usize>> = around(terrain, index).collect();
@@ -131,14 +155,22 @@ fn to_water(terrain: &Terrain, index: usize, p: [f32; 2]) -> f32 {
         .map(|n| n.is_some_and(|n| is_fresh(terrain, n)))
         .collect();
     let streams = fresh.iter().filter(|&&on| on).count();
+    let thin = |spring: bool| if spring { SPRING } else { 0.0 };
+    let mine = thin(is_spring(terrain, index));
     let mut best = f32::MAX;
     for edge in 0..6 {
         if !fresh[edge] {
             continue;
         }
-        let Some(a) = next[edge] else { continue };
-        let a = centre(terrain, a);
-        best = best.min(to_segment(p, here, a));
+        let Some(tile) = next[edge] else { continue };
+        let a = centre(terrain, tile);
+        let away = to_segment(p, here, a);
+        // The same from both ends: each tile measures the piece that joins them.
+        if away < best {
+            let t = part_way(p, here, a);
+            let narrow = mine * (1.0 - t) + thin(is_spring(terrain, tile)) * t;
+            best = best.min(away + narrow);
+        }
         if fresh[(edge + 1) % 6] {
             if let Some(b) = next[(edge + 1) % 6] {
                 if inside(p, here, a, centre(terrain, b)) {
@@ -150,7 +182,11 @@ fn to_water(terrain: &Terrain, index: usize, p: [f32; 2]) -> f32 {
     if streams < 2 {
         let sea = next.iter().flatten().find(|&&n| is_sea(terrain, n));
         match sea {
-            Some(&sea) => best = best.min(to_segment(p, here, centre(terrain, sea))),
+            Some(&sea) => {
+                let sea = centre(terrain, sea);
+                let t = part_way(p, here, sea);
+                best = best.min(to_segment(p, here, sea) - MOUTH * t * t);
+            }
             None if streams == 0 => {
                 best = best.min((p[0] - here[0]).hypot(p[1] - here[1]) - (POND - STREAM))
             }

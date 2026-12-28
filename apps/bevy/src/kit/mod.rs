@@ -16,6 +16,7 @@ pub mod figures;
 pub mod forms;
 pub mod forsaken;
 pub mod gestures;
+pub mod journey;
 pub mod later;
 pub mod levies;
 pub mod motion;
@@ -67,10 +68,11 @@ pub enum Group {
     Stages,
     Scorched,
     Levies,
+    Journeys,
 }
 
 impl Group {
-    pub const ALL: [Group; 21] = [
+    pub const ALL: [Group; 22] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -92,6 +94,7 @@ impl Group {
         Group::Stages,
         Group::Scorched,
         Group::Levies,
+        Group::Journeys,
     ];
 
     /// The name used on the command line and in file names.
@@ -118,6 +121,7 @@ impl Group {
             Group::Stages => "procesos",
             Group::Scorched => "quemados",
             Group::Levies => "levas",
+            Group::Journeys => "mudanzas",
         }
     }
 
@@ -148,6 +152,7 @@ impl Group {
             Group::Stages => stages::MODELS,
             Group::Scorched => scorched::MODELS,
             Group::Levies => levies::MODELS,
+            Group::Journeys => journey::MODELS,
         }
     }
 }
@@ -207,6 +212,8 @@ impl Group {
             Group::Scorched => (0.8, 16.0),
             // With a spear or a bayonet upright over the head.
             Group::Levies => (1.4, 3.2),
+            // A loaded cart comes up to the chest of whoever pulls it.
+            Group::Journeys => (0.8, 2.6),
             Group::Stages => (0.3, 16.0),
         }
     }

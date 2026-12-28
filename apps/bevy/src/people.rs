@@ -535,6 +535,12 @@ pub enum Errand {
         centre: Point,
         along: Point,
     },
+    /// On the road to another town: where they are now, already on the ground or on a bridge
+    /// (`journeys`).
+    Walks {
+        at: Point,
+        heading: Point,
+    },
     /// Round and round a point: children at play, a ring of dancers. `pace` is how fast
     /// against a walk, and its sign which way round.
     Circle {
@@ -1173,6 +1179,12 @@ impl Plan {
                 frame: 0,
                 heading: [facing[0] - at[0], 0.0, facing[2] - at[2]],
             },
+            Errand::Walks { at, heading } => Moment {
+                at,
+                pose: Pose::Walk,
+                frame: walk,
+                heading,
+            },
             Errand::Shuttle { from, to, pose } => {
                 let span = [to[0] - from[0], 0.0, to[2] - from[2]];
                 let length = (span[0] * span[0] + span[2] * span[2]).sqrt();
@@ -1253,7 +1265,8 @@ pub fn crowd_mesh(
     for plan in plans {
         let mut moment = plan.at(seconds);
         // Their path is planned tile to tile; their feet follow the land between.
-        if let Some((terrain, shape)) = &land {
+        let on_the_road = matches!(plan.errand, Errand::Walks { .. });
+        if let Some((terrain, shape)) = land.as_ref().filter(|_| !on_the_road) {
             moment.at = shape.stand(terrain, moment.at);
         }
         let height = plan.kit.height();
@@ -1592,6 +1605,8 @@ pub struct Folk {
     pub drawings: Drawings,
     pub places: Places,
     pub plans: Vec<Plan>,
+    /// How many of the plans are of people in their towns; the rest are on the road.
+    residents: usize,
     /// The day, the shown towns and the allowance the plans were made for.
     made_for: Option<(u32, crate::Shown, usize)>,
     /// The held moment and the eye the mesh was last built for.
@@ -1604,6 +1619,7 @@ impl Folk {
             drawings,
             places: Places::default(),
             plans: Vec::new(),
+            residents: 0,
             made_for: None,
             drawn_at: None,
         }
@@ -1638,6 +1654,8 @@ pub fn show_people(
     sim: Res<crate::sim::Sim>,
     paints: Res<crate::Paints>,
     shown: Res<crate::Shown>,
+    clock: Option<Res<crate::sim::SimClock>>,
+    journeys: Option<Res<crate::journeys::Journeys>>,
     mut folk: ResMut<Folk>,
     mut meshes: ResMut<Assets<Mesh>>,
     camera: Single<(&bevy::prelude::Transform, &crate::camera::Orbit), With<Camera>>,
@@ -1669,6 +1687,10 @@ pub fn show_people(
             );
         }
         folk.plans = plans(world, &folk.places, per_town);
+        if let Some(journeys) = &journeys {
+            folk.plans.retain(|plan| !journeys.is_away(plan.id));
+        }
+        folk.residents = folk.plans.len();
         folk.made_for = Some(key);
         folk.drawn_at = None;
     }
@@ -1680,6 +1702,13 @@ pub fn show_people(
         return;
     }
     folk.drawn_at = Some((step, at));
+    // Those on the road go after those in town, where they are at this moment.
+    folk.plans.truncate(folk.residents);
+    if let Some(journeys) = &journeys {
+        let now = crate::journeys::moment(campaign.day(), clock.as_deref());
+        let walkers = journeys.walkers(campaign.terrain(), now);
+        folk.plans.extend(walkers);
+    }
     let data = crowd_mesh(
         &folk.plans,
         seconds,
@@ -2683,6 +2712,7 @@ mod tests {
                 Errand::Shuttle { from, to, .. } => assert!(near(from) && near(to)),
                 Errand::Rows { centre, .. } => assert!(near(centre)),
                 Errand::Circle { centre, .. } => assert!(near(centre)),
+                Errand::Walks { .. } => panic!("the hamlet's own are not on the road"),
             }
         }
         assert!(

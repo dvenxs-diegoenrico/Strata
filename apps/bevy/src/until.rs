@@ -1,5 +1,5 @@
-//! What a capture waits for on the island (`--hasta incendio`, `volcan`, `guerra` or
-//! `alzamiento`): the days go by until the simulation itself brings it, and the view turns to
+//! What a capture waits for on the island (`--hasta incendio`, `volcan`, `guerra`,
+//! `alzamiento` or `mudanza`): the days go by until the simulation itself brings it, and the view turns to
 //! where it happens. Nothing is staged.
 use bevy::prelude::*;
 use strata_sim::campaign::Difficulty;
@@ -7,6 +7,7 @@ use strata_sim::campaign::Difficulty;
 use crate::blows::{self, Kind};
 use crate::crisis::{self, Crises};
 use crate::havoc;
+use crate::journeys;
 use crate::march::Theatre;
 use crate::scenery::{self, Aged};
 use crate::sim::Sim;
@@ -25,6 +26,8 @@ pub enum Until {
     Eruption,
     War,
     Rising,
+    /// A family half way to another town.
+    Moving,
 }
 
 impl Until {
@@ -34,6 +37,7 @@ impl Until {
             "volcan" => Self::Eruption,
             "guerra" => Self::War,
             "alzamiento" => Self::Rising,
+            "mudanza" => Self::Moving,
             _ => return None,
         })
     }
@@ -68,6 +72,7 @@ impl Until {
                 let field = theatre.field(war.momentum as i32, |at| havoc::room(&built, at));
                 Some(Vec3::from(theatre.way.at(field).0))
             }
+            Self::Moving => journeys::on_the_road(sim.world()).map(Vec3::from),
             Self::Rising => {
                 let town = (0..campaign.town_count()).find(|&t| campaign.rebellion(t).is_some())?;
                 let shown = Shown::of(sim.world());
