@@ -7,6 +7,8 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const WITHOUT: CampaignOptions = CampaignOptions {
     letters: false,
+    // Goods bring the ladder with them.
+    goods: false,
     ..CampaignOptions::GAME
 };
 

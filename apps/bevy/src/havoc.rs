@@ -828,23 +828,32 @@ mod tests {
         let seen = |sim: &Sim| {
             let campaign = sim.world().campaign().unwrap();
             let stands = fires(campaign.terrain(), &palette, &Shown::of(sim.world()));
-            let of = |id| stands.iter().filter(|s| s.form.model == id).count();
+            let of = |id| {
+                let burnt = stands.iter().filter(|s| s.form.model == id);
+                burnt.map(|s| s.at).collect::<Vec<_>>()
+            };
             (of("disaster_flames"), of("disaster_smoulder"))
         };
         assert!(
             Until::Fire.wait(&mut sim).is_some(),
             "a century with no fire"
         );
-        assert!(seen(&sim).0 > 0);
+        let (burning, _) = seen(&sim);
+        assert!(!burning.is_empty());
         sim.skip_days(blows::BURNS);
         let (flames, smoke) = seen(&sim);
-        assert_eq!(flames, 0, "a fire does not burn for ever");
+        // Another house may have caught fire since.
+        let still = burning.iter().any(|at| flames.contains(at));
+        assert!(!still, "a fire does not burn for ever");
         let left = Shown::of(sim.world()).houses;
         let marked = left
             .blows
             .iter()
             .flatten()
             .any(|&blow| blow != blows::Blow::None);
-        assert!(smoke > 0 || marked, "what it left can still be seen");
+        assert!(
+            !smoke.is_empty() || marked,
+            "what it left can still be seen"
+        );
     }
 }

@@ -1,0 +1,74 @@
+//! Era steps (`CampaignOptions::era_steps`): no era is skipped, and each is lived for some years.
+use strata_sim::campaign::{CampaignOptions, Difficulty};
+use strata_sim::demo_world::{World, LONG_END_MONTH};
+use strata_sim::replay;
+
+const DAYS: u32 = 336;
+const ON: CampaignOptions = CampaignOptions::GAME;
+const OFF: CampaignOptions = CampaignOptions {
+    era_steps: false,
+    ..CampaignOptions::GAME
+};
+
+fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    for _ in 0..years * DAYS {
+        world.advance_day();
+    }
+    world
+}
+
+/// Island 8 has the medicine of the last era before the machines of the one between, so without the
+/// layer it goes from Internet to the horizon in a day.
+#[test]
+fn no_era_is_skipped() {
+    let (on, off) = std::thread::scope(|scope| {
+        let run = |options| scope.spawn(move || game(8, 110, options));
+        let (a, b) = (run(ON), run(OFF));
+        (a.join().unwrap(), b.join().unwrap())
+    });
+    let history = |world: &World| world.campaign().unwrap().era_history().to_vec();
+    let skips = |changes: &[(u32, usize)]| {
+        let mut seen = 0;
+        changes.iter().any(|&(_, era)| {
+            let skipped = era > seen + 1;
+            seen = seen.max(era);
+            skipped
+        })
+    };
+    let (on, off) = (history(&on), history(&off));
+    assert!(skips(&off), "the island no longer shows the fault: {off:?}");
+    assert!(!skips(&on), "{on:?}");
+    // The first day of each new era: at least five years after the one before.
+    let (mut seen, mut since) = (0, 0);
+    for (day, era) in on {
+        if era > seen {
+            assert!(day - since >= 5 * DAYS, "era {era} on day {day}");
+            (seen, since) = (era, day);
+        }
+    }
+    assert_eq!(seen, 6, "it reaches the last era all the same");
+}
+
+#[test]
+fn a_save_keeps_the_flag_and_one_without_it_plays_as_before() {
+    let word = |bytes: &[u8]| u32::from_le_bytes(bytes[60..64].try_into().unwrap());
+    for (options, on) in [(ON, true), (OFF, false)] {
+        let world = game(5, 30, options);
+        let bytes = replay::encode(&world);
+        assert_eq!(word(&bytes) >> 10 & 1 == 1, on);
+        let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
+        assert_eq!(fidelity, replay::Fidelity::Verified);
+        assert_eq!(restored.campaign().unwrap().era_steps_enabled(), on);
+    }
+}
+
+#[test]
+fn without_discoveries_there_are_no_eras_to_climb() {
+    let options = CampaignOptions {
+        era_steps: true,
+        ..CampaignOptions::NONE
+    };
+    assert!(!game(1, 0, options).campaign().unwrap().era_steps_enabled());
+}
