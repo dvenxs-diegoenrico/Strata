@@ -45,13 +45,19 @@ las súplicas siguen llegando (vistas en 25 de 72 islas de 30 años; no medí cu
 siete eras del juego pasan a la semilla 5 y la partida que lo pregunta todo (`every_kind`) a la 2. Las pruebas de `surprises` que
 comparan islas y huellas concretas siguen en las de antes (`credit: false`); con crédito encendido vi que las respuestas dan lo
 mismo que las de los vecinos (30 partidas de hogares, y las súplicas hasta que un alzamiento añade su línea, como debe), salvo un
-huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo, por el
-impago único. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. En el
+huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. En el
 juego, la prueba del reloj sin `choices` (`headless.rs`) pasa a la semilla 2: en la 42 la persona seguida muere el segundo año y la
 despedida para los días, como debe. La prueba de la carta que
 se lleva al encargado elige ahora a la persona en una copia que ya ha vivido ese día: deja de depender de la isla y del
 `necessity: false` que le puse ayer. La de lo que sabe un pueblo con carta (`charters`, fuera del juego) sigue en su isla de antes
 (`credit: false`): con crédito un pueblo se queda en el 58 % de un oficio de su pueblo madre y la prueba pide el 60 %.
+
+**Corrección: las partidas ya jugadas con crédito sí cambian.** El pan sin interés, los depósitos a la vista del gravamen y el
+impago único cambiaron las reglas de `credit` sin bandera ni versión propia (regla 6 de CLAUDE.md). Una partida del laboratorio
+guardada con crédito antes de hoy se carga, pero su historia sale distinta, y el juego avisa de que las reglas cambiaron. Las del
+juego normal no lo tenían, así que no les afecta. Por eso se tomó de nuevo la huella de `surprises_plea.rs`: la causa son los tres
+cambios juntos (comprobado: devolver los dos primeros no recupera la huella antigua). Desde hoy el crédito está en el juego y
+tiene partida congelada: **el próximo cambio de sus reglas o de `credit.json` necesita bandera o versión**.
 
 ## El pan fiado ya no lleva interés; y la necesidad junto a las decisiones (2026-12-28)
 
