@@ -168,7 +168,8 @@ impl Question {
         PRESETS.get(self.0)
     }
 
-    fn names(&self) -> Vec<&'static str> {
+    /// The rules it turns round, by their names in `LAYERS`.
+    pub fn names(&self) -> Vec<&'static str> {
         match (self.preset(), self.layer()) {
             (Some(preset), _) => preset.rules.to_vec(),
             (_, Some(layer)) => vec![layer.name],
