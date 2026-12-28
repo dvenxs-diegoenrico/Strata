@@ -27,6 +27,58 @@ debajo de -60. Su escena está hecha y probada con dos vecinos puestos a mano. �
 
 **Medido.** Buscar las historias de una isla de 200 años cuesta de 55 a 75 ms, así que el escenario las busca una vez por semana y no cada día.
 
+## La comodidad alegra, y nada más (capa `drive`, segunda palabra de banderas, bit 9) (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;
+las partidas guardadas conservan sus reglas.
+
+**Corrección.** La entrada de los productos, más abajo, decía que quien estaba a gusto trabajaba menos. Es falso. Contando las semanas, con pan bueno
+se trabaja más, no menos (462 → 482 ‰). Lo que se hunde es ir al mercado a darse un gusto (162 → 73 ‰). Ahí vuelve al pueblo la moneda de las
+bolsas llenas: la falta de comodidad era lo único que acababa llevando allí a los ricos ahorradores. Con pan bueno se quedaban en casa y su moneda con ellos.
+
+**Construido** (`campaign/drive.rs`, `data/world/drive.json`). La comodidad levanta el ánimo y ya no pesa por sí misma en la semana (el ánimo sí, un poco, como siempre). En su lugar pesa la holgura de la casa: cuántos días
+de pan paga su bolsa. Poca empuja a trabajar y a ahorrar; mucha, al mercado. Un tope evita que quien tiene un poco ahorrado deje de esforzarse. Hambre,
+valores y carácter pesan lo de siempre. Sin dados propios ni moneda movida.
+
+**Medido** (100 semillas de 100 años, `all` ya con `credit`, misma semilla con y sin; las semillas 25-100 no se usaron para elegir los números):
+
+| Media por isla | Sin `drive` | Con `drive` | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 694 | 2 627 | −67 ± 61 |
+| Muertes sin poder pagar | 294 | 283 | −10 ± 16 |
+| Motines | 15 | 13 | −1 ± 2 |
+| Protestas | 60 | 52 | −8 ± 6 |
+| Riqueza mediana del hogar | 1 740 | 2 097 | +357 ± 166 |
+| Gini (‰) | 589 | 538 | −51 ± 11 |
+| Moneda del 10 % más rico (%) | 41 | 36 | −4 ± 1 |
+| Muertos en epidemias | 698 | 729 | +31 ± 42 |
+| Alfabetización (‰) | 473 | 452 | −21 ± 31 |
+
+Lo seguro: el hogar mediano un 20 % más rico y menos desigualdad, y devuelve casi todo lo que `credit` había subido el Gini. El precio: algo menos de gente
+(−2 %). Acaban en continuidad 79 islas (antes 84), hambruna 11 (9), deposición 4 (6), motines 4 (0), guerra civil 2 (1): en las semillas nuevas 59 y 60, así que no se
+distingue de la suerte, pero hay que vigilarlo. Los números se eligieron antes de que llegara `credit`; sin él (100 semillas): mediana +245 ± 111, Gini −53 ± 10, motines −6 ± 3.
+
+**Y los productos** (`all,goods` frente a `all,hands`, los dos con `drive`). Con `credit`, 24 islas: riqueza mediana −54 ± 126, Gini −13 ± 18. Sin `credit`, 100 islas:
+mediana −33 ± 123 (antes de `drive`, −299 ± 111), Gini +6 ± 13 (antes +55 ± 9), muertes sin poder pagar −21 ± 12 (antes +20 ± 13). Con el consuelo generoso del
+principio (3, 6 y 6), sin `credit` y en 24 islas, −91 ± 160, donde antes era un 58 % menos: un producto puede ya dar comodidad de verdad. Los valores del pan siguen en
+1, 2 y 2; subirlos es otra decisión. Quedan más muertos en epidemias (+139 ± 46): a vigilar.
+
+**Probado y descartado.** Una comodidad igual para todos (menos letras, más hambre: la falta de comodidad señalaba también la pobreza); la bolsa sin
+tope (quien ahorra un poco afloja: mediana −19 %, y el 10 % más rico del 36 al 43 %); unas ganas de mercado fijas (los ahorradores no gastan nunca: Gini +217);
+que el tiempo libre con comodidad fuera para estudiar (dispara las letras o las deja igual, y volvía a atar el dinero a la comodidad).
+
+**Sabido.** La bolsa vacía empuja a los niños tanto a las tareas de casa como a jugar, que no a aprender: puede ser parte de lo que bajan las letras (sin probar).
+
+**Pruebas.** Ninguna se ha aflojado. Las que guardan islas o huellas de antes llevan `drive: false`, cada una con su motivo; en `price_signal.rs` lo que aparecía era un incendio
+que quema 128 871 de grano a mitad de mes. `ecology.rs`: los peces también vuelven sin veda si solo escaseaban. `years`: la décima semana de estudio puede caer en el mismo cumpleaños,
+y la suerte de los demás se mira en una isla ya asentada. `headless.rs` distingue un momento de una carta que se puede aplazar y pasa a la semilla 2 (en la 42 la persona seguida
+muere el octavo mes). Las siete eras pasan a la semilla 15 y la partida que lo pregunta todo a la 31 (de 110 islas, solo esa y la 105 lo traen todo en treinta años: con `drive` cuesta más
+que a una vida le pase de todo). Partida congelada nueva: `game_drive.save`.
+
+**Revisión.** Un revisor nuevo no encontró nada grave: frases que decían de más (el ánimo sigue pesando un poco) y una prueba de `necessity` que dejaba de mirar el juego de hoy. Arreglado.
+
+**Siguiente.** Las partes 1 y 4 de Propiedad.
+
 ## La tierra entre los pueblos (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Fuera de los pueblos la isla estaba vacía: no había caminos, una familia que se mudaba cambiaba de pueblo sin que nadie la viera, los
@@ -485,7 +537,7 @@ más desigual, con un hogar mediano un 15 % más pobre. La guerra civil sube de 
 
 **Lo que enseñó la primera medida.** Con el consuelo que el pan daba al principio (3, 6 y 6 por semana) el hogar mediano acababa el siglo con un 58 %
 menos de monedas, el Gini subía 160 ‰ y morían de hambre sin poder pagar un 24 % más. Apagando las partes una a una, pagar pan y cerveza no
-explica casi nada: lo explica el consuelo. En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
+explica casi nada: lo explica el consuelo. (Lo que sigue se corrigió el mismo día: ver `drive`, arriba.) En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
 hasta quedarse sin nada. Ahora el pan consuela poco (1, 2 y 2). Se eligió entre cuatro valores con las semillas 1-24 y se comprobó con las 100.
 
 **Decisiones.** Los pasos y los precios salen de una medida, no del plan (sus números se contradecían: ningún horno podía pagarse).
@@ -819,7 +871,6 @@ de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fue
 
 **Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
 quien la lleva.
-
 
 ## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 

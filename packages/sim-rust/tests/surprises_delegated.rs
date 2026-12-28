@@ -61,8 +61,9 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        // With credit no rising comes to this life.
+        // With credit, or with drive, no rising comes to this life.
         credit: false,
+        drive: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(1, options), new_game(1, options));
@@ -148,11 +149,18 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
             levy(world, id)
         })
     };
-    let (first, id) = (1..=8)
+    // On most islands the levy asks this life once or never.
+    let (first, id) = (33..=36)
         .find_map(|seed| {
             let mut world = new_game(seed, ON);
             let id = follow_young(&mut world);
-            until_asked(&mut world, id, 20 * DAYS).then_some((world, id))
+            if !until_asked(&mut world, id, 20 * DAYS) {
+                return None;
+            }
+            // A home the levy still reaches once this year's word is spent: some grow poor.
+            let mut next = world.clone();
+            next.answer(id, None).unwrap();
+            until_asked(&mut next, id, DAYS + 2 * 28).then_some((world, id))
         })
         .expect("never asked");
     for answer in [None, Some(1)] {

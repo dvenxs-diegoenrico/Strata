@@ -25,6 +25,7 @@ fn choose_is_untouched_by_a_zero_tilt() {
             life().stage(age),
             coins,
             &[0; Activity::ALL.len()],
+            None,
             rng,
         ) as u8]);
     }

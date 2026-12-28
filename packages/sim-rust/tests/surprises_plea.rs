@@ -8,8 +8,10 @@ const MONTH: u32 = 28;
 const PLEA: usize = MomentKind::Plea as usize;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit joined it (PROGRESS.md, 2026-12-28).
+    // These islands and digests are of the game before credit and drive joined it (PROGRESS.md,
+    // 2026-12-28).
     credit: false,
+    drive: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
