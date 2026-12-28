@@ -69,7 +69,7 @@ impl Case {
 
 #[test]
 fn a_friend_in_trouble_comes_and_nobody_else() {
-    let mut case = case().thinking(40);
+    let mut case = case().thinking(55);
     assert!(case.come(Activity::Socialize));
     assert_eq!(case.world.moment_kind(case.id), Some(MomentKind::Visit));
     let card = case.world.moment(case.id).unwrap();
@@ -77,14 +77,14 @@ fn a_friend_in_trouble_comes_and_nobody_else() {
     assert!(card.situation.contains(&name) && !card.situation.contains('{'));
     assert!(card.options.iter().all(|option| !option.cost.contains('{')));
     // Not twice in a season.
-    case.world.answer(case.id, Some(LEAVE)).unwrap();
+    case.world.answer(case.id, Some(SECOND)).unwrap();
     assert!(!case.come(Activity::Socialize));
     case.edit().day += 90;
     assert!(case.come(Activity::Socialize));
 
-    let mut cool = self::case().thinking(29);
+    let mut cool = self::case().thinking(49);
     assert!(!cool.come(Activity::Socialize));
-    let mut well = self::case().thinking(40);
+    let mut well = self::case().thinking(55);
     let visitor = well.visitor;
     well.edit().lives[visitor].condition = None;
     well.edit().lives[visitor].hunger = 0;
@@ -96,20 +96,14 @@ fn a_friend_in_trouble_comes_and_nobody_else() {
 #[test]
 fn each_answer_moves_what_it_says() {
     for (option, change) in [(STAY, 12), (SECOND, 12), (LEAVE, -6)] {
-        let mut case = case().thinking(40);
+        let mut case = case().thinking(55);
         case.come(Activity::Socialize);
         let total = case.campaign().total_coins();
         case.world.answer(case.id, Some(option)).unwrap();
-        assert_eq!(case.theirs(), 40 + change, "{option}");
+        assert_eq!(case.theirs(), 55 + change, "{option}");
         assert_eq!(case.campaign().total_coins(), total);
         let event = case.campaign().events().last().unwrap();
-        // 40 and 12 make a friendship; 40 less 6 breaks none.
-        let kind = if option == LEAVE {
-            EventKind::Talk
-        } else {
-            EventKind::Bond
-        };
-        assert_eq!(event.kind, kind, "{option}: {}", event.text);
+        assert_eq!(event.kind, EventKind::Talk, "{option}: {}", event.text);
     }
 }
 
@@ -126,7 +120,7 @@ fn a_rival_is_faced_heard_or_left() {
 /// The answer of the player and that of character leave the same behind.
 #[test]
 fn the_same_answer_leaves_the_same_state() {
-    for (opinion, activity) in [(40, Activity::Socialize), (-60, Activity::Quarrel)] {
+    for (opinion, activity) in [(55, Activity::Socialize), (-60, Activity::Quarrel)] {
         for option in [STAY, SECOND, LEAVE] {
             let mut asked = case().thinking(opinion);
             asked.come(activity);
@@ -152,7 +146,7 @@ fn the_same_answer_leaves_the_same_state() {
 
 #[test]
 fn a_visitor_who_dies_withdraws_it() {
-    let mut case = case().thinking(40);
+    let mut case = case().thinking(55);
     case.come(Activity::Socialize);
     case.world.people[case.visitor].died = Some(0);
     assert!(case.world.moment(case.id).is_none());

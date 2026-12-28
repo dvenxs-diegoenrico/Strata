@@ -1,5 +1,5 @@
 //! Whom the player wants their life to see often. They come before anyone else in every visit and
-//! every hand lent, in turns, and picking them throws no dice.
+//! every hand lent, won over one by one, and picking them throws no dice.
 use super::{orders::Seat, rules::rules, *};
 
 impl Seat {
@@ -80,15 +80,18 @@ impl Campaign {
             other.died.is_none() && other.town == town && !self.at_odds(id, peer)
         });
         let own = self.lives[id].household;
-        let turn = self.ties.seat.turn;
-        let at = (0..seeing.len())
-            .map(|step| (turn + step) % seeing.len())
-            // Coin is not lent to one's own home.
-            .find(|&at| activity != Activity::Help || self.lives[seeing[at]].household != own);
-        let found = at.map(|at| {
-            self.ties.seat.turn = at + 1;
-            seeing[at]
-        });
+        // Coin is not lent to one's own home.
+        let near = |peer: usize| activity != Activity::Help || self.lives[peer].household != own;
+        let able = seeing.iter().copied().filter(|&peer| near(peer));
+        let regards: Vec<_> = able.map(|peer| (self.opinion_of(peer, id), peer)).collect();
+        // One by one, as everyone does (`closest`): the first picked of two alike.
+        let next = regards
+            .iter()
+            .rev()
+            .filter(|(theirs, _)| *theirs < rules().enough);
+        let next = next.max_by_key(|(theirs, _)| *theirs);
+        let cooling = || regards.iter().min_by_key(|(theirs, _)| *theirs);
+        let found = next.or_else(cooling).map(|&(_, peer)| peer);
         self.ties.seat.seeing = seeing;
         found
     }

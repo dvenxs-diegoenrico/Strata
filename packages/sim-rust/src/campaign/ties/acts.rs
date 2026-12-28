@@ -94,7 +94,7 @@ impl Campaign {
     }
 
     /// The trouble someone could be comforted for now, and the event it comes from if it has one:
-    /// a death near them, an illness or hunger.
+    /// a death near them, an illness, or hunger bad enough for the chronicle to tell.
     pub(in super::super) fn trouble(&self, id: usize) -> Option<Option<usize>> {
         let life = &self.lives[id];
         if let Some(death) = self.grief(id) {
@@ -102,7 +102,7 @@ impl Campaign {
         } else if life.condition.is_some() {
             Some(life.illness_event)
         } else {
-            (life.hunger > 0).then_some(life.hunger_cause)
+            (life.hunger >= HUNGER_TOLD).then_some(life.hunger_cause)
         }
     }
 

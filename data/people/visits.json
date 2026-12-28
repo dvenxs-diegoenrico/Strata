@@ -1,7 +1,7 @@
 {
   "note": "Visits (campaign/moments/visit.rs, option ties): someone's own week brings them to the door of a person they know, and that person has to answer. A friend in trouble (visitorOpinion or more, with a death near, an illness or hunger) looks for comfort; a rival comes to argue. The same pair, once every restDays. steadyPermille plus perTrait for a whole trait of kindness is how many of a thousand take the first answer to a friend, and the last one to a rival. Opinions are points of -100 to 100: theirs of the visitor, own of whoever answers; needs are hunger, energy, company, comfort and meaning.",
   "restDays": 90,
-  "visitorOpinion": 30,
+  "visitorOpinion": 50,
   "minAge": 13,
   "steadyPermille": 300,
   "perTrait": 1000,

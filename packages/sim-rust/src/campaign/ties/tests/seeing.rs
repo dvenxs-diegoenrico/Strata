@@ -25,14 +25,26 @@ fn picked(count: usize) -> Case {
     case
 }
 
+/// Spread over three, a year of visits only makes up for what fades: they are won one by one.
 #[test]
-fn three_are_seen_in_turns_and_a_fourth_is_refused() {
+fn three_are_won_one_by_one_and_a_fourth_is_refused() {
     let mut case = picked(3);
-    let seen: Vec<_> = (0..4)
-        .map(|_| case.next(Activity::Socialize).unwrap())
-        .collect();
-    let o = &case.others;
-    assert_eq!(seen, [o[0], o[1], o[2], o[0]]);
+    let [a, b, c] = [case.others[0], case.others[1], case.others[2]];
+    case.regard(b, 30, 10);
+    assert_eq!(case.next(Activity::Socialize), Some(b));
+    case.regard(b, 80, 10);
+    assert_eq!(
+        case.next(Activity::Socialize),
+        Some(a),
+        "the first picked of two alike"
+    );
+    case.regard(a, 90, 10);
+    case.regard(c, 85, 10);
+    assert_eq!(
+        case.next(Activity::Help),
+        Some(b),
+        "all won: whoever is cooling"
+    );
     assert_eq!(case.next(Activity::Quarrel), None);
     let fourth = case.others[3];
     case.regard(fourth, 10, 10);
