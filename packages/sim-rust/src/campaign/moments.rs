@@ -186,7 +186,7 @@ impl Campaign {
     }
 
     /// What someone thinks of another, 0 when they have no opinion.
-    fn opinion_of(&self, of: usize, about: usize) -> i8 {
+    pub(super) fn opinion_of(&self, of: usize, about: usize) -> i8 {
         let mut opinions = self.lives[of].opinions.iter();
         let known = opinions.find(|(peer, _)| *peer == about);
         known.map_or(0, |(_, opinion)| *opinion)

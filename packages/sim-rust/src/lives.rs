@@ -8,6 +8,8 @@ const FOUNDERS: u32 = 1_100;
 const START_AGE: u32 = 16;
 /// What the chronicle calls a friendship: someone who thinks this well of the person.
 const FRIEND: i8 = 50;
+/// Friendships are averaged over the birthdays of a life's first thirty years here.
+const FRIEND_YEARS: usize = 30;
 /// Moments a year are counted up to this age.
 const GROWN_UNTIL: u32 = 60;
 const KINDS: usize = MomentKind::ALL.len();
@@ -217,8 +219,16 @@ pub fn table(lives: &[Lived]) -> String {
     out += &moments(lives, &ends);
     for (index, plan) in Plan::ALL.into_iter().enumerate() {
         let of = lives.iter().skip(index).step_by(plans);
-        let planned: u32 = of.map(|life| life.planned_weeks).sum();
-        out += &format!("{}: {planned} semanas planeadas\n", plan.name());
+        let planned: u32 = of.clone().map(|life| life.planned_weeks).sum();
+        let years = of.flat_map(|life| life.birthdays.iter().take(FRIEND_YEARS));
+        let (count, friends) = years.fold((0, 0), |(n, sum), day| (n + 1, sum + day.friends));
+        let mean = friends * 100 / count.max(1);
+        out += &format!(
+            "{}: {planned} semanas planeadas, {}.{:02} amistades cada cumpleaños\n",
+            plan.name(),
+            mean / 100,
+            mean % 100
+        );
     }
     out
 }

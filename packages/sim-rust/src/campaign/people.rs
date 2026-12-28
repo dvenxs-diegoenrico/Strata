@@ -223,11 +223,8 @@ impl Campaign {
                 resident.needs[1] = resident.needs[1].saturating_add(ease);
             }
             resident.needs[0] = 255 - felt * 2;
-            for (peer, opinion) in &mut resident.opinions {
-                if self.psyche.opinion_fades(id, *peer) {
-                    *opinion -= opinion.signum();
-                }
-            }
+            self.fade_opinions(id);
+            let resident = &self.lives[id];
             let pending = self.pending.remove(&id);
             let decision_rng = world
                 .rng
@@ -369,7 +366,7 @@ impl Campaign {
 
     /// Whom an activity is done with: a familiar face most times, or someone of the town; `None`
     /// when it takes nobody.
-    fn neighbour(
+    pub(super) fn neighbour(
         &self,
         people: &[Person],
         options: &[usize],
@@ -381,11 +378,21 @@ impl Campaign {
             return None;
         }
         let (town, home) = (people[id].town, self.lives[id].household);
-        let reached = |peer: usize| is_neighbour(people, &self.lives, peer, town, home);
-        let mut known = self.lives[id].opinions.iter();
-        let familiar = known.find(|(peer, _)| reached(*peer));
-        if familiar.is_some() && roll(rng, 100) < 70 {
-            familiar.map(|(peer, _)| *peer)
+        let ties = self.ties_enabled();
+        let reached = |peer: usize| {
+            is_neighbour(people, &self.lives, peer, town, home)
+                && !(ties && activity != Activity::Quarrel && self.at_odds(id, peer))
+        };
+        let familiar = if ties {
+            self.closest(people, id, activity)
+        } else {
+            let mut known = self.lives[id].opinions.iter();
+            known
+                .find(|(peer, _)| reached(*peer))
+                .map(|(peer, _)| *peer)
+        };
+        let found = if familiar.is_some() && roll(rng, 100) < self.familiar_percent() {
+            familiar
         } else if options.len() > 1 {
             let start = roll(rng, options.len() as u64) as usize;
             options
@@ -397,7 +404,9 @@ impl Campaign {
                 .find(|&peer| reached(peer))
         } else {
             None
-        }
+        };
+        let alone = ties && found.is_none() && activity == Activity::Socialize;
+        found.or_else(|| alone.then(|| self.at_home(people, id)).flatten())
     }
 
     pub(super) fn health(&mut self, world: &mut World) {
@@ -714,26 +723,29 @@ impl Campaign {
         for [men, mut women] in eligible {
             for groom in men {
                 let age = world.people[groom].age(world.month);
-                let found = women
-                    .iter()
-                    .take(24)
-                    .enumerate()
-                    .filter(|(_, bride)| {
-                        let bride = **bride;
-                        age.abs_diff(world.people[bride].age(world.month)) <= 12
-                            && !related(groom, bride, &world.people)
-                            && self.moments.may_match(groom, bride)
-                    })
-                    .min_by_key(|(_, bride)| {
-                        let a = &self.lives[groom];
-                        let b = &self.lives[**bride];
-                        a.values
-                            .iter()
-                            .zip(b.values)
-                            .map(|(a, b)| u32::from(a.abs_diff(b)))
-                            .sum::<u32>()
-                    })
-                    .map(|(i, _)| i);
+                let fits = |bride: usize| {
+                    age.abs_diff(world.people[bride].age(world.month)) <= 12
+                        && !related(groom, bride, &world.people)
+                        && self.moments.may_match(groom, bride)
+                };
+                let found = self.sweetheart(groom, &women, fits);
+                let found = found.or_else(|| {
+                    women
+                        .iter()
+                        .take(24)
+                        .enumerate()
+                        .filter(|(_, bride)| fits(**bride))
+                        .min_by_key(|(_, bride)| {
+                            let a = &self.lives[groom];
+                            let b = &self.lives[**bride];
+                            a.values
+                                .iter()
+                                .zip(b.values)
+                                .map(|(a, b)| u32::from(a.abs_diff(b)))
+                                .sum::<u32>()
+                        })
+                        .map(|(i, _)| i)
+                });
                 if let Some(i) = found.filter(|_| roll(rng, 1_000) < 660) {
                     couples.push((groom, women.swap_remove(i)));
                 }

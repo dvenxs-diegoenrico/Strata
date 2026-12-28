@@ -2,7 +2,10 @@
 //! how warmth fades (`friends.rs`) hold for everyone.
 use super::*;
 
+mod friends;
 mod rules;
+#[cfg(test)]
+mod tests;
 
 /// What the layer keeps.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
