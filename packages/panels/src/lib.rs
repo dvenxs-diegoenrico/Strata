@@ -7,6 +7,7 @@ pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod decrees;
+pub mod goods;
 pub mod government;
 pub mod guide;
 pub mod inspector;
@@ -90,6 +91,8 @@ pub struct View {
     pub census: census::Filter,
     /// Who runs what, when the government shows that page.
     pub rule: Option<rule::Draft>,
+    /// Whether the government shows the way from the field to the table.
+    pub goods: bool,
 }
 
 impl View {
@@ -112,6 +115,7 @@ impl View {
             notice: None,
             census: census::Filter::default(),
             rule: None,
+            goods: false,
         }
     }
 
@@ -193,6 +197,7 @@ impl View {
                 .rule
                 .as_ref()
                 .and_then(|draft| rule::sheet(world, self.tab, draft))
+                .or_else(|| self.goods.then(|| goods::sheet(world, self.tab)).flatten())
                 .unwrap_or_else(|| government::sheet(world, self.tab)),
             Kind::Guide => guide::sheet(),
             Kind::Works => settlement::sheet(world, self.tab, self.open),
@@ -276,6 +281,7 @@ impl View {
                     None => Some(rule::Draft::default()),
                 };
             }
+            Action::Goods => self.goods = !self.goods,
             Action::Hands(shares) => {
                 self.rule.get_or_insert_default().shares = Some(shares);
             }

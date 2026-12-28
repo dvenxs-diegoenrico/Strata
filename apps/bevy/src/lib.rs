@@ -70,6 +70,8 @@ pub struct StrataPlugin {
     pub choices: bool,
     /// New games share out hands and posts (`--gobierno`).
     pub govern: bool,
+    /// New games make flour, bread and beer (`--talleres`).
+    pub goods: bool,
 }
 
 impl Default for StrataPlugin {
@@ -79,6 +81,7 @@ impl Default for StrataPlugin {
             title: false,
             choices: false,
             govern: false,
+            goods: false,
         }
     }
 }
@@ -100,6 +103,7 @@ impl Plugin for StrataPlugin {
                 sim::Extras {
                     choices: self.choices,
                     govern: self.govern,
+                    goods: self.goods,
                 },
             ))
             .insert_resource(SimClock::default())

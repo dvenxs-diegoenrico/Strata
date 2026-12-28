@@ -224,6 +224,10 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
     if crate::rule::offered(world, town) {
         sheet.buttons.push(("Quién lleva qué".into(), Action::Rule));
     }
+    if crate::goods::offered(world, town) {
+        let page = ("Del campo a la mesa".into(), Action::Goods);
+        sheet.buttons.push(page);
+    }
     sheet
 }
 

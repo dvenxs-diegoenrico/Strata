@@ -48,6 +48,8 @@ pub struct Workshop {
     /// People it serves this month, and what each pays.
     pub served: u32,
     pub price: u64,
+    /// What last month left it, or cost it.
+    pub balance: i64,
     /// This month's coins in, and what it owed for wages and flour.
     income: u64,
     wages: u64,
@@ -179,6 +181,7 @@ impl Workshop {
             bad_months: 0,
             served: 0,
             price: 0,
+            balance: 0,
             income: 0,
             wages: 0,
             fresh: true,
@@ -269,6 +272,7 @@ impl Campaign {
                 (shop.income, shop.wages) = (0, 0);
                 continue;
             }
+            shop.balance = shop.income as i64 - shop.wages as i64;
             let short = shop.wages.saturating_sub(shop.income);
             // A lean month is lived off the till; only one that the till cannot carry is bad.
             if short > 0 && shop.till < shop.wages / 2 {

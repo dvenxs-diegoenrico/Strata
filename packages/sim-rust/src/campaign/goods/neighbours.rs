@@ -56,6 +56,8 @@ pub struct GoodsTotals {
 struct Placed {
     order: Order,
     town: usize,
+    /// Made in the town's own oven or mill, not by a neighbour.
+    shop: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -66,6 +68,8 @@ pub(super) struct Neighbours {
     /// People of the homes that could pay for bread this month, served or not.
     pub asked: [u32; MAX_TOWNS],
     totals: GoodsTotals,
+    /// The news of the first of all, by town.
+    pub first: [Option<usize>; MAX_TOWNS],
 }
 
 impl Campaign {
@@ -76,6 +80,12 @@ impl Campaign {
         placed
             .filter(|placed| placed.town == home.town && !home.members.is_empty())
             .map_or(Order::None, |placed| placed.order)
+    }
+
+    /// Whether a home's order of the month is made in the town's workshops.
+    pub(super) fn bought_in_shop(&self, household: usize) -> bool {
+        let placed = self.goods.neighbours.orders.get(&household);
+        placed.is_some_and(|placed| placed.shop)
     }
 
     /// Those who bake for others at home, in ascending order.
@@ -202,7 +212,10 @@ impl Campaign {
         let own = self.lives[id].history.iter().rev().copied();
         let own = own.into_iter().find(|&event| why(self.events[event].kind));
         let cause = own.or(self.goods.places[town].event.filter(|_| begins));
-        self.event_add(EventKind::Goods, Some(town), &[id], cause, text);
+        let told = self.event_add(EventKind::Goods, Some(town), &[id], cause, text);
+        if begins {
+            self.goods.neighbours.first[town].get_or_insert(told);
+        }
     }
 
     /// Homes of the town in this month's order, each with how many they are and whether they can pay.
@@ -267,7 +280,7 @@ impl Campaign {
                     let coins = self.making_price(town, Order::Bread) * people as u64;
                     room -= people;
                     self.sell_making(town, WorkshopKind::Bakery, home, coins);
-                    self.place_order(town, home, Order::Bread, coins);
+                    self.place_order(town, home, Order::Bread, coins, true);
                     continue;
                 }
                 let can_pay = self.can_order(town, home, price, keep);
@@ -286,7 +299,7 @@ impl Campaign {
                     makers[found].1 -= people;
                     let to = self.lives[makers[found].0].household;
                     transfer(&mut self.homes, home, to, price * people as u64);
-                    self.place_order(town, home, Order::Bread, price * people as u64);
+                    self.place_order(town, home, Order::Bread, price * people as u64, false);
                 }
             }
         }
@@ -303,7 +316,7 @@ impl Campaign {
                 let free = self.order(home) == Order::None && self.bakes_in(home).is_some();
                 if free && self.can_order(town, home, price, keep) {
                     self.sell_making(town, WorkshopKind::Mill, home, price * people);
-                    self.place_order(town, home, Order::Flour, price * people);
+                    self.place_order(town, home, Order::Flour, price * people, true);
                 }
             }
         }
@@ -329,7 +342,7 @@ impl Campaign {
     }
 
     /// Notes a paid order and what it gives the home's table for the month.
-    fn place_order(&mut self, town: usize, home: usize, order: Order, coins: u64) {
+    fn place_order(&mut self, town: usize, home: usize, order: Order, coins: u64, shop: bool) {
         let rule = &rules().good_hand;
         let people = self.homes[home].members.len() as u32;
         let table = &mut self.goods.homes.table[home];
@@ -348,6 +361,6 @@ impl Campaign {
         self.goods
             .neighbours
             .orders
-            .insert(home, Placed { order, town });
+            .insert(home, Placed { order, town, shop });
     }
 }

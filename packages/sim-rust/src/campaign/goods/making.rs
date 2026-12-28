@@ -377,8 +377,7 @@ impl Campaign {
             .min_by_key(|&&id| (world.people[id].born, id))
             .expect("a home with people");
         let thing = work.thing.name();
-        let first = work.thing == Thing::Oven
-            && !std::mem::replace(&mut self.goods.homes.first_told[work.town], true);
+        let first = work.thing == Thing::Oven && self.goods.homes.first_told[work.town].is_none();
         // One home's oven is that home's affair, unless somebody is living that life.
         let watched = self
             .followed
@@ -408,7 +407,7 @@ impl Campaign {
         } else {
             vec![builder, head]
         };
-        self.event_add(
+        let told = self.event_add(
             EventKind::Goods,
             Some(work.town),
             &actors,
@@ -416,6 +415,7 @@ impl Campaign {
             text.clone(),
         );
         if first {
+            self.goods.homes.first_told[work.town] = Some(told);
             world.log(text);
         }
     }

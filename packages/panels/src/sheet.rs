@@ -51,6 +51,8 @@ pub enum Action {
     Lean(usize),
     /// Switch the government between its laws and who runs what.
     Rule,
+    /// Open or leave the way from the field to the table, in the government.
+    Goods,
     /// Put these shares of a town's hands on the table; nothing is ordered yet.
     Hands([u32; 5]),
     /// See who could be at the head of a post, or go back to the hands.

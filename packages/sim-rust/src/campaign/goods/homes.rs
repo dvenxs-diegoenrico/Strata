@@ -148,7 +148,7 @@ pub(super) struct Homes {
     pub(super) away: BTreeSet<usize>,
     /// People who eat bread, by town: each burns a little more wood.
     pub(super) eaters: [u32; MAX_TOWNS],
-    pub(super) first_told: [bool; MAX_TOWNS],
+    pub(super) first_told: [Option<usize>; MAX_TOWNS],
     pub(super) totals: HomeTotals,
 }
 
