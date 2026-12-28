@@ -146,6 +146,22 @@ impl Campaign {
             }
     }
 
+    /// Whether this home, or someone in it, must stay in town for the moment to stand.
+    pub(super) fn involves(&self, moment: &Moment, home: usize) -> bool {
+        let lives = |id: usize| self.lives[id].household == home;
+        let any = |ids: [Option<usize>; 3]| ids.into_iter().flatten().any(lives);
+        lives(moment.person)
+            || match moment.about {
+                About::Theft { victim, .. } => victim == home,
+                About::Match { other } => lives(other),
+                About::Seat { seat, best, other } => any([seat.judge, Some(best), other]),
+                About::Offer { seat, next, .. } => any([seat.judge, next, None]),
+                About::Accusation { tale, .. } => lives(self.accuser(tale)),
+                About::Plea { asker, .. } => lives(asker),
+                About::Levy(_) | About::Leaving(_) => false,
+            }
+    }
+
     /// Does what was decided. `chosen` when the player said so, not character.
     pub(super) fn act(&mut self, world: &mut World, moment: &Moment, option: usize, chosen: bool) {
         match moment.about {
@@ -182,7 +198,7 @@ impl Campaign {
             About::Match { other } => self.withdraw_match(world, moment.person, other),
             About::Levy(ref levy) => self.withdraw_levy(levy, moment.usual),
             About::Leaving(leaving) => {
-                self.withdraw_leaving(world, moment.person, leaving, moment.usual);
+                self.withdraw_leaving(world, leaving, moment.usual);
             }
             _ => {}
         }

@@ -1,5 +1,6 @@
 //! Homes about to leave a town in crisis (`moments/leaving.rs`, option `surprises`) as whole
 //! islands bring them.
+use std::collections::BTreeSet;
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind, MomentKind};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
@@ -123,6 +124,100 @@ fn an_answer_does_what_the_resident_did() {
     assert_eq!(coins(&world), total);
     assert!(answered[GO] >= 15 && answered[STAY] > 0, "{answered:?}");
     assert!(answered[STAY] < answered[GO], "{answered:?}");
+}
+
+/// What an evening leaves by the next one, whichever day each thing was told.
+fn settled(world: &World) -> impl PartialEq + std::fmt::Debug {
+    let campaign = world.campaign().unwrap();
+    let people: Vec<_> = world
+        .people()
+        .map(|(id, person)| {
+            let life = campaign.life(id).unwrap();
+            let home = campaign.household(life.household).unwrap();
+            let mut mates = home.members.clone();
+            mates.sort_unstable();
+            ((person.town, home.town), person.partner, mates)
+        })
+        .collect();
+    let mut left: Vec<_> = campaign
+        .events()
+        .filter(|e| matches!(e.kind, EventKind::Relocation | EventKind::Marriage))
+        .map(|e| e.text.clone())
+        .collect();
+    left.sort();
+    (people, campaign.migration_totals(), left)
+}
+
+/// The lives that had a part in what a day told, or in what it told of the homes that left.
+fn lives_of(eve: &World, evening: &World, of_those_who_left: bool) -> BTreeSet<usize> {
+    let events = || evening.campaign().unwrap().events().skip(count(eve));
+    let gone: BTreeSet<usize> = events()
+        .filter(|event| event.kind == EventKind::Relocation)
+        .flat_map(|event| event.actors.to_vec())
+        .collect();
+    events()
+        .filter(|event| event.kind != EventKind::Relocation)
+        .filter(|event| !of_those_who_left || event.actors.iter().any(|id| gone.contains(id)))
+        .flat_map(|event| event.actors.to_vec())
+        .filter(|&id| eve.alive(id))
+        .collect()
+}
+
+/// Each of those lives is followed in turn and asked about everything. Character's own answers
+/// leave everyone where they were, and a home that somebody waits for leaves at dawn.
+#[test]
+fn with_every_kind_asked_everyone_ends_where_they_would() {
+    let (mut asked, mut awaited, mut others) = (0, 0, 0);
+    for (seed, months, of_those_who_left) in [(4, 22 * 12 + 6, false), (2, 670, true)] {
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON);
+        each_month(&mut world, months, |eve, evening| {
+            let mut next = evening.clone();
+            next.advance_day();
+            for id in lives_of(eve, evening, of_those_who_left) {
+                let mut seat = eve.clone();
+                if seat.follow(id).is_err() {
+                    continue;
+                }
+                seat.advance_day();
+                let mut kinds = Vec::new();
+                while let Some(kind) = seat.moment_kind(id) {
+                    kinds.push(kind);
+                    seat.answer(id, None).unwrap();
+                }
+                asked += u32::from(!kinds.is_empty());
+                let still = leavings(&seat, count(eve)).len();
+                if still < leavings(evening, count(eve)).len() {
+                    // The save does not hold it, and it comes back with it.
+                    seat = replay::restore(&replay::encode(&seat)).unwrap();
+                    awaited += 1;
+                }
+                seat.advance_day();
+                let left = |world: &World| {
+                    let left = leavings(world, count(eve)).into_iter();
+                    left.collect::<BTreeSet<_>>()
+                };
+                if left(&seat) == left(&next) {
+                    assert_eq!(settled(&seat), settled(&next), "{id} in {}", eve.month());
+                } else {
+                    // The coin of an answer still to come counts in who is poorest that evening.
+                    let coin = [
+                        MomentKind::Temptation,
+                        MomentKind::Match,
+                        MomentKind::Accusation,
+                        MomentKind::Plea,
+                    ];
+                    assert!(
+                        kinds.iter().any(|kind| coin.contains(kind)),
+                        "{id}: {kinds:?}"
+                    );
+                    others += 1;
+                }
+            }
+            false
+        });
+    }
+    assert!(asked > 100 && awaited >= 5, "{asked} {awaited}");
+    assert!(others * 20 < asked, "{others} of {asked}");
 }
 
 #[test]

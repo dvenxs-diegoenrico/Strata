@@ -159,9 +159,13 @@ pub(super) struct Leaving {
     pub stay_permille: u32,
     pub stay_months: u32,
     pub situation: String,
-    /// How a town is: what it lacks, in the order of `Campaign::lacks`, or nothing.
+    /// How a town is: what is wrong, in the order of `Campaign::troubles`. In the one they would
+    /// go to less hunger counts (`little_food`). `eased` and `fine` when nothing is wrong in the
+    /// town they would leave and in the other.
     pub town: String,
-    pub lacks: [String; 3],
+    pub troubles: [String; 5],
+    pub little_food: String,
+    pub eased: String,
     pub fine: String,
     pub friends: String,
     pub one_friend: String,

@@ -89,7 +89,7 @@ fn a_destination_that_fills_up_withdraws_it() {
 #[test]
 fn a_home_that_is_no_longer_what_it_was_is_not_moved() {
     type Change = fn(&mut Case);
-    let changes: [(&str, Change); 4] = [
+    let changes: [(&str, Change); 3] = [
         ("everyone dies", |case| {
             for id in case.members(case.home) {
                 case.with(|campaign, world| {
@@ -101,12 +101,6 @@ fn a_home_that_is_no_longer_what_it_was_is_not_moved() {
             case.world
                 .relocate_household(case.head, case.destination)
                 .unwrap();
-        }),
-        ("the one asked moves out", |case| {
-            let (head, origin) = (case.head, case.origin);
-            let campaign = case.edit();
-            let new = campaign.new_home(origin);
-            campaign.move_home(head, new);
         }),
         ("the destination has a drought", |case| {
             case.world.towns[case.destination].order = Some((Decree::Drought, 9));
@@ -129,20 +123,49 @@ fn a_home_that_is_no_longer_what_it_was_is_not_moved() {
 }
 
 #[test]
-fn those_left_do_what_character_would_when_the_one_asked_dies() {
+fn those_left_do_what_character_would_when_the_one_asked_is_gone() {
+    type Change = fn(&mut Case);
+    let changes: [(&str, Change); 3] = [
+        ("dies", |case| {
+            let head = case.head;
+            case.with(|campaign, world| campaign.die(world, head, DeathCause::Accident, None));
+        }),
+        ("moves out", |case| {
+            let (head, origin) = (case.head, case.origin);
+            let campaign = case.edit();
+            let new = campaign.new_home(origin);
+            campaign.move_home(head, new);
+        }),
+        ("marries out", |case| {
+            let (head, origin) = (case.head, case.origin);
+            for id in case.members(case.home) {
+                case.world.people[id].partner = None;
+            }
+            let campaign = case.campaign();
+            let other = campaign
+                .active_homes
+                .iter()
+                .find(|&&home| home != case.home && campaign.homes[home].town == origin);
+            let other = campaign.homes[*other.unwrap()].members[0];
+            case.with(|campaign, world| campaign.marry(world, head, other, None));
+        }),
+    ];
+    let base = case();
     for usual in [GO, STAY] {
-        let mut case = case();
-        case.edit().moments.waiting[0].usual = usual;
-        let head = case.head;
-        case.with(|campaign, world| {
-            campaign.die(world, head, DeathCause::Accident, None);
-            campaign.settle_moments(world);
-        });
-        assert!(!case.members(case.home).is_empty());
-        let went = case.town(case.home) == case.destination;
-        assert_eq!(went, usual == GO);
-        let stays = case.campaign().moments.stays.contains_key(&case.home);
-        assert_eq!(stays, usual == STAY);
+        for (name, change) in changes {
+            let mut case = base.clone();
+            case.edit().moments.waiting[0].usual = usual;
+            change(&mut case);
+            assert!(case.world.moment(case.head).is_none(), "{name}");
+            assert!(case.answer(GO).is_err(), "{name}");
+            assert!(!case.members(case.home).is_empty());
+            assert_eq!(case.town(case.home), case.origin, "{name}");
+            case.dawn();
+            let went = case.town(case.home) == case.destination;
+            assert_eq!(went, usual == GO, "{name}");
+            let stays = case.campaign().moments.stays.contains_key(&case.home);
+            assert_eq!(stays, usual == STAY, "{name}");
+        }
     }
 }
 

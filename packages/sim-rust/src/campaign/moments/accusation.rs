@@ -73,7 +73,7 @@ impl Campaign {
     }
 
     /// Whoever was robbed and told the tale first.
-    fn accuser(&self, tale: usize) -> usize {
+    pub(super) fn accuser(&self, tale: usize) -> usize {
         self.events[self.tales[tale].event].actors[0]
     }
 

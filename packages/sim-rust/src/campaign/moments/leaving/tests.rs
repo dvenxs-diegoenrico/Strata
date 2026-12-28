@@ -6,6 +6,8 @@ use crate::demo_world::Decree;
 
 mod alike;
 mod answers;
+mod card;
+mod dawn;
 
 const MONTH: u32 = DAYS_PER_MONTH;
 const RELOCATED: EventKind = EventKind::Relocation;
@@ -153,6 +155,23 @@ impl Case {
         second
     }
 
+    /// The dice of the next two homes chosen: both go.
+    fn both_go(&mut self) {
+        let next = |case: &Self| {
+            let mut rng = case.world.rng.clone();
+            let own = rng.stream("campaign.surprises").unwrap();
+            [roll(own, 1_000), roll(own, 1_000)]
+        };
+        while next(self).iter().any(|&dice| dice < 50) {
+            roll(self.world.rng.stream("campaign.surprises").unwrap(), 1_000);
+        }
+    }
+
+    /// The next day begins, and nothing else of it.
+    fn dawn(&mut self) {
+        self.with(|campaign, world| campaign.settle_moments(world));
+    }
+
     /// Leaves the destination with places for this many more people.
     fn places(&mut self, count: usize) {
         let town = &mut self.world.towns[self.destination];
@@ -191,7 +210,7 @@ fn staying_gives_a_year_of_peace() {
     assert_eq!(case.town(home), case.origin);
     let mut asks = |month: u32| {
         let before = (case.asked_times(), case.dice("campaign.surprises"));
-        // A home that stays does not use up the month either: another one could go.
+        // Each question throws once, and a home left in peace throws nothing.
         case.month(month);
         let asked = case.asked_times() > before.0;
         assert_eq!(case.dice("campaign.surprises") != before.1, asked);
@@ -234,7 +253,7 @@ fn a_home_that_was_asked_uses_up_the_month() {
 
 #[test]
 fn a_home_that_moves_by_any_road_forgets_that_it_stayed() {
-    for road in ["migrates", "is chartered", "is moved", "stays"] {
+    for road in ["migrates", "is moved", "stays"] {
         let mut case = case();
         case.answer(STAY).unwrap();
         let (home, head, destination) = (case.home, case.head, case.destination);
@@ -242,9 +261,6 @@ fn a_home_that_moves_by_any_road_forgets_that_it_stayed() {
         match road {
             "migrates" => {
                 case.with(|campaign, world| campaign.migrate(world, home, destination, 1))
-            }
-            "is chartered" => {
-                case.with(|campaign, world| campaign.rehome(world, home, destination));
             }
             "is moved" => drop(case.world.relocate_household(head, destination).unwrap()),
             _ => {}
@@ -286,72 +302,44 @@ fn a_child_at_the_head_of_a_home_is_not_asked() {
     assert_eq!(case.last().actors[0], case.head);
 }
 
+/// A town chartered out of another takes homes with it, and they forget too.
 #[test]
-fn a_card_with_two_options_refuses_a_third() {
-    let mut case = case();
-    let card = case.world.moment(case.head).unwrap();
-    let labels: Vec<_> = card.options.iter().map(|option| option.label).collect();
-    assert_eq!(labels, ["Marcharse", "Quedarse"]);
-    assert!(card.options.iter().all(|option| option.blocked.is_none()));
-    let before = whole(&case);
-    assert_eq!(case.answer(2), Err("Opción desconocida."));
-    assert_eq!(whole(&case), before);
-    assert!(case.world.moment(case.head).is_some());
-    case.answer(STAY).unwrap();
-}
-
-#[test]
-fn the_card_says_how_long_where_to_who_is_there_and_what_is_missing() {
-    let mut case = case();
-    let (origin, destination) = (case.origin, case.destination);
-    let members = case.members(case.home);
-    for &id in &members {
-        case.edit().lives[id].opinions.clear();
+fn a_home_that_goes_with_a_charter_forgets_that_it_stayed() {
+    let mut case = eve();
+    let parent = case.origin;
+    let campaign = case.edit();
+    let homes: Vec<usize> = (0..campaign.homes.len()).collect();
+    campaign.moments.stays = homes.iter().map(|&home| (home, 99)).collect();
+    let (count, crowded) = hamlets::limits();
+    let centre = campaign.terrain.towns[parent].tile;
+    let land = campaign.terrain.tiles.iter().enumerate();
+    let tile = land
+        .filter(|&(tile, land)| usize::from(land.town) == parent + 1 && tile != centre)
+        .map(|(tile, _)| tile)
+        .next_back()
+        .unwrap();
+    let hamlet = Hamlet {
+        town: parent,
+        tile,
+        founded_day: 0,
+        name: "Aldea",
+        households: 1,
+        places: 10,
+        harvest_percent: 0,
+        event: 0,
+    };
+    campaign.hamlets = vec![hamlet; count];
+    campaign.crowded_months[parent] = crowded;
+    campaign.charters_on = true;
+    campaign.day = 20 * DAYS_PER_YEAR;
+    // The smallest town that can be split.
+    case.world.towns[parent].population = 300;
+    let before: Vec<usize> = homes.iter().map(|&home| case.town(home)).collect();
+    case.with(|campaign, world| campaign.monthly_charters(world));
+    let went = |home: usize| case.town(home) != before[home];
+    assert!(homes.iter().any(|&home| went(home)));
+    for &home in &homes {
+        let kept = case.campaign().moments.stays.contains_key(&home);
+        assert_eq!(kept, !went(home), "{home}");
     }
-    let shown = |case: &Case| case.world.moment(case.head).unwrap().situation;
-    let text = shown(&case);
-    for part in [
-        format!("La crisis de {} dura ya 3 meses", TOWN_NAMES[origin]),
-        format!("marcharse a {}", TOWN_NAMES[destination]),
-        format!("En {} hay sequía", TOWN_NAMES[origin]),
-        format!(
-            "En {} no faltan ni la comida ni el agua.",
-            TOWN_NAMES[destination]
-        ),
-        "Allí no vive nadie a quien en casa se aprecie.".into(),
-    ] {
-        assert!(text.contains(&part), "{text}");
-    }
-    assert!(!text.contains('{'), "{text}");
-    // Someone two of them like is one person; someone they dislike is none.
-    let there: Vec<_> = case.world.residents(destination).take(3).collect();
-    case.edit().lives[members[0]].opinions = vec![(there[0], 9), (there[1], -9)];
-    case.edit().lives[members[1]].opinions = vec![(there[0], 9)];
-    assert!(shown(&case).contains("Allí vive una persona a la que"));
-    case.edit().lives[members[1]].opinions = vec![(there[2], 9)];
-    assert!(shown(&case).contains("Allí viven 2 personas a las que"));
-    // All that a town can lack.
-    let daily = &mut case.edit().markets[origin].daily;
-    daily.missing_grain = daily.demand / 10;
-    let short = format!("En {} hay sequía y escasea la comida.", TOWN_NAMES[origin]);
-    assert!(shown(&case).contains(&short), "{}", shown(&case));
-    assert_eq!(
-        town_state(origin, [true; 3]),
-        format!(
-            "En {} hay sequía, escasea la comida y queda poca agua en los pozos.",
-            TOWN_NAMES[origin]
-        )
-    );
-}
-
-#[test]
-fn printing_does_not_say_what_character_would_do() {
-    let printed = [GO, STAY].map(|usual| {
-        let mut case = case();
-        case.edit().moments.waiting[0].usual = usual;
-        let card = case.world.moment(case.head);
-        (format!("{:?}", case.campaign().moments), card)
-    });
-    assert!(printed[0].0.contains("Leaving"));
-    assert_eq!(printed[0], printed[1]);
 }

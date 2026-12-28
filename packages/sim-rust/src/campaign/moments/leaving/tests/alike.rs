@@ -88,15 +88,7 @@ fn the_places_of_whoever_is_asked_are_held() {
     let sizes = [first, second].map(|home| eve.members(home).len());
     for (more, goes) in [(0, false), (sizes[1], true)] {
         let mut base = eve.clone();
-        // Character would have both go.
-        let dice = |case: &Case| {
-            let mut rng = case.world.rng.clone();
-            let own = rng.stream("campaign.surprises").unwrap();
-            [roll(own, 1_000), roll(own, 1_000)]
-        };
-        while dice(&base).iter().any(|&dice| dice < 50) {
-            roll(base.world.rng.stream("campaign.surprises").unwrap(), 1_000);
-        }
+        base.both_go();
         base.places(sizes[0] + more);
         // Two leave in a month.
         base.world.towns[base.origin].population = 400;
@@ -237,4 +229,37 @@ fn without_the_layer_they_leave_as_ever() {
     // They went before the rest of the day, not after it.
     off.month(1);
     assert_eq!(whole(&off), whole(&alone));
+}
+
+/// A town looked at later sends as many homes as if those held for it had arrived.
+#[test]
+fn homes_held_for_a_town_count_in_its_quota() {
+    let base = case();
+    let (origin, destination) = (base.origin, base.destination);
+    assert!(origin < destination, "looked at later");
+    let size = base.members(base.home).len() as u32;
+    let sent = |answered: bool| {
+        let mut case = base.clone();
+        // One short of a second home a month without those who arrive.
+        case.world.towns[destination].population = 400 - size;
+        if answered {
+            case.answer(GO).unwrap();
+        }
+        case.edit().crisis = [0; MAX_TOWNS];
+        case.edit().crisis[destination] = 3;
+        case.world.towns[origin].capacity = 10_000;
+        case.world.towns[origin].order = None;
+        case.world.towns[origin].weather = 100;
+        for home in 0..case.campaign().homes.len() {
+            if case.town(home) == destination && home != case.home {
+                case.edit().moved.remove(&home);
+            }
+        }
+        case.both_go();
+        let before = case.campaign().migration_totals.households;
+        case.with(|campaign, world| campaign.departures(world));
+        case.campaign().migration_totals.households - before
+    };
+    assert_eq!(sent(true), 2);
+    assert_eq!(sent(false), 2);
 }

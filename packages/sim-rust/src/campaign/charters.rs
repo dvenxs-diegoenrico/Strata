@@ -130,7 +130,7 @@ impl Campaign {
     }
 
     /// Moves a household to another town, as a migration does, without a chronicle entry.
-    pub(super) fn rehome(&mut self, world: &mut World, home: usize, destination: usize) -> u32 {
+    fn rehome(&mut self, world: &mut World, home: usize, destination: usize) -> u32 {
         let origin = self.homes[home].town;
         let members = self.homes[home].members.clone();
         self.homes[home].town = destination;

@@ -62,8 +62,19 @@ impl Campaign {
             || self.displaced(world, town)
     }
 
+    /// What a home about to leave can see is wrong in the town it leaves (every reason a town is
+    /// in crisis, and low wells) or in the one it would go to: drought, food, wells, houses lost
+    /// to a disaster and people who have not forgiven it.
+    pub(super) fn troubles(&self, world: &World, town: usize, leaving: bool) -> [bool; 5] {
+        let [drought, short, low] = self.lacks(world, town);
+        let hungry = self.shortage(town) >= rules().push_shortage_percent;
+        let [homes, grievance] = self.uprooting(world, town);
+        let food = if leaving { hungry } else { short };
+        [drought, food, low, homes, grievance]
+    }
+
     /// What a town lacks for anyone to move there: rain, food, water in its wells.
-    pub(super) fn lacks(&self, world: &World, town: usize) -> [bool; 3] {
+    fn lacks(&self, world: &World, town: usize) -> [bool; 3] {
         let short = self.shortage(town) >= rules().pull_shortage_percent;
         let well = self.well(town);
         let low = well.is_some_and(|well| u32::from(well.water) < rules().min_water);
@@ -135,7 +146,7 @@ impl Campaign {
                 continue;
             }
             let quota = 1.max(rule.per_month)
-                + (world.towns[town].population / rule.residents_per_extra) as usize;
+                + (self.headcount(world, town, None) / rule.residents_per_extra) as usize;
             let mut homes: Vec<usize> = (0..self.homes.len())
                 .filter(|&h| {
                     self.homes[h].town == town

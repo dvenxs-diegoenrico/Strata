@@ -106,6 +106,8 @@ pub(super) struct Moments {
     asked_until: BTreeMap<usize, u32>,
     /// The month each home that chose to stay in a crisis may think of leaving again.
     stays: BTreeMap<usize, u32>,
+    /// Homes that leave at dawn.
+    bound: leaving::Bound,
 }
 
 impl Moments {
@@ -228,6 +230,7 @@ impl Campaign {
     pub(super) fn settle_moments(&mut self, world: &mut World) {
         let waiting = std::mem::take(&mut self.moments.waiting);
         self.decide_alone(world, waiting);
+        self.leave_at_dawn(world);
     }
 
     fn decide_alone(&mut self, world: &mut World, moments: Vec<Moment>) {
