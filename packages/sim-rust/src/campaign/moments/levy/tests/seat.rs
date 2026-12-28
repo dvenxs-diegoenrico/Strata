@@ -117,3 +117,58 @@ fn without_the_layer_or_the_choice_nobody_is_asked() {
         assert_eq!(asked.asked() == 0, off, "left to character, it is counted");
     }
 }
+
+/// Left to character each time it comes up, by saying so or by letting the day pass, the home does
+/// what it does when the kind is left to character for good.
+#[test]
+fn a_word_left_to_character_is_what_character_does_each_month() {
+    for silent in [false, true] {
+        let mut seat = case(true, 300);
+        let mut twin = case(true, 300);
+        let first = seat.couple[0];
+        // Someone who sometimes hides it and sometimes does not.
+        for case in [&mut seat, &mut twin] {
+            let life = &mut case.edit().lives[first];
+            life.traits = [127; 7];
+            life.values = [127; 10];
+        }
+        twin.world.delegate(first, MomentKind::Levy, true).unwrap();
+        let mut asked: Vec<u32> = Vec::new();
+        let (mut paid, mut hidden) = (0, 0);
+        for _ in 0..60 {
+            let before = seat.campaign().justice_totals().evasions;
+            let dice = stream(&seat.world, "campaign.seat");
+            seat.month(300);
+            twin.month(300);
+            if seat.waits() {
+                asked.push(seat.campaign().day);
+                if silent {
+                    seat.with(|campaign, world| {
+                        campaign.day += 1;
+                        campaign.settle_moments(world);
+                    });
+                } else {
+                    seat.world.answer(first, None).unwrap();
+                }
+            } else {
+                assert_eq!(stream(&seat.world, "campaign.seat"), dice);
+                let hid = seat.campaign().justice_totals().evasions > before;
+                *if hid { &mut hidden } else { &mut paid } += 1;
+            }
+            assert_eq!(seat.coins(), twin.coins());
+            let (a, b) = (seat.campaign(), twin.campaign());
+            // Coin a day late to the treasury is late for the watch's pay too.
+            let filed = |campaign: &Campaign| JusticeTotals {
+                watch_paid: 0,
+                ..campaign.justice_totals()
+            };
+            assert_eq!(filed(a), filed(b));
+            assert_eq!(a.state_totals().wealth_levy, b.state_totals().wealth_levy);
+            let crime = [&seat, &twin].map(|case| stream(&case.world, "campaign.crime"));
+            assert_eq!(crime[0], crime[1]);
+        }
+        assert!(asked.len() > 2, "{asked:?}");
+        assert!(asked.windows(2).all(|two| two[1] - two[0] >= YEAR));
+        assert!(paid > 0 && hidden > 0);
+    }
+}

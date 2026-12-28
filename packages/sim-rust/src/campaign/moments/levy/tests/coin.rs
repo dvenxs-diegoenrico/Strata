@@ -22,6 +22,8 @@ fn hiding_caught_pays_levy_and_fine() {
         let told = case.told();
         let fine = format!("pagó {due} monedas y {} de multa", 3 * due);
         assert!(told.last().unwrap().contains(&fine), "{told:?}");
+        let how = "escondió parte de sus ahorros al gravamen y se descubrió";
+        assert!(told.last().unwrap().contains(how), "{told:?}");
         let last = after.events().next_back().unwrap();
         assert!(after.moments.harmless(last.id), "nobody is blamed for it");
         // Found out again under the same word, it is told too.
@@ -106,7 +108,18 @@ fn an_answer_takes_only_the_coin_that_is_left() {
             campaign.markets[0].firm += campaign.homes[home].coins - left;
             campaign.homes[home].coins = left;
             let coins = campaign.total_coins();
+            // It owes what it owed; only what an answer costs is up to what is left.
+            let due = case.levy().due;
+            let card = case.world.moment(case.couple[0]).unwrap();
+            assert!(card.situation.contains(&format!("debe {due} monedas")));
+            assert_eq!(card.options[PAY].cost, format!("−{left} monedas"));
+            let told = case.told().len();
             case.answer(option);
+            assert_eq!(case.told().len() - told, option, "found out, and told so");
+            if (left, option) == (0, HIDE) {
+                let last = *case.told().last().unwrap();
+                assert!(last.contains("no quedaban monedas"), "{last}");
+            }
             assert_eq!(case.coins(), 0, "{option}");
             assert_eq!(case.campaign().total_coins(), coins);
         }

@@ -108,6 +108,11 @@ impl Moments {
         self.levy_word = None;
     }
 
+    /// The followed life lives elsewhere now, and is asked about that home.
+    pub(super) fn new_home(&mut self) {
+        self.levy_word = None;
+    }
+
     pub(super) fn harmless(&self, event: usize) -> bool {
         self.harmless.contains(&event)
     }

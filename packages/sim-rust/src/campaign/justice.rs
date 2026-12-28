@@ -15,6 +15,9 @@ use crate::rng::Rng;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+mod evasion;
+pub(super) use evasion::Filing;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Rules {
@@ -83,28 +86,6 @@ pub struct JusticeTotals {
     pub watch_paid: u64,
 }
 
-/// What happened to one household's levy this month.
-pub(super) enum Filing {
-    Honest,
-    Hidden,
-    Caught {
-        fine: u64,
-    },
-    /// The followed home is asked: its answer files it.
-    Asked,
-}
-
-impl Filing {
-    /// What the home pays of the levy it owes, and the fine.
-    pub(super) fn takes(&self, due: u64) -> (u64, u64) {
-        match *self {
-            Self::Honest => (due, 0),
-            Self::Hidden | Self::Asked => (0, 0),
-            Self::Caught { fine } => (due, fine),
-        }
-    }
-}
-
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
 pub(super) fn morals(life: &Life) -> u64 {
     [
@@ -145,12 +126,10 @@ impl Campaign {
     /// Decide whether a taxed household pays honestly, hides its wealth, or is caught at it.
     pub(super) fn file_levy(&mut self, world: &mut World, mut levy: Levy) -> Filing {
         let rule = &rules().evasion;
-        let Some(&head) = self.homes[levy.home].members.first() else {
+        let head = self.homes[levy.home].members.first();
+        let Some(&head) = head.filter(|_| levy.due > 0) else {
             return Filing::Honest;
         };
-        if levy.due == 0 {
-            return Filing::Honest;
-        }
         let scruples = morals(&self.lives[head]);
         let rng = world.rng.stream("campaign.crime").expect("crime stream");
         let dice = u64::from(roll(rng, 1_000));
@@ -168,30 +147,6 @@ impl Campaign {
         } else {
             Filing::Honest
         }
-    }
-
-    /// Chance, in permille, that a home hiding its levy is found out.
-    pub(super) fn evader_catch(&self, town: usize) -> u64 {
-        self.treasury_catch(town, self.office_catch(town, self.watch[town]))
-    }
-
-    /// What a home would be fined now for hiding this levy.
-    pub(super) fn evasion_fine(&self, levy: &Levy) -> u64 {
-        let spare = self.homes[levy.home].coins.saturating_sub(levy.due);
-        (levy.due * rules().evasion.penalty_multiple).min(spare)
-    }
-
-    /// A home hides its levy: found out, it owes a fine too.
-    pub(super) fn hide_levy(&mut self, levy: &Levy) -> Filing {
-        self.justice_totals.evasions += 1;
-        if !levy.noticed {
-            self.justice_totals.evaded += levy.due;
-            return Filing::Hidden;
-        }
-        self.justice_totals.evaders_caught += 1;
-        let fine = self.evasion_fine(levy);
-        self.justice_totals.fines += fine;
-        Filing::Caught { fine }
     }
 
     /// Month's end: pay a town's watch from its treasury; what it gets sets how much it notices.

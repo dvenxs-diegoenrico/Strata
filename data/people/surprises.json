@@ -22,10 +22,10 @@
   },
   "levy": {
     "answerDays": 336,
-    "situation": "La casa de {name} debe {due} monedas de gravamen este mes, y parte de los ahorros podría no declararse. Lo que decidas vale para un año.",
+    "situation": "La casa de {name} debe {due} monedas de gravamen este mes, y parte de los ahorros podría no declararse. Lo que respondas, o dejarlo a su carácter, vale para un año.",
     "options": [
-      { "label": "Pagarlo", "value": "order", "cost": "−{due} monedas", "gut": { "trait": 1, "text": "Lo que se debe se paga, y a otra cosa." } },
-      { "label": "Esconderlo", "value": "wealth", "cost": "Nada; si se descubre, −{due} monedas y −{fine} de multa", "gut": { "trait": 5, "text": "Lo que nadie ve, nadie lo cuenta." } }
+      { "label": "Pagarlo", "value": "order", "cost": "−{paid} monedas", "gut": { "trait": 1, "text": "Lo que se debe se paga, y a otra cosa." } },
+      { "label": "Esconder los ahorros", "value": "wealth", "cost": "Nada; si se descubre, −{paid} monedas y −{fine} de multa", "gut": { "trait": 5, "text": "Lo que nadie ve, nadie lo cuenta." } }
     ]
   }
 }

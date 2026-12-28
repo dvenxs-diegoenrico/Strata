@@ -187,7 +187,7 @@ fn a_word_lapses_on_its_day_whoever_gave_it() {
         campaign.day += 1;
         campaign.settle_moments(world);
     });
-    for (case, hide) in [(answered, false), (alone, true), (silent, true)] {
+    for (case, hide) in [(answered, Some(false)), (alone, None), (silent, None)] {
         let word = case.campaign().moments.levy_word.as_ref().unwrap();
         assert_eq!((word.until, word.hide), (day + YEAR, hide));
     }
@@ -260,25 +260,38 @@ fn another_life_is_asked_afresh() {
     assert!(case.campaign().moments.levy_word.is_none());
 }
 
-#[test]
-fn another_home_is_asked_afresh() {
+/// The followed head moves to a new home, and back to the old one when `back`.
+fn moved(back: bool) -> Case {
     let mut case = case(true, 0);
     case.until_asked(0);
     case.answer(PAY);
-    let day = case.campaign().day;
-    let old = case.home;
-    let first = case.couple[0];
+    let (old, first) = (case.home, case.couple[0]);
     case.home = case.with(|campaign, _| {
-        let town = campaign.homes[old].town;
-        let new = campaign.new_home(town);
-        campaign.homes[old].members.retain(|&id| id != first);
-        campaign.homes[new].members.push(first);
-        campaign.lives[first].household = new;
-        new
+        let new = campaign.new_home(campaign.homes[old].town);
+        campaign.move_home(first, new);
+        if back {
+            campaign.move_home(first, old);
+            // The first of the home once more, whose character it follows.
+            campaign.homes[old].members.sort_by_key(|&id| id != first);
+        }
+        if back {
+            old
+        } else {
+            new
+        }
     });
-    case.until_asked(0);
-    assert!(case.campaign().day < day + YEAR);
-    assert_eq!(case.asked(), 2);
+    case
+}
+
+#[test]
+fn moving_home_ends_the_word_for_good() {
+    for back in [false, true] {
+        let mut case = moved(back);
+        let day = case.campaign().day;
+        case.until_asked(0);
+        assert!(case.campaign().day < day + YEAR, "{back}");
+        assert_eq!(case.asked(), 2);
+    }
 }
 
 #[test]
@@ -311,7 +324,7 @@ fn the_card_says_what_is_owed_the_fine_and_the_risk() {
             panic!("two answers")
         };
         assert_eq!((pay.label, pay.risk), ("Pagarlo", Risk::Low));
-        assert_eq!((hide.label, hide.risk), ("Esconderlo", risk));
+        assert_eq!((hide.label, hide.risk), ("Esconder los ahorros", risk));
         assert!(hide.cost.contains(&(3 * due).to_string()), "{}", hide.cost);
     }
 }

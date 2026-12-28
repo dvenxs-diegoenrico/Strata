@@ -185,6 +185,7 @@ pub(super) fn surprises() -> &'static Surprises {
         assert!(0 <= accusation.believe_min && accusation.believe_min <= accusation.believe_max);
         assert!(accusation.believe_max <= 1_000);
         check(&accusation.options);
+        assert!(rules.levy.answer_days > 0);
         check(&rules.levy.options);
         rules
     })

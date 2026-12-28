@@ -795,7 +795,7 @@ impl Campaign {
         );
     }
 
-    fn move_home(&mut self, id: usize, destination: usize) {
+    pub(super) fn move_home(&mut self, id: usize, destination: usize) {
         let home = self.lives[id].household;
         if home == destination {
             return;
@@ -809,6 +809,9 @@ impl Campaign {
         }
         self.homes[destination].members.push(id);
         self.lives[id].household = destination;
+        if self.followed == Some(id) {
+            self.moments.new_home();
+        }
         if emptied {
             self.credit_moved(home, destination);
         }

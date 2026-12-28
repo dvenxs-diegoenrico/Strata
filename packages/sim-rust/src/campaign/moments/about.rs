@@ -128,7 +128,9 @@ impl Campaign {
                 taken,
                 believed,
             } => self.act_accusation(world, moment.person, tale, taken, believed, option),
-            About::Levy(ref levy) => self.act_levy(world, moment.person, levy, option),
+            About::Levy(ref levy) => {
+                self.act_levy(world, moment.person, levy, option, chosen);
+            }
         }
     }
 

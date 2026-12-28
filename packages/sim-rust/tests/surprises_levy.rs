@@ -92,8 +92,8 @@ fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
     assert!(chances > 0, "nobody could have hidden anything");
 }
 
-/// Ten years of a saver who always answers the levy the same way.
-fn ten_years(seed: u32, option: usize) -> (World, u32, u32) {
+/// Ten years of a saver who always answers the levy the same way (`None`, as character decides).
+fn ten_years(seed: u32, option: Option<usize>) -> (World, u32, u32) {
     let (mut world, id) = savers(seed);
     let (mut asked, mut days) = (Vec::new(), 0);
     let coins = world.campaign().unwrap().total_coins();
@@ -104,7 +104,7 @@ fn ten_years(seed: u32, option: usize) -> (World, u32, u32) {
                 let life = world.campaign().unwrap().life(id).unwrap();
                 asked.push((life.household, world.tick() / 24));
             }
-            world.answer(id, levy.then_some(option)).unwrap();
+            world.answer(id, option.filter(|_| levy)).unwrap();
         }
         world.advance_day();
         days += 1;
@@ -119,16 +119,19 @@ fn ten_years(seed: u32, option: usize) -> (World, u32, u32) {
 
 #[test]
 fn an_answered_levy_replays_and_makes_no_coin() {
-    for option in [0, 1] {
-        let mut total = 0;
+    for option in [Some(0), Some(1), None] {
+        let (mut total, mut lived) = (0, 0);
         for seed in 1..=3 {
             let (world, asked, days) = ten_years(seed, option);
-            println!("seed {seed}, option {option}: {asked} questions in {days} days");
             total += asked;
+            lived += days;
             let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
             assert_eq!(fidelity, replay::Fidelity::Verified);
             assert_eq!(books(&restored), books(&world));
         }
-        assert!(total > 0, "never asked");
+        assert!(
+            0 < total && total <= lived.div_ceil(YEAR),
+            "{option:?}: {total} questions in {lived} days"
+        );
     }
 }

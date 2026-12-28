@@ -1,6 +1,6 @@
 //! The moment of the levy: a month when the home could hide its savings from it. Whoever hides
-//! and whoever lets the chance pass throw today's dice (`justice.rs`); the followed home says it
-//! once, and its word stands for a year.
+//! and whoever lets the chance pass throw today's dice (`justice.rs`); the followed home is asked
+//! once, and its answer stands for a year: to pay, to hide, or to do as character does each month.
 use super::super::justice::Filing;
 use super::*;
 
@@ -25,13 +25,13 @@ pub(in super::super) struct Levy {
     pub noticed: bool,
 }
 
-/// What the followed life said about the levy of its home.
+/// What the followed life answered about the levy of the home it lives in.
 #[derive(Clone, Debug)]
 pub(super) struct Word {
-    home: usize,
     /// The day it is asked again.
     until: u32,
-    hide: bool,
+    /// Whether to hide it; `None` when it was left to character, which chooses month by month.
+    hide: Option<bool>,
 }
 
 impl Campaign {
@@ -52,20 +52,23 @@ impl Campaign {
             return None;
         }
         let word = self.moments.levy_word.as_ref();
-        let word = word
-            .filter(|word| word.home == levy.home && self.day < word.until)
-            .map(|word| word.hide);
-        if word == Some(false) {
-            return Some(Filing::Honest);
-        }
+        let word = word.filter(|word| self.day < word.until);
+        let hide = match word.map(|word| word.hide) {
+            Some(None) => return None,
+            Some(Some(false)) => return Some(Filing::Honest),
+            Some(Some(true)) => true,
+            None => false,
+        };
         // Character threw the dice of the watch only if it hides.
         if !hides {
             let seat = world.rng.stream("campaign.seat").expect("seat stream");
             levy.noticed = u64::from(roll(seat, 1_000)) < self.evader_catch(levy.town);
         }
-        if word == Some(true) {
+        if hide {
             let filing = self.hide_levy(levy);
-            self.tell_evader(world, person, filing.takes(levy.due));
+            if let Filing::Caught { fine } = filing {
+                self.tell_evader(world, person, levy.due, fine);
+            }
             return Some(filing);
         }
         let moment = Moment {
@@ -81,19 +84,25 @@ impl Campaign {
         self.lives[person].household == levy.home
     }
 
-    /// The answer acts on the levy it was asked about and, while the same life is followed, on
-    /// those of a year.
-    pub(super) fn act_levy(&mut self, world: &World, person: usize, levy: &Levy, option: usize) {
+    /// The answer acts on the levy it was asked about and, while the same life is followed in the
+    /// same home, on those of a year; character's (not `chosen`) leaves each month to character.
+    pub(super) fn act_levy(
+        &mut self,
+        world: &World,
+        person: usize,
+        levy: &Levy,
+        option: usize,
+        chosen: bool,
+    ) {
         let hide = option == HIDE;
-        let taken = self.late_filing(levy, hide);
+        let caught = self.late_filing(levy, hide);
         if self.has_seat(person) {
             self.moments.levy_word = Some(Word {
-                home: levy.home,
                 until: levy.day + rules::surprises().levy.answer_days,
-                hide,
+                hide: chosen.then_some(hide),
             });
-            if hide {
-                self.tell_evader(world, person, taken);
+            if let Some((paid, fine)) = caught {
+                self.tell_evader(world, person, paid, fine);
             }
         }
     }
@@ -107,8 +116,8 @@ impl Campaign {
     }
 
     /// The levy of a home that was asked, a day late and up to the coin that is left. The town
-    /// feels it with next month's. Returns what was paid and the fine.
-    fn late_filing(&mut self, levy: &Levy, hide: bool) -> (u64, u64) {
+    /// feels it with next month's. Returns what was paid and the fine of a home found out.
+    fn late_filing(&mut self, levy: &Levy, hide: bool) -> Option<(u64, u64)> {
         let filing = if hide {
             self.hide_levy(levy)
         } else {
@@ -123,17 +132,19 @@ impl Campaign {
         if levy.street || !self.treasury_rules {
             self.late_levy[levy.town] += paid;
         }
-        (paid, fine)
+        matches!(filing, Filing::Caught { .. }).then_some((paid, fine))
     }
 
     /// Tells the followed home, which hid its levy, that it was found out; what nobody noticed is
     /// not told.
-    fn tell_evader(&mut self, world: &World, person: usize, (paid, fine): (u64, u64)) {
-        if paid + fine == 0 {
-            return;
-        }
+    fn tell_evader(&mut self, world: &World, person: usize, paid: u64, fine: u64) {
+        let taken = if paid + fine == 0 {
+            "en casa no quedaban monedas".to_owned()
+        } else {
+            format!("pagó {paid} monedas y {fine} de multa")
+        };
         let text = format!(
-            "{} escondió el gravamen y se descubrió: pagó {paid} monedas y {fine} de multa.",
+            "{} escondió parte de sus ahorros al gravamen y se descubrió: {taken}.",
             world.people[person].name(person)
         );
         self.told(world, &[person], None, text);
@@ -141,11 +152,12 @@ impl Campaign {
 
     pub(super) fn levy_face(&self, world: &World, person: usize, levy: &Levy) -> Face {
         let texts = &rules::surprises().levy;
-        let due = levy.due.min(self.homes[levy.home].coins);
+        let paid = levy.due.min(self.homes[levy.home].coins);
         let fine = self.evasion_fine(levy);
         let fill = |text: &str| {
             text.replace("{name}", &world.people[person].name(person))
-                .replace("{due}", &due.to_string())
+                .replace("{due}", &levy.due.to_string())
+                .replace("{paid}", &paid.to_string())
                 .replace("{fine}", &fine.to_string())
         };
         Face {
