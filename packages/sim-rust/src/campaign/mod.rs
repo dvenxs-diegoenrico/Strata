@@ -1416,6 +1416,8 @@ impl Campaign {
     fn feed(&mut self, world: &mut World) {
         let mut workers = [0; MAX_TOWNS];
         let mut pay_workers = [0; MAX_TOWNS];
+        let mut at_work = [0; MAX_TOWNS];
+        let elsewhere = self.elsewhere_today();
         let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         self.diet.morning(self.lives.len());
@@ -1424,9 +1426,10 @@ impl Campaign {
             let life = &self.lives[id];
             let age = person.age(world.month);
             let stage = &rules::life().stages[rules::life().stage(age)];
-            let weight = if self.making_today(id) || self.at_shop_today(id) {
-                0
-            } else if life.activity.works() || life.practitioner {
+            let works = life.activity.works() || life.practitioner;
+            // Somebody making a thing, or in a workshop, is paid for that.
+            let weight = if works && !elsewhere.get(id).is_some_and(|&away| away) {
+                at_work[person.town] += 1;
                 stage.work_permille
             } else {
                 0
@@ -1576,7 +1579,7 @@ impl Campaign {
             }
         }
         self.pay_shops(world);
-        self.note_day_wages(world, &paid);
+        self.note_day_wages(at_work, &paid);
         self.withhold_wages();
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();

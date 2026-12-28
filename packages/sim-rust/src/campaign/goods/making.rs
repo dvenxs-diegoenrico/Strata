@@ -103,20 +103,19 @@ impl Campaign {
     }
 
     pub(super) fn hands_for_hire(&self, world: &World, town: usize) -> Hands {
-        let mut builders: Vec<(u16, usize)> = world
-            .living
-            .iter()
-            .copied()
-            .filter(|&id| world.people[id].town == town && self.can_work(world, id))
-            .map(|id| (self.skill_in(id, Skill::Building), id))
-            .collect();
-        builders.sort_by_key(|&(knows, id)| (std::cmp::Reverse(knows), id));
         let mut homes: Vec<usize> = self
             .active_homes
             .iter()
             .copied()
             .filter(|&home| self.homes[home].town == town)
             .collect();
+        let people = homes.iter().flat_map(|&home| &self.homes[home].members);
+        let mut builders: Vec<(u16, usize)> = people
+            .copied()
+            .filter(|&id| self.can_work(world, id))
+            .map(|id| (self.skill_in(id, Skill::Building), id))
+            .collect();
+        builders.sort_unstable_by_key(|&(knows, id)| (std::cmp::Reverse(knows), id));
         homes.sort_by_key(|&home| (self.homes[home].coins, home));
         let gatherers = homes
             .into_iter()
@@ -211,7 +210,7 @@ impl Campaign {
         home: usize,
         thing: Thing,
         mend: bool,
-        hands: &Hands,
+        hands: &mut Option<Hands>,
     ) {
         let town = self.homes[home].town;
         let wood = if mend {
@@ -228,6 +227,7 @@ impl Campaign {
         let Some(spare) = self.homes[home].coins.checked_sub(keep) else {
             return;
         };
+        let hands = hands.get_or_insert_with(|| self.hands_for_hire(world, town));
         let ways = self.ways(world, home, thing, mend, hands);
         let best = ways
             .into_iter()
@@ -252,6 +252,19 @@ impl Campaign {
     /// Whether a person spends the day making something, away from the fields and unpaid by them.
     pub(in super::super) fn making_today(&self, person: usize) -> bool {
         self.goods.homes.away.contains(&person)
+    }
+
+    /// By person, whether they make a thing or serve in a workshop today; empty if nobody does.
+    pub(in super::super) fn elsewhere_today(&self) -> Vec<bool> {
+        let away = &self.goods.homes.away;
+        if away.is_empty() && self.goods.shops.staff.is_empty() {
+            return Vec::new();
+        }
+        let mut elsewhere = vec![false; self.lives.len()];
+        for &id in away.iter().chain(self.goods.shops.staff.keys()) {
+            elsewhere[id] = self.making_today(id) || self.at_shop_today(id);
+        }
+        elsewhere
     }
 
     /// The day's work on what homes are making.

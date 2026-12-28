@@ -241,16 +241,13 @@ impl Campaign {
     }
 
     /// Notes what an average worker of each town was paid today.
-    pub(in super::super) fn note_day_wages(&mut self, world: &World, paid: &[u64; MAX_TOWNS]) {
+    pub(in super::super) fn note_day_wages(
+        &mut self,
+        workers: [u64; MAX_TOWNS],
+        paid: &[u64; MAX_TOWNS],
+    ) {
         if !self.goods.on {
             return;
-        }
-        let mut workers = [0; MAX_TOWNS];
-        for &id in &world.living {
-            let life = &self.lives[id];
-            let works = life.activity.works() || life.practitioner;
-            workers[world.people[id].town] +=
-                u64::from(works && !self.making_today(id) && !self.at_shop_today(id));
         }
         for (wage, (paid, workers)) in self
             .goods
@@ -322,8 +319,7 @@ impl Campaign {
             else {
                 continue;
             };
-            let hands = hands.get_or_insert_with(|| self.hands_for_hire(world, town));
-            self.start_work(world, home, thing, mend, hands);
+            self.start_work(world, home, thing, mend, &mut hands);
         }
     }
 

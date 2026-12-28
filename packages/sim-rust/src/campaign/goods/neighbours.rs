@@ -248,15 +248,17 @@ impl Campaign {
         for &home in &clients {
             self.goods.neighbours.asked[town] += self.homes[home].members.len() as u32;
         }
-        let kin: Vec<_> = clients
+        // Which of those who bake are of the family of each.
+        let ovens: Vec<usize> = makers
             .iter()
-            .map(|&home| self.kin_homes(world, home))
+            .map(|&(id, _)| self.lives[id].household)
             .collect();
+        let kin = self.kin_of(world, &ovens);
         // Relatives and friends of a neighbour who bakes go to them, the rest to the town's oven
         // while it has room, and then to whoever is left.
         let mut room = self.oven_room(town);
         for close in [true, false] {
-            for (&home, kin) in clients.iter().zip(&kin) {
+            for &home in &clients {
                 let people = self.homes[home].members.len();
                 if self.goods.neighbours.orders.contains_key(&home) {
                     continue;
@@ -271,7 +273,9 @@ impl Campaign {
                 let can_pay = self.can_order(town, home, price, keep);
                 let found = makers.iter().position(|&(maker, room)| {
                     let feels = self.feeling(home, maker);
-                    let near = kin.contains(&self.lives[maker].household)
+                    let near = kin
+                        .binary_search(&(home, self.lives[maker].household))
+                        .is_ok()
                         || feels.1 >= rules().good_hand.friend_from;
                     room >= people
                         && can_pay

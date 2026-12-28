@@ -157,7 +157,7 @@ pub(super) struct Shops {
     open: [Vec<Workshop>; MAX_TOWNS],
     sites: Vec<Site>,
     /// Who works in one, and how many days a week.
-    staff: BTreeMap<usize, (WorkshopKind, u32)>,
+    pub(super) staff: BTreeMap<usize, (WorkshopKind, u32)>,
     /// The day from which a kind that closed may open again.
     rest_until: [[u32; 3]; MAX_TOWNS],
     totals: ShopTotals,
