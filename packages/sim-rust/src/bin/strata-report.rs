@@ -1,11 +1,12 @@
 // Town-id loops read several per-town tables at once, as in the simulation (see lib.rs).
 #![allow(clippy::needless_range_loop)]
 
-use std::{env, fs, path::Path, process::ExitCode};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::{env, fs, path::Path, process::ExitCode, thread};
 use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::lab::{Layer, LAYERS};
-use strata_sim::lives;
+use strata_sim::lives::{self, rates};
 use strata_sim::minds;
 use strata_sim::replay::{self, MAX_SAVE_BYTES};
 use strata_sim::reports;
@@ -14,7 +15,7 @@ use strata_sim::terrain::Freshwater;
 /// `run` lists the rules after it, by their names in `lab::LAYERS`.
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--<regla>] [--live N] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--<regla>] [--live N [--islands M]] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -24,6 +25,8 @@ struct Options {
     difficulty: Difficulty,
     map: bool,
     live: Option<usize>,
+    /// With `live`: how many islands, from `seed` on, to measure what a life is asked.
+    islands: Option<u32>,
     houses: bool,
     family: Option<usize>,
     demography: bool,
@@ -55,6 +58,7 @@ fn options() -> Result<Option<Options>, String> {
         difficulty: Difficulty::Gentle,
         map: false,
         live: None,
+        islands: None,
         houses: false,
         family: None,
         demography: false,
@@ -123,6 +127,11 @@ fn options() -> Result<Option<Options>, String> {
                     .filter(|n| (1..=64).contains(n));
                 options.live = Some(lives.ok_or("--live expects 1 to 64 lives")?);
             }
+            "--islands" => {
+                let islands = value()?.parse::<u32>().ok();
+                let islands = islands.filter(|n| (1..=256).contains(n));
+                options.islands = Some(islands.ok_or("--islands expects 1 to 256 islands")?);
+            }
             "--stories" => options.stories = true,
             "--scene" => options.scene = true,
             "--tree" => {
@@ -147,6 +156,9 @@ fn options() -> Result<Option<Options>, String> {
     }
     if !(5..=65_536).contains(&options.founders) || options.years > 200 {
         return Err("Usa 5 a 65 536 fundadores y 0 a 200 años.".into());
+    }
+    if options.islands.is_some() && options.live.is_none() {
+        return Err("--islands va con --live.".into());
     }
     Ok(Some(options))
 }
@@ -465,6 +477,34 @@ fn print_economy(campaign: &strata_sim::campaign::Campaign) {
     );
 }
 
+/// Runs `work` on each island, several at a time. The order of the results is that of the seeds,
+/// whichever ends first.
+fn each_island<T: Send>(seeds: &[u32], work: impl Fn(u32) -> T + Sync) -> Vec<T> {
+    let next = AtomicUsize::new(0);
+    let threads = thread::available_parallelism().map_or(1, |n| n.get());
+    let mut done: Vec<(usize, T)> = thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads.min(seeds.len()))
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(&seed) = seeds.get(index) else {
+                            return mine;
+                        };
+                        mine.push((index, work(seed)));
+                    }
+                })
+            })
+            .collect();
+        let each = workers.into_iter();
+        each.flat_map(|worker| worker.join().expect("an island that ends"))
+            .collect()
+    });
+    done.sort_by_key(|(index, _)| *index);
+    done.into_iter().map(|(_, island)| island).collect()
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let Some(options) = options()? else {
         println!("{USAGE}");
@@ -480,6 +520,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(count) = options.live {
         if !layers.choices || loaded || options.record.is_some() {
             return Err("--live va con --choices, y no con --load ni --record.".into());
+        }
+        if let Some(islands) = options.islands {
+            let seeds: Vec<u32> = (0..islands).map(|n| options.seed.wrapping_add(n)).collect();
+            let measured = each_island(&seeds, |seed| {
+                rates::island(seed, count, options.years, layers)
+            });
+            print!(
+                "Semillas desde {} · {}",
+                options.seed,
+                rates::table(&measured)
+            );
+            return Ok(());
         }
         let lives = lives::measure(options.seed, count, options.years, layers);
         print!("Semilla {} · {}", options.seed, lives::table(&lives));

@@ -25,6 +25,7 @@ mod plea;
 mod promotion;
 mod rising;
 mod rules;
+mod stakes;
 #[cfg(test)]
 mod tests;
 mod theft;
@@ -36,6 +37,7 @@ use self::rules::rules;
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
 pub use rules::SURPRISE_LEVEL;
+pub use stakes::{Answers, Stakes};
 pub(super) use theft::STEAL;
 
 /// Saved by position: add new kinds at the end.
@@ -114,6 +116,8 @@ pub(super) struct Moments {
     bound: leaving::Bound,
     /// Who took a side in the rising of each town.
     stances: rising::Stances,
+    /// What residents answered, for whoever measures.
+    residents: Answers,
 }
 
 impl Moments {
@@ -247,6 +251,8 @@ impl Campaign {
                 self.moments.waiting.push(moment);
                 return;
             }
+        } else {
+            self.moments.residents[moment.kind() as usize][moment.usual] += 1;
         }
         self.act(world, &moment, moment.usual, false);
     }

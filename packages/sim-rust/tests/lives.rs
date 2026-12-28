@@ -1,7 +1,7 @@
 //! `strata-report --choices --live N`: the same lives lived under five simple plans.
 use std::process::Command;
 use strata_sim::campaign::{CampaignOptions, MomentKind};
-use strata_sim::lives::{self, Plan};
+use strata_sim::lives::{self, rates, Plan};
 
 fn options() -> CampaignOptions {
     CampaignOptions {
@@ -67,6 +67,8 @@ fn every_moment_is_told_by_its_kind() {
     let options = CampaignOptions {
         surprises: true,
         promotions: true,
+        goods: false,
+        hands: false,
         ..options()
     };
     let lived = lives::measure(6, 3, 25, options);
@@ -113,4 +115,65 @@ fn lives_need_the_layer() {
         .output()
         .unwrap();
     assert!(!out.status.success());
+}
+
+/// `--islands M`: how often a life is asked, in numbers that add up.
+#[test]
+fn what_a_life_is_asked_is_counted_by_year_and_kind() {
+    let options = CampaignOptions {
+        surprises: true,
+        promotions: true,
+        ..options()
+    };
+    let island = rates::island(6, 3, 12, options);
+    assert_eq!(island, rates::island(6, 3, 12, options));
+    assert_eq!(
+        island.lives.len(),
+        3,
+        "nobody comes of age in year 41 of twelve"
+    );
+    let kinds = MomentKind::ALL.len();
+    let mut asked = 0;
+    for life in &island.lives {
+        assert!(life.years.len() < 12);
+        let count = |kind: MomentKind| -> u32 {
+            let years = life.years.iter();
+            years.map(|year| year[kind as usize]).sum()
+        };
+        // Every suspicion, levy and plea of those years brings its coins.
+        for kind in [MomentKind::Accusation, MomentKind::Levy, MomentKind::Plea] {
+            let told = life.stakes.iter().filter(|(about, _)| *about == kind);
+            assert_eq!(told.count() as u32, count(kind), "{kind:?}");
+        }
+        assert!(life.stakes.iter().all(|(_, stakes)| stakes.bread > 0));
+        asked += MomentKind::ALL.map(count).iter().sum::<u32>();
+    }
+    assert!(asked > 0);
+    // Residents answer in the island where nobody is followed.
+    let pleas = island.residents[MomentKind::Plea as usize];
+    assert!(pleas.iter().sum::<u32>() > 0);
+    let table = rates::table(&[island]);
+    assert!(
+        table.contains("mediana") && table.lines().count() > kinds,
+        "{table}"
+    );
+}
+
+#[test]
+fn islands_measured_side_by_side_give_the_same_bytes() {
+    let run = |extra: &[&str]| {
+        let mut args = vec!["--juego", "--choices", "--surprises", "--years", "2"];
+        args.extend(extra);
+        let out = Command::new(env!("CARGO_BIN_EXE_strata-report"))
+            .args(args)
+            .output()
+            .unwrap();
+        (out.status.success(), out.stdout)
+    };
+    let line = ["--live", "1", "--islands", "3"];
+    let first = run(&line);
+    assert!(first.0);
+    assert_eq!(first, run(&line));
+    assert!(!run(&["--islands", "3"]).0, "it needs --live");
+    assert!(!run(&["--live", "1", "--islands", "0"]).0);
 }
