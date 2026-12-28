@@ -682,7 +682,7 @@ impl Campaign {
                 self.lives[id].hunger_cause
             } else {
                 self.lives[id].history.iter().rev().copied().find(|&event| {
-                    self.events[event].kind == EventKind::Choice && !self.moments.harmless(event)
+                    self.events[event].kind == EventKind::Choice && self.may_blame(id, event)
                 })
             };
             let entry = self.jobs.get_mut(&id).expect("job exists");

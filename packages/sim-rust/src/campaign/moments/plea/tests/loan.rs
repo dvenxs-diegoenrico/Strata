@@ -1,5 +1,8 @@
 //! The loan of a plea beside the neighbour's loan of the hunger card and those of credit.
+use super::super::super::careers::Job;
 use super::*;
+
+const YEAR: u32 = 336;
 
 fn lent() -> Case {
     let mut case = case();
@@ -62,30 +65,32 @@ fn a_loan_comes_due_like_any_other() {
     assert!(!case.campaign().moments.harmless(event));
 }
 
-/// Owing someone, or the lenders of the credit layer.
-fn indebted(credit: bool) -> Case {
+/// The home of the asker owes: this member of it a neighbour, or the lenders of the credit layer.
+fn indebted(debtor: Option<usize>) -> Case {
     let mut case = case();
-    let (asker, asked) = (case.asker, case.asked);
-    let poor = case.homes[0];
+    let (asked, poor) = (case.asked, case.homes[0]);
     let campaign = case.edit();
-    if credit {
+    if let Some(debtor) = debtor {
+        let event = campaign.events.len() - 1;
+        campaign.owe(debtor, asked, 50, event, cards::neighbour_loan());
+    } else {
         campaign.credit_turn_on();
         campaign.credit_earned(poor, 0);
         campaign.lending.debt[poor] = 50;
-    } else {
-        let creditor = campaign.homes[campaign.lives[asked].household].members[0];
-        let event = campaign.events.len() - 1;
-        campaign.owe(asker, creditor, 50, event, cards::neighbour_loan());
     }
     case
 }
 
 #[test]
-fn whoever_owes_already_is_not_lent_to() {
-    for credit in [false, true] {
-        let mut case = indebted(credit);
+fn a_home_where_anyone_owes_is_not_lent_to() {
+    let base = case();
+    let members = &base.campaign().homes[base.homes[0]].members;
+    let mate = members.iter().copied().find(|&id| id != base.asker);
+    assert!(mate.is_some());
+    for debtor in [Some(base.asker), mate, None] {
+        let mut case = indebted(debtor);
         let card = case.world.moment(case.asked).unwrap();
-        let reason = "Ya debe a otra persona.";
+        let reason = "Ya tiene una deuda.";
         assert_eq!(card.options[GIVE].blocked, None);
         assert_eq!(card.options[LEND].blocked, Some(reason));
         let (coins, regard) = (case.coins(), case.regard());
@@ -99,36 +104,116 @@ fn whoever_owes_already_is_not_lent_to() {
 
 #[test]
 fn a_home_that_owes_the_lenders_does_not_ask() {
-    let mut case = indebted(true);
+    let mut case = indebted(None);
     let poor = case.homes[0];
     let pleader = |case: &Case| case.campaign().pleader(&case.world, poor);
     assert_eq!(pleader(&case), None);
     case.edit().lending.debt[poor] = 0;
     assert_eq!(pleader(&case), Some(case.asker));
     // A favour owed to a neighbour leaves asking for a gift open.
-    let case = indebted(false);
+    let case = indebted(Some(case.asker));
     assert_eq!(pleader(&case), Some(case.asker));
 }
 
+/// A home lent to by a neighbour borrows from the lenders as well, and pays each on its own.
 #[test]
-fn a_home_lent_to_by_a_neighbour_borrows_from_nobody_else() {
-    for (option, surprises) in [(LEND, true), (REFUSE, true), (LEND, false)] {
-        let mut case = case();
-        case.answer(option).unwrap();
-        let poor = case.homes[0];
-        let (day, town) = (MONTH + 1, case.campaign().homes[poor].town);
-        let campaign = case.edit();
-        campaign.surprises_on = surprises;
-        campaign.credit_turn_on();
-        campaign.credit_earned(poor, COINS);
-        campaign.day = day;
-        campaign.homes[poor].coins = 0;
-        campaign.treasury[town] = 0;
-        for id in campaign.homes[poor].members.clone() {
-            campaign.lives[id].hunger = 30;
+fn a_loan_of_each_kind_can_stand_and_each_is_settled() {
+    let mut case = lent();
+    let (asker, poor) = (case.asker, case.homes[0]);
+    let town = case.campaign().homes[poor].town;
+    let campaign = case.edit();
+    campaign.credit_turn_on();
+    campaign.credit_earned(poor, COINS);
+    campaign.day += 1;
+    campaign.homes[poor].coins = 0;
+    campaign.treasury[town] = 0;
+    for id in campaign.homes[poor].members.clone() {
+        campaign.lives[id].hunger = 30;
+    }
+    let total = campaign.total_coins();
+    campaign.borrow_for_bread(poor);
+    assert_eq!(campaign.credit_totals().barred_days, 0);
+    assert!(campaign.household_debt(poor) > 0 && campaign.obligation(asker).is_some());
+    assert_eq!(campaign.total_coins(), total);
+    let (claims, debts) = campaign.credit_books();
+    assert_eq!(claims, debts);
+    // Good wages, which pay both.
+    let wages = campaign.markets[town].firm / 2;
+    campaign.markets[town].firm -= wages;
+    campaign.homes[poor].coins += wages;
+    let (mut neighbour, mut lenders) = (None, None);
+    for _ in 0..YEAR {
+        case.world.advance_day();
+        let campaign = case.campaign();
+        assert_eq!(campaign.total_coins(), total, "day {}", campaign.day);
+        if campaign.obligation(asker).is_none() {
+            neighbour.get_or_insert(campaign.day);
         }
-        campaign.borrow_for_bread(poor);
-        let borrows = campaign.household_debt(poor) > 0;
-        assert_eq!(borrows, option == REFUSE || !surprises, "{option}");
+        if campaign.household_debt(poor) == 0 {
+            lenders.get_or_insert(campaign.day);
+        }
+        if neighbour.is_some() && lenders.is_some() {
+            break;
+        }
+    }
+    assert_eq!(neighbour, Some(2 * MONTH), "on its own day");
+    assert!(lenders.is_some() && lenders != neighbour, "{lenders:?}");
+    let mut events = case.campaign().events();
+    assert!(
+        events.any(|event| event.actors.first() == Some(&asker) && event.text.contains("devolvió"))
+    );
+}
+
+/// Someone in a high place whom the town stops trusting, and what their fall is blamed on.
+fn fall(case: &mut Case, person: usize) -> Option<usize> {
+    let track = case.campaign().jobs.values().next().unwrap().track;
+    let job = Job {
+        track,
+        rank: 3,
+        skill: 500,
+        since: 0,
+    };
+    // Of working age and fed: nothing else brings them down.
+    case.world.people[person].born = case.world.month as i32 - 40 * 12;
+    case.edit().lives[person].hunger = 0;
+    case.edit().jobs.insert(person, job);
+    case.edit().standing.insert(person, [0, -50]);
+    case.with(|campaign, world| campaign.monthly_careers(world));
+    let mut events = case.campaign().events();
+    let fell = events.rfind(|event| {
+        event.kind == EventKind::Career
+            && event.actors[..] == [person]
+            && event.text.contains("perdió la confianza")
+    });
+    fell.expect("they fell").cause
+}
+
+#[test]
+fn a_lender_does_not_fall_for_a_default() {
+    for surprises in [true, false] {
+        let mut case = lent();
+        let (asker, asked) = (case.asker, case.asked);
+        for _ in 0..2 {
+            let due = case.campaign().obligation(asker).unwrap().due;
+            until(&mut case, due, 0);
+        }
+        let mut events = case.campaign().events();
+        let default = events
+            .rfind(|event| event.text.contains("se dio por perdida"))
+            .unwrap();
+        assert_eq!(default.actors[..], [asker, asked]);
+        let default = default.id;
+        drop(events);
+        case.edit().surprises_on = surprises;
+        let mut own = case.clone();
+        let mut debtor = case.clone();
+        // Without the layer, as before it.
+        assert_eq!(fall(&mut case, asked), (!surprises).then_some(default));
+        assert_eq!(fall(&mut debtor, asker), Some(default));
+        let town = own.world.people[asked].town;
+        let text = String::new();
+        let campaign = own.edit();
+        let choice = campaign.event_add(EventKind::Choice, Some(town), &[asked], None, text);
+        assert_eq!(fall(&mut own, asked), Some(choice));
     }
 }

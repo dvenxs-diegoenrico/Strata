@@ -140,6 +140,9 @@ pub use weather::{DroughtProtection, DroughtWatch, WeatherStatus, WellStatus, IR
 
 const DAYS_PER_YEAR: u32 = 12 * DAYS_PER_MONTH;
 const MAX_OPTIONS: usize = 13;
+/// The hunger from which it is told as an event, and what a day's food takes off it.
+const HUNGER_TOLD: u8 = 40;
+const HUNGER_FED: u8 = 5;
 pub(crate) const MAX_INPUTS: usize = 250_000;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -1590,7 +1593,7 @@ impl Campaign {
                     market.daily.fish_served += need;
                     market.month.fish_served += need;
                     resident.received_ration = false;
-                    resident.hunger = resident.hunger.saturating_sub(5);
+                    resident.hunger = resident.hunger.saturating_sub(HUNGER_FED);
                     if resident.hunger == 0 {
                         resident.unfed_no_grain = 0;
                         resident.unfed_unaffordable = 0;
@@ -1660,7 +1663,7 @@ impl Campaign {
                     market.grain -= need;
                     let coins = can_buy.then_some(home.coins);
                     self.diet.ate_bread(id, home.town, need, coins);
-                    resident.hunger = resident.hunger.saturating_sub(5);
+                    resident.hunger = resident.hunger.saturating_sub(HUNGER_FED);
                     if resident.hunger == 0 {
                         resident.unfed_no_grain = 0;
                         resident.unfed_unaffordable = 0;
@@ -1679,7 +1682,7 @@ impl Campaign {
                         5
                     };
                     resident.hunger = resident.hunger.saturating_add(penalty).min(100);
-                    if was_hungry < 40 && resident.hunger >= 40 {
+                    if was_hungry < HUNGER_TOLD && resident.hunger >= HUNGER_TOLD {
                         hunger_events.push((id, home.town, market.grain < need));
                     }
                 }

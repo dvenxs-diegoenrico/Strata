@@ -10,10 +10,6 @@ pub(super) const GIVE: usize = 0;
 pub(super) const LEND: usize = 1;
 pub(super) const REFUSE: usize = 2;
 
-/// The hunger from which `feed` tells it as an event, and what a day's food takes off.
-const TOLD_FROM: u8 = 40;
-const FED: u8 = 5;
-
 impl Campaign {
     /// The last thing of a month's last day, so that the followed life, who answers once the day
     /// is over, finds everything as residents did. One throw of `campaign.surprises` for each
@@ -86,7 +82,7 @@ impl Campaign {
         let able = |home: usize| {
             let resting = self.moments.asked_until.get(&home);
             home != own
-                && self.homes[home].coins >= enough
+                && self.purse(home) >= enough
                 && resting.is_none_or(|&until| self.day >= until)
         };
         let people = world.living.iter().copied();
@@ -127,19 +123,28 @@ impl Campaign {
             && self.lives[asker].household != home
     }
 
-    /// Whether someone of this home owes a neighbour. Such a home gets no loan of the credit
-    /// layer, as one with such a loan gets none from a neighbour.
-    pub(in super::super) fn owes_neighbour(&self, home: usize) -> bool {
+    /// Whether this home has a debt: anyone's in it to a neighbour, or one of the credit layer.
+    fn in_debt(&self, home: usize) -> bool {
         let members = &self.homes[home].members;
-        self.surprises_on && members.iter().any(|id| self.obligations.contains_key(id))
+        self.household_debt(home) > 0 || members.iter().any(|id| self.obligations.contains_key(id))
+    }
+
+    /// What this home holds but the levy it was asked about today: any other home has paid its
+    /// own by now.
+    fn purse(&self, home: usize) -> u64 {
+        let waiting = self.moments.waiting.iter();
+        let due = waiting.map(|moment| match &moment.about {
+            About::Levy(levy) if levy.home == home => levy.due,
+            _ => 0,
+        });
+        self.homes[home].coins.saturating_sub(due.sum())
     }
 
     /// Why each answer cannot be given now.
     fn plea_blocked(&self, person: usize, asker: usize, amount: u64) -> [Option<&'static str>; 3] {
         let texts = &rules::surprises().plea;
         let poor = self.homes[self.lives[person].household].coins < amount;
-        let owes = self.obligations.contains_key(&asker)
-            || self.household_debt(self.lives[asker].household) > 0;
+        let owes = self.in_debt(self.lives[asker].household);
         let no_coin = poor.then_some(texts.no_coin.as_str());
         [
             no_coin,
@@ -219,9 +224,10 @@ impl Campaign {
     fn told_hunger(&self, person: usize) -> Option<usize> {
         let life = &self.lives[person];
         let unfed = u32::from(life.unfed_no_grain) + u32::from(life.unfed_unaffordable);
-        let apart = u32::from(TOLD_FROM / FED) + unfed;
-        self.present_hunger(person)
-            .filter(|&event| life.hunger >= TOLD_FROM || self.day < self.events[event].day + apart)
+        let apart = u32::from(HUNGER_TOLD / HUNGER_FED) + unfed;
+        self.present_hunger(person).filter(|&event| {
+            life.hunger >= HUNGER_TOLD || self.day < self.events[event].day + apart
+        })
     }
 
     pub(super) fn plea_face(

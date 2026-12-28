@@ -116,7 +116,7 @@ impl Moments {
         self.levy_word = None;
     }
 
-    pub(super) fn harmless(&self, event: usize) -> bool {
+    fn harmless(&self, event: usize) -> bool {
         self.harmless.contains(&event)
     }
 }
@@ -181,6 +181,13 @@ impl Campaign {
         let event = self.event_add(EventKind::Choice, Some(town), who, cause, text);
         self.moments.harmless.insert(event);
         event
+    }
+
+    /// Whether this choice can explain why `person` lost their rank: with `surprises`, only one of
+    /// their own, never what someone else did to them.
+    pub(super) fn may_blame(&self, person: usize, event: usize) -> bool {
+        !self.moments.harmless(event)
+            && (!self.surprises_on || self.events[event].actors.first() == Some(&person))
     }
 
     /// With `surprises`, no later loss of rank is blamed on this choice either.

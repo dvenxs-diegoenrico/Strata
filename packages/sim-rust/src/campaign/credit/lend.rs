@@ -26,11 +26,10 @@ impl Campaign {
         }
     }
 
-    /// Whether `home` is shut out of credit after a default, or because it owes a neighbour who
-    /// helped it (`moments/plea.rs`).
+    /// Whether `home` is shut out of credit after a default.
     fn barred(&self, home: usize) -> bool {
         let pending = |&until: &u32| self.day < until;
-        self.lending.barred.get(&home).is_some_and(pending) || self.owes_neighbour(home)
+        self.lending.barred.get(&home).is_some_and(pending)
     }
 
     /// The most `home` may still borrow with a limit of `permille` of a month's wages.

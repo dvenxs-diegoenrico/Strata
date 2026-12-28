@@ -84,6 +84,48 @@ fn a_resident_and_a_player_leave_the_same_state() {
     }
 }
 
+/// A levy the followed home was asked about is still in its purse; a resident home has paid it.
+#[test]
+fn coin_owed_to_the_levy_is_not_counted() {
+    let eve = eve();
+    let rich = eve.homes[1];
+    let enough = 14 * eve.campaign().day_cost(eve.homes[0], &eve.world);
+    let due = 300;
+    for (paid, asks) in [(enough, true), (enough - 1, false)] {
+        let mut resident = eve.clone();
+        resident.edit().homes[rich].coins = paid;
+        resident.month(MONTH);
+        let mut seat = eve.clone();
+        seat.edit().homes[rich].coins = paid + due;
+        let levy = Levy {
+            home: rich,
+            town: seat.world.people[seat.asked].town,
+            due,
+            street: true,
+            day: MONTH,
+            noticed: false,
+        };
+        let person = seat.asked;
+        seat.edit().moments.waiting.push(Moment {
+            person,
+            usual: 0,
+            about: About::Levy(levy),
+        });
+        let mut other = seat.clone();
+        if let About::Levy(levy) = &mut other.edit().moments.waiting[0].about {
+            levy.home = seat.homes[0];
+        }
+        seat.month(MONTH);
+        assert_eq!(
+            (resident.asked_times(), seat.asked_times()),
+            (asks.into(), asks.into())
+        );
+        // The levy of another home takes nothing from this one.
+        other.month(MONTH);
+        assert_eq!(other.asked_times(), 1);
+    }
+}
+
 #[test]
 fn residents_give_lend_or_refuse_by_their_kindness() {
     let mut case = eve();

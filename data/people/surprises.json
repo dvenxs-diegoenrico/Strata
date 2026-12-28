@@ -43,7 +43,7 @@
     "days": "{count} días",
     "oneDay": "un día",
     "noCoin": "En casa no hay tantas monedas.",
-    "owes": "Ya debe a otra persona.",
+    "owes": "Ya tiene una deuda.",
     "options": [
       { "label": "Dárselas", "value": "loyalty", "cost": "−{coins} monedas de tu casa", "gut": { "trait": 3, "text": "Hoy es su puerta; mañana puede ser la tuya." } },
       { "label": "Prestárselas", "value": "fairness", "cost": "−{coins} monedas de tu casa; te deberá {back} en {term} días", "gut": { "trait": 1, "text": "Ayudar, sí, pero con las cuentas claras." } },
