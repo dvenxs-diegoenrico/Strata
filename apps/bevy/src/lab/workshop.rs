@@ -86,6 +86,7 @@ fn tool(rule: &str) -> &'static str {
         "hands" => "prop_plough",
         "posts" => "tool_staff",
         "promotions" => "prop_bench",
+        "childhood" => "prop_laundry",
         "hamlets" | "charters" | "districts" | "empty_hamlets" => "building_hut",
         "building" => "building_construction",
         "husbandry" => "animal_sheep",
