@@ -193,18 +193,14 @@ impl Mind {
     /// week it has lasted.
     fn fade(&mut self, day: u32) {
         let every = rules().memory.fade_weeks;
-        let mut faded = false;
-        for memory in self.memories.iter_mut().filter(|memory| !memory.formative) {
+        self.memories.retain_mut(|memory| {
             let weeks = (day - memory.day) / DAYS_PER_WEEK;
-            if weeks > 0 && weeks.is_multiple_of(every) {
+            if !memory.formative && weeks > 0 && weeks.is_multiple_of(every) {
                 memory.weight = memory.weight.saturating_sub(1);
-                faded = true;
             }
-        }
-        if faded {
-            self.memories.retain(|memory| memory.weight > 0);
-            self.tally();
-        }
+            memory.weight > 0
+        });
+        self.tally();
     }
 
     /// Notes anew what `wounds` and `names` say of the memories. After every change to them.

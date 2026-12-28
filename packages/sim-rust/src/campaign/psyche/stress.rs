@@ -211,9 +211,6 @@ impl Mind {
         let resilience = i32::from(self.character[Disposition::Resilience as usize]);
         let faithful = self.character[Disposition::Devotion as usize] >= tuning.comfort_from;
         for (i, felt) in self.feelings.iter_mut().enumerate() {
-            if *felt == 0 {
-                continue;
-            }
             let fades = nearest(i32::from(tuning.fade[i]) * (100 + resilience - 128), 100).max(1);
             let comfort = if faithful { tuning.comfort[i] } else { 0 };
             *felt = (i32::from(*felt) - fades - i32::from(comfort)).max(0) as u8;
@@ -258,10 +255,7 @@ impl Mind {
             add(&tuning.coping[coping as usize].tilt, drawn.clamp(0, 255));
             self.coping = Some(coping);
         }
-        if tilt != [0; Activity::ALL.len()] {
-            tilt = tilt.map(|sum| nearest(sum, tuning.tilt_per));
-        }
-        tilt
+        tilt.map(|sum| nearest(sum, tuning.tilt_per))
     }
 
     /// What draws them the most, and how strongly.
