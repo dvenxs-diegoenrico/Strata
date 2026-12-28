@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## Infancia: medida de las dos capas (2026-12-28)
+
+Tarea 7 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. 24 islas (semillas 1-24), 100 años, `choices` puesto en las dos ramas;
+«con» añade `childhood` y `childhood_surprises`. Diferencia por isla con su error. Nada ajustado después de medir.
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2704 | 2698 | −6 ± 53 |
+| Adultos que leen, por mil | 427 | 466 | +39 ± 38 |
+| Muertes de 5 a 15 años, por mil y año | 15,6 | 15,9 | +0,3 ± 0,6 |
+| Oficio de cada adulto (los cuatro) | | | igual, ± 0,3 puntos |
+| De 5 a 15 años con un amigo de otra casa, por mil | 23 | 623 | +600 ± 2 |
+| Mayores de 16 con un amigo de otra casa, por mil | 574 | 555 | **−19 ± 4** |
+| Finales (`strata-audit --rules all,choices[,childhood,childhood_surprises]`) | 22 continuidad, 2 motines | 23 continuidad, 1 guerra civil | |
+
+La única pega clara es la amistad de los mayores, 2 puntos menos. La causa probable, sin comprobar: cada persona recuerda como mucho a ocho
+conocidos (`change_opinion`), y la infancia ocupa parte de esos sitios. Sorpresas por infancia: padre enfermo 1,5, culpa 5,0, reto 4,5, burla 1,7,
+despedida 0,009.
+
+**Vidas leídas** (islas 1-9, nacimiento en el año 15, todo al carácter): cinco de las nueve no llegan a los 8 años (dos por mortalidad infantil
+antes de los 3, una a los 4, una por enfermedad a los 5, una por hambre a los 7). Las tres primeras que crecen: Osric (isla 3) tiene 17 preguntas de niño
+y dos de mayor, y muere a los 75; Torin (isla 6) cuida a su padre, que muere, comercia por mar, se arruina al enviudar y muere de hambre a los 45; Knut
+(isla 8) acaba de prestamista y muere a los 76. Entre el primer oficio y la muerte apenas se pregunta nada: la infancia es ahora la parte más viva.
+
 ## Infancia: empezar al nacer, las pantallas (2026-12-28)
 
 Tarea 6 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Todo solo con `--decisiones`; el juego normal no cambia.
@@ -44,6 +68,32 @@ Entre retos y peleas con quien se burla hay dos heridas cada tres infancias. Con
 
 **Decidido por Diego (2026-12-28):** los números se quedan como están, aunque culpas y retos se repitan. La despedida casi nunca llega porque
 casi ninguna familia se marcha (se pregunta siempre que pasa).
+## Las historias y el final, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El panel de historias y la página de cierre eran solo texto. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena por cada clase de historia** (`apps/bevy/src/seats/tale.rs`, 26). Se ve el día en que pasó: la gente con la edad, el pelo y la ropa de
+  entonces (`people::Kit::on`), la era y la estación de aquel año, y solo quien ya había nacido y no había muerto. Cambian con lo que cuentan los
+  sucesos: el cofre de una guerra lleva lo que se pagó (vacío si fueron 0 monedas), el desastre es crecida, incendio, ceniza, brote o mala cosecha, la casa
+  vuelve a levantarse solo si el pueblo la rehízo, la mesa está vacía si murieron de hambre, hay una tumba por cada hijo y un libro quemado de más por cada saber
+  olvidado. Las historias de una vida ponen a la misma persona dos veces, en el día de abajo y en el de arriba, con la edad de cada uno.
+- **La página de cierre** (`seats/farewell.rs`): «El último día» (la plaza del pueblo mayor: la isla creció, sigue igual, encogió o quedó vacía), «Las
+  épocas» (una casa y un vecino de cada era que la isla vivió) y «Tu gente» (las vidas seguidas: tumba o persona, con los suyos detrás), y después las
+  historias que la página cuenta. «Las épocas» falta si solo hubo una, y «Tu gente» si no se siguió a nadie.
+- **El panel de historias se pulsa**: la fecha de cada historia la pone en escena y se queda en ella. Los botones bajo la escena hacen lo mismo. La
+  puntuación de drama ya no se escribe: no cabía junto al escenario, y el orden de la lista ya la dice.
+- Muebles nuevos: el montón de libros ardiendo (`Thing::Books`, tablillas y rollos en la primera era) y la marea (`Thing::Tide`).
+- Capturas: `--panel historias --escena libros` vive hasta que una isla cuente esa historia; `--panel fin --escena epocas` vive la partida entera
+  (`telling.rs`).
+
+**Decisiones.** Ninguna escena enseña un motivo. Los vecinos de fondo son gente que vivía allí ese día, no testigos que la crónica nombre. La casa y el oficio
+de alguien en un día pasado son los últimos que se le conocen: la simulación no guarda los de antes.
+
+**Visto al hacerlo.** «Rivalidad» no salió en ninguna de cuatro islas de 200 años (semillas 2, 5, 7 y 8): pide que dos personas vivas se tengan las dos por
+debajo de -60. Su escena está hecha y probada con dos vecinos puestos a mano. «Una sangre, varios tronos» salió en una de las cuatro.
+
+**Medido.** Buscar las historias de una isla de 200 años cuesta de 55 a 75 ms, así que el escenario las busca una vez por semana y no cada día.
 
 ## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
 

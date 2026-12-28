@@ -196,7 +196,13 @@ fn everyone_and_their_names_are_before_the_eye() {
 #[test]
 fn what_a_ruler_has_is_drawn_with_colors_of_the_palette() {
     let palette = Palette::load().unwrap();
-    let mut things = vec![Thing::Map, Thing::Peak, Thing::Sacks(PILE)];
+    let mut things = vec![
+        Thing::Map,
+        Thing::Peak,
+        Thing::Sacks(PILE),
+        Thing::Books(9),
+        Thing::Tide,
+    ];
     things.extend((0..=3).map(Thing::Throne));
     things.extend([[0; 4], [1; 4], [2; 4]].map(Thing::Laws));
     things.extend((0..4).map(|field| Thing::Lore(field, 4)));

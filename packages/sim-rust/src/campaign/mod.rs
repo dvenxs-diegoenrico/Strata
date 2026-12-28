@@ -93,7 +93,7 @@ pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCred
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
-    era_ids, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
+    era_ids, era_label, era_reachable, technique_ids, DiscoveryTotals, Effects as DiscoveryEffects,
 };
 pub use discovery_view::FieldProgress;
 pub use diseases::{disease_ids, DiseaseTotals};

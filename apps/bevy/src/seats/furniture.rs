@@ -11,7 +11,7 @@ mod tables;
 
 use hearth::{hanging, hearth};
 use home::{bed, chest, cradle, rug, shelf};
-use realm::{lore, map, peak};
+use realm::{books, lore, map, peak, tide};
 use rites::{altar, arch, candle, toys, vase};
 use rule::{laws, sacks, throne};
 pub use rule::{DAIS, PILE};
@@ -58,6 +58,10 @@ pub enum Thing {
     Map,
     /// A shelf for a field of knowledge, and how many of its four boards are full.
     Lore(u8, u8),
+    /// So many books of the archive in a heap, black at the edges and still burning.
+    Books(u8),
+    /// The sea come close, with its edge at the front of the scene.
+    Tide,
     /// The volcano, as it is seen from the houses.
     Peak,
 }
@@ -129,7 +133,10 @@ struct Make {
 
 impl Thing {
     pub fn moves(self) -> bool {
-        matches!(self, Thing::Hearth | Thing::Cradle(_) | Thing::Candle)
+        matches!(
+            self,
+            Thing::Hearth | Thing::Cradle(_) | Thing::Candle | Thing::Books(_)
+        )
     }
 
     pub(crate) fn draw(self, b: &mut Builder, look: u8) {
@@ -166,6 +173,8 @@ impl Thing {
             Thing::Laws(levels) => laws(b, &make, levels),
             Thing::Sacks(count) => sacks(b, count),
             Thing::Map => map(b, &make),
+            Thing::Books(count) => books(b, &make, count),
+            Thing::Tide => tide(b),
             Thing::Peak => peak(b),
             Thing::Lore(field, full) => lore(b, &make, field, full),
         }

@@ -6,7 +6,7 @@
 //! frame and closes, so the look can be checked without sitting at the game (also on a machine
 //! with no screen, via Xvfb). `--pueblo` centres the camera on a town (1 to 5) and `--dias` lets
 //! the world live that many days first, to see another season. `--panel` opens a panel
-//! (cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras or
+//! (cronica, historias, fin, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras or
 //! inspector) over the view before the frame is saved; for `vida` the capture first follows the
 //! island's first adult, `fundar` picks the first site for Puerto and `obras` founds it there. `--menu si`
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
@@ -50,6 +50,7 @@ use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
+use strata_bevy::telling;
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::until::Until;
 use strata_bevy::wild::WildPlugin;
@@ -124,7 +125,8 @@ struct Capture {
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
     /// Show this scene of the followed life with `--panel vida`, or of the family with
-    /// `--panel linaje` or a town with `--panel gobierno` (`--escena`).
+    /// `--panel linaje` or a town with `--panel gobierno`, a story with `--panel historias` or
+    /// the last day with `--panel fin` (`--escena`).
     scene: Option<seats::Act>,
     /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
     lab: Option<LabShot>,
@@ -326,6 +328,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 target.panel = Some(match value.as_str() {
                     "cronica" => Kind::Chronicle,
                     "historias" => Kind::Stories,
+                    "fin" => Kind::Ending,
                     "linaje" => Kind::Lineage,
                     "censo" => Kind::Census,
                     "gobierno" => Kind::Government,
@@ -425,7 +428,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.scene = Some(
                     seats::Act::from_key(&value)
-                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia; sala, calle, granero… de un pueblo (seats::*::Scene::key)")?,
+                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia; sala, calle, granero… de un pueblo; dinastia, traicion, libros… de una historia; ultimo-dia, epocas, gente… del final (seats::*::Scene::key)")?,
                 );
             }
             "--obra" | "--desgaste" => {
@@ -649,6 +652,19 @@ fn capture_frame(
     }
     if let Some(scene) = capture.scene.take() {
         stage.only = Some(scene);
+    }
+    // These live on to where there is something to tell.
+    if matches!(capture.panel, Some(Kind::Stories | Kind::Ending)) {
+        if *frame < FOUND_FRAME {
+            return;
+        }
+        if capture.panel == Some(Kind::Ending) {
+            telling::finish(&mut sim);
+        } else if let Some(seats::Act::Tale(scene, _)) = stage.only {
+            if !telling::seek(&mut sim, scene) {
+                eprintln!("ninguna isla cuenta esa historia");
+            }
+        }
     }
     // It may take another island, which the first frames can't build yet.
     if *frame == FOUND_FRAME {

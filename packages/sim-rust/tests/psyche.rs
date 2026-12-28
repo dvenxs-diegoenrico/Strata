@@ -31,7 +31,7 @@ const PROMOTIONS: u32 = 1 << 6;
 const SURPRISES: u32 = 1 << 7;
 const CHILDHOOD: u32 = 1 << 8;
 const DRIVE: u32 = 1 << 9;
-const CHILDHOOD_SURPRISES: u32 = 1 << 10;
+const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -169,8 +169,10 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bit 3 waits for its layer, and from 11 on nobody has asked for one.
-    for bit in (0..32).filter(|bit| 1 << bit == HOLDINGS || 1 << bit > CHILDHOOD_SURPRISES) {
+    // Bits 3, 10 and 11 wait for their layers, and from 13 on nobody has asked for one.
+    let known = |bit| 1 << bit <= CHILDHOOD_SURPRISES && ![3, 10, 11].contains(&bit);
+    assert!(!known(HOLDINGS.trailing_zeros()));
+    for bit in (0..32).filter(|&bit| !known(bit)) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }
