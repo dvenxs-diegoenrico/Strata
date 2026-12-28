@@ -247,8 +247,10 @@ mod tests {
 
     #[test]
     fn the_followed_life_is_heard_and_an_old_game_is_not_news() {
-        let mut world = world();
-        let id = world.villager(0, None).unwrap();
+        let options = CampaignOptions::GAME;
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        // A grown-up: a child may die before anything else worth a call.
+        let id = crate::sim::first_adult(&world).unwrap();
         world.follow(id).unwrap();
         let mut ear = Listener::default();
         assert_eq!(ear.hear(&world, 0), None);
@@ -259,7 +261,17 @@ mod tests {
         }
         assert_eq!(calls.last(), Some(&Cue::Bell), "the death is heard");
         assert_eq!(calls.iter().filter(|&&cue| cue == Cue::Bell).count(), 1);
-        assert!(calls.contains(&Cue::Chime) || calls.contains(&Cue::Rise));
+        // What was heard is what that life went through, no more and no less.
+        let campaign = world.campaign().unwrap();
+        let history = || {
+            let events = campaign.life(id).unwrap().history.iter();
+            events.map(|&event| campaign.event(event).unwrap())
+        };
+        let home = history().any(|e| matches!(e.kind, EventKind::Birth | EventKind::Marriage));
+        assert!(home, "the test needs a life with a wedding or a birth");
+        assert!(calls.contains(&Cue::Chime));
+        let rose = history().any(|e| e.kind == EventKind::Career && e.text.contains("ascendió"));
+        assert!(rose || !calls.contains(&Cue::Rise));
         assert_eq!(ear.hear(&world, 0), None, "nothing is told twice");
         // The same world as another game, as when it is loaded: none of it is new.
         assert_eq!(ear.hear(&world, 1), None);
