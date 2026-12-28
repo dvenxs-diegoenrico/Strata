@@ -28,6 +28,7 @@ mod rules;
 #[cfg(test)]
 mod tests;
 mod theft;
+mod trade;
 use self::about::{About, Moment};
 use self::card::{coins, Face};
 use self::leaving::Leaving;
@@ -50,9 +51,13 @@ pub enum MomentKind {
     Plea,
     Leaving,
     Rising,
+    /// The first trade of someone who comes of age (option `childhood`). It happens once in a life,
+    /// so it is never left to character for good, and it stays last: no save keeps its position.
+    FirstTrade,
 }
 
 impl MomentKind {
+    /// Every kind that can be left to character, by position.
     pub const ALL: [Self; 8] = [
         Self::Temptation,
         Self::Match,
@@ -78,6 +83,7 @@ pub struct ChoiceTotals {
     pub matches: u32,
     /// Only those the player was asked about.
     pub promotions: u32,
+    pub trades: u32,
     pub warned: u32,
     /// Moments of the followed life by `MomentKind`, asked or left to character.
     pub asked: [u32; MomentKind::ALL.len()],
@@ -156,7 +162,7 @@ impl Campaign {
 
     /// Whether the player leaves this kind of moment to character.
     pub fn delegated(&self, kind: MomentKind) -> bool {
-        self.moments.delegated[kind as usize]
+        self.moments.delegated.get(kind as usize) == Some(&true)
     }
 
     fn has_seat(&self, person: usize) -> bool {
@@ -309,6 +315,9 @@ impl Campaign {
         self.room_for_order()?;
         if !self.has_seat(person) || world.people[person].died.is_some() {
             return Err("No llevas la vida de esta persona.");
+        }
+        if kind == MomentKind::FirstTrade {
+            return Err("Eso solo se elige una vez.");
         }
         if !kind.in_a_game(self.surprises_on) {
             return Err("Esta partida no tiene esa decisión.");

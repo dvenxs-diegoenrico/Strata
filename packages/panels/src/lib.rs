@@ -7,6 +7,7 @@ pub mod card;
 pub mod census;
 pub mod chronicle;
 pub mod command;
+pub mod cradle;
 pub mod decrees;
 pub mod ending;
 pub mod goods;
@@ -297,6 +298,7 @@ impl View {
                 self.draft.year = !self.draft.year;
                 self.draft.leanings = None;
             }
+            Action::Cradles => self.draft.cradles = !self.draft.cradles,
             Action::Lean(leaning) => {
                 self.draft.leanings = Some(year::flipped(sheet, leaning));
             }
@@ -342,6 +344,7 @@ impl View {
                     self.draft.year = false;
                     self.draft.leanings = None;
                 }
+                Command::Expect(_) => self.draft.cradles = false,
                 Command::Turn(_) => {
                     self.draft.activity = None;
                     self.draft.result = turn_day;

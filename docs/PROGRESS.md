@@ -27,6 +27,94 @@ debajo de -60. Su escena está hecha y probada con dos vecinos puestos a mano. �
 
 **Medido.** Buscar las historias de una isla de 200 años cuesta de 55 a 75 ms, así que el escenario las busca una vez por semana y no cada día.
 
+## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
+
+Tareas 3 y 4 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobadas por Diego junto con subir a 25 lo que quita una
+pelea. Misma capa `childhood`, **apagada en el juego y fuera de `all`**.
+
+- **Peleas.** `fightOpinion` pasa de -18 a -25: ya hay rivales de infancia.
+- **Aprender.** Cada semana de aprender entre los 5 y los 12 sube un 1 % la probabilidad de leer que dan la escuela y los padres, hasta un
+  80 % más y sin pasar del tope del pueblo. Sin escuela ni nadie que lea en casa sigue en cero.
+- **Acompañar al trabajo.** Desde los 8, la mitad de las semanas de ayudar en casa se pasan en el trabajo del padre o la madre que más sabe de
+  su oficio; quien lleva la vida puede pedir ocho semanas al año en la página del cumpleaños. Cada semana es un punto de habilidad inicial
+  (hasta 100) si a los 16 se toma ese oficio, y nada si se toma otro.
+- **El primer oficio.** A los 16 la vida seguida elige entre lo que va con su carácter, el oficio de casa y otro más. La carta dice quién
+  enseña, cuántos lo ejercen y con qué habilidad se llega. No dice cuánto paga cada uno porque al empezar todos pagan igual. Los demás toman
+  lo que ya tomaban. No se puede dejar «siempre» al carácter: solo pasa una vez, y por eso no gasta orden de guardado.
+- Con la capa, nadie asciende el mismo mes en que empieza: con la práctica de casa habría subido antes de poder elegir.
+
+**Medido** (100 años; semillas 9-24, y la lectura en 1-24; diferencia por semilla con su error):
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Adultos que leen, por mil | 464 | 451 | −13 ± 35 en las 24 |
+| Población final | 2866 | 2892 | +25 ± 30 |
+| A los 20, en el oficio de un padre (%) | 63,2 | 63,1 | −0,1 ± 0,6 |
+| Con rival, 6-12 (%) | 0 | 12,5 | |
+| Con amigo, 6-12 (%) | 0,1 | 93,4 | |
+
+- Los niños de la isla casi nunca eligen «aprender» por su cuenta (media 0 semanas): por eso la lectura de la isla no cambia, y aprender
+  cuenta sobre todo para la vida que se sigue.
+- Llegan a los 16 con unas 6 semanas de práctica de media. Quien sigue una vida y pide «Aprender» y «Acompañar» cada año llega con unas
+  57, y a los 20 tiene cerca de 205 de habilidad en vez de 140 (13 vidas contra 14, en dos islas: orientativo).
+- Seis de cada diez toman el oficio de un padre sin que nadie lo pida, así que la opción «El oficio de casa» sale a menudo como «Es el
+  mismo que va contigo».
+
+La partida congelada `game_childhood.save`, que solo existe en esta rama, se ha escrito de nuevo: cambian las órdenes (main ocupó 218 y
+219 con los talleres) y las reglas de la infancia.
+
+**Comprobado.** Con main dentro, 1.055 pruebas de simulación, paneles y herramientas y las del juego; el informe de 100 años con las reglas del juego sale igual que en main.
+En partidas con la capa, lo que planea quien lleva una vida mueve los dados de `campaign.childhood` de los demás niños (ya pasaba al jugar).
+
+**Pendiente:** las cinco sorpresas (después de la rama de sorpresas), nacer desde el menú de inicio y las 24 islas antes de encenderla.
+
+## Infancia: nacer y jugar (2026-12-28)
+
+Tareas 1 y 2 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobado por Diego. Capa `childhood` (bit 8 de la
+segunda palabra; órdenes 220 y 221; dados propios `campaign.childhood`), **apagada en el juego y fuera de `all`**; se prueba con
+`--decisiones`.
+
+- **Nacer.** Se elige una casa que espera un hijo; el asiento queda vacío hasta el parto y pasa al recién nacido (con gemelos, al
+  primero). Si la madre muere antes, se vuelve a elegir.
+- **Morir pequeño y seguir.** Quien muere antes de los 16 deja paso al hermano menor que ya viva; si no lo hay, al que nazca en dos
+  años; si la madre ya no puede, al pariente vivo más joven; y si no queda nadie, al próximo que nazca en el pueblo.
+- **Jugar.** De los 3 a los 12 años se juega con alguien de edad parecida: sube la opinión de los dos, y a veces acaba en pelea.
+- La crónica cuenta cada amistad una sola vez; antes la repetía cada vez que se enfriaba y volvía.
+
+**Medido** (semillas 1-16, 100 años, `choices` encendida en las dos; diferencia por semilla con su error):
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2635 | 2712 | +77 ± 68 |
+| Muertes de hambre | 394 | 396 | +3 ± 25 |
+| Motines y descontento (sucesos) | 90 | 92 | +2 ± 10 |
+| Delitos | 6319 | 6522 | +204 ± 191 |
+| Guerras (sucesos) | 13,1 | 13,6 | +0,5 ± 3,9 |
+| Amistades y rivalidades contadas | 12833 | 6935 | −5899 ± 407 |
+
+| Tiene un amigo de su edad (%) | 6-12 | 13-17 | 18-29 | 30-49 |
+|---|---|---|---|---|
+| sin | 0 | 12 | 33 | 31 |
+| con | 97 | 60 | 35 | 32 |
+
+**Lo que no sale bien, sin tocar hasta que Diego lo vea.** (1) No hay rivales: 0 % a cualquier edad. Una pelea quita 18, no llega a
+enemistad y se olvida en semanas; así la sorpresa del abusón no tiene de dónde salir. (2) Casi nadie se queda solo (3 %). (3) De
+quienes tenían un amigo a los 12, el 7 % lo conserva a los 30: sin visitas, la opinión se apaga sola. La visita entre
+adultos es el arreglo de Vida 2, de otra sesión.
+
+**Propuesta, probada aparte; Diego eligió 25 y está aplicada arriba** (4 islas, 100 años; `fightOpinion` en los datos):
+
+| Lo que quita una pelea | con rival, 6-12 | con amigo, 6-12 |
+|---|---|---|
+| 18 | 0 % | 97 % |
+| 25 | 13 % | 94 % |
+| 30 | 22 % | 91 % |
+| 45, y peleas más frecuentes | 74 % | 64 % |
+
+**Comprobado.** 774 pruebas de simulación, paneles y herramientas; las del juego en Bevy; el informe de 100 años con las reglas del
+juego sale igual que en main. `play_does_not_skip_a_waiting_moment` tomaba por encrucijada una carta antigua, que sí se puede
+aplazar, y no contaba con que esa vida muriera antes: ahora distingue lo uno y sigue otra vida en lo otro.
+
 ## La pestaña «Mente» (capa `psyche`, apagada; pieza 1, tarea 7) (2026-12-28)
 
 **Construido.** Con `cargo strata jugar -- --mente` las partidas nuevas llevan la capa `psyche` y la ficha de la vida seguida tiene dos
