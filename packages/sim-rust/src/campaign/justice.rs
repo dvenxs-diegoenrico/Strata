@@ -242,7 +242,7 @@ impl Campaign {
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
         if noticed {
-            self.event_add(
+            let sentence = self.event_add(
                 EventKind::Justice,
                 Some(town),
                 &[thief, owner],
@@ -252,6 +252,7 @@ impl Campaign {
                     TOWN_NAMES[town]
                 ),
             );
+            self.psyche_tone(sentence, -1);
         }
         Some(rumors::Offence {
             thief,
@@ -261,6 +262,15 @@ impl Campaign {
             noticed,
             taken: if noticed { 0 } else { take },
         })
+    }
+
+    /// Whether the guards saw this theft: then it took nothing, and their own event, right after it,
+    /// names the thief to everyone. Nobody knows whose the others were.
+    pub(super) fn was_foiled(&self, crime: &Event) -> bool {
+        let after = self.events.get(crime.id + 1);
+        crime.kind == EventKind::Crime
+            && after
+                .is_some_and(|next| next.kind == EventKind::Justice && next.cause == Some(crime.id))
     }
 
     /// Each adult acts on their weekly day: the poor and unscrupulous may steal.

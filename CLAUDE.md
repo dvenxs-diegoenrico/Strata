@@ -268,11 +268,21 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
   (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
   acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
+- Inner life (`campaign/psyche.rs` + `psyche/`, `data/people/psyche.json`, option `psyche`, second flag word, bit 5, plus a level word;
+  event `Feeling`; design `docs/superpowers/specs/2026-12-27-psyche-design.md`, piece 1 of 8): everyone has a `Mind`: twelve dispositions
+  born from their traits and values and bent by what they remember, ten feelings, stress, twelve memories. `psyche_day` runs last in the day
+  and judges each event for whom it reaches (role, weight, expectation, blame); an event's tone is tagged where it is emitted
+  (`psyche_tone`). Once a week feelings fade, stress is weighed and the pull goes to `choose`; heavy stress breaks into a crisis from the
+  age of 13. Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
+  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. It never writes `traits` or
+  `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
+  that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
+  what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 6 `promotions`, 7 `surprises` and 8 `childhood`; 3 `holdings` and 5 `psyche` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises` and 8 `childhood`; 3 `holdings` is spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

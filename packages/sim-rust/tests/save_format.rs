@@ -136,8 +136,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         Some("La partida pertenece a otra versión de la simulación.")
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
-    // goods, 6 promotions, 7 surprises and 8 childhood are known.
-    for bit in [3, 5].into_iter().chain(9..32) {
+    // goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
+    // surprises and 8 childhood are known.
+    for bit in [3].into_iter().chain(9..32) {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

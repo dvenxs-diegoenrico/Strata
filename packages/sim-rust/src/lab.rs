@@ -367,6 +367,12 @@ pub const LAYERS: &[Layer] = &[
         ["choices"]
     ),
     layer!(
+        "psyche",
+        psyche,
+        "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
+        []
+    ),
+    layer!(
         "childhood",
         childhood,
         "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
@@ -430,6 +436,7 @@ impl CampaignOptions {
         goods: false,
         promotions: false,
         surprises: false,
+        psyche: false,
         childhood: false,
         codes: false,
     };

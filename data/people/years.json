@@ -7,6 +7,7 @@
   "learningGives": "sentido; más fácil aprender a leer",
   "rivalOpinion": -50,
   "mostEvents": 5,
+  "badWeeks": { "hungry": "hambre", "ill": "enfermedad", "low": "abatimiento" },
   "leanings": [
     {"id": "labor", "activity": "work", "weeks": 12, "label": "Trabajar más", "gives": "cosecha y jornal", "costs": ""},
     {"id": "save", "activity": "thrift", "weeks": 12, "label": "Trabajar y gastar poco", "gives": "jornal y comodidad", "costs": ""},

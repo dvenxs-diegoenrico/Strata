@@ -176,6 +176,9 @@ pub struct CampaignOptions {
     /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
     /// neighbours, leaving town and risings are decided person by person.
     pub surprises: bool,
+    /// The inner life of every resident (`campaign/psyche.rs`): character, feelings and memories
+    /// moved by what happens to them.
+    pub psyche: bool,
     /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
     /// make friends and rivals by playing. Needs choices, careers and letters.
     pub childhood: bool,
@@ -523,6 +526,9 @@ impl World {
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
             campaign.promotions.on = options.promotions && options.careers;
+            if options.psyche {
+                campaign.psyche_turn_on();
+            }
             campaign.childhood.on =
                 options.childhood && options.choices && options.careers && options.letters;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;

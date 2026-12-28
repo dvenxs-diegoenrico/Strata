@@ -1,5 +1,4 @@
 //! Who children play with, and what comes of it.
-use super::super::people::change_opinion;
 use super::*;
 use crate::rng::Rng;
 
@@ -35,7 +34,7 @@ impl Campaign {
         };
         let mut crossed = false;
         for (child, other) in [(id, mate), (mate, id)] {
-            let (old, now) = change_opinion(&mut self.lives[child].opinions, other, change);
+            let (old, now) = self.move_opinion(child, other, change);
             crossed |= if fought {
                 old > -50 && now <= -50
             } else {
@@ -51,7 +50,8 @@ impl Campaign {
             };
             let text = format!("{} y {} {bond}.", names[0], names[1]);
             let place = people[id].town;
-            self.event_add(EventKind::Bond, Some(place), &[id, mate], None, text);
+            let event = self.event_add(EventKind::Bond, Some(place), &[id, mate], None, text);
+            self.psyche_tone(event, if fought { -1 } else { 1 });
         }
     }
 

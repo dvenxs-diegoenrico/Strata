@@ -160,7 +160,11 @@ impl Campaign {
             }
             _ => {}
         }
-        for (weeks, what) in [(start.hungry, "hambre"), (start.ill, "enfermedad")] {
+        for (weeks, what) in [
+            (start.hungry, &rules().bad_weeks.hungry),
+            (start.ill, &rules().bad_weeks.ill),
+            (start.low, &rules().bad_weeks.low),
+        ] {
             match weeks {
                 0 => {}
                 1 => lines.push(format!("Pasaste una semana de {what}.")),
@@ -220,14 +224,10 @@ impl Campaign {
     }
 
     /// An event as this person knows it. Whoever is robbed unseen misses the coins but not who took
-    /// them; a thief who was seen has the guard's event right after the crime.
+    /// them.
     fn event_told(&self, event: &Event, person: usize) -> String {
         let robbed = event.kind == EventKind::Crime && event.actors.first() != Some(&person);
-        let seen = self
-            .events
-            .get(event.id + 1)
-            .is_some_and(|next| next.kind == EventKind::Justice && next.cause == Some(event.id));
-        if robbed && !seen {
+        if robbed && !self.was_foiled(event) {
             "Alguien se llevó monedas de casa sin que nadie lo viera.".to_owned()
         } else {
             event.text.clone()

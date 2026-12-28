@@ -251,6 +251,7 @@ impl Campaign {
             if eruption.evacuated { "; la evacuación salvó muchas vidas" } else { "" }
         );
         let event = self.event_add(EventKind::Volcano, Some(town), &[], cause, text.clone());
+        self.psyche_tone(event, -1);
         world.log(text);
         let (homes, fields) =
             self.apply_damage(world, town, damage::Blow::Eruption, false, Some(event));

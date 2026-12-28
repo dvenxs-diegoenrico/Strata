@@ -390,6 +390,20 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_one_flag_word", {
+        // Two years of the game, frozen before any save had a second word of flags:
+        // `tests/psyche.rs` checks that a save without those layers keeps every byte.
+        let options = CampaignOptions {
+            credit: false,
+            necessity: false,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..2 * DAYS {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     let world = childhood(3).expect("another seed is needed");
     worlds.push(("game_childhood", replay::encode(&world)));
     worlds.push((

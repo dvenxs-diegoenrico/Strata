@@ -225,6 +225,7 @@ pub fn kind_name(kind: EventKind) -> &'static str {
         EventKind::Shortage => "Escasez",
         EventKind::Blight => "Plaga",
         EventKind::Unrest => "Descontento",
+        EventKind::Feeling => "Carácter",
         _ => "Suceso",
     }
 }
