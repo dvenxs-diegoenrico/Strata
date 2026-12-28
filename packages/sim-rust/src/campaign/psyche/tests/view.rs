@@ -331,3 +331,67 @@ fn a_crisis_can_be_told_from_a_change() {
     }
     assert_eq!(kind(&world, usize::MAX), None);
 }
+
+/// Nobody can say yet what a small child is like: nothing is named, changed or torn, whatever they
+/// were born with. The rest of the page reads as anyone's.
+#[test]
+fn a_small_child_has_no_character_to_speak_of() {
+    let mut world = island(1_100);
+    let person = neighbours(&world, 0, 1)[0];
+    make(&mut world, person, Disposition::Devotion, 220);
+    make(&mut world, person, Disposition::Doubt, 200);
+    aged(&mut world, person, 2);
+    let page = view(&world, person);
+    assert_eq!((page.character, page.changes), (vec![], vec![]));
+    assert_eq!(page.pull, None);
+    let said = lines(&world, person);
+    assert!(said.contains(&"Carácter: aún por formarse.".to_owned()));
+    aged(&mut world, person, 6);
+    let page = view(&world, person);
+    assert!(page.pull.is_some() && page.character.len() == 2);
+}
+
+/// The panel lays the page out part by part, in the words of the report's lines.
+#[test]
+fn the_page_is_told_part_by_part() {
+    let mut world = island(1_100);
+    let person = neighbours(&world, 0, 1)[0];
+    aged(&mut world, person, 40);
+    carry(&mut world, person, 600);
+    make(&mut world, person, Disposition::Devotion, 220);
+    make(&mut world, person, Disposition::Doubt, 200);
+    let fire = tell(&mut world, EventKind::Fire, 0, &[]);
+    remembers(&mut world, person, fire, Feeling::Fear, Blame::God);
+    feel(&mut world, person, Feeling::Fear, 100);
+    campaign(&mut world).psyche.minds[person].memories[0].formative = true;
+    let page = view(&world, person);
+    let campaign = world.campaign().unwrap();
+    let told = campaign.mind_told(&world, person, &page);
+    let of = |part: MindPart| told.iter().find(|said| said.part == part).unwrap();
+    let fear = of(MindPart::Now);
+    assert_eq!(
+        (&*fear.text, &*fear.note),
+        ("miedo", &*page.feelings[0].about)
+    );
+    assert_eq!(fear.event, Some(fire));
+    let memory = of(MindPart::Memory);
+    assert_eq!(memory.note, "año 1, no se borra");
+    assert!(memory.text.starts_with('«') && memory.text.ends_with('»'));
+    assert_eq!(memory.event, Some(fire));
+    assert_eq!(
+        of(MindPart::Pull).text,
+        "devoción y duda; puede más: devoción"
+    );
+    let heads = [MindPart::Now, MindPart::Pull, MindPart::Early].map(MindPart::name);
+    assert_eq!(
+        heads,
+        ["Ahora", "Se debate entre", "Le marcó sin que lo recuerde"]
+    );
+    let said = lines(&world, person);
+    for one in &told {
+        let line = said.iter().find(|line| line.contains(&one.text));
+        let line = line.unwrap_or_else(|| panic!("{one:?} is not in {said:?}"));
+        assert!(line.starts_with(one.part.name()) && line.contains(&one.note));
+    }
+    assert!(!Feeling::Fear.lifts() && Feeling::Hope.lifts());
+}
