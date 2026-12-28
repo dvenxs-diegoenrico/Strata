@@ -28,6 +28,8 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
         weight,
         blame: Blame::Nobody,
         formative,
+        dear: None,
+        apart: 0,
         kind: EventKind::Weather,
         reopened: None,
         latest: Latest {

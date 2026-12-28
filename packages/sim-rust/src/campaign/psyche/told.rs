@@ -184,7 +184,10 @@ impl Campaign {
             Told {
                 note: when,
                 event: memory.event,
-                ..Told::new(part, words.event.replace("{suceso}", &memory.text))
+                ..Told::new(
+                    part,
+                    words.event.replace("{suceso}", &memory.text) + &memory.betrayed,
+                )
             }
         }));
         told
@@ -266,6 +269,17 @@ impl Campaign {
                 .unwrap_or(&event.text)
                 .to_owned(),
         }
+    }
+
+    /// Who did what a memory tells and what they were to whoever remembers it, if they were dear.
+    pub(super) fn betrayed(&self, world: &World, memory: &Memory) -> String {
+        let (Some(tie), Blame::Person(peer)) = (memory.dear, memory.blame) else {
+            return String::new();
+        };
+        let female = world.try_person(peer).is_some_and(|person| person.female);
+        let words = &sight().ties[tie as usize][usize::from(female)];
+        let line = sight().lines.betrayed.replace("{lazo}", words);
+        fill(&line, [named(world, peer), None])
     }
 
     pub(super) fn year_of(&self, event: usize) -> u32 {

@@ -57,6 +57,8 @@ pub struct FeelingLine {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MemoryLine {
     pub text: String,
+    /// Who did it to them, when it was somebody dear: «Greta L3, que era su amiga». Empty otherwise.
+    pub betrayed: String,
     /// From 1, as the chronicle counts them.
     pub year: u32,
     /// The year it last came back, if it was another and they remember the first.
@@ -167,6 +169,7 @@ impl Campaign {
             let early = age_at(world, person, memory.day) < sight().remember_from;
             let line = MemoryLine {
                 text: self.recalled(person, memory.event),
+                betrayed: self.betrayed(world, memory),
                 year,
                 again: Some(latest).filter(|&latest| latest != year && !early),
                 formative: memory.formative,
@@ -175,6 +178,7 @@ impl Campaign {
             };
             let told = |other: &&mut MemoryLine| {
                 (&other.text, other.year, other.again) == (&line.text, line.year, line.again)
+                    && other.betrayed == line.betrayed
             };
             match lines.iter_mut().find(told) {
                 Some(told) => told.formative |= line.formative,
@@ -205,6 +209,7 @@ impl Campaign {
                 blame: memory.blame,
                 role: self.role_then(world, person, memory),
                 proud,
+                betrayed: memory.dear.is_some(),
                 times: 1,
                 age,
             };
@@ -249,10 +254,11 @@ impl Campaign {
 
     /// Whether what a memory tells is known to have befallen a person or their closest kin.
     fn was_close(&self, world: &World, person: usize, memory: &Memory) -> bool {
-        let near = [Role::Subject, Role::Other, Role::Household, Role::Kin];
-        let reaches = rules().appraisals.iter().any(|entry| {
-            entry.kind == memory.kind && near.into_iter().any(|role| entry.reaches(role))
-        });
+        let near = Role::ALL.into_iter().filter(|role| role.is_close());
+        let reaches = rules()
+            .appraisals
+            .iter()
+            .any(|entry| entry.kind == memory.kind && near.clone().any(|role| entry.reaches(role)));
         let (Some(event), Some(me)) = (self.event(memory.event), world.try_person(person)) else {
             return false;
         };

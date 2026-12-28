@@ -132,6 +132,7 @@ fn no_memory_remakes_an_adult() {
                             blame,
                             role,
                             proud,
+                            betrayed: blow.betrays,
                             times,
                             age: 18,
                         });
@@ -164,7 +165,7 @@ fn a_wedding_makes_those_who_marry_surer_of_themselves() {
     tell(&mut world, EventKind::Marriage, 0, &people);
     day_ends(&mut world);
     let more = |person| i32::from(is(&world, person, Disposition::SelfEsteem)) - 128;
-    assert_eq!([people[0], people[1], mate].map(more), [10, 10, 0]);
+    assert_eq!([people[0], people[1], mate].map(more), [12, 12, 0]);
     assert!(!mind(&world, mate).memories.is_empty());
 }
 
@@ -297,7 +298,7 @@ fn a_rise_forms_only_whoever_rises() {
         [Discipline, Ambition, SelfEsteem, Pride]
             .map(|side| i32::from(is(&world, person, side)) - 128)
     };
-    assert_eq!(after(1, 0), [19, 19, 17, 7]);
+    assert_eq!(after(1, 0), [24, 24, 21, 9]);
     assert_eq!(after(1, 1), [0; 4]);
     assert_eq!(after(-1, 2), [0; 4]);
 }

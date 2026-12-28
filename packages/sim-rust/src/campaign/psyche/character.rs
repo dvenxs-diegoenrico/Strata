@@ -49,6 +49,8 @@ pub(super) struct Lesson {
     /// Who whoever learns it was in it.
     pub(super) role: Role,
     pub(super) proud: bool,
+    /// Whether whoever is blamed was dear to them.
+    pub(super) betrayed: bool,
     /// How many of the kind they have lived.
     pub(super) times: u8,
     pub(super) age: u32,
@@ -64,7 +66,8 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
             && (row.blame.is_empty() || row.blame.iter().any(|&who| names(who, lesson.blame)))
             && row.kind.is_none_or(|of| of == lesson.kind)
             && (row.who.is_empty() || row.who.contains(&lesson.role))
-            && row.before.is_none_or(|before| lesson.age < before);
+            && row.before.is_none_or(|before| lesson.age < before)
+            && (!row.betrayed || lesson.betrayed);
         if !fits {
             continue;
         }
@@ -94,14 +97,13 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
 }
 
 impl Mind {
-    /// What a memory of this weight does to the character of whoever has just formed it, having
+    /// What a memory does to the character of whoever has just formed it, having
     /// lived `times` of its kind.
     pub(super) fn bend(
         &mut self,
         kind: EventKind,
         role: Role,
         judgement: &Appraised,
-        weight: u8,
         times: u8,
         age: u32,
     ) {
@@ -111,10 +113,11 @@ impl Mind {
             blame: judgement.blame,
             role,
             proud: self.is_proud(),
+            betrayed: judgement.dear.is_some(),
             times,
             age,
         });
-        let depth = i64::from(weight) * i64::from(plasticity(age));
+        let depth = i64::from(judgement.weight) * i64::from(plasticity(age));
         for (level, pull) in self.character.iter_mut().zip(pulls) {
             // To the nearest whole: cut short, a light memory would never bend an adult.
             let moved = (pull * depth + (pull * depth).signum() * 500_000) / 1_000_000;

@@ -1,5 +1,6 @@
 //! What the page of a mind shows, and in what words (`view` in the data).
 use super::super::stress::{Coping, Crisis, MOST};
+use super::super::ties::Tie;
 use super::super::Disposition;
 use super::appraisals::{candidates, event_kind, feeling, Candidate, Entry};
 use super::by_key;
@@ -27,6 +28,7 @@ pub(super) struct RawSight {
     crises: BTreeMap<String, String>,
     traits: BTreeMap<String, RawTrait>,
     blamed: BTreeMap<String, BTreeMap<String, String>>,
+    ties: BTreeMap<String, [String; 2]>,
     about: BTreeMap<String, About>,
     lines: Map<String, Value>,
     gone: Map<String, Value>,
@@ -89,6 +91,8 @@ pub(in super::super) struct Lines {
     /// What is remembered, and with its year.
     pub(in super::super) event: String,
     pub(in super::super) recalled: String,
+    /// After what is remembered, who did it, when they were dear.
+    pub(in super::super) betrayed: String,
     /// The year of a memory; of one that came back; of one that stays for life.
     pub(in super::super) when: String,
     pub(in super::super) again: String,
@@ -124,6 +128,8 @@ pub(in super::super) struct Sight {
     pub(in super::super) traits: [[[String; 2]; 2]; 12],
     /// By feeling, whom it is about when someone is answerable.
     pub(in super::super) blamed: [Vec<(Candidate, String)>; 10],
+    /// By `Tie`, what somebody dear was, of a man and of a woman.
+    pub(in super::super) ties: [[String; 2]; Tie::ALL.len()],
     pub(in super::super) about: Vec<(EventKind, About)>,
     pub(in super::super) lines: Lines,
     /// The lines of whoever has died, who no longer does any of it.
@@ -201,6 +207,7 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         traits: by_key("view.traits", &dispositions, raw.traits)?
             .map(|words| [words.low, words.high]),
         blamed,
+        ties: by_key("view.ties", &Tie::ALL.map(Tie::key), raw.ties)?,
         about,
         lines: Lines::read("lines", raw.lines)?,
         gone: Lines::read("gone", gone)?,
@@ -237,6 +244,7 @@ impl Lines {
             ("early", &self.early, &["{texto}"]),
             ("event", &self.event, &["{suceso}"]),
             ("recalled", &self.recalled, &["{texto}", "{cuando}"]),
+            ("betrayed", &self.betrayed, &["{nombre}", "{lazo}"]),
             ("when", &self.when, &["{año}"]),
             ("again", &self.again, &["{cuando}", "{luego}"]),
             ("forLife", &self.for_life, &["{cuando}"]),

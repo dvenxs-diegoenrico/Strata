@@ -1,12 +1,13 @@
 //! How people judge what happens to them (`appraisal` and `appraisals` in the data).
 use super::super::reach::Role;
 use super::super::Feeling;
+use super::weights::{marks, percent, weighing, whole, Mark, RawWeighing, Weighing};
 use crate::campaign::EventKind;
 use serde::{de::value::StrDeserializer, Deserialize};
 use std::collections::BTreeMap;
 
 /// How many kinds of event the data may judge: each person counts them all (`Mind::habits`).
-pub(in super::super) const MOST_KINDS: usize = 24;
+pub(in super::super) const MOST_KINDS: usize = 28;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 
@@ -20,6 +21,9 @@ pub(super) struct RawTuning {
     cause_steps: usize,
     god_accepted: u8,
     god_doubted: u8,
+    betrayal: RawWeighing,
+    hard_grief: u8,
+    hard_hunger: u8,
 }
 
 #[derive(Deserialize)]
@@ -31,6 +35,8 @@ pub(super) struct RawEntry {
     subject: Option<String>,
     #[serde(default)]
     thanks: bool,
+    #[serde(default)]
+    last_answers: bool,
     #[serde(default)]
     if_cause: BTreeMap<String, Vec<String>>,
     reach: BTreeMap<String, RawEffect>,
@@ -45,6 +51,15 @@ struct RawEffect {
     #[serde(default)]
     blame: Vec<String>,
     ease: Option<RawEase>,
+    #[serde(default = "whole")]
+    weigh: u32,
+    #[serde(default)]
+    apart: bool,
+    for_life: Option<u8>,
+    #[serde(default)]
+    betrays: bool,
+    #[serde(default)]
+    marks: BTreeMap<String, RawWeighing>,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +82,11 @@ pub(in super::super) struct Tuning {
     /// What devotion gains when God's will is accepted, and doubt when it is not.
     pub(in super::super) god_accepted: u8,
     pub(in super::super) god_doubted: u8,
+    /// What a blow is worth from somebody dear.
+    pub(in super::super) betrayal: Weighing,
+    /// The grief and the hunger that make a time hard.
+    pub(in super::super) hard_grief: u8,
+    pub(in super::super) hard_hunger: u8,
 }
 
 /// Which of an event's actors it happened to.
@@ -95,6 +115,15 @@ pub(in super::super) struct Blow {
     pub(in super::super) amount: u8,
     /// Empty when the person looks for nobody: the feeling is the one listed.
     pub(in super::super) blame: Vec<Candidate>,
+    /// What the memory weighs, in percent of the feeling.
+    pub(in super::super) weigh: u32,
+    /// A memory of its own among those of its kind.
+    pub(in super::super) apart: bool,
+    /// The weight from which it is remembered for life, at any age.
+    pub(in super::super) for_life: Option<u8>,
+    /// Whether it is a betrayal when whoever is blamed was dear.
+    pub(in super::super) betrays: bool,
+    pub(in super::super) marks: Vec<(Mark, Weighing)>,
 }
 
 #[derive(Debug, Default)]
@@ -108,10 +137,13 @@ pub(in super::super) struct Effect {
 #[derive(Debug)]
 pub(in super::super) struct Entry {
     pub(in super::super) kind: EventKind,
-    /// 0 for the kinds that are always the same sort of news.
+    /// 0 for the kinds that are always the same sort of news; 2 and -2 are a second sort of good
+    /// and of bad news of the same kind.
     pub(in super::super) tone: i8,
     pub(in super::super) subject: Subject,
     pub(in super::super) thanks: bool,
+    /// Whoever is answerable is the last of the event's people, and not the first.
+    pub(in super::super) last_answers: bool,
     pub(in super::super) if_cause: Vec<(EventKind, Vec<Candidate>)>,
     /// By `Role`.
     pub(in super::super) reach: [Option<Effect>; Role::ALL.len()],
@@ -149,6 +181,9 @@ pub(super) fn tuning(raw: &RawTuning) -> Result<Tuning, String> {
         cause_steps: raw.cause_steps,
         god_accepted: raw.god_accepted,
         god_doubted: raw.god_doubted,
+        betrayal: weighing("appraisal.betrayal", &raw.betrayal)?,
+        hard_grief: raw.hard_grief,
+        hard_hunger: raw.hard_hunger,
     })
 }
 
@@ -158,8 +193,8 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
     for row in raw {
         let field = format!("appraisals.{}", row.kind);
         let kind = event_kind(&row.kind).ok_or(format!("{field}: no such kind of event"))?;
-        if !(-1..=1).contains(&row.tone) {
-            return Err(format!("{field}.tone: 1 or -1"));
+        if !(-2..=2).contains(&row.tone) {
+            return Err(format!("{field}.tone: from -2 to 2"));
         }
         if entries.iter().any(|e| e.kind == kind && e.tone == row.tone) {
             return Err(format!("{field}: listed twice"));
@@ -197,6 +232,7 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
             tone: row.tone,
             subject,
             thanks: row.thanks,
+            last_answers: row.last_answers,
             if_cause,
             reach,
             habit,
@@ -214,6 +250,11 @@ fn effect(field: &str, raw: RawEffect) -> Result<Effect, String> {
             feel: feeling(field, &feel)?,
             amount: amount(field, raw.amount)?,
             blame: candidates(&format!("{field}.blame"), &raw.blame)?,
+            weigh: percent(&format!("{field}.weigh"), raw.weigh)?,
+            apart: raw.apart,
+            for_life: raw.for_life,
+            betrays: raw.betrays,
+            marks: marks(field, &raw.marks)?,
         }),
         None if raw.amount > 0 || !raw.blame.is_empty() => {
             return Err(format!("{field}.feel: missing"));

@@ -1,0 +1,142 @@
+//! Loves: the one a person shares a home and a life with, their first child, and a friend made in a
+//! hard time.
+use super::memory::weights;
+use super::*;
+
+/// A couple who share a home, and another of the house.
+fn couple(world: &mut World) -> [usize; 3] {
+    let first = neighbours(world, 0, 1)[0];
+    let home = world.campaign().unwrap().lives[first].household;
+    let members = world.campaign().unwrap().homes[home].members.clone();
+    let [one, other, third] = [members[0], members[1], members[2]];
+    world.people[one].partner = Some(other);
+    world.people[other].partner = Some(one);
+    for person in [one, other, third] {
+        aged(world, person, 30);
+    }
+    [one, other, third]
+}
+
+fn career(world: &mut World, person: usize, tone: i8) {
+    let event = tell(world, EventKind::Career, 0, &[person]);
+    campaign(world).psyche_tone(event, tone);
+}
+
+/// Grief is as great for both on the day; the one who shared a life with the dead carries it more
+/// heavily, and apart from any other death.
+#[test]
+fn a_partners_death_is_remembered_apart_from_any_other() {
+    let mut world = island(1_100);
+    let [dead, widow, mate] = couple(&mut world);
+    dies(&mut world, dead, DeathCause::OldAge, None);
+    day_ends(&mut world);
+    assert_eq!(feels(&world, mate, Feeling::Grief), 160);
+    assert_eq!(feels(&world, widow, Feeling::Grief), 160);
+    assert!(weights(&world, widow)[0] > weights(&world, mate)[0]);
+    dies(&mut world, mate, DeathCause::OldAge, None);
+    day_ends(&mut world);
+    assert_eq!(mind(&world, widow).memories.len(), 2);
+}
+
+/// Whoever is no longer under the same roof is still family, and no more than that.
+#[test]
+fn a_partner_is_whoever_shares_the_home() {
+    let mut world = island(1_100);
+    let [dead, _, _] = couple(&mut world);
+    let far = neighbours(&world, 0, 2)[1];
+    world.people[dead].partner = Some(far);
+    dies(&mut world, dead, DeathCause::OldAge, None);
+    day_ends(&mut world);
+    assert_eq!(feels(&world, far, Feeling::Grief), 120);
+}
+
+#[test]
+fn a_partners_rise_and_disgrace_are_felt_more_than_a_housemates() {
+    for (tone, feeling) in [(1, Feeling::Joy), (-1, Feeling::Shame)] {
+        let mut world = island(1_100);
+        let [one, partner, mate] = couple(&mut world);
+        for person in [partner, mate] {
+            make(&mut world, person, Disposition::SelfEsteem, 0);
+            make(&mut world, person, Disposition::Pride, 0);
+        }
+        career(&mut world, one, tone);
+        day_ends(&mut world);
+        let [close, near] = [partner, mate].map(|person| feels(&world, person, feeling));
+        assert!(close > near && near > 0, "{feeling:?}: {close} {near}");
+    }
+}
+
+/// A wedding is no more joyful than it was, and stays for life in most; in the coldest it fades.
+#[test]
+fn a_wedding_stays_for_life_when_heavy_enough() {
+    for (nerves, for_life) in [(50, true), (15, false)] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 2);
+        for &person in &people {
+            aged(&mut world, person, 30);
+            campaign(&mut world).lives[person].traits[4] = nerves;
+        }
+        tell(&mut world, EventKind::Marriage, 0, &people);
+        day_ends(&mut world);
+        if nerves == 50 {
+            assert_eq!(feels(&world, people[0], Feeling::Joy), 110);
+        }
+        let memory = &mind(&world, people[0]).memories[0];
+        assert!(memory.weight > feels(&world, people[0], Feeling::Joy));
+        assert_eq!(memory.formative, for_life);
+        // Nor does it weigh so on those who only lived with them.
+        let mate = housemate(&world, people[0]);
+        aged(&mut world, mate, 30);
+        assert!(mind(&world, mate).memories.iter().all(|m| !m.formative));
+    }
+}
+
+/// The first child is its own memory, for both parents; the second is a birth like the rest.
+#[test]
+fn the_first_child_is_remembered_apart() {
+    let mut world = island(1_100);
+    let [mother, father, first] = couple(&mut world);
+    let second = neighbours(&world, 0, 2)[1];
+    for parent in [mother, father] {
+        campaign(&mut world).lives[parent].children = vec![first, second];
+    }
+    campaign(&mut world).lives[first].born_day = 0;
+    campaign(&mut world).lives[second].born_day = 0;
+    for child in [first, second] {
+        tell(&mut world, EventKind::Birth, 0, &[mother, father, child]);
+        day_ends(&mut world);
+    }
+    for parent in [mother, father] {
+        let memories = &mind(&world, parent).memories;
+        assert_eq!(memories.len(), 2, "{memories:?}");
+        assert!(memories[0].weight > memories[1].weight);
+        assert!(memories[0].formative);
+    }
+}
+
+#[test]
+fn a_friend_made_in_a_hard_time_is_worth_more() {
+    let made = |hard: fn(&mut World, usize)| {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 2);
+        aged(&mut world, people[0], 30);
+        hard(&mut world, people[0]);
+        let bond = tell(&mut world, EventKind::Bond, 0, &people);
+        campaign(&mut world).psyche_tone(bond, 1);
+        day_ends(&mut world);
+        let kept = &mind(&world, people[0]).memories;
+        (feels(&world, people[0], Feeling::Joy), kept[0].weight)
+    };
+    let easy = made(|_, _| {});
+    assert_eq!(easy.0, 40);
+    let hungry = made(|world, person| campaign(world).lives[person].hunger = 40);
+    let ill = made(|world, person| {
+        campaign(world).lives[person].condition = Some(Condition::Fever);
+    });
+    let bereaved = made(|world, person| {
+        campaign(world).psyche.minds[person].feelings[Feeling::Grief as usize] = 150;
+    });
+    for hard in [hungry, ill, bereaved] {
+        assert!(hard.0 > easy.0 && hard.1 > easy.1, "{hard:?} {easy:?}");
+    }
+}

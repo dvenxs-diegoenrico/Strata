@@ -2,7 +2,9 @@
 //! character, feelings, memories and stress moved by what happens to them.
 //!
 //! Everyone is born with a character built from their temperament (`character.rs`), and at the end
-//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings.
+//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings;
+//! some weigh more, and are remembered longer, for being the first or the highest of their kind or for
+//! coming from somebody dear (`ties.rs`).
 //! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
 //! bends the character. On each person's weekly turn what they feel fades, weighs on them and tilts
 //! what they choose to do, and whoever carries too much breaks (`stress.rs`). A marked change and a
@@ -21,6 +23,7 @@ mod rules;
 mod stress;
 #[cfg(test)]
 mod tests;
+mod ties;
 mod told;
 mod view;
 use character::birth_character;
@@ -156,6 +159,10 @@ pub struct Memory {
     pub weight: u8,
     pub blame: Blame,
     pub formative: bool,
+    /// What whoever is blamed was to them, when it was a betrayal.
+    dear: Option<ties::Tie>,
+    /// Which of its kind it is when it is remembered apart from the rest; 0 for the rest.
+    apart: u8,
     /// The kind of `event`.
     kind: EventKind,
     /// The last day it hurt again, if it is a wound that has.
@@ -237,6 +244,9 @@ pub(super) struct Psyche {
     tones: BTreeMap<usize, i8>,
     /// By event: those it befell though it names nobody. Only for events not judged yet, too.
     unnamed: BTreeMap<usize, Vec<usize>>,
+    /// By person and whom they think of: their opinion before the change that took it over the line
+    /// of a friend or a rival. Only until the day is judged, too.
+    before: BTreeMap<(usize, usize), i8>,
     /// Every tone ever given, for the test of the places that give them.
     #[cfg(test)]
     given: Vec<(usize, i8)>,

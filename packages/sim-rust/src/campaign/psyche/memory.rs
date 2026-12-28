@@ -77,22 +77,28 @@ impl Campaign {
         }
     }
 
-    /// Keeps a judgement strong enough to be remembered, and says how heavy the memory is when it
-    /// is a new one. Another of the same kind and feeling renews the memory there is, unless one of
-    /// them is laid at someone's door and the other is not, or at someone else's. It keeps the event
-    /// it began with, and the latest that was theirs to feel (`own`), not a stranger's.
+    /// Keeps a judgement strong enough to be remembered, and says whether the memory is a new
+    /// one. Another of the same kind and feeling renews the memory there is, unless one of them is
+    /// laid at someone's door and the other is not, or at someone else's, or stands apart. It keeps
+    /// the event it began with, and the latest that was theirs to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
         judgement: &Appraised,
         own: bool,
         age: impl Fn() -> u32,
-    ) -> Option<u8> {
+    ) -> bool {
         let tuning = &rules().memory;
-        let more = u32::from(judgement.amount) * tuning.again_percent / 100;
-        if more == 0 && judgement.amount < tuning.keep_from {
+        let weight = judgement.weight;
+        let more = u32::from(weight) * tuning.again_percent / 100;
+        if more == 0 && weight < tuning.keep_from {
             // Most of a town's news: too little to renew a memory or to be one.
-            return None;
+            return false;
         }
+        // What marks a child is for life; and at any age, what the data says is.
+        let for_life = |weight: u8, age: &dyn Fn() -> u32| {
+            judgement.for_life.is_some_and(|from| weight >= from)
+                || (weight >= tuning.formative_from && age() < tuning.formative_before)
+        };
         let mind = &mut self.psyche.minds[judgement.person];
         let memories = &mut mind.memories;
         let Event { kind, day, .. } = self.events[judgement.event];
@@ -105,29 +111,29 @@ impl Campaign {
         if let Some(memory) = memories.iter_mut().find(|memory| {
             memory.kind == kind
                 && memory.feeling == judgement.feeling
+                && memory.apart == judgement.apart
                 && named(memory.blame) == named(judgement.blame)
         }) {
             memory.weight = memory.weight.saturating_add(more as u8);
+            memory.dear = memory.dear.or(judgement.dear);
             if own {
                 memory.latest = latest;
             }
-            memory.formative |=
-                age() < tuning.formative_before && memory.weight >= tuning.formative_from;
+            memory.formative |= for_life(memory.weight, &age);
             mind.tally();
-            return None;
+            return false;
         }
-        let weight = judgement.amount;
         if weight < tuning.keep_from {
-            return None;
+            return false;
         }
         if memories.len() >= tuning.most {
             let faint = (0..memories.len())
                 .filter(|&i| !memories[i].formative)
-                .min_by_key(|&i| memories[i].weight)?;
-            if memories[faint].weight >= weight {
-                return None;
-            }
-            memories.remove(faint);
+                .min_by_key(|&i| memories[i].weight);
+            match faint.filter(|&i| memories[i].weight < weight) {
+                Some(faint) => memories.remove(faint),
+                None => return false,
+            };
         }
         memories.push(Memory {
             event: judgement.event,
@@ -135,13 +141,15 @@ impl Campaign {
             feeling: judgement.feeling,
             weight,
             blame: judgement.blame,
-            formative: age() < tuning.formative_before && weight >= tuning.formative_from,
+            formative: for_life(weight, &age),
+            dear: judgement.dear,
+            apart: judgement.apart,
             kind,
             reopened: None,
             latest,
         });
         mind.tally();
-        Some(weight)
+        true
     }
 
     /// Whoever is blamed or thanked by name is thought the worse or the better of.

@@ -434,7 +434,9 @@ impl Campaign {
             ),
         };
         let actors: Vec<usize> = [Some(better), seat.judge].into_iter().flatten().collect();
-        self.event_add(EventKind::Career, Some(seat.town), &actors, None, text)
+        let passed = self.event_add(EventKind::Career, Some(seat.town), &actors, None, text);
+        self.psyche_tone(passed, -2);
+        passed
     }
 
     /// The judge leaves the seat free, and hears no more of `id` for a while.
@@ -448,7 +450,8 @@ impl Campaign {
             world.people[id].name(id),
             seat.title()
         );
-        self.event_add(EventKind::Career, Some(seat.town), &[id, judge], None, text);
+        let refused = self.event_add(EventKind::Career, Some(seat.town), &[id, judge], None, text);
+        self.psyche_tone(refused, -2);
     }
 
     /// Someone turned the seat down for whoever came next, who will not forget it.

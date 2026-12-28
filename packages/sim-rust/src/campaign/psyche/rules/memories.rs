@@ -44,6 +44,8 @@ struct RawBend {
     #[serde(default)]
     who: Vec<String>,
     before: Option<u32>,
+    #[serde(default)]
+    betrayed: bool,
     bend: BTreeMap<String, i32>,
     proud: Option<RawProud>,
     #[serde(default)]
@@ -104,6 +106,8 @@ pub(in super::super) struct Bend {
     pub(in super::super) who: Vec<Role>,
     /// Only under this age.
     pub(in super::super) before: Option<u32>,
+    /// Only by somebody dear.
+    pub(in super::super) betrayed: bool,
     pub(in super::super) bend: Pull,
     /// For the proud: this share of `bend`, in percent, and this besides.
     pub(in super::super) proud: Option<(u32, Pull)>,
@@ -183,6 +187,7 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
         kind: kind.transpose()?,
         who: who.collect::<Result<_, _>>()?,
         before: raw.before,
+        betrayed: raw.betrayed,
         bend: pull(&format!("{field}.bend"), raw.bend)?,
         proud: proud.transpose()?,
         hardened: pull(&format!("{field}.hardened"), raw.hardened)?,

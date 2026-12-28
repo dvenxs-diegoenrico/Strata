@@ -44,9 +44,9 @@ impl Campaign {
         if crossed && self.first_told(id, mate, fought) {
             let names = [id, mate].map(|child| people[child].name(child));
             let bond = if fought {
-                "se volvieron rivales a fuerza de peleas"
+                "se volvieron rivales a fuerza de peleas".to_owned()
             } else {
-                "se hicieron amistad jugando"
+                format!("se {MADE_FRIENDS} jugando")
             };
             let text = format!("{} y {} {bond}.", names[0], names[1]);
             let place = people[id].town;

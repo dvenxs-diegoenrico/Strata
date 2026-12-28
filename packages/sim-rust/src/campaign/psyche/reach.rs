@@ -11,8 +11,10 @@ pub enum Role {
     Subject,
     /// Named in the event, but it happened to someone else.
     Other,
+    /// Whoever shares a home and a life with the subject.
+    Partner,
     Household,
-    /// Parents, children and partner of the subject.
+    /// Parents and children of the subject, and a partner under another roof.
     Kin,
     Friend,
     Rival,
@@ -20,9 +22,10 @@ pub enum Role {
 }
 
 impl Role {
-    pub(super) const ALL: [Self; 7] = [
+    pub(super) const ALL: [Self; 8] = [
         Self::Subject,
         Self::Other,
+        Self::Partner,
         Self::Household,
         Self::Kin,
         Self::Friend,
@@ -34,7 +37,7 @@ impl Role {
     pub(super) fn is_close(self) -> bool {
         matches!(
             self,
-            Self::Subject | Self::Other | Self::Household | Self::Kin
+            Self::Subject | Self::Other | Self::Partner | Self::Household | Self::Kin
         )
     }
 
@@ -43,6 +46,7 @@ impl Role {
         [
             "subject",
             "other",
+            "partner",
             "household",
             "kin",
             "friend",
@@ -214,6 +218,9 @@ impl Campaign {
                 tie(child, Role::Kin);
             }
             if let Some(partner) = person.partner {
+                if self.lives[partner].household == self.lives[subject].household {
+                    tie(partner, Role::Partner);
+                }
                 tie(partner, Role::Kin);
             }
             let first = acquaintances.partition_point(|link| link.subject < subject);

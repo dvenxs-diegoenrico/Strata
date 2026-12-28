@@ -10,9 +10,11 @@ mod appraisals;
 mod memories;
 mod sight;
 mod strain;
+mod weights;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
 pub(super) use sight::{About, Lines, Sight};
 pub(super) use strain::{Level, Tilts};
+pub(super) use weights::{Mark, Weighing};
 
 const GENES: usize = 7;
 /// Weights are percents. The limit keeps every sum far from overflowing.
@@ -236,6 +238,22 @@ mod tests {
                 "\"ease\": { \"feel\": \"sorrow\"",
                 "appraisals.Funeral.reach.subject.ease",
             ),
+            (
+                "\"rank6\": {",
+                "\"rank7\": {",
+                "appraisals.Career.reach.subject.marks.rank7: no such mark",
+            ),
+            (
+                "\"betrayal\": { \"feel\": 175",
+                "\"betrayal\": { \"feel\": 1750",
+                "appraisal.betrayal.feel",
+            ),
+            (
+                ", de {nombre}, {lazo}",
+                ", de {nombre}",
+                "view.lines.betrayed: {lazo} missing",
+            ),
+            ("\"sibling\": [", "\"cousin\": [", "view.ties.sibling"),
             ("\"most\": 12", "\"most\": 0", "memory.most"),
             (
                 "\"woundPercent\": 50",
