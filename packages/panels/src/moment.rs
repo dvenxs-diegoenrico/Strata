@@ -212,6 +212,65 @@ mod tests {
         assert_eq!(world.campaign().unwrap().events().count(), events);
     }
 
+    /// Someone who heads a post and whose home leaves: they are told they moved, not that they left
+    /// the post, which comes after it.
+    #[test]
+    fn whoever_leaves_with_a_post_is_told_that_they_left() {
+        let options = CampaignOptions {
+            choices: true,
+            surprises: true,
+            hands: true,
+            posts: true,
+            ..CampaignOptions::GAME
+        };
+        let mut left = 0;
+        for seed in 1..=12 {
+            let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+            while world.month() < 40 * 12 && left == 0 {
+                if (world.tick() / 24 + 1).is_multiple_of(28) {
+                    if let Some(id) = leader_of_a_departure(&world) {
+                        left += usize::from(leaves_with_a_post(world.clone(), id));
+                    }
+                }
+                world.advance_day();
+            }
+        }
+        assert!(left > 0, "nobody left with a post");
+    }
+
+    /// The first grown-up of a home that a copy of the island sees leave tonight.
+    fn leader_of_a_departure(world: &World) -> Option<usize> {
+        let before = world.campaign()?.events().count();
+        let mut night = world.clone();
+        night.advance_day();
+        let mut told = night.campaign()?.events().skip(before);
+        let gone = told.find(|event| event.text.contains(" emigra de "))?;
+        let id = gone.actors[0];
+        (world.alive(id) && world.person(id).age(world.month()) >= 18).then_some(id)
+    }
+
+    /// Whether this home, its leader now at the head of a post, was asked and left.
+    fn leaves_with_a_post(mut world: World, id: usize) -> bool {
+        let town = world.person(id).town;
+        let named = strata_sim::campaign::Post::ALL
+            .into_iter()
+            .any(|post| world.name_to_post(town, post, id).is_ok());
+        world.follow(id).unwrap();
+        world.advance_day();
+        if !named || world.moment_kind(id) != Some(MomentKind::Leaving) {
+            return false;
+        }
+        let before = world.campaign().unwrap().events().count();
+        let told = Command::Answer(id, Some(0)).run(&mut world).unwrap();
+        let after = world.campaign().unwrap().events().skip(before);
+        let texts: Vec<&str> = after.map(|event| event.text.as_str()).collect();
+        if texts.len() < 2 {
+            return false;
+        }
+        assert!(told.contains(" emigra de "), "{told} {texts:?}");
+        true
+    }
+
     /// Someone followed who gives a seat, or is offered one.
     #[test]
     fn a_promotion_is_answered_on_its_card_and_life_says_who_decides() {

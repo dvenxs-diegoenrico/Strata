@@ -200,3 +200,57 @@ fn a_home_that_moves_pays_the_town_it_owed() {
     let now = [town, other].map(|town| case.campaign().treasury(town));
     assert_eq!(now, [held[0] + due, held[1]]);
 }
+
+/// The evening it is asked, a home cannot spend or be counted rich for what it is about to pay.
+#[test]
+fn what_waits_to_be_paid_is_not_the_homes_any_more() {
+    // How many other homes could found a hamlet: enough of them with this one, or without it.
+    let mut hamlets = Vec::new();
+    for others in 0..8 {
+        let mut asked = case(false, 0);
+        asked.until_asked(0);
+        let home = asked.home;
+        let due = 1_000_000;
+        let campaign = asked.edit();
+        let town = campaign.homes[home].town;
+        let mut left = others;
+        for id in campaign.active_homes.clone() {
+            if id != home && campaign.homes[id].town == town {
+                let spare = left > 0 && !campaign.homes[id].members.is_empty();
+                left -= usize::from(spare);
+                campaign.homes[id].coins = if spare { due } else { 0 };
+            } else if id == home {
+                campaign.homes[id].coins = due;
+            }
+        }
+        match &mut campaign.moments.waiting[0].about {
+            About::Levy(levy) => levy.due = due,
+            other => panic!("{other:?}"),
+        }
+        // Nobody but this home waits for a house.
+        campaign.housed = campaign.active_homes.iter().copied().collect();
+        campaign.housed.remove(&home);
+        campaign.crowded_months[town] = 1_000;
+        asked.world.towns[town].capacity = 1;
+        let mut paid = Case {
+            world: asked.world.clone(),
+            ..asked
+        };
+        paid.answer(PAY);
+        let [a, b] = [&asked, &paid].map(|case| {
+            let (campaign, world) = (case.campaign(), &case.world);
+            let groups = campaign.grouping(world, town);
+            (groups, format!("{:?}", campaign.measure(world, town)))
+        });
+        assert_eq!(a, b);
+        let founded = [&mut asked, &mut paid].map(|case| {
+            assert!(!case.with(|campaign, _| campaign.pay_for_house(town, false)));
+            case.with(|campaign, world| campaign.monthly_hamlets(world));
+            case.campaign().hamlets.len()
+        });
+        assert_eq!(founded[0], founded[1], "{others}");
+        assert_eq!(asked.coins(), due, "it pays for nothing");
+        hamlets.push(founded[0]);
+    }
+    assert!(hamlets.first() < hamlets.last(), "{hamlets:?}");
+}

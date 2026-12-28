@@ -77,8 +77,7 @@ impl Campaign {
         destination: usize,
         month: u32,
     ) {
-        let own = world.rng.stream("campaign.surprises");
-        let dice = roll(own.expect("surprise stream"), 1_000);
+        let dice = throw(world);
         let usual = if dice < rules::surprises().leaving.stay_permille {
             STAY
         } else {

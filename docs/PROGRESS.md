@@ -67,16 +67,23 @@ Todas las monedas se conservan. Ocho islas de 100 años con `goods`, `hands`, `p
 
 **Diferencias conocidas**, aceptadas, entre que responda la vida seguida y que nadie la siga:
 - Si una respuesta mueve monedas y tarda, las casas más pobres del pueblo se eligen sin contar ese movimiento, y el gravamen pagado tarde no llega a las obras del mes.
+- Esa noche, el gravamen que espera respuesta aún se cuenta como dinero de la casa en el descontento por desigualdad, en los motines y al designar a un gobernante
+  por su riqueza. En el concejo, las aldeas, las casas nuevas, los productos, las marchas y los vecinos ya no: ahí se descuenta.
 - La casa que un momento en espera necesita se marcha al amanecer: la crónica lo cuenta un día después.
 - Un adulto sin padres vivos puede acabar en otra casa tras una boda respondida tarde (visto dos veces en la semilla 8). La prueba de las marchas se
   llama ahora `answers_of_character_leave_these_islands_as_residents_do`, que es lo que comprueba.
-- Con los alzamientos dejados al carácter, la crónica dice de qué lado se pone la vida seguida; sin seguirla no se escribe. Es una línea, no cambia nada más. La prueba
-  de historia idéntica con todas las clases delegadas cubre las semillas 1-3, 20 años y sin `promotions`; con `promotions` esa línea salta en la semilla 1.
+- Con los alzamientos dejados al carácter, la crónica dice de qué lado se pone la vida seguida; sin seguirla no se escribe. Es una línea, no cambia nada más: `surprises_delegated.rs`
+  lo comprueba en la semilla 1 con `promotions` (20 años; crónica, personas, hogares, monedas, opiniones y muertes) y, sin `promotions`, historia idéntica en las semillas 1-3.
 - El tutor de un menor que deja solo una boda tardía se arregla solo con `surprises`: las partidas de `choices` tienen que repetirse igual.
 
 **Capturas y arreglos.** Mirando las cinco tarjetas en el juego: «debe 1 monedas» (ahora la cantidad trae su nombre), el consejo de la pareja cortado por el borde
 (los párrafos usan todo el ancho del panel) y «sirve a orden» (ahora «al orden», también en las tarjetas de antes). Cada uno con su prueba.
-`game_surprises.save` es la partida congelada: una respuesta de cada clase y 30 años.
+`game_surprises.save` es la partida congelada (semilla 12): se juega hasta que cada clase se ha respondido al menos una vez, lo que pasa en el año 28,
+y se guarda cien días después, aún en el año 28.
+
+**Revisión final.** Arreglado, cada cosa con su prueba en rojo primero: devolver el gravamen al jugador no servía hasta un año después, porque la palabra dada seguía
+valiendo (ahora la siguiente ocasión pregunta); quien se marchaba con un cargo leía que lo dejaba y no que se había ido; pagar lo que falta no avisaba de la
+mala fama; y la casa que debía responder por el gravamen podía gastarlo esa noche en una casa o una aldea.
 
 **Raro para el juego.** El gravamen suele ser calderilla: en 183 preguntas la mitad son de 21 monedas o menos, una de cada quince de una sola, y la mediana es el 0,1 %
 de lo que hay en casa. El vecino pide mucho: 3 920 monedas de mediana, un 35 % de la bolsa. Se responde a menudo a lo que no importa y poco a lo que sí. Un 80 % que

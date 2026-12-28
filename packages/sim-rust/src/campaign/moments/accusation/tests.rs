@@ -343,6 +343,8 @@ fn the_card_says_who_and_what_you_know_but_not_what_they_would_believe() {
             assert!(card.situation.contains(&accuser), "{}", card.situation);
             assert!(card.situation.ends_with(truth), "{}", card.situation);
             assert_eq!(card.options[0].risk, Risk::Medium);
+            // Paying says it was them: the town thinks less of them, and the card does not say how much.
+            assert_eq!(card.options[2].cost, "−100 monedas de tu casa, y mala fama");
             // The usual answer differs, so only what the moment is about is printed.
             let about = &case.campaign().moments.waiting[0].about;
             (card, format!("{about:?}"))

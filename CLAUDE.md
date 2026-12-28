@@ -244,7 +244,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   home about to leave a town in crisis; a rising. Residents do at once what character says, the followed life is asked, and the same act has
   the same effect for both. Pleas and departures are the last things of a month's last day; a home that a waiting moment needs leaves at dawn.
   Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
-  kind is left to character and questions when it is not: they differ for the levy. A new kind goes at the end of `MomentKind`, with its own file named in
+  kind is left to character and questions when it is not: they differ for the levy. Rules that read a home's coins on a month's last day use
+  `Campaign::purse`, which leaves out a levy that waits for its answer. A new kind goes at the end of `MomentKind`, with its own file named in
   `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
   (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
   acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).

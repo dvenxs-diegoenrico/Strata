@@ -213,30 +213,6 @@ fn the_first_two_kinds_are_refused_under_the_wider_tag() {
     }
 }
 
-/// A life with every kind left to character. Only one, for to follow the next is told as an event;
-/// so is the side the followed life takes in a rising, but none of these three lives to see one.
-#[test]
-fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
-    let lived = [1, 2, 3].map(|seed| {
-        std::thread::spawn(move || {
-            let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
-            let id = follow_young(&mut seat);
-            for kind in MomentKind::ALL {
-                seat.delegate(id, kind, true).unwrap();
-            }
-            for _ in 0..20 * DAYS {
-                seat.advance_day();
-                none.advance_day();
-                assert!(seat.moment(id).is_none());
-            }
-            assert_eq!(replay::state_digest(&seat), replay::state_digest(&none));
-            seat.campaign().unwrap().choice_totals().asked
-        })
-    });
-    let came = lived.map(|island| island.join().unwrap().iter().sum::<u32>());
-    assert!(came.iter().sum::<u32>() > 3, "{came:?}");
-}
-
 /// Lives on until the followed life is accused and could pay; another is followed when it ends.
 fn until_accused() -> (World, usize) {
     for seed in 1..=8 {

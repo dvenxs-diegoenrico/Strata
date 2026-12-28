@@ -133,6 +133,12 @@ impl Moments {
     }
 }
 
+/// One throw of `campaign.surprises`, of a thousand.
+fn throw(world: &mut World) -> u32 {
+    let own = world.rng.stream("campaign.surprises");
+    roll(own.expect("surprise stream"), 1_000)
+}
+
 impl Campaign {
     /// Switches `surprises` on; its data is checked here, before the first day.
     pub(super) fn surprises_turn_on(&mut self) {
@@ -318,6 +324,11 @@ impl Campaign {
                 .partition(|moment| moment.person == person && moment.kind() == kind);
             self.moments.waiting = rest;
             self.decide_alone(world, now);
+        }
+        // Whatever was answered about the levy ends here, the answer character just gave included:
+        // taken back, the next chance is the player's.
+        if kind == MomentKind::Levy {
+            self.moments.levy_word = None;
         }
         self.inputs.push(Input::Delegate {
             tick: self.day * HOURS_PER_DAY,

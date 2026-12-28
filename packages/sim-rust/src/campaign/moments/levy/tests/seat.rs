@@ -172,3 +172,25 @@ fn a_word_left_to_character_is_what_character_does_each_month() {
         assert!(paid > 0 && hidden > 0);
     }
 }
+
+/// Leaving the levy to character on its card and taking it back gives the next chance to the
+/// player, also when the game was asked and answered before.
+#[test]
+fn taking_the_levy_back_asks_at_the_next_chance() {
+    for (answered, hides) in [(None, true), (Some(HIDE), false), (Some(PAY), true)] {
+        let mut case = case(hides, 0);
+        let first = case.couple[0];
+        case.until_asked(0);
+        if let Some(option) = answered {
+            case.answer(option);
+        }
+        case.world.delegate(first, MomentKind::Levy, true).unwrap();
+        assert!(!case.waits(), "character decides it at once");
+        let left = case.campaign().day;
+        case.month(0);
+        assert!(!case.waits());
+        case.world.delegate(first, MomentKind::Levy, false).unwrap();
+        case.until_asked(0);
+        assert!(case.campaign().day < left + YEAR, "{answered:?}");
+    }
+}

@@ -28,12 +28,8 @@ impl Campaign {
         if !self.surprises_on {
             return;
         }
-        let own = world
-            .rng
-            .stream("campaign.surprises")
-            .expect("surprise stream");
-        let belief = roll(own, 1_000);
-        let temper = roll(own, 1_000);
+        let belief = throw(world);
+        let temper = throw(world);
         let person = self.tales[tale].subject;
         let guilty = !self.tales[tale].is_false();
         let opinion = self.opinion_of(self.accuser(tale), person);

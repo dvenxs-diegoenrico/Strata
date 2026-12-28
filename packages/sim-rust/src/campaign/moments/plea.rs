@@ -57,8 +57,7 @@ impl Campaign {
         let rule = &rules::surprises().plea;
         let amount = rule.bread_days * self.day_cost(home, world);
         let person = self.kindest(world, asker, amount)?;
-        let own = world.rng.stream("campaign.surprises");
-        let dice = roll(own.expect("surprise stream"), 1_000);
+        let dice = throw(world);
         let home = self.lives[person].household;
         let until = self.day + rule.season_days;
         self.moments.asked_until.insert(home, until);

@@ -17,7 +17,7 @@
     "options": [
       { "label": "Callar", "value": "order", "cost": "No dices nada", "gut": { "trait": 4, "text": "Mejor no remover el asunto." } },
       { "label": "Negarlo", "value": "status", "cost": "Tu palabra contra la suya", "gut": { "trait": 2, "text": "Esto se habla a la cara, y cuanto antes." } },
-      { "label": "Pagar lo que falta", "value": "fairness", "cost": "−{coins} de tu casa", "gut": { "trait": 1, "text": "Con las cuentas claras se duerme mejor." } }
+      { "label": "Pagar lo que falta", "value": "fairness", "cost": "−{coins} de tu casa, y mala fama", "gut": { "trait": 1, "text": "Con las cuentas claras se duerme mejor." } }
     ]
   },
   "levy": {

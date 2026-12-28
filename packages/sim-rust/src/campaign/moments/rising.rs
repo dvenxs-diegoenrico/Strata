@@ -77,8 +77,7 @@ impl Campaign {
         adults.sort_unstable();
         adults.retain(|&id| !self.has_chosen(town, id));
         for person in adults {
-            let own = world.rng.stream("campaign.surprises");
-            let dice = roll(own.expect("surprise stream"), 1_000);
+            let dice = throw(world);
             let moment = Moment {
                 person,
                 usual: usual_side(dice, rises(groups, person)),
