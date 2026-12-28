@@ -37,8 +37,8 @@ fn sold(world: &World) -> u64 {
 }
 
 /// Everything that can be seen of the island: its homes, its people, its goods and its news, but for
-/// what is told only of the followed life (who carries on its line, and what its home builds). Ids of
-/// news run ahead because of those, so causes and texts are left out.
+/// what is told only of the followed life (who carries on its line). Ids of news run ahead because of
+/// it, so causes and texts are left out.
 fn island(world: &World) -> impl PartialEq + std::fmt::Debug {
     let campaign = world.campaign().unwrap();
     let homes: Vec<_> = (0..)
@@ -52,10 +52,9 @@ fn island(world: &World) -> impl PartialEq + std::fmt::Debug {
             (life.hunger, life.activity, life.opinions.clone())
         })
         .collect();
-    let own = ["continúa el linaje", " hace un horno ", " hace un molino "];
     let news: Vec<_> = campaign
         .events()
-        .filter(|event| !own.iter().any(|told| event.text.contains(told)))
+        .filter(|event| !event.text.contains("continúa el linaje"))
         .map(|event| (event.day, event.kind, event.town, event.actors.clone()))
         .collect();
     let bakers: Vec<_> = (0..world.town_count())

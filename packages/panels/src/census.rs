@@ -394,6 +394,7 @@ mod tests {
         assert!(facts(&world, id).contains(&"No sabe leer".to_owned()));
         let off = CampaignOptions {
             letters: false,
+            goods: false,
             ..CampaignOptions::GAME
         };
         let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);

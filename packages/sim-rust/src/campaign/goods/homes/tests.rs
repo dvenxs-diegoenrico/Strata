@@ -275,8 +275,10 @@ fn only_a_towns_first_oven_is_news() {
         campaign.daily_making(&mut world);
     }
     let made: u32 = campaign.home_totals().made.iter().sum();
-    let news = campaign.events().filter(|e| e.kind == EventKind::Goods);
-    assert_eq!((made, news.count()), (2, 1));
+    let told = |kind| campaign.events().filter(|e| e.kind == kind).count();
+    assert_eq!((made, told(EventKind::Goods)), (2, 1));
+    // The second is that home's own affair, whoever is followed: it stays in their histories.
+    assert_eq!(told(EventKind::Homemade), 1);
 }
 
 #[test]
@@ -330,7 +332,7 @@ fn the_first_loaves_are_poor() {
     change(&mut world).goods.homes.baking[baker] = 500;
     month(&mut world);
     let good = world.campaign().unwrap().home_table(home);
-    assert_eq!((poor, good), ((1, 0), (2, 0)));
+    assert_eq!((poor, good), ((3, 0), (6, 0)));
     let none = world.campaign().unwrap().home_table(family(&world, 1));
     assert_eq!(none, (0, 0), "boiled grain is what it was");
 }

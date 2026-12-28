@@ -219,7 +219,8 @@ impl Campaign {
         let cause = if begins {
             let own = self.lives[id].history.iter().rev().copied();
             let mut own = own.into_iter();
-            own.find(|&event| self.events[event].kind == EventKind::Goods)
+            let made = [EventKind::Goods, EventKind::Homemade];
+            own.find(|&event| made.contains(&self.events[event].kind))
                 .or(place.event)
         } else {
             self.just_gone(id)

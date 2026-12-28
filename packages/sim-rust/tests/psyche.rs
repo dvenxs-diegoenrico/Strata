@@ -31,6 +31,7 @@ const PROMOTIONS: u32 = 1 << 6;
 const SURPRISES: u32 = 1 << 7;
 const CHILDHOOD: u32 = 1 << 8;
 const DRIVE: u32 = 1 << 9;
+const ERA_STEPS: u32 = 1 << 10;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
@@ -105,8 +106,9 @@ fn a_save_with_the_layer_round_trips() {
     let world = game(7, 2, ON);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, EXTRA) & MORE, MORE);
-    // The game itself needs the word, for necessity and drive.
-    assert_eq!(word(&bytes, OPTIONAL), NECESSITY | PSYCHE | DRIVE);
+    // The game itself needs the word, for necessity, hands, goods, drive and era steps.
+    let game = NECESSITY | HANDS | GOODS | DRIVE | ERA_STEPS;
+    assert_eq!(word(&bytes, OPTIONAL), game | PSYCHE);
     assert_eq!(word(&bytes, OPTIONAL + 4), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
@@ -133,6 +135,7 @@ fn a_long_game_with_the_layer_round_trips() {
             childhood: true,
             childhood_surprises: true,
             drive: true,
+            era_steps: true,
             ..ON
         },
     );
@@ -152,6 +155,7 @@ fn a_long_game_with_the_layer_round_trips() {
         | SURPRISES
         | CHILDHOOD
         | DRIVE
+        | ERA_STEPS
         | CHILDHOOD_SURPRISES;
     assert_eq!(word(&bytes, OPTIONAL + 4), all);
     assert_eq!(word(&bytes, OPTIONAL + 8), PSYCHE_LEVEL);
@@ -169,8 +173,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bits 3, 10 and 11 wait for their layers, and from 13 on nobody has asked for one.
-    let known = |bit: u32| 1u32 << bit <= CHILDHOOD_SURPRISES && ![3, 10, 11].contains(&bit);
+    // Bits 3 and 11 wait for their layers, and from 13 on nobody has asked for one.
+    let known = |bit: u32| 1u32 << bit <= CHILDHOOD_SURPRISES && ![3, 11].contains(&bit);
     assert!(!known(HOLDINGS.trailing_zeros()));
     for bit in (0..32).filter(|&bit| !known(bit)) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);

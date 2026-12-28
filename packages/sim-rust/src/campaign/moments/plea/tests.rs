@@ -28,6 +28,8 @@ fn eve() -> Case {
         world.advance_day();
     }
     let mut campaign = world.campaign.take().unwrap();
+    // The one asked rules a town, and a followed ruler gives their own orders: here nobody gives any.
+    campaign.quiet_rulers = true;
     let rich = campaign.lives[asked].household;
     let town = campaign.homes[rich].town;
     let mut homes = campaign.active_homes.iter().copied();
