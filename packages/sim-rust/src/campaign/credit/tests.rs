@@ -91,7 +91,8 @@ fn a_hungry_household_with_wages_borrows_some_days_of_bread_from_the_rich() {
     assert_eq!(loan.borrower, poor);
     assert_eq!(loan.principal, day_cost * rules().loan_days);
     assert_eq!(campaign.homes[poor].coins, loan.principal);
-    assert!(loan.owed > loan.principal, "no interest");
+    // Bread bears interest only where the data says so; a house or a cargo always does.
+    assert_eq!(loan.owed > loan.principal, rules().bread_interest);
     assert_eq!(campaign.household_debt(poor), loan.owed);
     let Lender::Home(rich) = loan.lender else {
         panic!("the treasury lent with rich neighbours at hand")
@@ -470,7 +471,11 @@ fn a_bank_shares_each_loan_among_several_lenders_at_a_lower_rate() {
     );
     let rate =
         |loan: &Loan, months: u64| (loan.owed - loan.principal) * 1_000 / loan.principal / months;
-    assert!(rate(&loans[0], 24) < rate(&signed, 12));
+    if rules().bread_interest {
+        assert!(rate(&loans[0], 24) < rate(&signed, 12));
+    } else {
+        assert_eq!(rate(&loans[0], 24), 0, "bread on credit bore interest");
+    }
     assert_eq!(campaign.credit_books().0, campaign.household_debt(poor));
 }
 
@@ -626,8 +631,10 @@ fn a_bank_lends_its_deposits_above_the_reserve_and_pays_its_savers() {
     campaign.markets[0].firm -= 1_000_000;
     campaign.monthly_credit(&mut world);
     assert!(campaign.loans().is_empty());
-    assert!(campaign.household_deposit(saver) > 1_000_000);
-    assert!(campaign.credit_totals().deposit_interest > 0);
+    // Savers are credited only what the bank earned: nothing on bread lent without interest.
+    let earned = rules().bread_interest;
+    assert_eq!(campaign.household_deposit(saver) > 1_000_000, earned);
+    assert_eq!(campaign.credit_totals().deposit_interest > 0, earned);
     assert_eq!(campaign.credit_totals().bank_runs, 0);
     assert_eq!(campaign.total_coins(), total);
 }

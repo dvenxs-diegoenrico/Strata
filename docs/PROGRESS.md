@@ -1,5 +1,38 @@
 # STRATA — progress log
 
+## El pan fiado ya no lleva interés; y la necesidad junto a las decisiones (2026-12-28)
+
+**El pan fiado, sin interés** (`breadInterest: false` en `credit.json`; casas y cargamentos lo siguen llevando). Era la
+hipótesis de la entrada anterior: el interés va de quien no llega al pan al gremio que presta. Medido, con los depósitos ya
+a la vista del gravamen (reglas del juego; `docs/audit/game_map_credit_no_bread_interest_*`):
+
+| | 100 años, sin crédito | con interés | sin interés | 200 años, sin crédito | con interés | sin interés |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Continuidad | 38 | 40 | 43 | 21 | 20 | 23 |
+| Ciclo de motines | 4 | 3 | 0 | 0 | 0 | 0 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 504 | 14 598 | 9 018 | 10 068 | 8 729 |
+| Muertes sin grano (mediana) | 115 | 124 | 153 | 154 | 168 | 161 |
+| Motines (suma) | 1 102 | 781 | 706 | 606 | 419 | 345 |
+| Riqueza mediana del hogar | 1 766 | 1 486 | 1 554 | 1 350 | 947 | 1 140 |
+| Gini (‰) | 539 | 618 | 583 | 611 | 702 | 660 |
+| Población (mediana) | 2 813 | 2 793 | 2 709 | 2 852 | 2 887 | 2 887 |
+
+Sin interés el crédito mejora en todo lo que con interés empeoraba: por primera vez no sube el hambre (−3 % en los dos
+plazos), los motines bajan más (−36 % y −43 %) y hay más islas que llegan al final en paz. Lo que sigue costando: el Gini
+queda por encima de la isla sin crédito (+44 y +49), la bolsa mediana por debajo, y a 100 años mueren más por falta de grano
+y hay 100 vecinos menos de mediana. Tres pruebas daban por hecho que el pan fiado lleva interés; ahora siguen al dato.
+**El crédito sigue fuera del juego**: es la primera versión que yo defendería encender, pero es decisión de Diego.
+
+**Necesidad junto a decisiones** (lo pidió la sesión de `choices`; 24 semillas, 100 años, `all,choices` con y sin
+`necessity`; `docs/audit/game_map_choices*`): la necesidad sigue haciendo lo suyo con la gente planeando su año: muertes sin
+poder pagar 8 760 → 7 078 (−19 %), población 2 784 → 2 925, alfabetización 408 → 444 ‰, motines 533 → 489. Los finales leen
+peor (continuidad 20 → 17 de 24; hambruna 2 → 3, guerra civil 2 → 3, una destitución), dentro de lo que 24 semillas pueden
+decir; habría que repetirlo con 50 antes de encender `choices`.
+
+**Siguiente.** Una partida congelada del crédito cuando Diego dé por buenos estos números; la auditoría de `choices` con 50
+semillas; y por qué con crédito mueren más por falta de grano a 100 años.
+
 ## El gravamen y el motín alcanzan los depósitos: ayuda poco (capa `credit`) (2026-12-28)
 
 **Por qué.** Contando los depósitos, el crédito con bancos concentraba la riqueza. Una causa era evidente: un depósito no lo
