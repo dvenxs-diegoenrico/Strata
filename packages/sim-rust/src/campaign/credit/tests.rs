@@ -720,3 +720,17 @@ fn a_deposit_goes_with_the_heirs() {
     campaign.credit_moved(heir, saver);
     assert_eq!(campaign.household_deposit(saver), 50_000);
 }
+
+#[test]
+fn savings_in_the_bank_still_count_as_the_household_s_wealth() {
+    let (world, mut campaign) = settled();
+    let (saver, _) = pair(&campaign);
+    campaign.homes[saver].coins = 800_000;
+    let before = crate::wealth::wealth_of(&world, &campaign);
+    banked(&mut campaign, saver, 500_000);
+    let after = crate::wealth::wealth_of(&world, &campaign);
+    assert_eq!(
+        after, before,
+        "a deposit made the household poorer on paper"
+    );
+}

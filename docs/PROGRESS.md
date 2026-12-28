@@ -25,6 +25,29 @@ invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres p
 
 **Pendiente.** Las imágenes de cada modo en el menú. No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
 
+## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
+
+**Hecho.** `wealth.rs` leía solo la bolsa de cada hogar; ahora suma lo que tiene en el banco (lectura: ninguna regla usa esas
+cifras). Yo había escrito, también en el mensaje de esa entrega, que con bancos el hogar mediano «parecía» más pobre porque
+sus ahorros estaban en el banco. **Medido, no es así.**
+
+| 100 años, 50 semillas, reglas del juego (ya con `necessity`) | Sin crédito | Con crédito y bancos, medida vieja | medida corregida |
+|---|---|---|---|
+| Riqueza mediana del hogar | 1 766 | 1 303 | 1 400 |
+| Gini (‰) | 539 | 591 | 643 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 491 | 15 491 |
+| Motines (suma) | 1 102 | 778 | 778 |
+| Continuidad | 38 | 39 | 39 |
+
+Contando los depósitos, el hogar mediano sigue teniendo un 21 % menos y la desigualdad es **mayor** de lo que se leía: los
+depósitos son de los ricos. El crédito con bancos concentra la riqueza (Gini +104) a cambio de menos motines (−29 %), y no
+mejora el hambre. Es un argumento más para dejarlo fuera del juego mientras no cambie eso.
+
+La línea base nueva (`all`, con `necessity`) da las mismas 50 islas, semilla a semilla, que `all,necessity` de ayer.
+
+**Siguiente.** Que el gravamen de riqueza y el motín vean los depósitos (hoy son un refugio), y volver a medir: es la palanca
+evidente contra esa concentración.
+
 ## La necesidad entra en las partidas nuevas (2026-12-27)
 
 **Decisión de Diego** (2026-12-27): `necessity` pasa a estar activa en el juego (`CampaignOptions::GAME`) y en `all`. Las
