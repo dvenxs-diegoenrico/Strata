@@ -173,6 +173,9 @@ pub struct CampaignOptions {
     /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
     /// highest in it, by merit and by what they and the workmates think. Needs careers.
     pub promotions: bool,
+    /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
+    /// comfort only lifts their mood.
+    pub drive: bool,
 }
 
 impl CampaignOptions {
@@ -239,6 +242,7 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         necessity: true,
+        drive: true,
         ..Self::NONE
     };
 }
@@ -507,6 +511,7 @@ impl World {
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
+            campaign.drive_on = options.drive;
             campaign.promotions.on = options.promotions && options.careers;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {

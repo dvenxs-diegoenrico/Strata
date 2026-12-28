@@ -4,6 +4,9 @@ use super::{
 };
 use crate::rng::Rng;
 
+/// Where comfort stands among a person's needs.
+const COMFORT: usize = 3;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Condition {
     Fever,
@@ -195,6 +198,7 @@ impl Campaign {
             }
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
+            let purse = self.ease(self.lives[id].household, person.town);
             let comfort = wood[person.town] - self.forced_toll(person.town, id);
             let (bread, ease) = self.home_table(self.lives[id].household);
             let resident = &mut self.lives[id];
@@ -223,6 +227,7 @@ impl Campaign {
                         resident,
                         stage,
                         self.homes[resident.household].coins,
+                        purse,
                         decision_rng,
                     )
                 },
@@ -871,9 +876,18 @@ pub(super) fn is_neighbour(
     people[peer].died.is_none() && people[peer].town == town && lives[peer].household != home
 }
 
-fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity {
+/// The week this person picks, by the score of each activity. With `ease` (the drive layer), how
+/// their home stands takes the place of their comfort in it.
+pub(super) fn choose(
+    resident: &Life,
+    stage: usize,
+    coins: u64,
+    ease: Option<u8>,
+    rng: &mut Rng,
+) -> Activity {
     let mut first = (i32::MIN, Activity::Rest);
     let mut second = first;
+    let felt = resident.needs[COMFORT];
     for action in Activity::ALL {
         let verb = &verbs()[action as usize];
         if !verb.allows(stage) || verb.unaffordable(coins) {
@@ -918,6 +932,9 @@ fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity 
             }
             + roll(rng, 29) as i32
             - 14;
+        let push = |comfort: u8| verb.needs[COMFORT] * (255 - i32::from(comfort)) / 32;
+        let score =
+            score - push(felt) + push(ease.map_or(felt, |ease| drive::instead(action, ease)));
         if score > first.0 {
             second = first;
             first = (score, action);

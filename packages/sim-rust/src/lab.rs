@@ -360,6 +360,12 @@ pub const LAYERS: &[Layer] = &[
         "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
         ["careers"]
     ),
+    layer!(
+        "drive",
+        drive,
+        "Empeño: se trabaja por necesidad y ambición; y se gasta cuando la bolsa está llena; vivir cómodo alegra, y nada más",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -417,6 +423,7 @@ impl CampaignOptions {
         posts: false,
         goods: false,
         promotions: false,
+        drive: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -461,6 +468,7 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         necessity: true,
+        drive: true,
         codes: true,
         ..Self::NONE
     };

@@ -4,10 +4,15 @@ use strata_sim::demo_world::World;
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions::GAME;
+/// Without drive, which came later and has a flag beside this one's.
+const ON: CampaignOptions = CampaignOptions {
+    drive: false,
+    ..CampaignOptions::GAME
+};
 /// The game as it was before the layer.
 const OFF: CampaignOptions = CampaignOptions {
     necessity: false,
+    drive: false,
     ..CampaignOptions::GAME
 };
 

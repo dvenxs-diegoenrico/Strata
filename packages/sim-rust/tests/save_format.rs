@@ -118,13 +118,14 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             "extra bit {bit}"
         );
     }
-    // In a save without that word (a game before necessity), bit 31 alone is refused: the word
+    // In a save without that word (a game before necessity and drive), bit 31 alone is refused: the word
     // it promises is not there, or what stands in its place is not a known flag.
     let before = replay::encode(&game(
         6,
         30,
         CampaignOptions {
             necessity: false,
+            drive: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -162,7 +163,13 @@ fn unknown_flags_and_newer_revisions_are_refused() {
 
 #[test]
 fn older_saves_still_load_but_cannot_be_checked() {
-    let world = game(7, 30, CampaignOptions::GAME);
+    // A layout of its time cannot say that a game has drive, which moves people from the first
+    // week: the game it holds has none.
+    let options = CampaignOptions {
+        drive: false,
+        ..CampaignOptions::GAME
+    };
+    let world = game(7, 30, options);
     let (loaded, fidelity) = replay::restore_checked(&replay::encode_legacy(&world)).unwrap();
     assert_eq!(fidelity, Fidelity::Unverified);
     assert_eq!(fidelity.notice(), None);

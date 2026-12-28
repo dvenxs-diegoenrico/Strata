@@ -93,7 +93,10 @@ const GOODS: u32 = 1 << 4;
 /// Promotions (`CampaignOptions::promotions`). Bits 3 and 5 are spoken for on branches: holdings
 /// and the inner life.
 const PROMOTIONS: u32 = 1 << 6;
-const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS;
+/// Drive (`CampaignOptions::drive`). Bits 7 and 8 are spoken for on branches: surprises and
+/// childhood.
+const DRIVE: u32 = 1 << 9;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PROMOTIONS | DRIVE;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -213,7 +216,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.hands_enabled(), HANDS)
         | bit(campaign.posts_enabled(), POSTS)
         | bit(campaign.goods_enabled(), GOODS)
-        | bit(campaign.promotions_enabled(), PROMOTIONS);
+        | bit(campaign.promotions_enabled(), PROMOTIONS)
+        | bit(campaign.drive_enabled(), DRIVE);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -348,6 +352,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         posts: more & POSTS != 0,
         goods: more & GOODS != 0,
         promotions: more & PROMOTIONS != 0,
+        drive: more & DRIVE != 0,
         revision,
         end_month,
         seed: at(1),

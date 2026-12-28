@@ -1,5 +1,50 @@
 # STRATA — progress log
 
+## La comodidad alegra, y nada más (capa `drive`, segunda palabra de banderas, bit 9) (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;
+las partidas guardadas conservan sus reglas.
+
+**Corrección.** La entrada de los productos, más abajo, decía que quien estaba a gusto trabajaba menos. Es falso. Contando las semanas de 12 islas, con pan bueno
+se trabaja más, no menos (462 → 482 ‰). Lo que se hunde es ir al mercado a darse un gusto (162 → 73 ‰). Ahí vuelve al pueblo la moneda de las
+bolsas llenas: la falta de comodidad era lo único que acababa llevando allí a los ricos ahorradores. Con pan bueno se quedaban en casa y su moneda con ellos.
+
+**Construido** (`campaign/drive.rs`, `data/world/drive.json`). La comodidad levanta el ánimo y no decide nada. En su lugar pesa la holgura de la casa: cuántos días
+de pan paga su bolsa. Poca empuja a trabajar y a ahorrar; mucha, al mercado. Un tope evita que quien tiene un poco ahorrado deje de esforzarse. Hambre,
+valores y carácter pesan lo de siempre. Sin dados propios ni moneda movida.
+
+**Medido** (100 semillas de 100 años, `all`, misma semilla con y sin; los números se eligieron con las semillas 1-24 y las 25-100 dicen lo mismo):
+
+| Media por isla | Sin `drive` | Con `drive` | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 653 | 2 643 | −10 ± 58 |
+| Muertes sin poder pagar | 311 | 299 | −12 ± 12 |
+| Motines | 23 | 17 | −6 ± 3 |
+| Protestas | 64 | 50 | −14 ± 6 |
+| Riqueza mediana del hogar | 1 892 | 2 138 | +245 ± 111 |
+| Gini (‰) | 543 | 490 | −53 ± 10 |
+| Muertos en epidemias | 696 | 787 | +91 ± 40 |
+| Alfabetización (‰) | 463 | 419 | −44 ± 31 |
+| Técnicas ganadas | 134 | 132 | −1 ± 4 |
+
+Acaban en continuidad 80 islas (antes 73), guerra civil 2 (8), hambruna 5 (8), motines 5 (7), deposición 8 (4). El precio: más muertos en epidemias y algo menos de letras.
+
+**Y los productos** (`all,goods` frente a `all,hands`, las 100 islas, los dos con `drive`): riqueza mediana −33 ± 123 (antes −299 ± 111), Gini +6 ± 13 (antes +55 ± 9),
+muertes sin poder pagar −21 ± 12 (antes +20 ± 13), guerra civil 2 → 4 (antes 5 → 11). Con el consuelo generoso del principio (3, 6 y 6), en 24 islas, −91 ± 160 donde
+antes de tocarlo era un 58 % menos: un producto puede ya dar comodidad de verdad. Los valores del pan siguen en 1, 2 y 2; subirlos es otra decisión.
+Quedan más muertos en epidemias (+139 ± 46) y hambruna 8 → 12 islas, que con cien no se distingue de la suerte: a vigilar.
+
+**Probado y descartado.** Una comodidad igual para todos (menos letras, más hambre: la falta de comodidad señalaba también la pobreza); la bolsa sin
+tope (quien ahorra un poco afloja: mediana −19 %, y el 10 % más rico del 36 al 43 %); unas ganas de mercado fijas (los ahorradores no gastan nunca: Gini 751); que el tiempo libre con comodidad fuera
+para estudiar (dispara las letras o las deja igual, y volvía a atar el dinero a la comodidad).
+
+**Pruebas.** Las que fijan islas de antes llevan ahora `drive: false`, cada una con su motivo. `ecology.rs`: los peces también vuelven sin veda si solo escaseaban.
+`years/tests.rs` mira a más personas para encontrar todos los casos. `headless.rs` distingue un momento de una carta que se puede aplazar. `era_crossing.rs` pasa a la semilla 35
+(cruzan las siete eras 15 de 40 islas; antes 7 de 48). Partida congelada nueva: `game_drive.save`.
+
+**Pendiente de Diego.** `economy.rs` pide que la cosecha de un siglo no pase del 112 % de lo consumido, límite que aprobó el 2026-12-25. Con `drive` la media de 24 islas pasa de
+109,8 a 110,8 % y alguna llega a 114: la semilla 2 de la prueba da 113. No se ha tocado el límite.
+
 ## Harina, pan y cerveza: los primeros productos (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Por qué.** Primera parte de «productos y empresas» (`docs/superpowers/specs/2026-12-27-companies-design.md`). Hasta ahora nadie hacía el
@@ -33,7 +78,7 @@ más desigual, con un hogar mediano un 15 % más pobre. La guerra civil sube de 
 
 **Lo que enseñó la primera medida.** Con el consuelo que el pan daba al principio (3, 6 y 6 por semana) el hogar mediano acababa el siglo con un 58 %
 menos de monedas, el Gini subía 160 ‰ y morían de hambre sin poder pagar un 24 % más. Apagando las partes una a una, pagar pan y cerveza no
-explica casi nada: lo explica el consuelo. En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
+explica casi nada: lo explica el consuelo. (Lo que sigue se corrigió el mismo día: ver `drive`, arriba.) En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
 hasta quedarse sin nada. Ahora el pan consuela poco (1, 2 y 2). Se eligió entre cuatro valores con las semillas 1-24 y se comprobó con las 100.
 
 **Decisiones.** Los pasos y los precios salen de una medida, no del plan (sus números se contradecían: ningún horno podía pagarse).

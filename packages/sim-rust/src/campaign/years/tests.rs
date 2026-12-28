@@ -271,7 +271,7 @@ fn a_plan_never_moves_the_luck_of_others() {
         states.into_iter().find(|stream| stream.name == name)
     };
     let (mut extra, mut same, mut dropped) = (0, 0, 0);
-    for &person in adults(&island(120)).iter().take(12) {
+    for &person in adults(&island(120)).iter().take(48) {
         for index in [STUDY, PEOPLE] {
             let (mut plain, mut planned) = (island(120), island(120));
             plain.follow(person).unwrap();
