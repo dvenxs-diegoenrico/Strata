@@ -34,7 +34,43 @@ enemistad y se olvida en semanas; así la sorpresa del abusón no tiene de dónd
 quienes tenían un amigo a los 12, el 7 % lo conserva a los 30: sin visitas, la opinión se apaga sola. La visita entre
 adultos es el arreglo de Vida 2, de otra sesión.
 
+**Propuesta, probada aparte y sin aplicar** (4 islas, 100 años; `fightOpinion` en los datos):
+
+| Lo que quita una pelea | con rival, 6-12 | con amigo, 6-12 |
+|---|---|---|
+| 18 (hoy) | 0 % | 97 % |
+| 25 | 13 % | 94 % |
+| 30 | 22 % | 91 % |
+| 45, y peleas más frecuentes | 74 % | 64 % |
+
+**Comprobado.** 774 pruebas de simulación, paneles y herramientas; las del juego en Bevy; el informe de 100 años con las reglas del
+juego sale igual que en main. `play_does_not_skip_a_waiting_moment` tomaba por encrucijada una carta antigua, que sí se puede
+aplazar, y no contaba con que esa vida muriera antes: ahora distingue lo uno y sigue otra vida en lo otro.
+
 **Pendiente:** aprender y acompañar al trabajo, el primer oficio, las cinco sorpresas, y nacer desde el menú de inicio.
+
+## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
+
+**Hecho.** `wealth.rs` leía solo la bolsa de cada hogar; ahora suma lo que tiene en el banco (lectura: ninguna regla usa esas
+cifras). Yo había escrito, también en el mensaje de esa entrega, que con bancos el hogar mediano «parecía» más pobre porque
+sus ahorros estaban en el banco. **Medido, no es así.**
+
+| 100 años, 50 semillas, reglas del juego (ya con `necessity`) | Sin crédito | Con crédito y bancos, medida vieja | medida corregida |
+|---|---|---|---|
+| Riqueza mediana del hogar | 1 766 | 1 303 | 1 400 |
+| Gini (‰) | 539 | 591 | 643 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 491 | 15 491 |
+| Motines (suma) | 1 102 | 778 | 778 |
+| Continuidad | 38 | 39 | 39 |
+
+Contando los depósitos, el hogar mediano sigue teniendo un 21 % menos y la desigualdad es **mayor** de lo que se leía: los
+depósitos son de los ricos. El crédito con bancos concentra la riqueza (Gini +104) a cambio de menos motines (−29 %), y no
+mejora el hambre. Es un argumento más para dejarlo fuera del juego mientras no cambie eso.
+
+La línea base nueva (`all`, con `necessity`) da las mismas 50 islas, semilla a semilla, que `all,necessity` de ayer.
+
+**Siguiente.** Que el gravamen de riqueza y el motín vean los depósitos (hoy son un refugio), y volver a medir: es la palanca
+evidente contra esa concentración.
 
 ## La necesidad entra en las partidas nuevas (2026-12-27)
 
