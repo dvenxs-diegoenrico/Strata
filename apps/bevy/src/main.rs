@@ -656,9 +656,20 @@ fn capture_frame(
         if let Some(ask) = capture.ask.take() {
             let came = asked::live_until(&mut sim, ask);
             if came && matches!(ask, Ask::People { .. }) {
+                // The day of the picture stays: a birthday would put its own page over this one.
+                clock.set_speed(0);
+                clock.remainder = 0.0;
+                let world = sim.world();
+                let campaign = world.campaign();
+                let id = campaign.and_then(|campaign| campaign.followed());
+                let known = id.map_or(Vec::new(), |id| world.people_known(id));
+                let told = |id: &usize| campaign.is_some_and(|c| c.talk_outcome(*id).is_some());
+                let friend = known.iter().find(|one| one.bond == "amistad");
+                let person = known.iter().map(|one| one.id).find(told);
                 panels.toggle(Kind::Life, 0);
                 if let Some(view) = panels.view.as_mut() {
                     view.draft.people = true;
+                    view.draft.person = person.or(friend.map(|one| one.id));
                 }
             }
         }

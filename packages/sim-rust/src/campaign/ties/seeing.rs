@@ -1,5 +1,6 @@
 //! Whom the player wants their life to see often. They come before anyone else in every visit and
-//! every hand lent, won over one by one, and picking them throws no dice.
+//! every hand lent, won over one by one, while any of them thinks less of that life than a close
+//! friend does. Picking them throws no dice.
 use super::{orders::Seat, rules::rules, *};
 
 impl Seat {
@@ -7,6 +8,7 @@ impl Seat {
     pub(in super::super) fn saw(&mut self, peer: Option<usize>, day: u32) {
         if let Some(peer) = peer {
             self.met.insert(peer, day);
+            self.seen.insert(peer, day);
             *self.visits.entry(peer).or_default() += 1;
         }
     }
@@ -60,7 +62,8 @@ impl Campaign {
         Ok(())
     }
 
-    /// Who of them this week of the followed life goes to; `None` when none can be reached. Whoever
+    /// Who of them this week of the followed life goes to; `None` when none can be reached or
+    /// needs it. Whoever
     /// died, left or fell out with them leaves the list.
     pub(in super::super) fn picked(
         &mut self,
@@ -85,13 +88,14 @@ impl Campaign {
         let able = seeing.iter().copied().filter(|&peer| near(peer));
         let regards: Vec<_> = able.map(|peer| (self.opinion_of(peer, id), peer)).collect();
         // One by one, as everyone does (`closest`): the first picked of two alike.
+        // With all of them won the week is for others: seeing three does not mean losing the rest.
         let next = regards
             .iter()
             .rev()
             .filter(|(theirs, _)| *theirs < rules().enough);
-        let next = next.max_by_key(|(theirs, _)| *theirs);
-        let cooling = || regards.iter().min_by_key(|(theirs, _)| *theirs);
-        let found = next.or_else(cooling).map(|&(_, peer)| peer);
+        let found = next
+            .max_by_key(|(theirs, _)| *theirs)
+            .map(|&(_, peer)| peer);
         self.ties.seat.seeing = seeing;
         found
     }

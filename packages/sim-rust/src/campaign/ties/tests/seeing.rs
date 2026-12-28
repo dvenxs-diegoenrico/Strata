@@ -42,8 +42,14 @@ fn three_are_won_one_by_one_and_a_fourth_is_refused() {
     case.regard(c, 85, 10);
     assert_eq!(
         case.next(Activity::Help),
-        Some(b),
-        "all won: whoever is cooling"
+        None,
+        "all won: the week is for others"
+    );
+    case.regard(c, 79, 10);
+    assert_eq!(
+        case.next(Activity::Help),
+        Some(c),
+        "until one of them cools"
     );
     assert_eq!(case.next(Activity::Quarrel), None);
     let fourth = case.others[3];

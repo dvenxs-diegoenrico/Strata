@@ -127,3 +127,18 @@ fn the_life_panel_is_unchanged_without_the_layer() {
     view.press(Action::Year, &sheet);
     assert!(!people(&view.sheet(&world)));
 }
+
+#[test]
+fn long_ago_is_told_in_months_and_years() {
+    let told = [
+        (0, "Os habéis visto hoy."),
+        (1, "Os visteis ayer."),
+        (20, "Os visteis hace 20 días."),
+        (60, "Os visteis hace 2 meses."),
+        (400, "Os visteis hace más de un año."),
+        (1_090, "Os visteis hace 3 años."),
+    ];
+    for (days, text) in told {
+        assert_eq!(last_seen(days), text);
+    }
+}

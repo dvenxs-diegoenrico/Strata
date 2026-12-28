@@ -152,7 +152,7 @@ fn with_friends(sim: &mut Sim, id: usize, talked: bool) -> bool {
     if known.iter().filter(|one| one.bond == "amistad").count() < 2 {
         return false;
     }
-    let free = |one: &&Acquaintance| one.acts.contains(&(Act::Talk, None));
+    let free = |one: &&Acquaintance| one.bond == "amistad" && one.acts.contains(&(Act::Talk, None));
     let peer = known.iter().find(free).map(|one| one.id);
     !talked
         || peer.is_some_and(|peer| {

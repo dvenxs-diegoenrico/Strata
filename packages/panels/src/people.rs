@@ -69,11 +69,8 @@ fn beside(sheet: &mut Sheet, world: &World, person: usize, one: &Acquaintance) {
     if let Some(why) = &one.why_mine {
         say(&format!("Lo que recuerdas: {why}."), Tone::Plain);
     }
-    match one.seen_days {
-        Some(0) => say("Os habéis visto hoy.", Tone::Muted),
-        Some(1) => say("Os visteis ayer.", Tone::Muted),
-        Some(days) => say(&format!("Os visteis hace {days} días."), Tone::Muted),
-        None => {}
+    if let Some(days) = one.seen_days {
+        say(&last_seen(days), Tone::Muted);
     }
     sheet.right.push(Item::Gap);
     for (act, _) in one.acts.iter().filter(|(_, why)| why.is_none()) {
@@ -97,6 +94,18 @@ fn beside(sheet: &mut Sheet, world: &World, person: usize, one: &Acquaintance) {
     };
     let command = Command::See(person, one.id, !one.picked);
     sheet.buttons.push((label.into(), Action::Run(command)));
+}
+
+/// When they last saw each other, in the words of the island's calendar.
+fn last_seen(days: u32) -> String {
+    match days {
+        0 => "Os habéis visto hoy.".into(),
+        1 => "Os visteis ayer.".into(),
+        2..56 => format!("Os visteis hace {days} días."),
+        56..336 => format!("Os visteis hace {} meses.", days / 28),
+        336..672 => "Os visteis hace más de un año.".into(),
+        _ => format!("Os visteis hace {} años.", days / 336),
+    }
 }
 
 #[cfg(test)]

@@ -104,7 +104,14 @@ impl Campaign {
                 .filter(|_| mine(self.opinion_reason(id, person)))
                 .map(dated),
             why_mine: self.reason_told(person, id).map(dated),
-            seen_days: self.ties.seat.met.get(&id).map(|&day| self.day - day),
+            // Who lives with them is seen every day.
+            seen_days: self
+                .ties
+                .seat
+                .seen
+                .get(&id)
+                .filter(|_| self.lives[id].household != self.lives[person].household)
+                .map(|&day| self.day - day),
             picked: self.ties.seat.seeing.contains(&id),
             acts: acts.collect(),
         }

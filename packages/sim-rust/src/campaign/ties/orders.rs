@@ -7,10 +7,12 @@ use super::{acts::told, rules::rules, *};
 pub(in super::super) struct Seat {
     /// Weekly turns promised to somebody and not lived yet.
     pub owed: u32,
-    /// The day each person was last seen, and how often this year.
+    /// The day this life last gave each person a week, and how many times this year.
     pub met: BTreeMap<usize, u32>,
     pub visits: BTreeMap<usize, u32>,
     pub courted: BTreeMap<usize, u32>,
+    /// The day each was last seen, whoever went to see whom.
+    pub seen: BTreeMap<usize, u32>,
     /// Whom the player wants seen often (`seeing.rs`).
     pub seeing: Vec<usize>,
     /// What came of the last act, and with whom.
@@ -52,6 +54,7 @@ impl Campaign {
         }
         self.promise(peer);
         self.ties.seat.met.insert(peer, self.day);
+        self.ties.seat.seen.insert(peer, self.day);
         let before = self.events.len();
         match act {
             Act::AskCoin => {

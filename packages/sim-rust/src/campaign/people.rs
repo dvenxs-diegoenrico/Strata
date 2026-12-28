@@ -256,6 +256,7 @@ impl Campaign {
             // A planned week comes after what character would have done has thrown its dice, so
             // nobody else's change.
             let low = psyche::laid_low(&tilt);
+            let ties = self.ties_enabled();
             let mut at_work = false;
             let paid = self.pay_visit(id, pending.is_some() || low);
             if paid {
@@ -273,6 +274,9 @@ impl Campaign {
             if !paid && self.followed == Some(id) {
                 target = self.picked(world, id, activity).or(target);
                 self.ties.seat.saw(target, self.day);
+            }
+            if ties && target.is_some() && target == self.followed {
+                self.ties.seat.seen.insert(id, self.day);
             }
             self.lives[id].activity = activity;
             let verb = &verbs()[activity as usize];

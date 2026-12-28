@@ -322,6 +322,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
 fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
     let options = CampaignOptions {
         promotions: true,
+        ties: true,
         ..ON
     };
     let young = |world: &World| young_adult(world, town);
@@ -358,7 +359,7 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
 fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     // Between them these towns bring everything but a home that leaves, which is too rare to come
     // by: `surprises_leaving.rs` looks for one.
-    let islands = [(1, 2), (7, 1), (8, 1), (11, 2)];
+    let islands = [(1, 1), (6, 1), (21, 1), (23, 3)];
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
@@ -371,11 +372,11 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 /// One game where someone followed answers each kind at least once, homes that leave included.
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
-    // An island where all of them come within thirty years, with credit and drive in the game.
-    let (mut world, asked) = every_kind::play(31, 30);
+    // An island where all of them come within forty years: visits made nine kinds of them.
+    let (mut world, asked) = every_kind::play(7, 40);
     assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(31, ON).campaign().unwrap().total_coins();
+    let founders = new_game(7, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {

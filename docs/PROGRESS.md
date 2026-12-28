@@ -1,5 +1,68 @@
 # STRATA — progress log
 
+## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 11) (2026-12-28, rama `claude/relaxed-volta-qg0ad0`)
+
+Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. El lado de los vecinos
+queda **encendido en el juego y en `all`**; el del jugador sigue detrás de `--decisiones`, que ahora enciende también `psyche` (sin ella no hay
+porqués).
+
+**El arreglo.** Casi nadie tenía amigos: cada visita iba a la primera cara conocida y el aprecio se olvidaba un punto por semana. Ahora se
+visita a quien mejor te quiere hasta ganárselo (80) y luego al siguiente, el cariño se enfría a la mitad de ritmo que el rencor y nadie va
+a ver a un rival. De 0,15-0,75 amistades por persona y cumpleaños se pasa a 1,4-1,9 (semillas 1-4, 8 vidas).
+
+**Construido.**
+
+- **La semana con alguien es un acto**: hablar, confiarle algo, consolar, regalar... Los vecinos hacen el que toca (`week_act`). Quien lleva una vida lo pide en la página
+  «Su gente» y le cuesta una semana del año; además puede pedir dinero, cortejar, proponer matrimonio, contar un rumor o discutir.
+- **«Su gente»** dice a quién conoce, cómo la miran, qué recuerda cada cual y cuándo se vieron, fuera quien fuera a ver a quién. No nombra nunca a un ladrón al que nadie vio.
+- **«Verle a menudo»**, hasta tres: van por delante de los demás mientras no estén ganados.
+- **Visitas**: una amistad con un duelo, una enfermedad o hambre de verdad viene a buscar consuelo; un rival, a discutir. La misma pareja, una vez cada 90 días.
+
+**Medido en la isla** (misma semilla con y sin; media por isla, ± 2 errores):
+
+| | 50 islas, 100 años | 24 islas, 200 años |
+|---|---|---|
+| Población | +22 ± 76 | +75 ± 110 |
+| Muertes | −118 ± 88 | +15 ± 232 |
+| Muertes sin poder pagar el pan | −27 ± 19 | −67 ± 79 |
+| Motines | −2,0 ± 2,4 | −3,2 ± 3,4 |
+| Protestas | −9 ± 5 | −9 ± 18 |
+| Hurtos | −44 ± 185 | −531 ± 550 |
+| Tesoro de los pueblos | −1 436 ± 1 396 | +907 ± 1 437 |
+| Pactos entre pueblos | −5 ± 4 | −6 ± 6 |
+| Alfabetización (‰) | +67 ± 41 | +12 ± 22 |
+
+Finales a los 100 años: continuidad 47 islas (antes 40), hambruna 0 (antes 5), deposición 2 (3), motines 1 (2); a los 200, las 24 en continuidad con y sin.
+Por mil personas y año (12 islas, 100 años, antes del último ajuste del hambre): bodas 12,6 → 12,4, nacimientos 35,1 → 33,0, hurtos 39,9 → 37,5, sucesos de oficio 40,6 → 39,4.
+Con unas cuarenta magnitudes comparadas, dos o tres saldrían «seguras» por azar: lo firme es que nada empeora con claridad. A vigilar: menos pactos, y las bodas entre
+amigos, que siguen siendo raras (una de cada cien).
+
+**Medido en una vida** (48 vidas, semillas 9-16, no usadas para ajustar; `--live 6`):
+
+| Plan | Amistades cada cumpleaños | Visitas entre lo que se pregunta |
+|---|---|---|
+| Siempre los tres | 2,23 | 29 % |
+| Siempre la gente | 1,82 | 27 % |
+| Decide su carácter | 1,70 | 22 % |
+| Equilibrado | 1,61 | 18 % |
+| Siempre estudiar | 1,53 | 15 % |
+| Siempre trabajar | 1,38 | 17 % |
+
+Elegir a quién ver da +0,53 ± 0,43 amistades sobre el carácter. En conjunto las visitas son el 21 % de las preguntas (tope: 25 %), aunque dos planes lo pasan.
+Ningún plan gana en todo: estudiar da más habilidad.
+
+**Probado y descartado.** Ver a los tres por turnos (1,41 amistades frente a 2,55 del carácter: el trato se repartía y no llegaba a nada) y seguir con ellos una vez ganados
+(+0,23 ± 0,59: se perdía al resto). Que cualquier hambre contara como apuro y viniera quien tuviera 30 de aprecio: las visitas eran entre una y dos de cada cinco
+preguntas, y consolar, un suceso de cada cinco de la isla.
+
+**Decisiones.** Escuchar a quien viene cansa y no gasta semana, porque los vecinos no tienen calendario y la misma respuesta debe costar lo mismo. Pedir dinero y proponer
+matrimonio no dejan todavía huella en la mente cuando dicen que no. Las visitas llevan orden propia (225).
+`tests/surprises.rs` y `tests/common/every_kind.rs` cambian de islas: hay un tipo de pregunta más y tienen que salir todos.
+
+**Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas.
+
+**Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos.
+
 ## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
 
 Tareas 3 y 4 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobadas por Diego junto con subir a 25 lo que quita una

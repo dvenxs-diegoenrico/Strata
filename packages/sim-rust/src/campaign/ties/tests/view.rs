@@ -43,6 +43,47 @@ fn the_home_comes_first_and_then_whoever_matters_most() {
 }
 
 #[test]
+fn nobody_counts_the_days_since_they_saw_who_lives_with_them() {
+    let mut case = seat();
+    let peer = case.others[0];
+    let id = case.id;
+    let house = &case.campaign().homes[case.campaign().lives[id].household];
+    let home = house.members.iter().copied().find(|&peer| peer != id);
+    let home = home.expect("a home of several");
+    for seen in [home, peer] {
+        case.edit().ties.seat.seen.insert(seen, 0);
+    }
+    case.edit().day += 18;
+    case.regard(peer, 10, 10);
+    assert_eq!(case.of(home).seen_days, None);
+    assert!(case.of(peer).seen_days.is_some_and(|days| days >= 18));
+}
+
+#[test]
+fn whoever_comes_to_see_them_was_seen_too() {
+    let mut case = seat();
+    let peer = case.others[0];
+    let came = (0..336).any(|_| {
+        // Someone who thinks the world of them, and goes to see whom they like.
+        case.regard(peer, 70, 70);
+        case.world.advance_day();
+        while case.world.moment(case.id).is_some() {
+            case.world.answer(case.id, None).unwrap();
+        }
+        if case.world.year_due(case.id) {
+            case.world.begin_year(case.id).unwrap();
+        }
+        let seat = &case.campaign().ties.seat;
+        let went = seat.met.get(&peer).copied();
+        let day = case.campaign().day;
+        case.of(peer)
+            .seen_days
+            .is_some_and(|days| went.is_none_or(|went| day - went > days))
+    });
+    assert!(came, "a year without a visit from them");
+}
+
+#[test]
 fn being_comforted_is_the_reason_they_like_you() {
     let mut case = seat();
     let peer = case.others[0];

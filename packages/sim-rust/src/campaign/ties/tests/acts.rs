@@ -248,7 +248,7 @@ fn the_same_person_tires_of_you() {
     let orders = case.campaign().inputs.len();
     assert_eq!(
         case.talk(peer, Act::Talk),
-        Err("Ya os visteis esta semana.")
+        Err("Esta semana ya le diste un rato.")
     );
     assert_eq!(case.campaign().inputs.len(), orders);
     for _ in 0..DAYS_PER_WEEK {
