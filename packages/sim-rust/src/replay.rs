@@ -148,6 +148,8 @@ const DELEGATE_WIDE_TAG: u8 = 217;
 const TALK_TAG: u8 = 223;
 /// `peer << 1 | on`.
 const SEE_TAG: u8 = 224;
+/// `person << 1 | on`: visits, whose kind does not fit in the tags above.
+const DELEGATE_VISIT_TAG: u8 = 225;
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
@@ -410,6 +412,10 @@ fn parts(world: &World) -> Parts {
                     kind,
                     on,
                 } => {
+                    if *kind == crate::campaign::MomentKind::Visit {
+                        let order = (*person as u32) << 1 | u32::from(*on);
+                        return (*tick, DELEGATE_VISIT_TAG, order);
+                    }
                     let (tag, shift) = if (*kind as u32) < 2 {
                         (DELEGATE_TAG, 2)
                     } else {

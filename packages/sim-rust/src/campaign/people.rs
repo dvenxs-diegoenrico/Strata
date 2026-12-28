@@ -344,7 +344,10 @@ impl Campaign {
                 decision_cause = Some(event);
                 news.push(text);
             }
-            if let Some(peer) = target.filter(|_| effect_applied) {
+            // Some come with something that needs an answer: that is what the visit leaves.
+            let asks = pending.is_none()
+                && target.is_some_and(|peer| self.comes_to(world, id, peer, activity));
+            if let Some(peer) = target.filter(|_| effect_applied && !asks) {
                 match act {
                     Some(act) => self.after(world, id, peer, act, decision_cause),
                     None => {

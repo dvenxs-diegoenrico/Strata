@@ -23,6 +23,7 @@ const KIND_NAMES: [&str; KINDS] = [
     "vecino",
     "marcharse",
     "alzamiento",
+    "visita",
 ];
 
 /// What a program picks at every birthday, in order, while the days last.
@@ -31,15 +32,18 @@ pub enum Plan {
     Study,
     Work,
     People,
+    /// The same, and always to the same three (option `ties`).
+    Three,
     Balanced,
     Character,
 }
 
 impl Plan {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Study,
         Self::Work,
         Self::People,
+        Self::Three,
         Self::Balanced,
         Self::Character,
     ];
@@ -49,6 +53,7 @@ impl Plan {
             Self::Study => "Siempre estudiar",
             Self::Work => "Siempre trabajar",
             Self::People => "Siempre la gente",
+            Self::Three => "Siempre los tres",
             Self::Balanced => "Equilibrado",
             Self::Character => "Decide su carácter",
         }
@@ -59,7 +64,7 @@ impl Plan {
         match self {
             Self::Study => &[2],
             Self::Work => &[0],
-            Self::People => &[3],
+            Self::People | Self::Three => &[3],
             Self::Balanced => &[2, 3, 6],
             Self::Character => &[],
         }
@@ -87,6 +92,7 @@ pub struct Day {
     pub skill: u16,
     pub children: usize,
     pub friends: usize,
+    pub rivals: usize,
     /// Average mood since sixteen, in percent.
     pub mood: u32,
     pub moments: u32,
@@ -151,6 +157,9 @@ fn live(seed: u32, person: usize, plan: Plan, years: u32, options: CampaignOptio
                 let _ = world.lean(person, leaning, true);
             }
             world.begin_year(person).expect("it is due");
+            if plan == Plan::Three {
+                see_three(&mut world, person);
+            }
         }
         world.advance_day();
     }
@@ -161,20 +170,32 @@ fn live(seed: u32, person: usize, plan: Plan, years: u32, options: CampaignOptio
     lived
 }
 
-/// Whoever is alive and thinks of the person as a friend.
+/// Keeps three people of other homes and families on the list of whom the person sees often: those
+/// who matter most to them when there is a place.
+fn see_three(world: &mut World, person: usize) {
+    for one in world.people_known(person) {
+        if ["amistad", "vecino", "vecina"].contains(&one.bond) && !one.picked {
+            // Refused once there are three.
+            let _ = world.see(person, one.id, true);
+        }
+    }
+}
+
+/// Whoever is alive and thinks of the person as a friend, or as a rival.
 fn count_friends(world: &World, person: usize, day: &mut Day) {
     let Some(campaign) = world.campaign() else {
         return;
     };
-    let fond = |id: usize| {
+    let thinks = |id: usize| {
         let life = campaign.life(id)?;
         let opinion = life.opinions.iter().find(|(peer, _)| *peer == person)?;
-        (opinion.1 >= FRIEND).then_some(())
+        Some(opinion.1)
     };
-    day.friends = world
-        .people()
-        .filter(|&(id, other)| other.died.is_none() && fond(id).is_some())
-        .count();
+    let alive = world.people().filter(|(_, other)| other.died.is_none());
+    let opinions: Vec<i8> = alive.filter_map(|(id, _)| thinks(id)).collect();
+    let count = |of: fn(i8) -> bool| opinions.iter().filter(|&&opinion| of(opinion)).count();
+    day.friends = count(|opinion| opinion >= FRIEND);
+    day.rivals = count(|opinion| opinion <= -FRIEND);
 }
 
 /// Writes down what the life has today and returns its mood.
@@ -200,7 +221,7 @@ fn note(world: &World, person: usize, day: &mut Day) -> u64 {
 
 /// The tables `strata-report --live` prints: averages per plan, and in how many of the lives each
 /// plan did better than all the others. First as the lives ended, then at the oldest age that all
-/// five of each person reached, since a long life has more of everything.
+/// lives of each person reached, since a long life has more of everything.
 pub fn table(lives: &[Lived]) -> String {
     let plans = Plan::ALL.len();
     let ends: Vec<Day> = lives.iter().map(|life| life.last).collect();
@@ -221,13 +242,17 @@ pub fn table(lives: &[Lived]) -> String {
         let of = lives.iter().skip(index).step_by(plans);
         let planned: u32 = of.clone().map(|life| life.planned_weeks).sum();
         let years = of.flat_map(|life| life.birthdays.iter().take(FRIEND_YEARS));
-        let (count, friends) = years.fold((0, 0), |(n, sum), day| (n + 1, sum + day.friends));
-        let mean = friends * 100 / count.max(1);
+        let (count, friends, rivals) = years.fold((0, 0, 0), |(n, friends, rivals), day| {
+            (n + 1, friends + day.friends, rivals + day.rivals)
+        });
+        let [mean, rivals] = [friends, rivals].map(|sum| sum * 100 / count.max(1));
         out += &format!(
-            "{}: {planned} semanas planeadas, {}.{:02} amistades cada cumpleaños\n",
+            "{}: {planned} semanas planeadas, {}.{:02} amistades y {}.{:02} rivales cada cumpleaños\n",
             plan.name(),
             mean / 100,
-            mean % 100
+            mean % 100,
+            rivals / 100,
+            rivals % 100
         );
     }
     out

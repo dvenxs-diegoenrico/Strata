@@ -18,7 +18,7 @@ fn a_caught_thief_is_not_asked() {
     let campaign = world.campaign.as_ref().unwrap();
     assert_eq!(campaign.tales.last().unwrap().subject, thief);
     assert_eq!(world.moment_kind(thief), None);
-    assert_eq!(campaign.choice_totals().asked, [0; 8]);
+    assert_eq!(campaign.choice_totals().asked, [0; 9]);
     assert_eq!(surprise_stream(&mut world), before);
 }
 

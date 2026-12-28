@@ -7,6 +7,8 @@
 //! Option `promotions` adds `Promotion`, a free seat of a trade (`careers/promotions.rs`), and
 //! option `surprises` five kinds from `Accusation` on (`data/people/surprises.json`).
 //!
+//! Option `ties` adds `Visit` (`data/people/visits.json`), with the dice of `campaign.ties`.
+//!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
 //! that option; a promotion throws none); what only a card needs (whose house it was that nobody
 //! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
@@ -29,6 +31,7 @@ mod rules;
 #[cfg(test)]
 mod tests;
 mod theft;
+mod visit;
 use self::about::{About, Moment};
 use self::card::{coins, Face};
 use self::leaving::Leaving;
@@ -51,10 +54,12 @@ pub enum MomentKind {
     Plea,
     Leaving,
     Rising,
+    /// Someone at the door (option `ties`).
+    Visit,
 }
 
 impl MomentKind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Temptation,
         Self::Match,
         Self::Promotion,
@@ -63,12 +68,17 @@ impl MomentKind {
         Self::Plea,
         Self::Leaving,
         Self::Rising,
+        Self::Visit,
     ];
 
-    /// Whether a game has this kind, with or without option `surprises`. Promotions can be left
-    /// to character even where nobody will ask about them: saves made so must load.
+    /// Whether a game has this kind, with or without option `surprises`. Promotions and
+    /// visits can be left to character even where nobody will ask about them: saves made so must load.
     fn in_a_game(self, surprises: bool) -> bool {
-        surprises || matches!(self, Self::Temptation | Self::Match | Self::Promotion)
+        surprises
+            || matches!(
+                self,
+                Self::Temptation | Self::Match | Self::Promotion | Self::Visit
+            )
     }
 }
 

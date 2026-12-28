@@ -1,0 +1,37 @@
+{
+  "note": "Visits (campaign/moments/visit.rs, option ties): someone's own week brings them to the door of a person they know, and that person has to answer. A friend in trouble (visitorOpinion or more, with a death near, an illness or hunger) looks for comfort; a rival comes to argue. The same pair, once every restDays. steadyPermille plus perTrait for a whole trait of kindness is how many of a thousand take the first answer to a friend, and the last one to a rival. Opinions are points of -100 to 100: theirs of the visitor, own of whoever answers; needs are hunger, energy, company, comfort and meaning.",
+  "restDays": 90,
+  "visitorOpinion": 30,
+  "minAge": 13,
+  "steadyPermille": 300,
+  "perTrait": 1000,
+  "comfort": {
+    "situation": "{other} viene a ver a {name}. {trouble} {regard}",
+    "grief": "Ha perdido hace poco a alguien muy cercano.",
+    "illness": "Está con mala salud y no quiere pasarlo a solas.",
+    "hunger": "En su casa falta el pan.",
+    "listenNeeds": [0, -25, 0, 0, 15],
+    "laterOpinion": -6,
+    "noCoin": "En casa no alcanza el dinero.",
+    "later": "{name} dejó para otro día a {other}, que buscaba consuelo.",
+    "gave": "{name} dio {coins} a {other}, que lo estaba pasando mal.",
+    "options": [
+      { "label": "Escuchar", "value": "loyalty", "cost": "Una tarde larga: cansa", "gut": { "trait": 3, "text": "A veces basta con que alguien se siente a tu lado." } },
+      { "label": "Darle unas monedas", "value": "fairness", "cost": "−{coins} de tu casa", "gut": { "trait": 1, "text": "Las palabras no llenan la despensa." } },
+      { "label": "Otro día", "value": "pleasure", "cost": "Nada hoy", "gut": { "trait": 4, "text": "Bastante hay ya con lo de casa." } }
+    ]
+  },
+  "quarrel": {
+    "situation": "{other} se planta en la puerta de {name} con ganas de discutir. {regard}",
+    "listenOpinion": 4,
+    "listenNeeds": [0, -25, 0, 0, 0],
+    "stood": "{name} y {other} discutieron a voces en la puerta.",
+    "heard": "{name} dejó hablar a {other} hasta que no tuvo más que decir.",
+    "left": "{other} vino a discutir y {name} le dejó con la palabra en la boca.",
+    "options": [
+      { "label": "Plantar cara", "value": "status", "cost": "Os querréis menos", "gut": { "trait": 2, "text": "A voces también se entiende la gente." } },
+      { "label": "Dejarle hablar", "value": "loyalty", "cost": "Hay que aguantarlo: cansa", "gut": { "trait": 3, "text": "Quien grita suele tener algo que contar." } },
+      { "label": "Marcharte", "value": "order", "cost": "Nada, y puede volver", "gut": { "trait": 4, "text": "No merece la pena el disgusto." } }
+    ]
+  }
+}

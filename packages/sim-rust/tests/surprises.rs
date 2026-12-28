@@ -105,8 +105,11 @@ fn a_kind_the_game_lacks_is_refused() {
     const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
     let mut world = new_game(3, CHOICES);
     let id = follow_young(&mut world);
-    for kind in &MomentKind::ALL[3..] {
-        assert_eq!(world.delegate(id, *kind, true), NONE, "{kind:?}");
+    let any = [MomentKind::Promotion, MomentKind::Visit];
+    for kind in &MomentKind::ALL[2..] {
+        if !any.contains(kind) {
+            assert_eq!(world.delegate(id, *kind, true), NONE, "{kind:?}");
+        }
     }
     // Promotions can be left to character in any game with choices: older saves did it.
     for options in [CHOICES, ON] {
@@ -277,7 +280,7 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
         let totals = world.campaign().unwrap().choice_totals();
         assert_eq!(
             totals.asked,
-            [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0]
+            [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0, 0]
         );
         matches += totals.matches;
     }

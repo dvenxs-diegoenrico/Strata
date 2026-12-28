@@ -17,6 +17,7 @@ pub fn name(kind: MomentKind) -> &'static str {
         MomentKind::Plea => "vecinos",
         MomentKind::Leaving => "marcharse",
         MomentKind::Rising => "alzamientos",
+        MomentKind::Visit => "visitas",
     }
 }
 

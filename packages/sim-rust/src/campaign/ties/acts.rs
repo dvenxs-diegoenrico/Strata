@@ -97,8 +97,7 @@ impl Campaign {
     /// a death near them, an illness or hunger.
     pub(in super::super) fn trouble(&self, id: usize) -> Option<Option<usize>> {
         let life = &self.lives[id];
-        let grief = self.ties.grief.get(&id);
-        if let Some(&(_, death)) = grief.filter(|(until, _)| self.day < *until) {
+        if let Some(death) = self.grief(id) {
             Some(Some(death))
         } else if life.condition.is_some() {
             Some(life.illness_event)
@@ -107,7 +106,18 @@ impl Campaign {
         }
     }
 
-    pub(super) fn can_comfort(&self, id: usize, peer: usize) -> bool {
+    /// Whose death this person mourns, if any.
+    fn grief(&self, id: usize) -> Option<usize> {
+        let grief = self.ties.grief.get(&id);
+        let lasts = grief.filter(|(until, _)| self.day < *until);
+        lasts.map(|&(_, death)| death)
+    }
+
+    pub(in super::super) fn mourns(&self, id: usize) -> bool {
+        self.grief(id).is_some()
+    }
+
+    pub(in super::super) fn can_comfort(&self, id: usize, peer: usize) -> bool {
         let lately = self.ties.comforted.get(&[id, peer]);
         lately.is_none_or(|&until| self.day >= until) && self.trouble(peer).is_some()
     }
@@ -135,11 +145,12 @@ impl Campaign {
             let day = self.day;
             self.ties.grief.retain(|_, (until, _)| day < *until);
             self.ties.comforted.retain(|_, until| day < *until);
+            self.ties.rests.retain(|_, until| day < *until);
         }
     }
 
     /// What it gives whoever does it, and the coins it takes. Says how many.
-    pub(super) fn gain(&mut self, id: usize, peer: usize, act: Act) -> u64 {
+    pub(in super::super) fn gain(&mut self, id: usize, peer: usize, act: Act) -> u64 {
         let homes = [id, peer].map(|id| self.lives[id].household);
         let coins = act.activity().coins_spent(self.homes[homes[0]].coins);
         transfer(&mut self.homes, homes[0], homes[1], coins);
@@ -148,7 +159,7 @@ impl Campaign {
     }
 
     /// Moves the needs of a person, and the mood that comes of them.
-    fn feel(&mut self, id: usize, effect: [i32; 5]) {
+    pub(in super::super) fn feel(&mut self, id: usize, effect: [i32; 5]) {
         let life = &mut self.lives[id];
         for (need, effect) in life.needs.iter_mut().zip(effect) {
             *need = (i32::from(*need) + effect).clamp(0, 255) as u8;

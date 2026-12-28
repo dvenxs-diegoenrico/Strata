@@ -135,7 +135,7 @@ impl Choice {
     }
 }
 
-fn check(options: &[Choice]) {
+pub(super) fn check(options: &[Choice]) {
     for choice in options {
         assert!(choice.gut.index < 7);
         choice.value();

@@ -24,10 +24,28 @@ pub(super) struct Ties {
     grief: BTreeMap<usize, (u32, usize)>,
     /// Until when someone was comforted enough by the first of the two.
     comforted: BTreeMap<[usize; 2], u32>,
+    /// Until when nobody of a pair comes to the other's door again: visitor, visited.
+    rests: BTreeMap<[usize; 2], u32>,
+    /// Who came today, to whom, and whether to argue (`moments/visit.rs`).
+    door: Vec<([usize; 2], bool)>,
     pub seat: orders::Seat,
 }
 
 impl Ties {
+    /// Whether the first of the two may come to the second's door.
+    pub(super) fn may_come(&self, pair: [usize; 2], day: u32) -> bool {
+        self.rests.get(&pair).is_none_or(|&until| day >= until)
+    }
+
+    pub(super) fn came(&mut self, pair: [usize; 2], until: u32, quarrel: bool) {
+        self.rests.insert(pair, until);
+        self.door.push((pair, quarrel));
+    }
+
+    pub(super) fn at_the_door(&mut self) -> Vec<([usize; 2], bool)> {
+        std::mem::take(&mut self.door)
+    }
+
     /// Another life starts with nobody seen and no week promised.
     pub(super) fn new_seat(&mut self) {
         self.seat = Default::default();

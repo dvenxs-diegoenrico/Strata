@@ -1378,6 +1378,7 @@ impl Campaign {
         }
         self.scene_day(world);
         self.turn_year(world);
+        self.daily_visits(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.psyche_day(world);

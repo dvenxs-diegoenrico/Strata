@@ -30,6 +30,7 @@ impl Ask {
             "vecino" => Self::Kind(MomentKind::Plea),
             "marcharse" => Self::Kind(MomentKind::Leaving),
             "alzamiento" => Self::Kind(MomentKind::Rising),
+            "visita" => Self::Kind(MomentKind::Visit),
             _ => return None,
         })
     }
