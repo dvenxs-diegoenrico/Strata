@@ -10,25 +10,22 @@ impl Campaign {
         let homes: Vec<usize> = self.active_homes.iter().copied().filter(here).collect();
         let mut guests: BTreeMap<usize, usize> = BTreeMap::new();
         let mut taken: BTreeMap<usize, usize> = BTreeMap::new();
-        let hosts = homes.iter().copied();
-        let hosts: Vec<usize> = hosts.filter(|&home| self.has(home, Thing::Oven)).collect();
-        let kin = self.kin_of(world, &hosts);
-        for &home in homes.iter().filter(|_| !hosts.is_empty()) {
-            if self.has(home, Thing::Oven) {
-                continue;
-            }
-            let lends = |host: usize| {
-                host != home
-                    && self.homes[host].town == town
-                    && self.has(host, Thing::Oven)
-                    && taken.get(&host).copied().unwrap_or(0) < rules().lending.guests
+        let (hosts, seekers): (Vec<usize>, Vec<usize>) =
+            homes.iter().partition(|&&home| self.has(home, Thing::Oven));
+        // Kin first, then friends: the homes each could ask, in order. Both ties go both ways, so
+        // the side with fewer homes answers for the two.
+        let turned = hosts.len() > seekers.len();
+        let few = if turned { &seekers } else { &hosts };
+        let kin = guest_first(self.kin_of(world, few), turned);
+        let friends = guest_first(self.friends_of(world, few), turned);
+        for &home in &seekers {
+            let lends = |host: &usize| {
+                hosts.binary_search(host).is_ok()
+                    && taken.get(host).copied().unwrap_or(0) < rules().lending.guests
             };
-            let first = kin.partition_point(|&(guest, _)| guest < home);
-            let theirs = kin[first..].iter().take_while(|&&(guest, _)| guest == home);
-            let host = theirs
-                .map(|&(_, host)| host)
-                .find(|&host| lends(host))
-                .or_else(|| self.friend_who_lends(world, home, lends));
+            let host = hosts_near(&kin, home)
+                .find(lends)
+                .or_else(|| hosts_near(&friends, home).find(lends));
             if let Some(host) = host {
                 guests.insert(home, host);
                 *taken.entry(host).or_default() += 1;
@@ -66,27 +63,46 @@ impl Campaign {
             .map(|id| self.lives[id].household)
     }
 
-    /// The first home that lends its oven among those of friends, who both think well of the other.
-    fn friend_who_lends(
-        &self,
-        world: &World,
-        home: usize,
-        lends: impl Fn(usize) -> bool,
-    ) -> Option<usize> {
+    /// Each home with a friend among those who live in one of these, and which one: both think well
+    /// of the other.
+    fn friends_of(&self, world: &World, of: &[usize]) -> Vec<(usize, usize)> {
         let from = rules().lending.friend_from;
-        let likes = |a: usize, b: usize| {
-            let mut opinions = self.lives[a].opinions.iter();
-            opinions.any(|&(id, value)| id == b && value >= from)
-        };
-        let members = self.homes[home].members.iter();
-        members
-            .flat_map(|&id| self.lives[id].opinions.iter().map(move |one| (id, *one)))
-            .filter(|&(_, (_, value))| value >= from)
-            .filter(|&(_, (peer, _))| {
-                world.people[peer].died.is_none() && lends(self.lives[peer].household)
-            })
-            .filter(|&(id, (peer, _))| likes(peer, id))
-            .map(|(_, (peer, _))| self.lives[peer].household)
-            .min()
+        let mut pairs = Vec::new();
+        for &one in of {
+            for &id in &self.homes[one].members {
+                for &(peer, value) in &self.lives[id].opinions {
+                    let mutual = value >= from && world.people[peer].died.is_none() && {
+                        let mut theirs = self.lives[peer].opinions.iter();
+                        theirs.any(|&(other, value)| other == id && value >= from)
+                    };
+                    if mutual {
+                        pairs.push((self.lives[peer].household, one));
+                    }
+                }
+            }
+        }
+        pairs.sort_unstable();
+        pairs.dedup();
+        pairs
     }
+}
+
+/// Pairs of guest and host, from pairs that may stand the other way.
+fn guest_first(mut pairs: Vec<(usize, usize)>, turned: bool) -> Vec<(usize, usize)> {
+    if turned {
+        for pair in &mut pairs {
+            *pair = (pair.1, pair.0);
+        }
+        pairs.sort_unstable();
+    }
+    pairs
+}
+
+/// The hosts paired with a home, ascending.
+fn hosts_near(pairs: &[(usize, usize)], home: usize) -> impl Iterator<Item = usize> + '_ {
+    let first = pairs.partition_point(|&(guest, _)| guest < home);
+    let theirs = pairs[first..].iter();
+    theirs
+        .take_while(move |&&(guest, _)| guest == home)
+        .map(|&(_, host)| host)
 }
