@@ -216,11 +216,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
   month, a player's order leaves the town alone for a year. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27); the game
   starts with both under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
+- Promotions (`campaign/careers/promotions.rs`, `data/world/promotions.json`, option `promotions`, second flag word, bit 6, needs
+  careers): a free seat is given by whoever ranks highest in that trade and town (the same senior the sponsor gate asks), who adds to
+  each candidate's merit (skill + recent study) what they think of them: opinion or first impression (likeness of values), kin, fear of
+  being outshone, all scaled by their fairness. Workmates have a say and decide when nobody ranks above. `Campaign::regard(judge,
+  candidate)` is the one judgement (no dice; the inner life plugs into `views`). A better candidate passed over is a `Career` event the
+  rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
+  `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
-  last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`
-  and 2 `posts`; 3 `holdings` and 4 `goods` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
+  2 `posts` and 6 `promotions`; 3 `holdings`, 4 `goods` and 5 `psyche` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -306,7 +313,7 @@ change tick semantics.
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
   `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--choices` (with `--live N`: N lives under five simple plans), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--promotions`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

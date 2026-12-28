@@ -16,6 +16,29 @@ pub(super) struct Rules {
     pub temptation: Temptation,
     #[serde(rename = "match")]
     pub matches: Match,
+    pub seat: SeatCard,
+    pub offer: OfferCard,
+}
+
+/// Giving a seat: `rival` is added when someone else could have it, `nobody` says why not.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct SeatCard {
+    pub situation: String,
+    pub rival: String,
+    pub nobody: String,
+    pub options: [Choice; 3],
+}
+
+/// Being offered a seat: `next` or `vacant` says what comes of turning it down.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct OfferCard {
+    pub situation: String,
+    pub workmates: String,
+    pub next: String,
+    pub vacant: String,
+    pub options: [Choice; 2],
 }
 
 #[derive(Deserialize)]
@@ -96,7 +119,11 @@ pub(super) fn rules() -> &'static Rules {
         assert!(rules.medium_risk_from <= rules.high_risk_from);
         let matches = &rules.matches;
         assert!(matches.wait_permille + matches.refuse_permille <= 1_000);
-        for choice in rules.temptation.options.iter().chain(&matches.options) {
+        let cards = (rules.temptation.options.iter())
+            .chain(&matches.options)
+            .chain(&rules.seat.options)
+            .chain(&rules.offer.options);
+        for choice in cards {
             assert!(choice.gut.index < 7);
             choice.value();
         }

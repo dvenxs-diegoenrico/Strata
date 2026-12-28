@@ -129,7 +129,8 @@ impl Campaign {
             } else {
                 &texts.situation
             }),
-            costs: [
+            blocked: None,
+            costs: vec![
                 format!("+{take} monedas; si te ven, −{fine} y mala fama"),
                 names(&texts.options[LEAVE].cost),
                 names(&texts.options[WARN].cost),

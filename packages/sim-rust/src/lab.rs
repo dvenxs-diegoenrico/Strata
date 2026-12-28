@@ -348,6 +348,12 @@ pub const LAYERS: &[Layer] = &[
         "Cargos: cada área del pueblo la lleva una persona con nombre, elegida por quien gobierna",
         ["hands"]
     ),
+    layer!(
+        "promotions",
+        promotions,
+        "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
+        ["careers"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -403,6 +409,7 @@ impl CampaignOptions {
         necessity: false,
         hands: false,
         posts: false,
+        promotions: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

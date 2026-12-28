@@ -166,8 +166,9 @@ impl Campaign {
         Face {
             choices: &texts.options,
             situation: names(&texts.situation),
-            costs: [MARRY, WAIT, REFUSE].map(|option| names(&texts.options[option].cost)),
+            costs: texts.options.iter().map(|one| names(&one.cost)).collect(),
             risk: Risk::Low,
+            blocked: None,
         }
     }
 }

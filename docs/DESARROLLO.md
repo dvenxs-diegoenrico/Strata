@@ -11,7 +11,7 @@ cargo strata pruebas
 | Comando | Qué hace |
 | --- | --- |
 | `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). |
-| `cargo strata jugar -- --decisiones` | Lo mismo, con la vida que sigues en tus manos: planeas cada año y te pregunta si roba o se casa (capa `choices`, en pruebas). |
+| `cargo strata jugar -- --decisiones` | Lo mismo, con la vida que sigues en tus manos: planeas cada año y te pregunta si roba, si se casa y quién asciende en su oficio (capas `choices` y `promotions`, en pruebas). |
 | `cargo strata jugar -- --gobierno` | Lo mismo, y en el panel Gobierno aparece «Quién lleva qué»: repartes los brazos del pueblo y nombras a quien está al frente de cada cargo (capas `hands` y `posts`, en pruebas; se puede sumar a `--decisiones`). |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
 | `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |

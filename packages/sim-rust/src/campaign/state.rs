@@ -167,6 +167,9 @@ pub struct CampaignOptions {
     pub hands: bool,
     /// Posts (`data/world/posts.json`): a named person runs each of those areas (needs `hands`).
     pub posts: bool,
+    /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
+    /// highest in it, by merit and by what they and the workmates think. Needs careers.
+    pub promotions: bool,
 }
 
 impl CampaignOptions {
@@ -493,6 +496,7 @@ impl World {
             }
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
+            campaign.promotions.on = options.promotions && options.careers;
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();
