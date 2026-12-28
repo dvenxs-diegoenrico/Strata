@@ -19,6 +19,7 @@ pub mod cover;
 pub mod crisis;
 pub mod dressing;
 pub mod ending;
+pub mod entries;
 pub mod game;
 pub mod ground;
 pub mod havoc;
@@ -81,6 +82,8 @@ pub struct StrataPlugin {
     pub choices: bool,
     /// New games have people at the head of each post (`--gobierno`).
     pub govern: bool,
+    /// New games have an inner life for everyone (`--mente`).
+    pub mind: bool,
 }
 
 impl Default for StrataPlugin {
@@ -90,6 +93,7 @@ impl Default for StrataPlugin {
             title: false,
             choices: false,
             govern: false,
+            mind: false,
         }
     }
 }
@@ -112,6 +116,7 @@ impl Plugin for StrataPlugin {
                 sim::Extras {
                     choices: self.choices,
                     govern: self.govern,
+                    mind: self.mind,
                 },
             ))
             .insert_resource(SimClock::default())

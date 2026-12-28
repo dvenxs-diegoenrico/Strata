@@ -37,6 +37,24 @@ semillas, así que pasar dependía de cuáles se miraran. Partida congelada nuev
 
 **Siguiente.** Decidir si `posts` entra también. Luego, las partes 1 y 4 de Propiedad.
 
+## La pestaña «Mente» (capa `psyche`, apagada; pieza 1, tarea 7) (2026-12-28)
+
+**Construido.** Con `cargo strata jugar -- --mente` las partidas nuevas llevan la capa `psyche` y la ficha de la vida seguida tiene dos
+pestañas, «Vida» y «Mente» (`packages/panels/src/mind.rs`, dibujada en `apps/bevy/src/entries.rs`): lo que siente, lo más fuerte primero, en
+barras de diez casillas con su porqué al lado; la carga y cómo la lleva; el carácter; en qué ha cambiado, entre qué se debate y lo que recuerda.
+Se suma a `--decisiones`, `--gobierno` y `--talleres`; una partida cargada conserva sus reglas. Sin la capa no hay pestañas y la ficha es la de antes.
+
+- Una línea con `›` abre el suceso en la misma ficha, con su causa, y se vuelve a la página. Si la persona no sabe quién fue, no hay `›`; y si
+  la causa de una crisis es un robo que no vio, la página del suceso tampoco la nombra (`Campaign::known`).
+- Las palabras son las de la simulación: `Campaign::mind_told` da la página por partes y `mind_lines` se hace con ellas. Los datos de
+  `view.lines` se parten en trozos; las frases del informe no cambian.
+- **Los menores de 6 años no tienen carácter que contar** (`view.characterFrom`): la página dice «aún por formarse», y ni cambios ni debate. Antes
+  un bebé podía leerse «ambicioso, con muchas dudas». Solo cambia lo que se lee, no la simulación.
+- Quien ha muerto conserva su página junto a la despedida.
+- La letra del juego no tiene ▲, ▼ ni ⟷: los cambios se dicen con palabras («más orgulloso, desde…»).
+
+**Abierto.** La soledad suele salir sin motivo: no la trae un suceso. **Siguiente.** Tarea 8 (50 semillas, velocidad y la decisión del usuario).
+
 ## La comodidad alegra, y nada más (capa `drive`, segunda palabra de banderas, bit 9) (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;

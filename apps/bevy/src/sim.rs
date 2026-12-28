@@ -23,6 +23,8 @@ pub struct Extras {
     pub choices: bool,
     /// People head each post of a town (`--gobierno`).
     pub govern: bool,
+    /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
+    pub mind: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -34,6 +36,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         surprises: extras.choices,
         promotions: extras.choices,
         posts: extras.govern,
+        psyche: extras.mind,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
