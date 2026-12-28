@@ -51,16 +51,19 @@ conversations (Life part 2), childhood moments (part 3), switching anything on i
 
 ## How often each would come (8 islands × 100 years, today's rules)
 
+The last column was a guess; what Task 7 measured (252 lives of 16 islands) follows it.
+
 | Moment | Seen on the islands | For one adult life, roughly |
 |---|---|---|
-| Accusation | 1,100 to 1,900 suspicions (of 2,300 to 3,800 thefts nobody saw) | about one life in three, or fewer |
-| Levy | 10,500 to 15,400 evasions, and about as many chances let pass | the most common, for homes with savings |
-| Hungry neighbour | new; not known until built | measured in Task 7 |
-| Leaving town | 10 to 87 homes | a few lives in a hundred |
-| Rising | 0 to 12, about four on average | about one life in three, and none on some islands |
+| Accusation | 1,100 to 1,900 suspicions (of 2,300 to 3,800 thefts nobody saw) | about one life in three, or fewer. Measured: 35 lives in 100 |
+| Levy | 10,500 to 15,400 evasions, and about as many chances let pass | the most common, for homes with savings. Measured: 42 lives in 100, 3.4 cards a life |
+| Hungry neighbour | new; not known until built | measured: 37 lives in 100, 1.4 cards a life |
+| Leaving town | 10 to 87 homes | a few lives in a hundred. Measured: 2 cards in 252 lives |
+| Rising | 0 to 12, about four on average | about one life in three, and none on some islands. Measured: 7 lives in 100, for few islands have most of them |
 
 So only the levy and perhaps the neighbour will be common. The spec wants a median of one surprise a year and no kind above 25 %:
 the levy may pass that share. The number goes to Diego; no event is invented to reach it.
+Measured: the median year brings none (`docs/PROGRESS.md`, 2026-12-28).
 
 ## File structure
 

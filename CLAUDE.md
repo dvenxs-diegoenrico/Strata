@@ -238,6 +238,16 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   off its till, closes when it cannot, and the till goes to the treasury (tills count in `total_coins`). Doing without never costs food.
   Orders: `order_workshop`, `ban_brewing`. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-28); the game starts with it under
   `--talleres`. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
+- Surprises (`campaign/moments/{accusation,levy,plea,leaving,rising}.rs`, `data/people/surprises.json`, option `surprises`, second flag
+  word, bit 7, needs `choices`; streams `campaign.surprises` for what residents do and `campaign.seat` for what only a card needs): five more
+  kinds of moment. Suspected of a theft nobody saw; a chance to hide the levy (one answer lasts a year); a hungry neighbour at the door; a
+  home about to leave a town in crisis; a rising. Residents do at once what character says, the followed life is asked, and the same act has
+  the same effect for both. Pleas and departures are the last things of a month's last day; a home that a waiting moment needs leaves at dawn.
+  Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
+  kind is left to character and questions when it is not: they differ for the levy. A new kind goes at the end of `MomentKind`, with its own file named in
+  `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
+  (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
+  acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
@@ -329,8 +339,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--choices` (with `--live N`: N lives under five simple plans), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--promotions`, `--goods`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

@@ -181,14 +181,15 @@ impl Campaign {
             GIVE => {
                 thinks = rule.give_opinion;
                 self.shift_standing(person, rule.give_standing);
-                let text = format!("{name} dio {amount} monedas a {other}, {why}.");
+                let text = format!("{name} dio {} a {other}, {why}.", coins(amount));
                 self.told(world, &who, cause, text);
             }
             LEND => {
                 let terms = cards::neighbour_loan();
                 let (back, days) = (terms.back(amount), terms.due_days);
                 let text = format!(
-                    "{name} prestó {amount} monedas a {other}, {why}; debe devolver {back} en {days} días."
+                    "{name} prestó {} a {other}, {why}; debe devolver {back} en {days} días.",
+                    coins(amount)
                 );
                 let event = self.told(world, &who, cause, text);
                 self.owe(asker, person, amount, event, terms);
@@ -254,7 +255,7 @@ impl Campaign {
             text.replace("{home}", home)
                 .replace("{name}", &world.people[person].name(person))
                 .replace("{other}", &world.people[asker].name(asker))
-                .replace("{coins}", &amount.to_string())
+                .replace("{coins}", &coins(amount))
                 .replace("{people}", &members.len().to_string())
                 .replace("{days}", &days)
                 .replace("{back}", &terms.back(amount).to_string())

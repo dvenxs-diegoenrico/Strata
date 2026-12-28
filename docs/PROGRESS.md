@@ -1,5 +1,91 @@
 # STRATA — progress log
 
+## Cinco sorpresas más de una vida (capa `surprises`, segunda palabra de banderas, bit 7) (2026-12-28, rama `claude/eager-bell-i2dk8m`)
+
+**Por qué.** Diego pidió que a la vida seguida le pasen más cosas que decidir. Con `choices` y `promotions` ya había tres (robar, boda, ascenso). Esta
+capa añade cinco que el mundo ya producía sin preguntar a nadie, o casi. Plan: `docs/superpowers/plans/2026-12-27-surprises-of-a-life.md`.
+
+**Construido** (`campaign/moments/{accusation,levy,plea,leaving,rising}.rs`, `data/people/surprises.json`; necesita `choices`).
+- *Sospecha* de un hurto que nadie vio: callar, negarlo o pagar lo que falta. *Gravamen*: pagarlo o esconder los ahorros; la respuesta vale un año.
+  *Vecino* sin pan a la puerta: dar, prestar o negarse. *Marcharse* de un pueblo en crisis o quedarse. *Alzamiento*: unirse, defender o apartarse.
+- Los residentes hacen lo que dice su carácter en el acto; a la vida seguida se le pregunta. El mismo acto tiene el mismo efecto para todos.
+- Cada clase se puede dejar siempre al carácter (orden 217). `--decisiones` en el juego y `strata-report --surprises`; `--live N` cuenta los momentos por clase.
+- Para las capturas, `--panel acusacion|gravamen|vecino|marcharse|alzamiento` (y `ascenso`) espera a que la pregunta llegue sola.
+
+**Cuántas llegan** (16 islas de 100 años, reglas del juego con `choices`, `promotions` y `surprises`; 252 vidas, 7 050 años enteros de 16 a 60; todo
+respondido según el carácter y sin plan de año).
+
+| Clase | Preguntas | De todas | De las cinco nuevas | Por vida | Vidas con alguna |
+|---|---|---|---|---|---|
+| Tentación | 843 | 29,4 % | | 3,35 | 79 % |
+| Boda | 273 | 9,5 % | | 1,08 | 84 % |
+| Ascenso | 376 | 13,1 % | | 1,49 | 44 % |
+| Sospecha | 131 | 4,6 % | 9,6 % | 0,52 | 35 % |
+| Gravamen | 869 | 30,4 % | 63,4 % | 3,45 | 42 % |
+| Vecino | 345 | 12,1 % | 25,2 % | 1,37 | 37 % |
+| Marcharse | 2 | 0,1 % | 0,1 % | 0,01 | menos del 1 % |
+| Alzamiento | 24 | 0,8 % | 1,8 % | 0,10 | 7 % |
+
+**No llega a lo que pedía el diseño** (una sorpresa al año de mediana y ninguna clase por encima del 25 %). La mediana es **0**: el 70 % de los años no trae
+ninguna, el 23 % una, el 6 % dos y el 2 % tres o más (media 0,40; el que más, 9). Solo de las nuevas, el 84 % de los años no trae ninguna (media 0,19).
+Por vida, la mediana es 0,34 al año, y solo el 5 % de las vidas llega a una. El gravamen (30 %) y la tentación (29 %) pasan del 25 %. Entre las vidas que
+cumplen 16 hacia el año 41 el gravamen sube al 37 % y la tentación baja al 22 %. **No se ha cambiado ninguna frecuencia**: es decisión de Diego.
+
+**Qué responden los residentes** cuando nadie es seguido (50 islas de 100 años; en 24 de 200 sale lo mismo con menos de un punto de diferencia):
+
+| Clase | Por isla | Lo que eligen |
+|---|---|---|
+| Sospecha | 1 464 | calla 96,3 %, lo niega 2,9 %, paga 0,8 % |
+| Gravamen | 17 678 | paga 19,9 %, esconde 80,1 % |
+| Vecino | 5 410 | da 3,9 %, presta 20,1 %, se niega 76,0 % |
+| Marcharse | 25 | se va 93,6 %, se queda 6,4 % |
+| Alzamiento | 217 | se une 2,6 %, defiende 1,7 %, se aparta 9,8 %, no se pronuncia 86,0 % |
+
+**Qué le hace al mundo.** Mismas semillas con y sin la capa, `choices` en las dos (`docs/audit/game_map_{choices,surprises}_{100,200}y_2026-12-28`). Medidas
+fijadas antes de mirar. «Suerte» es la prueba del laboratorio (`lab/trial.rs`: de cada cien repartos al azar de las islas, cuántos dan una diferencia igual o
+mayor), con 100 000 repartos porque la exacta no pasa de 20 islas; ± son dos errores de la diferencia por semilla.
+
+| Por isla | 50 × 100 años: sin → con | Diferencia | Suerte | 24 × 200 años: sin → con | Diferencia | Suerte |
+|---|---|---|---|---|---|---|
+| Población | 2 677 → 2 721 | +44 ± 71 | 51 % | 2 787 → 2 800 | +13 ± 22 | 72 % |
+| Muertes por hambre | 449 → 446 | −3 ± 35 | 91 % | 588 → 568 | −20 ± 109 | 59 % |
+| de ellas, sin poder pagar | 298 → 300 | +2 ± 17 | 92 % | 385 → 352 | −33 ± 47 | 20 % |
+| Alzamientos | 2,0 → 2,0 | 0,0 ± 1,0 | 46 % | 3,8 → 2,7 | −1,2 ± 1,7 | 31 % |
+| Hurtos | 6 560 → 6 509 | −51 ± 223 | 79 % | 13 112 → 13 034 | −78 ± 486 | 63 % |
+| Gini (‰) | 542 → 537 | −5 ± 12 | 16 % | 620 → 606 | −14 ± 23 | 38 % |
+| Hogar mediano (monedas) | 1 905 → 1 849 | −56 ± 102 | 96 % | 1 296 → 1 358 | +63 ± 125 | 59 % |
+| En manos del 10 % más rico | 36,2 → 36,1 % | −0,1 ± 1,1 | 58 % | 42,8 → 41,8 % | −1,0 ± 2,2 | 45 % |
+
+En total los alzamientos los ganan los rebeldes 82 → 79 veces, el gobierno 13 → 13 y quedan en tablas 5 → 7 (100 años); 77 → 53, 12 → 7 y 3 → 4 (200 años). Finales a
+los 100 años: continuidad 38 → 39, guerra civil 6 → 3, hambruna 4 → 1, deposición 1 → 3, motines 1 → 4; a los 200, continuidad 22 → 23. **Ninguna diferencia se
+distingue de la suerte**, así que con estas islas no se ve que la capa cambie el equilibrio; con tan pocas, un efecto pequeño tampoco se vería.
+Todas las monedas se conservan. Ocho islas de 100 años con `goods`, `hands`, `posts` y `promotions` además acaban sin fallos y con las monedas cuadradas cada día.
+
+**Tiempo por día simulado** (semillas 1, 2, 3 y 5, 200 años, de una en una): 0,398 ms con `choices` y 0,460 con `surprises` de media (+16 %). Los años 1-20,
+0,144 → 0,147; 81-100, 0,51 → 0,56; 121-160, 0,52 → 0,68 (la peor parte, +31 %); 181-200, 0,56 → 0,61. Casi todo está en el último día del mes, que pasa de
+1,8 a 2,8 ms. Son islas distintas con y sin la capa; por habitante el aumento es el mismo (+16 %).
+
+**Diferencias conocidas**, aceptadas, entre que responda la vida seguida y que nadie la siga:
+- Si una respuesta mueve monedas y tarda, las casas más pobres del pueblo se eligen sin contar ese movimiento, y el gravamen pagado tarde no llega a las obras del mes.
+- La casa que un momento en espera necesita se marcha al amanecer: la crónica lo cuenta un día después.
+- Un adulto sin padres vivos puede acabar en otra casa tras una boda respondida tarde (visto dos veces en la semilla 8). La prueba de las marchas se
+  llama ahora `answers_of_character_leave_these_islands_as_residents_do`, que es lo que comprueba.
+- Con los alzamientos dejados al carácter, la crónica dice de qué lado se pone la vida seguida; sin seguirla no se escribe. Es una línea, no cambia nada más. La prueba
+  de historia idéntica con todas las clases delegadas cubre las semillas 1-3, 20 años y sin `promotions`; con `promotions` esa línea salta en la semilla 1.
+- El tutor de un menor que deja solo una boda tardía se arregla solo con `surprises`: las partidas de `choices` tienen que repetirse igual.
+
+**Capturas y arreglos.** Mirando las cinco tarjetas en el juego: «debe 1 monedas» (ahora la cantidad trae su nombre), el consejo de la pareja cortado por el borde
+(los párrafos usan todo el ancho del panel) y «sirve a orden» (ahora «al orden», también en las tarjetas de antes). Cada uno con su prueba.
+`game_surprises.save` es la partida congelada: una respuesta de cada clase y 30 años.
+
+**Raro para el juego.** El gravamen suele ser calderilla: en 183 preguntas la mitad son de 21 monedas o menos, una de cada quince de una sola, y la mediana es el 0,1 %
+de lo que hay en casa. El vecino pide mucho: 3 920 monedas de mediana, un 35 % de la bolsa. Se responde a menudo a lo que no importa y poco a lo que sí. Un 80 % que
+esconde los ahorros y un 96 % que calla dejan casi iguales a los residentes. Marcharse casi no se verá: 2 preguntas en 252 vidas.
+
+**Pendiente.** La respuesta de Diego: ¿se quiere una sorpresa al año, y cómo (más ocasiones de las que ya hay, o más clases)?, ¿el gravamen se pregunta solo cuando pesa
+en la casa?, y ¿se enciende en el juego? Hasta entonces, **apagada en el juego y fuera de `all`**. No hay captura de una tarjeta con dos opciones cerradas (dar y prestar
+se cierran juntas si faltan monedas, y no salió sola). `campaign/cards.rs` pasa de 1 200 líneas.
+
 ## Harina, pan y cerveza: los primeros productos (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Por qué.** Primera parte de «productos y empresas» (`docs/superpowers/specs/2026-12-27-companies-design.md`). Hasta ahora nadie hacía el

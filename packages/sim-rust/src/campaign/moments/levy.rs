@@ -141,7 +141,7 @@ impl Campaign {
         let taken = if paid + fine == 0 {
             "en casa no quedaban monedas".to_owned()
         } else {
-            format!("pagó {paid} monedas y {fine} de multa")
+            format!("pagó {} y {fine} de multa", coins(paid))
         };
         let text = format!(
             "{} escondió parte de sus ahorros al gravamen y se descubrió: {taken}.",
@@ -156,8 +156,8 @@ impl Campaign {
         let fine = self.evasion_fine(levy);
         let fill = |text: &str| {
             text.replace("{name}", &world.people[person].name(person))
-                .replace("{due}", &levy.due.to_string())
-                .replace("{paid}", &paid.to_string())
+                .replace("{due}", &coins(levy.due))
+                .replace("{paid}", &coins(paid))
                 .replace("{fine}", &fine.to_string())
         };
         Face {

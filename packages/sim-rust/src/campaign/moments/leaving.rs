@@ -176,9 +176,12 @@ impl Campaign {
         self.moments.stays.insert(home, until);
         let members = self.homes[home].members.clone();
         let text = format!(
-            "El hogar de {} ({} personas) se queda en {} aunque la crisis lleva {} meses.",
+            "El hogar de {} ({}) se queda en {} aunque la crisis lleva {} meses.",
             world.people[members[0]].name(members[0]),
-            members.len(),
+            match members.len() {
+                1 => "1 persona".to_owned(),
+                count => format!("{count} personas"),
+            },
             TOWN_NAMES[leaving.origin],
             self.crisis[leaving.origin]
         );

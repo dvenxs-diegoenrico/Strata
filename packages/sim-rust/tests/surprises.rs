@@ -5,6 +5,9 @@ use strata_sim::demo_world::World;
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
 
+#[path = "common/every_kind.rs"]
+mod every_kind;
+
 const DAYS: u32 = 336;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
@@ -27,6 +30,14 @@ fn follow_young(world: &mut World) -> usize {
         .unwrap();
     world.follow(id).unwrap();
     id
+}
+
+/// A young adult of this town, or of the next that has one.
+fn young_adult(world: &World, town: usize) -> usize {
+    let towns = (0..5).map(|step| (town + step) % 5);
+    let mut lives = towns.flat_map(|town| world.residents(town));
+    let age = |id: usize| world.person(id).age(world.month());
+    lives.find(|&id| (18..25).contains(&age(id))).unwrap()
 }
 
 fn live(world: &mut World, days: u32) {
@@ -202,21 +213,28 @@ fn the_first_two_kinds_are_refused_under_the_wider_tag() {
     }
 }
 
+/// A life with every kind left to character. Only one, for to follow the next is told as an event;
+/// so is the side the followed life takes in a rising, but none of these three lives to see one.
 #[test]
-fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
-    for seed in 1..=2 {
-        let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
-        let id = follow_young(&mut seat);
-        for kind in MomentKind::ALL {
-            seat.delegate(id, kind, true).unwrap();
-        }
-        for _ in 0..10 * DAYS {
-            seat.advance_day();
-            none.advance_day();
-            assert!(seat.moment(id).is_none());
-        }
-        assert_eq!(replay::state_digest(&seat), replay::state_digest(&none));
-    }
+fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
+    let lived = [1, 2, 3].map(|seed| {
+        std::thread::spawn(move || {
+            let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
+            let id = follow_young(&mut seat);
+            for kind in MomentKind::ALL {
+                seat.delegate(id, kind, true).unwrap();
+            }
+            for _ in 0..20 * DAYS {
+                seat.advance_day();
+                none.advance_day();
+                assert!(seat.moment(id).is_none());
+            }
+            assert_eq!(replay::state_digest(&seat), replay::state_digest(&none));
+            seat.campaign().unwrap().choice_totals().asked
+        })
+    });
+    let came = lived.map(|island| island.join().unwrap().iter().sum::<u32>());
+    assert!(came.iter().sum::<u32>() > 3, "{came:?}");
 }
 
 /// Lives on until the followed life is accused and could pay; another is followed when it ends.
@@ -326,12 +344,7 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
         promotions: true,
         ..ON
     };
-    let young = |world: &World| {
-        let towns = (0..5).map(|step| (town + step) % 5);
-        let mut lives = towns.flat_map(|town| world.residents(town));
-        let age = |id: usize| world.person(id).age(world.month());
-        lives.find(|&id| (18..25).contains(&age(id))).unwrap()
-    };
+    let young = |world: &World| young_adult(world, town);
     let mut world = new_game(seed, options);
     let coins = world.campaign().unwrap().total_coins();
     let mut id = young(&world);
@@ -373,4 +386,20 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
         let came = lived.iter().any(|asked| asked[kind as usize] > 0);
         assert!(came || kind == MomentKind::Leaving, "{kind:?} {lived:?}");
     }
+}
+
+/// One game where someone followed answers each kind at least once, homes that leave included.
+#[test]
+fn answers_of_every_kind_replay_and_keep_the_coin() {
+    let (mut world, asked) = every_kind::play(12, 30);
+    assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+    live(&mut world, DAYS);
+    let founders = new_game(12, ON).campaign().unwrap().total_coins();
+    let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+    assert_eq!(fidelity, replay::Fidelity::Verified);
+    for world in [&world, &restored] {
+        assert_eq!(world.campaign().unwrap().total_coins(), founders);
+    }
+    let digests = [&world, &restored].map(replay::state_digest);
+    assert_eq!(digests[0], digests[1]);
 }

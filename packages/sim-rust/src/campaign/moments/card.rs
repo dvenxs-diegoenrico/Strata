@@ -14,6 +14,14 @@ pub(super) struct Face {
     pub risk: Vec<(usize, Risk)>,
 }
 
+/// An amount as the cards and the chronicle say it: a levy can be of a single coin.
+pub(super) fn coins(amount: u64) -> String {
+    match amount {
+        1 => "1 moneda".into(),
+        _ => format!("{amount} monedas"),
+    }
+}
+
 impl Campaign {
     pub(super) fn moment_card(&self, world: &World, person: usize) -> Option<Card> {
         let moment = &self.moments.waiting[self.waiting_for(world, person)?];
@@ -58,5 +66,18 @@ impl Campaign {
             gut,
             advice,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_single_coin_is_told_as_one() {
+        assert_eq!([0, 1, 2].map(coins), ["0 monedas", "1 moneda", "2 monedas"]);
+        // The amount brings its noun, so no text can add it in the plural.
+        let texts = include_str!("../../../../../data/people/surprises.json");
+        assert!(!texts.contains("} moneda"));
     }
 }

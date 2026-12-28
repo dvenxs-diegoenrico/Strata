@@ -30,7 +30,7 @@ mod rules;
 mod tests;
 mod theft;
 use self::about::{About, Moment};
-use self::card::Face;
+use self::card::{coins, Face};
 use self::leaving::Leaving;
 use self::rules::rules;
 

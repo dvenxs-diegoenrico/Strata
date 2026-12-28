@@ -18,6 +18,13 @@ pub(super) const VALUE_NAMES: [&str; 10] = [
     "riqueza", "estatus", "familia", "fe", "libertad", "orden", "justicia", "lealtad", "saber",
     "placer",
 ];
+/// A value with its article, as a sentence says it.
+fn the_value(name: &str) -> String {
+    match name {
+        "estatus" | "orden" | "saber" | "placer" => format!("el {name}"),
+        _ => format!("la {name}"),
+    }
+}
 pub const AUDIENCES: [&str; 2] = ["familia", "pueblo"];
 const MAX_CARD_OPTIONS: usize = 8;
 
@@ -253,6 +260,13 @@ pub struct CardOption {
     pub value: &'static str,
     /// Why the option cannot be taken right now.
     pub blocked: Option<&'static str>,
+}
+
+impl CardOption {
+    /// What it is good for: "a la familia", "al orden".
+    pub fn serves(&self) -> String {
+        format!("a {}", the_value(self.value)).replacen("a el ", "al ", 1)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -527,7 +541,7 @@ impl Campaign {
             } else {
                 "él"
             },
-            VALUE_NAMES[value],
+            the_value(VALUE_NAMES[value]),
         ))
     }
 
@@ -800,6 +814,16 @@ impl World {
 mod tests {
     use super::*;
     use crate::campaign::Difficulty;
+
+    #[test]
+    fn a_value_is_named_with_its_article() {
+        let said = VALUE_NAMES.map(the_value).join(", ");
+        assert_eq!(
+            said,
+            "la riqueza, el estatus, la familia, la fe, la libertad, el orden, la justicia, \
+             la lealtad, el saber, el placer"
+        );
+    }
 
     /// A hungry adult in a seeded world, with the household's earnings frozen in place.
     fn scenario(seed: u32) -> (World, usize) {

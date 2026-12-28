@@ -128,6 +128,25 @@ mod tests {
         assert_eq!(view.draft, crate::life::Draft::default());
     }
 
+    /// A paragraph takes the width of the panel; the panel can only put a line under another.
+    #[test]
+    fn what_a_card_says_is_not_cut_into_lines() {
+        let (world, id) = asked();
+        let card = world.moment(id).unwrap();
+        let sheet = sheet(&world, &card);
+        let says = |items: &[Item], text: &str| {
+            let mut items = items.iter();
+            items.any(|item| matches!(item, Item::Line(line, _) if line == text))
+        };
+        assert!(card.situation.chars().count() > 44);
+        assert!(says(&sheet.left, &card.situation));
+        assert!(says(&sheet.right, &format!("«{}»", card.gut)));
+        assert!(card.advice.is_none_or(|word| says(&sheet.right, &word)));
+        // Marrying is for the family.
+        let served = "Casarse · riesgo bajo · sirve a la familia";
+        assert!(says(&sheet.right, served), "{:?}", sheet.right);
+    }
+
     #[test]
     fn a_kind_can_be_left_for_good_and_taken_back() {
         let (mut world, id) = asked();

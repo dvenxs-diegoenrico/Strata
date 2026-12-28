@@ -13,7 +13,8 @@
 //! on the start menu.
 //! `--decisiones` starts games where the life you follow plans each year and is asked when it is
 //! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
-//! capture's `--panel` also takes `anio`, `momento` and `ascenso`.
+//! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
+//! `gravamen`, `vecino`, `marcharse` or `alzamiento`.
 //! `--gobierno` starts games where each town shares out its hands and someone is at the head of each
 //! post (off by default); with it a capture's `--panel` also takes `brazos`.
 //! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
@@ -24,6 +25,7 @@ use std::path::PathBuf;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
+use strata_bevy::asked::{self, Ask};
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::chunks;
@@ -73,7 +75,7 @@ struct Capture {
     /// Look at this tile of the island instead of a town (`--casilla`).
     tile: Option<usize>,
     panel: Option<Kind>,
-    /// Live on until the followed life is asked this (`--panel anio` or `momento`).
+    /// Live on until the followed life is asked this (`--panel anio`, `momento` or a kind).
     ask: Option<Ask>,
     /// Open the government on who runs what (`--panel brazos`).
     hands: bool,
@@ -137,14 +139,6 @@ impl LabShot {
     }
 }
 
-/// What a capture waits to be asked.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Ask {
-    Year,
-    Moment,
-    Promotion,
-}
-
 fn main() -> AppExit {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut given = |flag: &str| {
@@ -156,7 +150,9 @@ fn main() -> AppExit {
     let goods = given("--talleres");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.ask.is_some() && !choices => {
-            eprintln!("Strata: --panel anio, momento y ascenso van con --decisiones");
+            eprintln!(
+                "Strata: --panel anio, momento y las decisiones por su nombre van con --decisiones"
+            );
             std::process::exit(2);
         }
         Ok(Some(capture)) if capture.hands && !govern => {
@@ -286,12 +282,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             "--panel" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.ask = match value.as_str() {
-                    "anio" => Some(Ask::Year),
-                    "momento" => Some(Ask::Moment),
-                    "ascenso" => Some(Ask::Promotion),
-                    _ => None,
-                };
+                target.ask = Ask::from_key(&value);
                 if target.ask.is_some() {
                     continue;
                 }
@@ -324,7 +315,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, anio o momento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });
@@ -585,8 +576,11 @@ fn capture_frame(
     if let Some(scene) = capture.scene.take() {
         stage.only = Some(scene);
     }
-    if let Some(ask) = capture.ask.take() {
-        live_until(&mut sim, ask);
+    // It may take another island, which the first frames can't build yet.
+    if *frame == FOUND_FRAME {
+        if let Some(ask) = capture.ask.take() {
+            asked::live_until(&mut sim, ask);
+        }
     }
     if let Some(kind) = capture.panel.take() {
         if kind == Kind::Life {
@@ -687,62 +681,6 @@ fn capture_frame(
                 exit.write(AppExit::from_code(3));
             }
         }
-    }
-}
-
-/// Follows the island's first adult through planned years until they are asked `ask`. The game then
-/// stops the days and opens the sheet on its own, as it does for a player.
-fn live_until(sim: &mut Sim, ask: Ask) {
-    let Some(id) = first_adult(sim.world()) else {
-        return;
-    };
-    let _ = Command::Follow(id).run(sim.world_mut());
-    if ask == Ask::Promotion {
-        // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
-        sim.skip_days(40);
-        if let Some(id) = leader(sim.world()) {
-            let _ = Command::Follow(id).run(sim.world_mut());
-            return live_as(sim, ask, id);
-        }
-    }
-    live_as(sim, ask, id);
-}
-
-/// The first of those who rank highest in their trade, with years ahead.
-fn leader(world: &strata_sim::demo_world::World) -> Option<usize> {
-    let campaign = world.campaign()?;
-    world
-        .residents(0)
-        .filter(|&id| world.person(id).age(world.month()) < 45)
-        .max_by_key(|&id| {
-            let rank = campaign.job(id).map_or(0, |job| job.rank);
-            (rank, std::cmp::Reverse(id))
-        })
-}
-
-fn live_as(sim: &mut Sim, ask: Ask, id: usize) {
-    let mut years = 0;
-    while sim.world().person(id).died.is_none() && years < 60 {
-        if sim.world().moment(id).is_some() {
-            let promotion =
-                sim.world().moment_kind(id) == Some(strata_sim::campaign::MomentKind::Promotion);
-            if ask == Ask::Moment || ask == Ask::Promotion && promotion {
-                return;
-            }
-            let _ = Command::Answer(id, None).run(sim.world_mut());
-        }
-        if sim.world().year_due(id) {
-            if ask == Ask::Year && years == 2 {
-                return;
-            }
-            // Studying and people, when there is room for both.
-            let picked = Command::Year(id, 1 << 2 | 1 << 3).run(sim.world_mut());
-            if picked.is_err() {
-                let _ = Command::Year(id, 0).run(sim.world_mut());
-            }
-            years += 1;
-        }
-        sim.skip_days(1);
     }
 }
 

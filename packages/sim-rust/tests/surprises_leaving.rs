@@ -164,7 +164,9 @@ fn lives_of(eve: &World, evening: &World, of_those_who_left: bool) -> BTreeSet<u
 }
 
 /// Each of those lives is followed in turn and asked about everything. Character's own answers
-/// leave everyone where they were, and a home that somebody waits for leaves at dawn.
+/// leave everyone where they were, and a home that somebody waits for leaves at dawn. Not checked,
+/// for it is not always so: an adult with no living parent whom a wedding decided a day late
+/// leaves behind may end in another home than after a resident's (`matches.rs`). None does here.
 ///
 /// Counts the lives asked, those with a home awaited and those with whom another home left.
 fn ask_everything(seed: u32, months: u32, of_those_who_left: bool) -> [u32; 3] {
@@ -224,7 +226,7 @@ fn ask_everything(seed: u32, months: u32, of_those_who_left: bool) -> [u32; 3] {
 }
 
 #[test]
-fn with_every_kind_asked_everyone_ends_where_they_would() {
+fn answers_of_character_leave_these_islands_as_residents_do() {
     // Everyone of thirty-three years on one island, and those around the homes that left in
     // forty-four years of three others, side by side.
     let islands = [

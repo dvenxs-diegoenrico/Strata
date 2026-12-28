@@ -112,7 +112,7 @@ fn an_answer_takes_only_the_coin_that_is_left() {
             let due = case.levy().due;
             let card = case.world.moment(case.couple[0]).unwrap();
             assert!(card.situation.contains(&format!("debe {due} monedas")));
-            assert_eq!(card.options[PAY].cost, format!("−{left} monedas"));
+            assert_eq!(card.options[PAY].cost, format!("−{}", card::coins(left)));
             let told = case.told().len();
             case.answer(option);
             assert_eq!(case.told().len() - told, option, "found out, and told so");

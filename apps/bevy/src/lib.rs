@@ -8,6 +8,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+pub mod asked;
 pub mod atlas;
 pub mod camera;
 pub mod catalog;

@@ -129,7 +129,11 @@ impl Campaign {
                     self.forget(holder, tale);
                 }
                 self.shift_standing(person, [0, rule.pay_back_standing]);
-                let text = format!("{name} pagó a {other} las {taken} monedas que le faltaban.");
+                let missing = match taken {
+                    1 => "la moneda que le faltaba".to_owned(),
+                    _ => format!("las {taken} monedas que le faltaban"),
+                };
+                let text = format!("{name} pagó a {other} {missing}.");
                 self.told(world, &[person, accuser], rumor, text);
             }
             _ => {}
@@ -159,7 +163,7 @@ impl Campaign {
         let names = |text: &str| {
             text.replace("{name}", &world.people[person].name(person))
                 .replace("{other}", &world.people[accuser].name(accuser))
-                .replace("{coins}", &taken.to_string())
+                .replace("{coins}", &coins(taken))
                 .replace("{truth}", truth)
         };
         let mut blocked = vec![None; texts.options.len()];
