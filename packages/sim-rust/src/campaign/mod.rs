@@ -114,7 +114,10 @@ pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
-pub use goods::GoodsStep;
+pub use goods::{
+    BeerTotals, GoodsStep, GoodsTotals, HomeTotals, Order, Owned, Quote, ShopTotals, Skill, Thing,
+    Way, Workshop, WorkshopKind,
+};
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
 pub use intervention::RATIONS_COST;
@@ -1111,6 +1114,7 @@ impl Campaign {
             + self.treasury.iter().sum::<u64>()
             + self.mint_vault
             + self.bank_coin()
+            + self.shop_coins()
     }
 
     pub fn houses(&self, world: &World) -> Vec<House> {
@@ -1248,6 +1252,7 @@ impl Campaign {
         self.merchant_voyages(world);
         self.make_decisions(world);
         self.finish_works();
+        self.daily_making(world);
         self.feed(world);
         self.settle_debts(world);
         self.daily_funerals(world);
@@ -1269,6 +1274,7 @@ impl Campaign {
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             self.weekly_rebuild(world);
+            self.weekly_beer(world);
         }
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
@@ -1415,7 +1421,9 @@ impl Campaign {
             let life = &self.lives[id];
             let age = person.age(world.month);
             let stage = &rules::life().stages[rules::life().stage(age)];
-            let weight = if life.activity.works() || life.practitioner {
+            let weight = if self.making_today(id) || self.workplace(id).is_some() {
+                0
+            } else if life.activity.works() || life.practitioner {
                 stage.work_permille
             } else {
                 0
@@ -1564,6 +1572,8 @@ impl Campaign {
                 paid[j] = total;
             }
         }
+        self.pay_shops(world);
+        self.note_day_wages(world, &paid);
         self.withhold_wages();
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();

@@ -1,5 +1,5 @@
 {
-  "note": "What homes and towns learn to make (docs/superpowers/specs/2026-12-27-companies-design.md). steps: what a town must know for each step, besides what the steps before it need; it rises one at a time, after holding it for riseMonths months in a row, and falls as soon as something is missing. rises and falls: what the chronicle says on rising or falling to that step, {town} being its name.",
+  "note": "What homes and towns learn to make (docs/superpowers/specs/2026-12-27-companies-design.md). steps: what a town must know for each step, besides what the steps before it need; it rises one at a time, after holding it for riseMonths months in a row, and falls as soon as something is missing. rises and falls: what the chronicle says on rising or falling to that step, {town} being its name. things: an oven or a hand mill takes someone who knows (know, 0 to 1000), gatherDays of bringing clay and stone, buildDays, and wood from the town's hills; it wears wearMonth permille a month, and wearGuest more for each other home that uses it. making: building is craftPermille of the skill in the craft trade, or up to strengthMost by strength alone, and each thing built teaches builtTeaches; a day hired costs hirePermille of the town's average day; a home starts only if it keeps keepBreadDays of bread, nobody in it went hungry for calmDays, and its turn comes once every turnMonths; a work not finished in longestDays is given up. baking: a month with an oven teaches the baker month, up to most, and a child of childFrom to childTo childMonth, up to what the baker knows; from good on the bread is good. lending: an oven serves up to guests other homes, of kin or of friends who hold each other at friendFrom or more. gives: comfort (homeBread, goodBread) and energy (handMill) a week, from fromAge on. mendAt: wear at which its home mends it, for a mendPart-th of buildDays. vacantDays: how long an oven waits in an empty house. baking.wantsFrom: nobody pays for an oven who has not baked in another's this much, unless somebody at home can build it. goodHand: one for each residentsEach people of the town, who knows baking from knows on and has an oven; serves people outside their home; each pays a day's wage of the town over wageShare a month, if the home keeps keepBreadDays of bread; comfort and energy a week with that bread; relatives and friends (friendFrom) first, enemies (enemyFrom) never. freeWeeks: weeks a year that an order leaves free. workshops: a town opens one a month at most, once askedFrom people could pay for bread and it has grainDays in store; crew people led by somebody who knows building from know on; the treasury pays what it has over its works reserve, the richest fifth the rest, none over richAskPermille of what it has. A baker serves bakerServes people, byHandPercent of that work without a mill; a miller millerServes, or waterMillerServes with the technique waterMill, which gives its harvest only through a mill at work. Together at most handsPermille of the town's hands. A place asks its wages times marginPercent, never over the neighbour's price. It closes after badMonths short of its wages, under fewestServed people or closeGrainDays of grain, and rests restMonths; a fire shuts it fireMonths. peoplePerWood people take a unit of wood a month. Flour: for homes that bake and keep flourKeepDays of bread, flourEnergy a week. beer: a week for one adult takes grainWeek of the market's grain, a week in the vat and keeps keepDays; the brewery makes what was drunk plus growthPercent, firstWeeks at least, and none under stopGrainDays of grain. Whoever treats themselves buys it first if it costs mostPercent or less of what they meant to spend: social is what the company gives.",
   "riseMonths": 12,
   "steps": [
     {
@@ -10,15 +10,148 @@
     },
     {
       "id": "goodHand",
-      "needs": ["agriculture.rotation"],
+      "needs": [
+        "agriculture.rotation"
+      ],
       "rises": "En {town} empieza a sobrar grano: quien tenga horno y buena mano puede hacer pan para los vecinos.",
       "falls": "En {town} se olvida lo que hace falta para tener un taller."
     },
     {
       "id": "workshops",
-      "needs": ["trade.weights", "craft.iron_tools"],
+      "needs": [
+        "trade.weights",
+        "craft.iron_tools"
+      ],
       "rises": "{town} ya sabe medir y forjar: puede tener su propio horno y su propio molino.",
       "falls": ""
     }
-  ]
+  ],
+  "things": {
+    "oven": {
+      "know": 300,
+      "gatherDays": 6,
+      "buildDays": 6,
+      "wood": 20,
+      "wearMonth": 10,
+      "wearGuest": 3
+    },
+    "handMill": {
+      "know": 500,
+      "gatherDays": 4,
+      "buildDays": 8,
+      "wood": 0,
+      "wearMonth": 4,
+      "wearGuest": 0
+    }
+  },
+  "making": {
+    "craftPermille": 500,
+    "strengthMost": 200,
+    "builtTeaches": 60,
+    "hirePermille": 1200,
+    "keepBreadDays": 60,
+    "calmDays": 84,
+    "turnMonths": 12,
+    "longestDays": 182,
+    "mendAt": 600,
+    "mendPart": 3,
+    "vacantDays": 672
+  },
+  "baking": {
+    "month": 15,
+    "most": 800,
+    "childMonth": 8,
+    "childFrom": 10,
+    "childTo": 16,
+    "good": 500,
+    "wantsFrom": 180
+  },
+  "lending": {
+    "guests": 3,
+    "friendFrom": 50
+  },
+  "gives": {
+    "fromAge": 12,
+    "homeBread": 3,
+    "goodBread": 6,
+    "handMill": 2
+  },
+  "goodHand": {
+    "residentsEach": 100,
+    "fromAge": 25,
+    "toAge": 65,
+    "knows": 500,
+    "serves": 15,
+    "wageShare": 4,
+    "keepBreadDays": 60,
+    "friendFrom": 50,
+    "enemyFrom": -20,
+    "comfort": 6,
+    "energy": 6,
+    "begins": "{name} empieza a hornear para los vecinos de {town}, que le pagan la hechura del pan.",
+    "ends": "{name} deja de hornear para los vecinos de {town}."
+  },
+  "freeWeeks": {
+    "flour": 1,
+    "bread": 2
+  },
+  "workshops": {
+    "askedFrom": 60,
+    "know": 500,
+    "crew": 4,
+    "mostDays": 672,
+    "richAskPermille": 20,
+    "marginPercent": 110,
+    "handsPermille": 50,
+    "bakerServes": 200,
+    "byHandPercent": 150,
+    "millerServes": 500,
+    "waterMillerServes": 1600,
+    "waterMill": "agriculture.watermill",
+    "peoplePerWood": 4,
+    "floatCoins": 100,
+    "badMonths": 3,
+    "fewestServed": 30,
+    "closeGrainDays": 60,
+    "fireMonths": 2,
+    "restMonths": 12,
+    "fromAge": 18,
+    "toAge": 65,
+    "flourKeepDays": 30,
+    "flourEnergy": 3,
+    "fire": "El fuego deja cerrados los talleres de {town}.",
+    "mill": {
+      "gatherDays": 80,
+      "buildDays": 90,
+      "grainDays": 120,
+      "opens": "{town} abre su molino: lo levanta {builder} y muele {worker}.",
+      "closes": "Cierra el molino de {town}: cada casa vuelve a moler lo suyo."
+    },
+    "bakery": {
+      "gatherDays": 40,
+      "buildDays": 60,
+      "grainDays": 120,
+      "opens": "{town} abre su horno: lo levanta {builder} y hornea {worker}.",
+      "closes": "Cierra el horno de {town}: el pan vuelve a hacerse en casa."
+    },
+    "brewery": {
+      "gatherDays": 40,
+      "buildDays": 50,
+      "grainDays": 180,
+      "opens": "{town} abre su cervecería: la levanta {builder} y hace la cerveza {worker}.",
+      "closes": "Cierra la cervecería de {town}: el grano se queda para el pan."
+    },
+    "beer": {
+      "grainWeek": 14,
+      "keepDays": 28,
+      "brewerServes": 150,
+      "firstWeeks": 20,
+      "growthPercent": 110,
+      "stopGrainDays": 60,
+      "mostPercent": 50,
+      "fromAge": 18,
+      "social": 15,
+      "stops": "En {town} dejan de hacer cerveza: el grano hace falta para el pan."
+    }
+  }
 }

@@ -61,6 +61,21 @@ impl Campaign {
         permille * (100 + rules().forest.flood_extra_percent * lost / full) / 100
     }
 
+    /// Whether the hills have this much wood to cut today; always so where nobody counts it.
+    pub(in super::super) fn has_wood(&self, town: usize, wood: u64) -> bool {
+        let counted = self.ecology_on && self.forest_state[town] != StockState::Unseen;
+        !counted || self.forest[town] >= wood
+    }
+
+    /// Cuts wood for something other than the month's fires and houses.
+    pub(in super::super) fn cut_wood(&mut self, town: usize, wood: u64) {
+        if self.ecology_on && self.forest_state[town] != StockState::Unseen {
+            let cut = wood.min(self.forest[town]);
+            self.forest[town] -= cut;
+            self.ecology_totals.wood_used += cut;
+        }
+    }
+
     /// A town fire reaches the woods.
     pub(in super::super) fn forest_burn(&mut self, town: usize, severity: u32) {
         if !self.ecology_on {
@@ -89,7 +104,9 @@ impl Campaign {
             .filter(|house| house.started > since)
             .count() as u64;
         let need = u64::from(world.towns[town].population) * rule.firewood_per_person_month
-            + begun * rule.timber_per_house;
+            + begun * rule.timber_per_house
+            + self.oven_wood(town)
+            + self.shop_wood(town);
         let need = self.worked(town, Area::Woods, need);
         let stock = self.forest[town].min(full);
         let floor = full * rule.refuge_permille / 1_000;

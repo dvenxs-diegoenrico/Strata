@@ -1,0 +1,227 @@
+//! Building a workshop: the coin is put together first, and goes out by the day to a crew led by
+//! somebody who knows. What is left of it is the till of its first month.
+use super::*;
+
+/// A workshop being built.
+#[derive(Debug, Clone)]
+pub(in super::super) struct Site {
+    pub town: usize,
+    pub kind: WorkshopKind,
+    /// Set aside to pay the crew, and the first month of whoever will work there.
+    pub chest: u64,
+    leader: usize,
+    crew: Vec<usize>,
+    days: u32,
+    day_pay: u64,
+    began: u32,
+}
+
+/// Days of the week a site is worked on.
+const SITE_DAYS: [u32; 2] = [1, 4];
+
+impl Campaign {
+    /// What a workshop costs today: days of a crew and a month of its wages.
+    pub(super) fn site_cost(&self, town: usize, kind: WorkshopKind) -> u64 {
+        let rule = rules().workshops.of(kind);
+        let day = self.goods.homes.day_wage[town].max(1);
+        day * u64::from(rule.gather_days + rule.build_days + DAYS_PER_MONTH)
+    }
+
+    /// Whether a town has, or is building, a workshop of a kind.
+    pub(super) fn has_shop(&self, town: usize, kind: WorkshopKind) -> bool {
+        let shops = &self.goods.shops;
+        shops.open[town].iter().any(|shop| shop.kind == kind)
+            || shops
+                .sites
+                .iter()
+                .any(|site| site.town == town && site.kind == kind)
+    }
+
+    /// Starts at most one workshop: the oven, then the mill that grinds for it, then the brewery.
+    pub(super) fn open_site(&mut self, world: &World, town: usize) {
+        if self.goods.places[town].step < GoodsStep::Workshops {
+            return;
+        }
+        let rule = &rules().workshops;
+        let bread = self.grain_days(world, town);
+        let oven = self.working(town, WorkshopKind::Bakery).is_some();
+        let hands = self.shop_room(world, town) > self.shop_hands(town);
+        let asked = self.goods.neighbours.asked[town] >= rule.asked_from;
+        let wanted = [
+            (WorkshopKind::Bakery, asked),
+            (WorkshopKind::Mill, asked && oven),
+            (WorkshopKind::Brewery, oven),
+        ];
+        let next = wanted.into_iter().find(|&(kind, wanted)| {
+            wanted
+                && hands
+                && bread >= rule.of(kind).grain_days
+                && self.goods.shops.rest_until[town][kind as usize] <= self.day
+                && !self.has_shop(town, kind)
+        });
+        if let Some((kind, _)) = next {
+            self.begin_site(world, town, kind);
+        }
+    }
+
+    /// Puts the coin together and calls the crew. False, and nothing paid, if either is missing.
+    pub(super) fn begin_site(&mut self, world: &World, town: usize, kind: WorkshopKind) -> bool {
+        let rule = rules().workshops.of(kind);
+        let Some(leader) = self.site_leader(world, town) else {
+            return false;
+        };
+        if kind == WorkshopKind::Bakery && self.first_baker(world, town).is_none() {
+            return false;
+        }
+        let cost = self.site_cost(town, kind);
+        let Some(chest) = self.raise(world, town, cost) else {
+            return false;
+        };
+        self.goods.shops.sites.push(Site {
+            town,
+            kind,
+            chest,
+            leader,
+            crew: Vec::new(),
+            days: rule.gather_days + rule.build_days,
+            day_pay: self.goods.homes.day_wage[town].max(1),
+            began: self.day,
+        });
+        true
+    }
+
+    pub(super) fn site_leader(&self, world: &World, town: usize) -> Option<usize> {
+        let hands = self.hands_for_hire(world, town);
+        let best = hands.builders.first().copied();
+        best.filter(|&(knows, _)| knows >= rules().workshops.know)
+            .map(|(_, id)| id)
+    }
+
+    /// The treasury gives what it has above its works reserve, and the richest fifth of homes the
+    /// rest in equal parts, none of them more than a small share of what it has. All or nothing.
+    fn raise(&mut self, world: &World, town: usize, cost: u64) -> Option<u64> {
+        let spare = self.treasury[town].saturating_sub(self.works_reserve(world, town));
+        let public = spare.min(cost);
+        let rest = cost - public;
+        if rest == 0 {
+            self.treasury[town] -= public;
+            return Some(public);
+        }
+        let mut homes: Vec<usize> = self
+            .active_homes
+            .iter()
+            .copied()
+            .filter(|&home| self.homes[home].town == town)
+            .collect();
+        homes.sort_by_key(|&home| (std::cmp::Reverse(self.homes[home].coins), home));
+        homes.truncate(homes.len().div_ceil(5));
+        let each = rest.div_ceil(homes.len().max(1) as u64);
+        let most =
+            |home: usize| self.homes[home].coins * rules().workshops.rich_ask_permille / 1_000;
+        if homes.is_empty() || homes.iter().any(|&home| most(home) < each) {
+            return None;
+        }
+        for &home in &homes {
+            self.homes[home].coins -= each;
+        }
+        self.treasury[town] -= public;
+        Some(public + each * homes.len() as u64)
+    }
+
+    /// The day's work on every site.
+    pub(in super::super) fn daily_sites(&mut self, world: &mut World) {
+        let sites = std::mem::take(&mut self.goods.shops.sites);
+        for mut site in sites {
+            let late = self.day - site.began > rules().workshops.most_days;
+            if late || self.goods.places[site.town].step < GoodsStep::Workshops {
+                self.treasury[site.town] += site.chest;
+                continue;
+            }
+            if SITE_DAYS.contains(&(self.day % DAYS_PER_WEEK)) {
+                self.site_day(world, &mut site);
+            }
+            if site.days == 0 {
+                self.finish_site(world, site);
+            } else {
+                self.goods.shops.sites.push(site);
+            }
+        }
+    }
+
+    /// Nobody finishes a mill for an oven that is gone: what was set aside goes to the treasury.
+    pub(super) fn drop_mill_site(&mut self, town: usize) {
+        let treasury = &mut self.treasury[town];
+        self.goods.shops.sites.retain(|site| {
+            let goes = site.town == town && site.kind == WorkshopKind::Mill;
+            *treasury += if goes { site.chest } else { 0 };
+            !goes
+        });
+    }
+
+    fn site_day(&mut self, world: &World, site: &mut Site) {
+        let fit = |campaign: &Self, id: usize| {
+            campaign.can_work(world, id)
+                && world.people[id].town == site.town
+                && campaign.workplace(id).is_none()
+        };
+        if !fit(self, site.leader) {
+            match self.site_leader(world, site.town) {
+                Some(next) if fit(self, next) => site.leader = next,
+                _ => return,
+            }
+        }
+        site.crew.retain(|&id| fit(self, id) && id != site.leader);
+        let others = rules().workshops.crew - 1;
+        if site.crew.len() < others {
+            let hands = self.hands_for_hire(world, site.town);
+            for id in hands.gatherers {
+                if site.crew.len() == others {
+                    break;
+                }
+                if id != site.leader && !site.crew.contains(&id) && fit(self, id) {
+                    site.crew.push(id);
+                }
+            }
+        }
+        for id in std::iter::once(site.leader).chain(site.crew.iter().copied()) {
+            if site.days > 0 && self.goods.homes.away.insert(id) {
+                site.days -= 1;
+                site.chest -= site.day_pay;
+                let home = self.lives[id].household;
+                self.homes[home].coins += site.day_pay;
+            }
+        }
+    }
+
+    fn finish_site(&mut self, world: &mut World, site: Site) {
+        let (town, kind) = (site.town, site.kind);
+        let learnt = &mut self.goods.homes.building[site.leader];
+        *learnt = (*learnt + rules().making.built_teaches).min(1_000);
+        self.goods.shops.totals.opened[kind as usize] += 1;
+        self.goods.shops.open[town].push(Workshop::new(kind, self.day, site.chest));
+        self.goods.shops.open[town].sort_by_key(|shop| shop.kind);
+        self.staff_shops(world, town);
+        self.price_shops(town);
+        let shops = &self.goods.shops.open[town];
+        let first = shops
+            .iter()
+            .find(|shop| shop.kind == kind)
+            .and_then(|shop| shop.workers.first().copied());
+        let mut actors = vec![site.leader];
+        actors.extend(first.filter(|&id| id != site.leader));
+        let name = |id: usize| world.people[id].name(id);
+        let text = rules()
+            .workshops
+            .of(kind)
+            .opens
+            .replace("{town}", TOWN_NAMES[town])
+            .replace("{builder}", &name(site.leader))
+            .replace(
+                "{worker}",
+                &first.map_or_else(|| "quien sepa".to_owned(), name),
+            );
+        let cause = self.goods.places[town].event;
+        self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
+        world.log(text);
+    }
+}

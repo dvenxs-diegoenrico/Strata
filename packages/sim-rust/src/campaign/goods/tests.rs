@@ -100,3 +100,20 @@ fn grain_is_counted_in_days_of_the_whole_town() {
     world.towns[0].population = 0;
     assert_eq!(world.campaign().unwrap().grain_days(&world, 0), 0);
 }
+
+#[test]
+fn an_abandoned_town_keeps_no_step() {
+    let mut world = game();
+    months(&mut world, 1);
+    know(&mut world, 0, "agriculture.rotation", true);
+    months(&mut world, 12);
+    assert_eq!(step(&world), GoodsStep::GoodHand);
+    let people = std::mem::take(&mut world.towns[0].population);
+    months(&mut world, 1);
+    assert_eq!(step(&world), GoodsStep::Home);
+    // Whoever settles there again does what the town knows then.
+    know(&mut world, 0, "agriculture.rotation", false);
+    world.towns[0].population = people;
+    months(&mut world, 1);
+    assert_eq!(step(&world), GoodsStep::Home);
+}

@@ -608,7 +608,7 @@ impl Campaign {
     fn held_effects(&self, d: &DiscoveryState, town: usize) -> Effects {
         let mut sum = Effects::default();
         for (t, held) in d.rules().techniques.iter().zip(&d.held) {
-            if held[town].is_some() {
+            if held[town].is_some() && self.technique_acts(&t.id, town) {
                 sum.add(&t.effects);
             }
         }

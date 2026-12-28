@@ -7,8 +7,20 @@ use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+mod homes;
+mod houses;
+mod lending;
+mod making;
+mod neighbours;
 #[cfg(test)]
 mod tests;
+mod workshops;
+
+pub(super) use homes::at_the_table;
+pub use homes::{HomeTotals, Owned, Skill, Thing};
+pub use making::{Quote, Way};
+pub use neighbours::{GoodsTotals, Order};
+pub use workshops::{BeerTotals, ShopTotals, Workshop, WorkshopKind};
 
 /// How far a town has come in making things for others. Stable order.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -44,6 +56,14 @@ struct Rules {
     note: String,
     rise_months: u32,
     steps: Vec<Step>,
+    things: homes::Things,
+    making: making::Making,
+    baking: homes::Baking,
+    lending: homes::Lending,
+    gives: homes::Gives,
+    good_hand: neighbours::GoodHand,
+    free_weeks: FreeWeeks,
+    workshops: workshops::Workshops,
 }
 
 fn parse(text: &str) -> Result<Rules, String> {
@@ -51,6 +71,12 @@ fn parse(text: &str) -> Result<Rules, String> {
     let _ = &rules.note;
     if rules.steps.len() != GoodsStep::ALL.len() || !rules.steps[0].needs.is_empty() {
         return Err("three steps, and the home needs nothing".into());
+    }
+    if !rules.things.valid() || !rules.making.valid() || !rules.baking.valid() {
+        return Err("a thing takes days, and a month has turns".into());
+    }
+    if !rules.good_hand.valid() || !rules.workshops.valid() {
+        return Err("a good hand serves somebody, at a price".into());
     }
     let known = discoveries::technique_ids();
     for step in &rules.steps {
@@ -79,6 +105,14 @@ fn allowed(held: &[&str]) -> GoodsStep {
         .map_or(GoodsStep::Home, |(step, _)| step)
 }
 
+/// Weeks a year that a home's order leaves free to whoever plans theirs.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FreeWeeks {
+    flour: u32,
+    bread: u32,
+}
+
 /// Where a town stands.
 #[derive(Debug, Clone, Copy, Default)]
 struct Place {
@@ -87,6 +121,8 @@ struct Place {
     step: GoodsStep,
     /// Months in a row it has known enough for the next step.
     ready: u32,
+    /// The news of its last step.
+    event: Option<usize>,
 }
 
 /// The layer's state.
@@ -94,6 +130,12 @@ struct Place {
 pub(super) struct Goods {
     pub on: bool,
     places: [Place; MAX_TOWNS],
+    /// Ovens and hand mills of homes, and who is making one.
+    homes: homes::Homes,
+    /// Who bakes for others, and for whom.
+    neighbours: neighbours::Neighbours,
+    /// Mills and ovens of the towns, and those being built.
+    shops: workshops::Shops,
 }
 
 impl Campaign {
@@ -120,8 +162,14 @@ impl Campaign {
         for town in 0..self.town_count {
             if world.towns[town].population > 0 {
                 self.settle_step(world, town);
+            } else {
+                // Nobody is left to do it, nor to tell: whoever comes back starts afresh.
+                self.goods.places[town] = Place::default();
             }
         }
+        self.monthly_homes(world);
+        self.monthly_shops(world);
+        self.monthly_orders(world);
     }
 
     fn settle_step(&mut self, world: &mut World, town: usize) {
@@ -132,6 +180,7 @@ impl Campaign {
                 seen: true,
                 step: allowed,
                 ready: 0,
+                event: None,
             };
             return;
         }
@@ -164,7 +213,8 @@ impl Campaign {
             .rev()
             .find(|e| e.kind == EventKind::Discovery && e.town == Some(town))
             .map(|e| e.id);
-        self.event_add(EventKind::Goods, Some(town), &[], cause, text.clone());
+        let event = self.event_add(EventKind::Goods, Some(town), &[], cause, text.clone());
+        self.goods.places[town].event = Some(event);
         world.log(text);
     }
 }
