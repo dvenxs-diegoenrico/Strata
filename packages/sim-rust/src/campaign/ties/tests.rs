@@ -1,8 +1,10 @@
 use super::*;
 
 mod acts;
+mod seeing;
+mod view;
 
-const TOWN: usize = 0;
+pub(super) const TOWN: usize = 0;
 
 pub(super) struct Case {
     pub world: World,

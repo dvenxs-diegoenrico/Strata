@@ -18,12 +18,27 @@ pub(in super::super) struct Rules {
     /// Weeks the followed life may owe at once.
     pub most_owed: u32,
     pub again_days: u32,
+    /// People the followed life can be told to see often.
+    pub most_seen: usize,
     pub grief_days: u32,
     pub comfort_days: u32,
     /// Times someone is courted before a proposal.
     pub courtings: u32,
+    /// Phrases for what someone thinks of the reader: the least opinion each one starts at.
+    pub regards: Vec<Regard>,
+    /// The phrase for one of the family who thinks nothing in particular.
+    pub of_yours: String,
+    /// The most people a page lists.
+    pub most_listed: usize,
     pub acts: [ActRule; Act::ALL.len()],
     pub blocked: Blocked,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in super::super) struct Regard {
+    pub from: i8,
+    pub text: String,
 }
 
 /// What an act takes and moves, in the order of [`Act::ALL`].
@@ -71,6 +86,7 @@ pub(in super::super) struct Blocked {
     pub refused: String,
     pub waiting: String,
     pub tale: String,
+    pub crowd: String,
 }
 
 impl ActRule {
@@ -91,6 +107,11 @@ pub(in super::super) fn rules() -> &'static Rules {
                 .expect("Strata ties data");
         assert!(rules.familiar_percent <= 100 && rules.warm_fade_weeks > 0);
         assert!(rules.rival_opinion < 0 && rules.friend_opinion <= rules.enough);
+        assert!(rules
+            .regards
+            .windows(2)
+            .all(|two| two[0].from > two[1].from));
+        assert!(rules.regards.last().is_some_and(|last| last.from == -100));
         for (act, rule) in Act::ALL.into_iter().zip(&rules.acts) {
             assert!(rule.id == act.key(), "the acts are out of order");
             assert!(rule.named().is_some(), "{}: unknown activity", rule.id);

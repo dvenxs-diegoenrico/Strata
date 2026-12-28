@@ -3,12 +3,16 @@ use super::*;
 use crate::replay;
 
 /// The same with the person followed and their year begun.
-fn seat() -> Case {
-    let mut case = case_with(CampaignOptions {
+pub(super) fn seat() -> Case {
+    seat_with(CampaignOptions {
         ties: true,
         choices: true,
         ..CampaignOptions::GAME
-    });
+    })
+}
+
+pub(super) fn seat_with(options: CampaignOptions) -> Case {
+    let mut case = case_with(options);
     case.world.follow(case.id).unwrap();
     case.world.begin_year(case.id).unwrap();
     case

@@ -162,7 +162,13 @@ impl Campaign {
 
     /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
     /// something moved it more.
-    fn give_reason(&mut self, person: usize, peer: usize, event: usize, change: u8) {
+    pub(in super::super) fn give_reason(
+        &mut self,
+        person: usize,
+        peer: usize,
+        event: usize,
+        change: u8,
+    ) {
         let reasons = &mut self.psyche.minds[person].reasons;
         let reason = Reason {
             peer,

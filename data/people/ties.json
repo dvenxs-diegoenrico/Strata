@@ -7,9 +7,20 @@
   "rivalOpinion": -50,
   "mostOwed": 4,
   "againDays": 7,
+  "mostSeen": 3,
   "griefDays": 90,
   "comfortDays": 90,
   "courtings": 3,
+  "regards": [
+    { "from": 80, "text": "Te quiere como a pocos." },
+    { "from": 50, "text": "Te tiene por buena amistad." },
+    { "from": 10, "text": "Te mira con buenos ojos." },
+    { "from": -9, "text": "No tiene mucho que decir de ti." },
+    { "from": -49, "text": "No acaba de fiarse de ti." },
+    { "from": -100, "text": "No quiere ni verte." }
+  ],
+  "ofYours": "Es de los tuyos.",
+  "mostListed": 16,
   "acts": [
     {
       "id": "talk",
@@ -133,6 +144,7 @@
     "courting": "Antes hay que cortejar más.",
     "refused": "Ya dijo que no.",
     "waiting": "Prefirió esperar.",
-    "tale": "No has oído nada que contarle."
+    "tale": "No has oído nada que contarle.",
+    "crowd": "Ya ves a menudo a bastante gente."
   }
 }

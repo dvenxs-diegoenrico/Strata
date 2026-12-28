@@ -263,6 +263,10 @@ impl Campaign {
                 }
                 activity = planned;
             }
+            if !paid && self.followed == Some(id) {
+                target = self.picked(world, id, activity).or(target);
+                self.ties.seat.saw(target, self.day);
+            }
             self.lives[id].activity = activity;
             let verb = &verbs()[activity as usize];
             let act = target.and_then(|peer| self.week_act(world, id, activity, peer));

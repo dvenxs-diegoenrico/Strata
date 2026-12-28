@@ -11,6 +11,9 @@ pub(in super::super) struct Seat {
     pub met: BTreeMap<usize, u32>,
     pub visits: BTreeMap<usize, u32>,
     pub courted: BTreeMap<usize, u32>,
+    /// Whom the player wants seen often, and who is next (`seeing.rs`).
+    pub seeing: Vec<usize>,
+    pub turn: usize,
     /// What came of the last act, and with whom.
     pub outcome: Option<(usize, String)>,
 }

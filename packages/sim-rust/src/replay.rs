@@ -146,6 +146,8 @@ const DISMISS_TAG: u8 = 216;
 const DELEGATE_WIDE_TAG: u8 = 217;
 /// `peer << 4 | act`: the person is the followed one. 220 to 222 are spoken for: childhood.
 const TALK_TAG: u8 = 223;
+/// `peer << 1 | on`.
+const SEE_TAG: u8 = 224;
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
@@ -419,6 +421,9 @@ fn parts(world: &World) -> Parts {
                 Input::Talk {
                     tick, peer, act, ..
                 } => (*tick, TALK_TAG, (*peer as u32) << 4 | *act as u32),
+                Input::See { tick, peer, on, .. } => {
+                    (*tick, SEE_TAG, (*peer as u32) << 1 | u32::from(*on))
+                }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)

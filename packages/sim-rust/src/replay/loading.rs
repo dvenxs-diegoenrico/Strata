@@ -199,6 +199,14 @@ impl Orders {
                 let person = world.campaign().and_then(|campaign| campaign.followed());
                 world.talk(person.ok_or("Orden desconocida.")?, target >> 4, act)?;
             }
+            SEE_TAG => {
+                let person = world.campaign().and_then(|campaign| campaign.followed());
+                world.see(
+                    person.ok_or("Orden desconocida.")?,
+                    target >> 1,
+                    target & 1 == 1,
+                )?;
+            }
             DELEGATE_WIDE_TAG => {
                 let kind = target >> 1 & 7;
                 // The first two kinds have the tag above, so each order is written one way only.

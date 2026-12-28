@@ -266,6 +266,13 @@ impl Campaign {
         }
     }
 
+    /// The event behind what someone thinks of another, no more than they know of it, and its year.
+    pub fn reason_told(&self, of: usize, about: usize) -> Option<(String, u32)> {
+        let event = self.opinion_reason(of, about)?;
+        let text = self.recalled(of, event);
+        (!text.is_empty()).then(|| (text, self.year_of(event)))
+    }
+
     pub(super) fn year_of(&self, event: usize) -> u32 {
         self.event(event)
             .map_or(0, |event| event.day / DAYS_PER_YEAR)

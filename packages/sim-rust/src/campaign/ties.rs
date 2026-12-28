@@ -8,10 +8,13 @@ mod acts;
 mod friends;
 mod orders;
 mod rules;
+mod seeing;
 #[cfg(test)]
 mod tests;
+mod view;
 
 pub use acts::Act;
+pub use view::Acquaintance;
 
 /// What the layer keeps.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

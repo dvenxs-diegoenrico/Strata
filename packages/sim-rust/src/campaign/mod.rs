@@ -101,7 +101,7 @@ pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
-pub use ties::Act;
+pub use ties::{Acquaintance, Act};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
 
@@ -335,6 +335,13 @@ pub(crate) enum Input {
         person: usize,
         peer: usize,
         act: Act,
+    },
+    /// Someone the followed life is to see often, or no longer.
+    See {
+        tick: u32,
+        person: usize,
+        peer: usize,
+        on: bool,
     },
     /// Government orders: open the pósito, strike coin, grant a charter.
     Posito {
