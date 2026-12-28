@@ -13,61 +13,94 @@ use crate::text::wrap;
 /// urgent. Days are shown within the year, as the native panel does.
 pub fn watches(campaign: &Campaign, town: usize) -> Vec<(String, bool)> {
     let year = DAYS_PER_MONTH * MONTHS_PER_YEAR;
+    let day = |day: u32, near: bool| {
+        let day = day % year + 1;
+        if near {
+            format!("hacia el día {day}")
+        } else {
+            format!("el día {day}")
+        }
+    };
+    dangers(campaign, town, day)
+        .into_iter()
+        .map(|danger| (danger.text, danger.urgent))
+        .collect()
+}
+
+/// What threatens a town.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Threat {
+    Flood,
+    Outbreak,
+    Eruption,
+    Fire,
+}
+
+pub struct Danger {
+    pub threat: Threat,
+    pub text: String,
+    /// It is certain, or it is already here.
+    pub urgent: bool,
+}
+
+/// The dangers a town knows of. `when` words the day, told that day and whether it is only a rough
+/// guess: the government panel gives the day of the year, the warnings over the island how many
+/// days are left.
+pub fn dangers(
+    campaign: &Campaign,
+    town: usize,
+    when: impl Fn(u32, bool) -> String,
+) -> Vec<Danger> {
     let mut out = Vec::new();
+    let mut add = |threat, urgent, text: String, answer: Option<&str>| {
+        let text = match answer {
+            Some(answer) => format!("{text} ({answer})"),
+            None => text,
+        };
+        out.push(Danger {
+            threat,
+            text,
+            urgent,
+        });
+    };
     if let Some(watch) = campaign.flood_watch(town) {
+        let day = when(watch.day, false);
         let text = if watch.urgent {
-            format!("URGENTE: crecida segura el día {}", watch.day % year + 1)
+            format!("URGENTE: crecida segura {day}")
         } else {
-            format!(
-                "Pronóstico: posible crecida el día {}",
-                watch.day % year + 1
-            )
+            format!("Pronóstico: posible crecida {day}")
         };
-        let text = if watch.dikes {
-            format!("{text} (diques en obra)")
-        } else {
-            text
-        };
-        out.push((text, watch.urgent));
+        let answer = watch.dikes.then_some("diques en obra");
+        add(Threat::Flood, watch.urgent, text, answer);
     }
     if let Some(watch) = campaign.epidemic_watch(town) {
         let text = if watch.started {
             format!("BROTE: {} enfermos", watch.sick)
         } else {
-            format!("Aviso: posible brote hacia el día {}", watch.day % year + 1)
+            format!("Aviso: posible brote {}", when(watch.day, true))
         };
-        let text = if watch.quarantine {
-            format!("{text} (en cuarentena)")
-        } else {
-            text
-        };
-        out.push((text, watch.started));
+        let answer = watch.quarantine.then_some("en cuarentena");
+        add(Threat::Outbreak, watch.started, text, answer);
     }
     if let Some(watch) = campaign.volcano_watch(town) {
+        let day = when(watch.day, false);
         let text = if watch.urgent {
-            format!("URGENTE: erupción segura el día {}", watch.day % year + 1)
+            format!("URGENTE: erupción segura {day}")
         } else {
-            format!("Señales: posible erupción el día {}", watch.day % year + 1)
+            format!("Señales: posible erupción {day}")
         };
-        let text = if watch.evacuated {
-            format!("{text} (evacuando)")
-        } else {
-            text
-        };
-        out.push((text, watch.urgent));
+        let answer = watch.evacuated.then_some("evacuando");
+        add(Threat::Eruption, watch.urgent, text, answer);
     }
     if let Some(watch) = campaign.fire_watch(town) {
+        let day = when(watch.day, false);
         let text = if watch.urgent {
-            format!("URGENTE: incendio seguro el día {}", watch.day % year + 1)
+            format!("URGENTE: incendio seguro {day}")
         } else {
-            format!("Aviso: posible incendio el día {}", watch.day % year + 1)
+            format!("Aviso: posible incendio {day}")
         };
-        let text = if watch.firebreak {
-            format!("{text} (cortafuegos)")
-        } else {
-            text
-        };
-        out.push((text, watch.urgent));
+        let answer = watch.firebreak.then_some("cortafuegos");
+        add(Threat::Fire, watch.urgent, text, answer);
     }
     out
 }
@@ -223,6 +256,10 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
     }
     if crate::rule::offered(world, town) {
         sheet.buttons.push(("Quién lleva qué".into(), Action::Rule));
+    }
+    if crate::goods::offered(world, town) {
+        let page = ("Del campo a la mesa".into(), Action::Goods);
+        sheet.buttons.push(page);
     }
     sheet
 }

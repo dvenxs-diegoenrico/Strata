@@ -37,6 +37,7 @@ mod era_set;
 mod fire;
 mod floods;
 mod funerals;
+mod goods;
 mod govern_ai;
 mod hamlets;
 mod hands;
@@ -113,6 +114,10 @@ pub use epidemics::{EpidemicTotals, EpidemicWatch};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
+pub use goods::{
+    BeerTotals, BreadWays, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned, Quote,
+    ShopTotals, Skill, Thing, Way, Workshop, WorkshopKind,
+};
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
 pub use intervention::RATIONS_COST;
@@ -337,6 +342,18 @@ pub(crate) enum Input {
         town: usize,
         on: bool,
     },
+    /// Orders about workshops: open or close one, forbid brewing or allow it.
+    Workshop {
+        tick: u32,
+        town: usize,
+        kind: WorkshopKind,
+        open: bool,
+    },
+    BanBrewing {
+        tick: u32,
+        town: usize,
+        on: bool,
+    },
     /// A person put at the head of a post, or a post taken back.
     Name {
         tick: u32,
@@ -445,6 +462,8 @@ pub enum EventKind {
     Default,
     /// A town's bank could not pay its depositors and failed (`credit/bank.rs`).
     BankRun,
+    /// What a town makes for sale, and who makes it (`goods.rs`).
+    Goods,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -650,6 +669,8 @@ pub struct Campaign {
     hands: hands::Hands,
     posts: posts::Holders,
     post_totals: PostTotals,
+    /// What homes and towns make (`goods.rs`).
+    goods: goods::Goods,
     /// Until when a town is left as the player ordered it, the month's thefts nobody saw, and
     /// whether rulers keep still (tests only).
     player_until: [u32; MAX_TOWNS],
@@ -874,6 +895,7 @@ impl Campaign {
             hands: hands::Hands::default(),
             posts: Default::default(),
             post_totals: PostTotals::default(),
+            goods: goods::Goods::default(),
             player_until: [0; MAX_TOWNS],
             unseen_thefts: [0; MAX_TOWNS],
             quiet_rulers: false,
@@ -1107,6 +1129,7 @@ impl Campaign {
             + self.treasury.iter().sum::<u64>()
             + self.mint_vault
             + self.bank_coin()
+            + self.shop_coins()
     }
 
     pub fn houses(&self, world: &World) -> Vec<House> {
@@ -1244,6 +1267,7 @@ impl Campaign {
         self.merchant_voyages(world);
         self.make_decisions(world);
         self.finish_works();
+        self.daily_making(world);
         self.feed(world);
         self.settle_debts(world);
         self.daily_funerals(world);
@@ -1265,6 +1289,7 @@ impl Campaign {
         }
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             self.weekly_rebuild(world);
+            self.weekly_beer(world);
         }
         self.health(world);
         world.month = self.day / DAYS_PER_MONTH;
@@ -1292,6 +1317,7 @@ impl Campaign {
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world);
+            self.monthly_goods(world);
             self.monthly_careers(world);
             self.close_month(world);
             self.record_economy(world);
@@ -1402,15 +1428,21 @@ impl Campaign {
     fn feed(&mut self, world: &mut World) {
         let mut workers = [0; MAX_TOWNS];
         let mut pay_workers = [0; MAX_TOWNS];
+        let mut at_work = [0; MAX_TOWNS];
+        let elsewhere = self.elsewhere_today();
         let mut pay = Vec::with_capacity(world.living.len());
         self.rations.resize(self.lives.len(), 0);
         self.diet.morning(self.lives.len());
+        let wages = self.wages_permille();
         for &id in &world.living {
             let person = &world.people[id];
             let life = &self.lives[id];
             let age = person.age(world.month);
             let stage = &rules::life().stages[rules::life().stage(age)];
-            let weight = if life.activity.works() || life.practitioner {
+            let works = life.activity.works() || life.practitioner;
+            // Somebody making a thing, or in a workshop, is paid for that.
+            let weight = if works && !elsewhere.get(id).is_some_and(|&away| away) {
+                at_work[person.town] += 1;
                 stage.work_permille
             } else {
                 0
@@ -1418,9 +1450,7 @@ impl Campaign {
             workers[person.town] += weight;
             // Rank moves a worker's share of the wage pool, never the pool or the harvest.
             // So does the body a childhood left (diet rules).
-            let share = self
-                .diet
-                .strength(id, age, weight * self.wage_permille(id) / 1_000);
+            let share = self.diet.strength(id, age, weight * wages[id] / 1_000);
             pay_workers[person.town] += share;
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
@@ -1559,6 +1589,8 @@ impl Campaign {
                 paid[j] = total;
             }
         }
+        self.pay_shops(world);
+        self.note_day_wages(at_work, &paid);
         self.withhold_wages();
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();

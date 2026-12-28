@@ -72,6 +72,8 @@ pub struct UnrestParts {
     pub debt: i64,
     /// Forced labour (hands rules).
     pub labour: i64,
+    /// Brewing forbidden in plenty (goods rules).
+    pub beer: i64,
     pub relief: i64,
 }
 
@@ -85,6 +87,7 @@ impl UnrestParts {
         self.era += other.era;
         self.debt += other.debt;
         self.labour += other.labour;
+        self.beer += other.beer;
         self.relief += other.relief;
     }
 }
@@ -148,6 +151,7 @@ impl Campaign {
                 era: self.era_unrest_pressure(town),
                 debt: self.credit_pressure(town),
                 labour: self.labour_pressure(town),
+                beer: self.ban_pressure(town),
                 relief: self.relief[town] as i64 * rule.relief_weight / people,
             };
             let pressure = parts.hunger
@@ -156,11 +160,13 @@ impl Campaign {
                 + parts.grievance
                 + parts.era
                 + parts.debt
-                + parts.labour;
+                + parts.labour
+                + parts.beer;
             let relief = parts.relief;
             self.unrest_parts[town].add(parts);
             self.levied[town] = 0;
             self.relief[town] = 0;
+            self.ban_felt(town);
             let level = (i64::from(self.unrest[town]) * rule.fade_percent / 100 + pressure
                 - relief)
                 .clamp(0, 1_000);
