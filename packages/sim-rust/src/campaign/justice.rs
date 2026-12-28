@@ -138,7 +138,8 @@ impl Campaign {
             return Filing::Honest;
         }
         self.justice_totals.evasions += 1;
-        if u64::from(roll(rng, 1_000)) >= self.office_catch(town, self.watch[town]) {
+        let caught = self.treasury_catch(town, self.office_catch(town, self.watch[town]));
+        if u64::from(roll(rng, 1_000)) >= caught {
             self.justice_totals.evaded += due;
             return Filing::Hidden;
         }
@@ -161,6 +162,9 @@ impl Campaign {
         self.markets[town].firm += paid;
         self.justice_totals.watch_paid += paid;
         let extra = (rule.max_permille - rule.base_permille) * paid / cost.max(1);
+        let extra = self
+            .worked(town, Area::Watch, extra)
+            .min(1_000 - rule.base_permille);
         self.watch[town] =
             self.office_watch(town, self.era_watch(town, rule.base_permille + extra));
     }
@@ -235,6 +239,7 @@ impl Campaign {
         } else {
             transfer(&mut self.homes, victim, home, take);
             self.justice_totals.stolen += take;
+            self.unseen_thefts[town] += 1;
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
         if noticed {

@@ -16,6 +16,7 @@ pub mod lineage;
 pub mod menu;
 pub mod moment;
 pub mod preview;
+pub mod rule;
 pub mod save;
 pub mod settlement;
 pub mod sheet;
@@ -87,6 +88,8 @@ pub struct View {
     pub notice: Option<(String, bool)>,
     /// The census's state, search and family.
     pub census: census::Filter,
+    /// Who runs what, when the government shows that page.
+    pub rule: Option<rule::Draft>,
 }
 
 impl View {
@@ -108,6 +111,7 @@ impl View {
             draft: life::Draft::default(),
             notice: None,
             census: census::Filter::default(),
+            rule: None,
         }
     }
 
@@ -185,7 +189,11 @@ impl View {
                 &self.census,
                 watched,
             ),
-            Kind::Government => government::sheet(world, self.tab),
+            Kind::Government => self
+                .rule
+                .as_ref()
+                .and_then(|draft| rule::sheet(world, self.tab, draft))
+                .unwrap_or_else(|| government::sheet(world, self.tab)),
             Kind::Guide => guide::sheet(),
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
@@ -214,6 +222,7 @@ impl View {
                     self.census.query.clear();
                 } else {
                     self.open = None;
+                    self.rule = self.rule.take().map(|_| rule::Draft::default());
                 }
             }
             Action::Tab(_) => {}
@@ -261,6 +270,16 @@ impl View {
             Action::Lean(leaning) => {
                 self.draft.leanings = Some(year::flipped(sheet, leaning));
             }
+            Action::Rule => {
+                self.rule = match self.rule {
+                    Some(_) => None,
+                    None => Some(rule::Draft::default()),
+                };
+            }
+            Action::Hands(shares) => {
+                self.rule.get_or_insert_default().shares = Some(shares);
+            }
+            Action::Pick(post) => self.rule.get_or_insert_default().post = post,
             Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
         }
         true
@@ -297,6 +316,9 @@ impl View {
                     self.draft.result = turn_day;
                 }
                 Command::Decree(..) => self.open = None,
+                Command::Hands(..) | Command::Name(..) => {
+                    self.rule = Some(rule::Draft::default());
+                }
                 _ => {}
             }
         }

@@ -117,6 +117,7 @@ impl World {
             cause,
             text.clone(),
         );
+        campaign.end_posts(self);
         campaign.refresh_markets(self);
         self.campaign = Some(campaign);
         self.log(text);

@@ -48,8 +48,8 @@ knows comes from the discoveries that already exist. The years are the middle to
 
 | Step | What people do | Opens with | Around year |
 |---|---|---|---|
-| **At home** | Every family grinds, bakes, brews and spins its own. Nothing to buy but grain, and treats at the market as today | the founding | 0 |
-| **The good hand** | One neighbour bakes better than the rest and does it for others, at home, after the fields. No shop, no sign | crop rotation: the first grain to spare | 12 (10 to 55) |
+| **At home** | Every family eats its grain boiled over the fire. A few build an oven, and bake for themselves (section 2). Nothing to buy but grain, and treats at the market as today | the founding | 0 |
+| **The good hand** | One neighbour with an oven bakes better than the rest and does it for others, at home, after the fields. No shop, no sign | crop rotation: the first grain to spare | 12 (10 to 55) |
 | **The workshop** | A place, a few people who do only that, a till. First the town's, then a family's | weights and measures, iron tools | 21 (13 to 92) |
 | **The house** | One owner, several places, someone in charge of each; accounts that can be read from afar | bookkeeping | 53 (23 to 103) |
 | **The company** | A paper that makes it more than a family | written law and bookkeeping | 57 (23 to 115) |
@@ -60,13 +60,39 @@ knows comes from the discoveries that already exist. The years are the middle to
 
 - **Knowing how is only permission.** Then somebody has to dare, save, build and find customers. The first oven of a town is an event people remember, and a step takes years to become normal.
 - **Bread first.** A town takes people off the fields only with four months of grain in store.
-- **The old does not vanish.** Home baking and good hands go on beside the shops, and beside the factories, for those who cannot or will not pay, and for those who take pride in it.
+- **The old does not vanish.** Home ovens and good hands go on beside the shops, and beside the factories, for those who cannot or will not pay, and for those who take pride in it.
 - **Each step unsettles the one before.** The town's oven takes the good hand's customers, the water mill the millers', the factory the weavers'. Those people have names, and that is where many of the stories are.
 - **Towns differ.** One that is behind can buy cloth from one that is ahead, and its own weavers pay for it.
 - **It can go back.** If a town loses the knowledge, or the people, places close, a company whose paper no longer counts is a family's business again, and people return to doing it at home.
 - **In the game** nothing is shown before it exists: no empty company screen in year 3. The first time, the game introduces it with the person who begins it.
 
-## 2. Products
+## 2. Nothing is free to make
+
+Diego, on 2026-12-27: "Home baking requires the skill and/or the money to buy an oven, or the tools and skills to build one, or hire the people or buy the materials". This holds for everything anyone makes, at
+home or in a factory. Making something takes **five things, and each has to come from somewhere**:
+
+| What it takes | Where it comes from |
+|---|---|
+| **Someone who knows how** | learnt at home from a parent, from a neighbour who likes you, or by trying and failing |
+| **A place and its tools** | built, bought, inherited, or used with leave from whoever has one |
+| **Materials** | cut, dug or gathered with your own days, or paid for |
+| **Hands and time** | yours, taken from rest or from paid work, or someone else's, who is paid |
+| **Keeping it up** | things wear out and break; mending takes the same four, in small |
+
+**How a family gets an oven.** It starts with none. Clay, stone and firewood have to be brought and somebody has to build it:
+1. **Build it.** Somebody at home knows how. It takes days of work that earn no wage, and nothing else if they gather the materials themselves.
+2. **Pay in part.** They gather the materials and hire a neighbour who knows, or buy the materials and build.
+3. **Buy it built.** A neighbour who knows does it all, for coin. That is the first trade of the island that is not farming: the oven builder comes before the baker.
+4. **Use someone else's.** Family and good friends bake in it for nothing but their own firewood. Others ask, and may be told no.
+5. **Inherit it.** An oven belongs to the house and goes with it.
+
+**Without one** they boil their grain. They eat the same and nobody goes hungry for lack of an oven, but it is duller and more work, and it shows in rest and comfort. So an oven is one of the first signs of who is
+doing well. **Having an oven is not knowing how to bake:** the first loaves are poor, and the hand improves with the months. It cracks with use, faster if nobody mends it, and a broken one is no oven.
+
+**The same for the rest.** Flour takes a hand mill, beer a vat and a pot, cloth a loom: each has its maker, its materials, its price and its wear. A town's or company's workshop is the same five things, larger: its cost is
+materials and days of named people, not a sum that disappears.
+
+## 3. Products
 
 Few, and each one matters to something the island already has. Ten in all, in three waves of building the game; in the island each appears at its step. Wave 1 comes with the first workshops, wave 2 with
 iron tools, and in wave 3 news comes with printing, machines with steam and power with electricity:
@@ -85,9 +111,9 @@ iron tools, and in wave 3 news comes with printing, machines with steam and powe
 | 3 | **power** | water, wood, later science | plant | runs factories and lights homes; without it both stop |
 
 - **A recipe** is inputs, hands and a place. What comes out depends on the skill of those who work, the state of the place and what the town knows (discoveries).
-- **Doing without is always possible.** People grind and bake at home as they do today, and nobody goes hungry because a bakery is dear. Doing without costs time, comfort or health, never food.
+- **Doing without is always possible.** Grain can be boiled over any fire, so nobody goes hungry because a bakery is dear or an oven is out of reach. Doing without costs time, comfort or health, never food.
 - **Bread is still bread.** Each person's grain is bought, given as alms, lent or shared out exactly as today. What a home pays the baker is the making: an order by the month, delivered by the day, on top of
-  the grain. If it cannot pay, it bakes at home. So hunger, alms and the town's reserve keep working as they do now. Beer is different: the brewer buys its grain at the market.
+  the grain. If it cannot pay, it bakes at home if it has an oven, or boils its grain. So hunger, alms and the town's reserve keep working as they do now. Beer is different: the brewer buys its grain at the market.
 - **What it does for people.** Everyone feels it in the needs they already have: less tired, more at ease, warmer, in company. Whoever you follow also gains free weeks in the page of the year.
 - **Who buys.** Today's visit to the market becomes a purchase: what the home lacks, what it can pay after keeping its bread money, and who sells it. Need comes first, then comfort, then standing. Rich
   homes buy more and better, and that brings idle coin out. What the shops cannot serve yet is spent as
@@ -99,7 +125,7 @@ iron tools, and in wave 3 news comes with printing, machines with steam and powe
   two months of grain, unless the price tempts one not to, and the ruler can forbid it.
 - **No double counting.** What the mill technique and the herds give today is not given twice: with this layer the technique acts through mills that exist.
 
-## 3. Hands
+## 4. Hands
 
 Whoever works in a workshop does not work the fields. Until now they did, so:
 - **Workshops are a sixth place to work,** beside Govern's five. The ruler does not hand out these jobs: owners hire and people accept or not.
@@ -108,7 +134,7 @@ Whoever works in a workshop does not work the fields. Until now they did, so:
 - **Whoever is hired** is paid by the till and no longer shares in the town's common wages. They have a wage agreed for the year, a place, an employer and workmates. They leave for a better wage, for a bad employer, for the fields, or because they are dismissed.
 - **Without work** they go back to being day labourers. Many at once, in one winter, is something the town remembers.
 
-## 4. The company
+## 5. The company
 
 A **company** is a till, its owners, the places it uses, the people it hires, what it has in store, what it owes, and a name people have an opinion about.
 
@@ -138,7 +164,7 @@ A **company** is a till, its owners, the places it uses, the people it hires, wh
 | Hold back flour and grain before a bad harvest | dear sales | riots go to your door first |
 | A gift to the ruler | the contract, the tariff | somebody saw |
 
-## 5. Growing
+## 6. Growing
 
 Nothing here is a level to unlock. It grows because of what the owner does and what the town knows:
 
@@ -161,7 +187,7 @@ candidate, own the news, or run the granary for the town. In turn the ruler sets
 | Selling alone in a town | allowed | with a top price | broken up |
 | Work | as agreed | no children, a day of rest | the right to stop work together |
 
-## 6. Failing
+## 7. Failing
 
 - A month that the till cannot cover: first the owners put in their own or borrow; then wages are late; then people leave.
 - After three such months, or when a lender calls the debt, it **closes.** What it has is sold, and pays in this order: wages, the town, lenders, suppliers, owners. Under custom the family owes the rest; under law, what
@@ -220,7 +246,7 @@ Residents do all of it by the same rules, out of need, temperament and family: w
 ## Delivery
 
 Each part is playable, measured and merged on its own:
-1. **Flour, bread and beer,** from home to good hands to the town's own workshops: the till, recipes, stock, prices, what homes buy, and the chain on screen.
+1. **Flour, bread and beer,** from the pot to the home oven, to good hands, to the town's own workshops: who knows how, ovens and mills built, bought, lent and inherited, the till, recipes, stock, prices, what homes buy, and the chain on screen.
 2. **The company:** founding, hiring, wages, prices, customers, closing; residents who do it. One workshop, one town.
 3. **Salt fish, cloth, furniture and tools,** and products that travel by ship and by road.
 4. **Growing:** several places and who runs them, companies with a paper, partners, the four laws, corporations.

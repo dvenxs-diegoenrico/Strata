@@ -61,6 +61,7 @@ pub fn wedding(seen: &Seen) -> Set {
         actors,
         eye: outdoors_eye(0.46),
         indoors: false,
+        names: Vec::new(),
     }
 }
 
@@ -127,5 +128,6 @@ pub fn grave(seen: &Seen, scene: Scene) -> Set {
         actors,
         eye: outdoors_eye(0.42),
         indoors: false,
+        names: Vec::new(),
     }
 }

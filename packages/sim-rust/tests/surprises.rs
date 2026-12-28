@@ -68,25 +68,18 @@ fn a_save_remembers_the_layer() {
     );
 }
 
-/// The kinds a game with surprises has: all but `Promotion`, which only holds its place.
-fn kinds() -> impl Iterator<Item = MomentKind> {
-    MomentKind::ALL
-        .into_iter()
-        .filter(|&kind| kind != MomentKind::Promotion)
-}
-
 #[test]
 fn leaving_each_kind_to_character_replays() {
     let mut world = new_game(3, ON);
     let id = follow_young(&mut world);
-    for kind in kinds() {
+    for kind in MomentKind::ALL {
         world.delegate(id, kind, true).unwrap();
     }
     world.delegate(id, MomentKind::Plea, false).unwrap();
     live(&mut world, DAYS);
     let restored = replay::restore(&replay::encode(&world)).unwrap();
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
-    for kind in kinds() {
+    for kind in MomentKind::ALL {
         assert_eq!(a.delegated(kind), kind != MomentKind::Plea, "{kind:?}");
         assert_eq!(b.delegated(kind), a.delegated(kind), "{kind:?}");
     }
@@ -99,15 +92,21 @@ fn leaving_each_kind_to_character_replays() {
 #[test]
 fn a_kind_the_game_lacks_is_refused() {
     const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
-    for options in [CHOICES, ON] {
-        let mut world = new_game(3, options);
-        let id = follow_young(&mut world);
-        assert_eq!(world.delegate(id, MomentKind::Promotion, true), NONE);
-    }
     let mut world = new_game(3, CHOICES);
     let id = follow_young(&mut world);
     for kind in &MomentKind::ALL[3..] {
         assert_eq!(world.delegate(id, *kind, true), NONE, "{kind:?}");
+    }
+    // Promotions can be left to character in any game with choices: older saves did it.
+    for options in [CHOICES, ON] {
+        let mut world = new_game(3, options);
+        let id = follow_young(&mut world);
+        world.delegate(id, MomentKind::Promotion, true).unwrap();
+        let restored = replay::restore(&replay::encode(&world)).unwrap();
+        assert!(restored
+            .campaign()
+            .unwrap()
+            .delegated(MomentKind::Promotion));
     }
 }
 
@@ -131,17 +130,19 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 #[test]
 fn a_save_with_a_flag_still_spoken_for_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
-    // The second flag word follows the 56-byte header; surprises are its bit 7.
+    // The second flag word follows the 56-byte header; surprises are its bit 7
+    // and necessity, on in every new game, its bit 0.
     const AT: usize = 56;
+    const FLAGS: u32 = 1 << 7 | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
         sealed(data)
     };
-    assert_eq!(with_flags(1 << 7), bytes);
-    for bit in 1..=6 {
+    assert_eq!(with_flags(FLAGS), bytes);
+    for bit in 3..=5 {
         assert_eq!(
-            replay::restore(&with_flags(1 << 7 | 1 << bit)).err(),
+            replay::restore(&with_flags(FLAGS | 1 << bit)).err(),
             Some("La partida pertenece a otra versión de la simulación."),
             "bit {bit}"
         );
@@ -183,8 +184,6 @@ fn a_save_delegating_a_kind_the_game_lacks_is_refused() {
             "kind {kind}"
         );
     };
-    refused(ON, 2);
-    refused(CHOICES, 2);
     for kind in 3..8 {
         refused(CHOICES, kind);
     }
@@ -208,7 +207,7 @@ fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
     for seed in 1..=2 {
         let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
         let id = follow_young(&mut seat);
-        for kind in kinds() {
+        for kind in MomentKind::ALL {
             seat.delegate(id, kind, true).unwrap();
         }
         for _ in 0..10 * DAYS {
@@ -274,21 +273,30 @@ fn an_answered_accusation_replays_and_makes_no_coin() {
 
 #[test]
 fn every_moment_of_the_followed_life_is_counted_by_kind() {
-    let mut world = new_game(2, CHOICES);
-    let id = follow_young(&mut world);
-    world.delegate(id, MomentKind::Match, true).unwrap();
-    live(&mut world, 12 * DAYS);
-    let totals = world.campaign().unwrap().choice_totals();
-    assert_eq!(
-        totals.asked,
-        [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0]
-    );
-    assert!(totals.matches > 0);
+    let mut matches = 0;
+    for seed in 1..=6 {
+        let mut world = new_game(seed, CHOICES);
+        let id = follow_young(&mut world);
+        world.delegate(id, MomentKind::Match, true).unwrap();
+        live(&mut world, 12 * DAYS);
+        let totals = world.campaign().unwrap().choice_totals();
+        assert_eq!(
+            totals.asked,
+            [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0]
+        );
+        matches += totals.matches;
+    }
+    assert!(matches > 0);
 }
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    let mut world = new_game(2, CHOICES);
+    // The game this digest was taken from had no necessity: `GAME` turned it on afterwards.
+    let options = CampaignOptions {
+        necessity: false,
+        ..CHOICES
+    };
+    let mut world = new_game(2, options);
     let id = follow_young(&mut world);
     let mut answers = 0;
     world.delegate(id, MomentKind::Temptation, true).unwrap();

@@ -31,5 +31,25 @@
       { "label": "Esperar", "value": "order", "cost": "Nadie os emparejará en {months} meses", "gut": { "trait": 6, "text": "Para algo así no hay prisa." } },
       { "label": "Rechazar", "value": "freedom", "cost": "{other} no lo olvidará, y no volverá a pedirlo", "gut": { "trait": 0, "text": "Todavía te queda mundo por ver." } }
     ]
+  },
+  "seat": {
+    "situation": "Hay una plaza libre de {title} y la da {name}. Quien más mérito tiene es {best}.",
+    "rival": " También podría ser {other}.",
+    "nobody": "Nadie más cumple lo necesario.",
+    "options": [
+      { "label": "A quien más vale", "value": "fairness", "cost": "Asciende {best}, con habilidad {bestSkill}", "gut": { "trait": 1, "text": "El puesto es de quien lo ha trabajado." } },
+      { "label": "A la otra persona", "value": "loyalty", "cost": "Asciende {other}, con habilidad {otherSkill}", "gut": { "trait": 3, "text": "Mejor alguien con quien dé gusto trabajar." } },
+      { "label": "Dejarla libre", "value": "status", "cost": "Nadie asciende por ahora", "gut": { "trait": 4, "text": "Quien sube hoy te hará sombra mañana." } }
+    ]
+  },
+  "offer": {
+    "situation": "{name} puede ascender a {title}: lo propone {who}.",
+    "workmates": "su gremio",
+    "next": "{next} ocupará la plaza y lo agradecerá",
+    "vacant": "La plaza quedará libre",
+    "options": [
+      { "label": "Aceptar", "value": "status", "cost": "Mejor jornal y más respeto en el pueblo", "gut": { "trait": 1, "text": "Para esto llevas años trabajando." } },
+      { "label": "Renunciar", "value": "loyalty", "cost": "{after}; no habrá otra oferta en {months} meses", "gut": { "trait": 3, "text": "Hay quien lo necesita más que tú." } }
+    ]
   }
 }

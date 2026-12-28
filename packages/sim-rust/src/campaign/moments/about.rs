@@ -8,6 +8,18 @@ pub(super) enum About {
     Theft { victim: usize, noticed: bool },
     /// Who would marry them.
     Match { other: usize },
+    /// A seat they give: who has most merit, and who else could have it.
+    Seat {
+        seat: Seat,
+        best: usize,
+        other: Option<usize>,
+    },
+    /// A seat they are offered, who comes next, and who had more merit.
+    Offer {
+        seat: Seat,
+        next: Option<usize>,
+        passed: Option<usize>,
+    },
     /// The tale that names them, the coins missed, and whether a denial would be believed:
     /// decided already, and told to nobody.
     Accusation {
@@ -27,6 +39,18 @@ impl std::fmt::Debug for About {
                 .field("victim", victim)
                 .finish_non_exhaustive(),
             Self::Match { other } => f.debug_struct("Match").field("other", other).finish(),
+            Self::Seat { seat, best, other } => f
+                .debug_struct("Seat")
+                .field("seat", seat)
+                .field("best", best)
+                .field("other", other)
+                .finish(),
+            Self::Offer { seat, next, passed } => f
+                .debug_struct("Offer")
+                .field("seat", seat)
+                .field("next", next)
+                .field("passed", passed)
+                .finish(),
             Self::Accusation { tale, taken, .. } => f
                 .debug_struct("Accusation")
                 .field("tale", tale)
@@ -49,6 +73,7 @@ impl Moment {
         match self.about {
             About::Theft { .. } => MomentKind::Temptation,
             About::Match { .. } => MomentKind::Match,
+            About::Seat { .. } | About::Offer { .. } => MomentKind::Promotion,
             About::Accusation { .. } => MomentKind::Accusation,
         }
     }
@@ -61,6 +86,10 @@ impl Campaign {
             && match moment.about {
                 About::Theft { victim, .. } => self.theft_stands(world, moment.person, victim),
                 About::Match { other } => self.match_stands(world, moment.person, other),
+                About::Seat { seat, best, other } => self.seat_waits(world, seat, best, other),
+                About::Offer { seat, next, .. } => {
+                    self.seat_waits(world, seat, moment.person, next)
+                }
                 About::Accusation { tale, .. } => {
                     self.accusation_stands(world, moment.person, tale)
                 }
@@ -76,6 +105,12 @@ impl Campaign {
             About::Match { other } => {
                 self.act_match(world, moment.person, other, option, chosen);
             }
+            About::Seat { seat, best, other } => {
+                self.act_seat(world, seat, best, other, option);
+            }
+            About::Offer { seat, next, passed } => {
+                self.act_offer(world, moment.person, seat, [next, passed], option);
+            }
             About::Accusation {
                 tale,
                 taken,
@@ -88,6 +123,10 @@ impl Campaign {
         let face = match moment.about {
             About::Theft { victim, .. } => self.theft_face(world, moment.person, victim),
             About::Match { other } => self.match_face(world, moment.person, other),
+            About::Seat { seat, best, other } => {
+                self.seat_face(world, moment.person, seat, best, other)
+            }
+            About::Offer { seat, next, .. } => self.offer_face(world, moment.person, seat, next),
             About::Accusation { tale, taken, .. } => {
                 self.accusation_face(world, moment.person, tale, taken)
             }

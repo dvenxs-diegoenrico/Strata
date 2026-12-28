@@ -4,14 +4,14 @@ use strata_sim::demo_world::World as Island;
 
 use super::life::{self, Scene, Seen};
 use super::set::{self, Gesture, Set, What};
-use super::{view, Stage, PLACE, SCALE};
+use super::{view, Act, Stage, PLACE, SCALE};
 use crate::camera::FIELD_OF_VIEW;
 use crate::kit::figures::Trade;
 use crate::palette::Palette;
 use crate::seasons::Season;
 use crate::sim::{first_adult, Sim};
 
-fn island(days: u32) -> Island {
+pub(super) fn island(days: u32) -> Island {
     let mut sim = Sim::new(42);
     sim.skip_days(days);
     sim.world().clone()
@@ -221,28 +221,32 @@ fn a_scene_fits_beside_the_panel() {
     }
 }
 
+fn acts(scenes: &[Scene]) -> Vec<Act> {
+    scenes.iter().copied().map(Act::Life).collect()
+}
+
 #[test]
 fn the_stage_changes_scene_by_itself_unless_one_is_chosen() {
     let mut stage = Stage::default();
-    let days = vec![Scene::Field, Scene::Home];
+    let days = acts(&[Scene::Field, Scene::Home]);
     stage.direct(days.clone(), 0.1);
-    assert_eq!(stage.scene(), Some(Scene::Field));
+    assert_eq!(stage.scene(), Some(Scene::Field.into()));
     stage.direct(days.clone(), super::TURN + 0.1);
-    assert_eq!(stage.scene(), Some(Scene::Home));
+    assert_eq!(stage.scene(), Some(Scene::Home.into()));
     stage.choose(Scene::Home);
     stage.direct(days, super::TURN * 3.0);
-    assert_eq!(stage.scene(), Some(Scene::Home), "it was chosen");
+    assert_eq!(stage.scene(), Some(Scene::Home.into()), "it was chosen");
     // Something happens: a chosen scene stays, and one left to itself gives way.
-    let news = vec![Scene::Birth, Scene::Field, Scene::Home];
+    let news = acts(&[Scene::Birth, Scene::Field, Scene::Home]);
     stage.direct(news.clone(), 0.1);
-    assert_eq!(stage.scene(), Some(Scene::Home));
+    assert_eq!(stage.scene(), Some(Scene::Home.into()));
     let mut stage = Stage::default();
-    stage.direct(vec![Scene::Field, Scene::Home], 0.1);
+    stage.direct(acts(&[Scene::Field, Scene::Home]), 0.1);
     stage.direct(news, 0.1);
-    assert_eq!(stage.scene(), Some(Scene::Birth));
+    assert_eq!(stage.scene(), Some(Scene::Birth.into()));
     // Its days are over: back to what the life is about now.
-    stage.direct(vec![Scene::Stroll, Scene::Home], 0.1);
-    assert_eq!(stage.scene(), Some(Scene::Stroll));
+    stage.direct(acts(&[Scene::Stroll, Scene::Home]), 0.1);
+    assert_eq!(stage.scene(), Some(Scene::Stroll.into()));
 }
 
 #[test]

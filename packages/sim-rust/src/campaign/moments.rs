@@ -4,12 +4,13 @@
 //! player leaves that kind to character, the usual answer is taken, so the player is asked neither
 //! more nor less often than anyone else is tried.
 //!
-//! Option `surprises` adds five kinds, from `Accusation` on (`data/people/surprises.json`);
-//! without it only the first two arise or can be delegated.
+//! Option `promotions` adds `Promotion`, a free seat of a trade (`careers/promotions.rs`), and
+//! option `surprises` five kinds from `Accusation` on (`data/people/surprises.json`).
 //!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
-//! that option); what only a card needs (whose house it was that nobody robbed) those of
-//! `campaign.seat`, so holding a seat moves no other stream.
+//! that option; a promotion throws none); what only a card needs (whose house it was that nobody
+//! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
+use super::careers::Seat;
 use super::people::change_opinion;
 use super::rumors::Offence;
 use super::*;
@@ -19,6 +20,7 @@ mod about;
 mod accusation;
 mod card;
 mod matches;
+mod promotion;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -34,9 +36,9 @@ pub(super) use theft::STEAL;
 pub enum MomentKind {
     Temptation,
     Match,
-    /// Only holds its place: promotions are another layer, not here yet. No such moment arises
-    /// and it cannot be delegated.
+    /// A free seat of a trade (option `promotions`): to give, or to take.
     Promotion,
+    /// From here on, those of option `surprises`.
     Accusation,
     Levy,
     Plea,
@@ -56,13 +58,10 @@ impl MomentKind {
         Self::Rising,
     ];
 
-    /// Whether a game has this kind, with or without option `surprises`.
+    /// Whether a game has this kind, with or without option `surprises`. Promotions can be left
+    /// to character even where nobody will ask about them: saves made so must load.
     fn in_a_game(self, surprises: bool) -> bool {
-        match self {
-            Self::Temptation | Self::Match => true,
-            Self::Promotion => false,
-            _ => surprises,
-        }
+        surprises || matches!(self, Self::Temptation | Self::Match | Self::Promotion)
     }
 }
 
@@ -71,6 +70,8 @@ impl MomentKind {
 pub struct ChoiceTotals {
     pub temptations: u32,
     pub matches: u32,
+    /// Only those the player was asked about.
+    pub promotions: u32,
     pub warned: u32,
     /// Moments of the followed life by `MomentKind`, asked or left to character.
     pub asked: [u32; MomentKind::ALL.len()],
@@ -99,7 +100,7 @@ pub(super) struct Moments {
 impl Moments {
     /// Another life is asked about everything again.
     pub(super) fn new_seat(&mut self) {
-        self.delegated = [false; MomentKind::ALL.len()];
+        self.delegated = Default::default();
     }
 
     pub(super) fn harmless(&self, event: usize) -> bool {
@@ -248,6 +249,7 @@ impl Campaign {
         let mut waiting = self.moments.waiting.iter();
         match waiting.find(|moment| moment.person == person && self.has_seat(person)) {
             Some(moment) if moment.kind() == MomentKind::Match => "Esa boda ya no puede ser.",
+            Some(moment) if moment.kind() == MomentKind::Promotion => "Esa plaza ya no se da.",
             Some(_) => "La ocasión ya pasó.",
             None => "Esta persona no tiene una decisión pendiente.",
         }

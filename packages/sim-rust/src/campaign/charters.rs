@@ -307,6 +307,8 @@ impl World {
             .find(|&i| campaign.hamlets[i].town == town)
             .expect("validated hamlet");
         campaign.charter(self, town, oldest);
+        // Whoever left with the hamlet leaves their post today.
+        campaign.end_posts(self);
         campaign.inputs.push(Input::Charter { tick, town });
         self.campaign = Some(campaign);
         Ok(())

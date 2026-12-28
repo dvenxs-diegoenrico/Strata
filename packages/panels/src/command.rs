@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Activity, MomentKind, WorkKind};
+use strata_sim::campaign::{Activity, MomentKind, Post, WorkKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +16,13 @@ pub enum Command {
     Mint(usize),
     /// Grant a town's oldest hamlet its charter.
     Charter(usize),
+    /// Order a town's hands towards these shares: fields, sea, woods, works, watch.
+    Hands(usize, [u32; 5]),
+    /// Have a town's extra public hands work without pay, or pay them again.
+    Force(usize, bool),
+    /// Put a person at the head of a post, or take it back.
+    Name(usize, Post, usize),
+    Dismiss(usize, Post),
     /// Lay a decree on a town.
     Decree(usize, Decree),
     /// Set a person's trade, while they are still at the first ranks.
@@ -71,6 +78,26 @@ impl Command {
             Self::Charter(town) => world
                 .grant_charter(town)
                 .map(|()| "Carta concedida: la aldea ya es pueblo.".into()),
+            Self::Hands(town, shares) => world
+                .set_hands(town, shares)
+                .map(|()| "Orden dada: los brazos se moverán mes a mes.".into()),
+            Self::Force(town, on) => world.force_labour(town, on).map(|()| {
+                if on {
+                    "Desde el mes que viene nadie cobra por el trabajo del pueblo.".into()
+                } else {
+                    "El trabajo forzado acaba con este mes: luego volverá a pagarse.".into()
+                }
+            }),
+            Self::Name(town, post, person) => world.name_to_post(town, post, person).map(|()| {
+                format!(
+                    "{} queda al frente de {}.",
+                    world.person(person).name(person),
+                    post.name()
+                )
+            }),
+            Self::Dismiss(town, post) => world
+                .dismiss(town, post)
+                .map(|()| format!("Nadie queda al frente de {}.", post.name())),
             Self::Decree(town, decree) => world
                 .decree(town, decree)
                 .map(|()| format!("{} decretada.", decree.name())),

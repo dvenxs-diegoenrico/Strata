@@ -16,6 +16,7 @@ fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
         actors,
         eye: outdoors_eye(wide),
         indoors: false,
+        names: Vec::new(),
     }
 }
 
@@ -25,6 +26,7 @@ fn inside(usage: Use, props: Vec<Prop>, actors: Vec<Actor>) -> Set {
         actors,
         eye: indoors_eye(usage),
         indoors: true,
+        names: Vec::new(),
     }
 }
 
@@ -58,7 +60,8 @@ pub fn field(seen: &Seen) -> Set {
     let spots = [
         ([0.085, 0.0, -0.035], Gesture::Work, -0.4),
         ([-0.105, 0.0, -0.045], Gesture::Work, 0.9),
-        ([0.2, 0.0, 0.035], Gesture::Carry, 0.0),
+        // Not further out: at 0.2 the third hand stood under the panel on a wide window.
+        ([0.18, 0.0, 0.035], Gesture::Carry, 0.0),
     ];
     for (id, (at, gesture, yaw)) in mates.into_iter().zip(spots) {
         let mut actor = farmer(id, gesture, at, yaw);
