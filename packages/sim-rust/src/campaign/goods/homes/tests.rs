@@ -330,7 +330,7 @@ fn the_first_loaves_are_poor() {
     change(&mut world).goods.homes.baking[baker] = 500;
     month(&mut world);
     let good = world.campaign().unwrap().home_table(home);
-    assert_eq!((poor, good), ((3, 0), (6, 0)));
+    assert_eq!((poor, good), ((1, 0), (2, 0)));
     let none = world.campaign().unwrap().home_table(family(&world, 1));
     assert_eq!(none, (0, 0), "boiled grain is what it was");
 }

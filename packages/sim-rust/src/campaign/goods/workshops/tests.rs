@@ -387,38 +387,26 @@ fn a_century_keeps_its_coin_and_one_hand_in_twenty() {
     });
 }
 
-/// Moves a baker's whole home to town 1, as the player's order in a drought does.
-fn send_away(world: &mut World, person: usize, how: impl Fn(&mut Campaign, &mut World, usize)) {
-    let mut campaign = world.campaign.take().unwrap();
-    let home = campaign.lives[person].household;
-    how(&mut campaign, world, home);
-    world.campaign = Some(campaign);
-}
-
 #[test]
 fn a_baker_who_moves_town_is_in_its_fields_the_same_day() {
     let (world, _) = open();
     let baker = shop(&world, WorkshopKind::Bakery).unwrap().workers[0];
-    let migrated = |campaign: &mut Campaign, world: &mut World, home: usize| {
-        campaign.homes[home].town = 1;
-        for &id in &campaign.homes[home].members {
-            world.people[id].town = 1;
-        }
-        campaign.home_moved(home, 0);
-    };
-    let chartered = |campaign: &mut Campaign, world: &mut World, home: usize| {
-        campaign.rehome(world, home, 1);
-    };
-    let ways: [&dyn Fn(&mut Campaign, &mut World, usize); 2] = [&migrated, &chartered];
-    for way in ways {
+    // As a household that migrates or is moved in a drought, and as one that founds a town.
+    for founds in [false, true] {
         let mut world = world.clone();
-        send_away(&mut world, baker, way);
+        let mut campaign = world.campaign.take().unwrap();
+        let home = campaign.lives[baker].household;
+        campaign.rehome(&mut world, home, 1);
+        if !founds {
+            campaign.homes[home].town = 1;
+            campaign.goods.shops = open().0.campaign.unwrap().goods.shops;
+            campaign.home_moved(home, 0);
+        }
+        world.campaign = Some(campaign);
         let campaign = world.campaign().unwrap();
         assert_eq!(campaign.workplace(baker), None);
-        assert!(!shop(&world, WorkshopKind::Bakery)
-            .unwrap()
-            .workers
-            .contains(&baker));
+        let workers = &shop(&world, WorkshopKind::Bakery).unwrap().workers;
+        assert!(!workers.contains(&baker));
         for day in 0..DAYS_PER_WEEK {
             let mut campaign = campaign.clone();
             campaign.day += day;

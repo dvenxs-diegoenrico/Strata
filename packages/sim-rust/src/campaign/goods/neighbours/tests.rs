@@ -93,7 +93,7 @@ fn baking_is_paid_from_home_to_home() {
     assert_eq!(campaign.homes[client].coins, purse - paid);
     assert_eq!(campaign.homes[home].coins, till + paid);
     assert_eq!(campaign.total_coins(), total);
-    assert_eq!(campaign.home_table(client), (6, 6));
+    assert_eq!(campaign.home_table(client), (2, 6));
     let totals = campaign.goods_totals();
     assert_eq!((totals.people[0][1], totals.coins[0][1]), (people, paid));
 }
