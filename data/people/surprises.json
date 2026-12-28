@@ -1,6 +1,7 @@
 {
-  "note": "Surprises (campaign/moments.rs, option surprises, needs choices): more kinds of moment for the followed life. Each kind adds its rates, points and texts here. Permilles are chances; opinions and standing are points of -100 to 100.",
+  "note": "Surprises (campaign/moments.rs, option surprises, needs choices): more kinds of moment for the followed life. Each kind adds its rates, points and texts here. Permilles are chances; opinions and standing are points of -100 to 100. These are the values of level 1 (SURPRISE_LEVEL in moments/rules.rs): games saved before it play by archive/surprises.v1.json. Leaving and rising are read from here at every level: changing their numbers needs a level that is told apart. Texts can change freely.",
   "accusation": {
+    "townTalkBelievers": 5,
     "believePermille": 400,
     "believePerOpinion": 4,
     "believeLessIfTrue": 200,
@@ -11,6 +12,7 @@
     "disbelievedOpinion": -5,
     "payBackStanding": -3,
     "situation": "{other} echa en falta {coins} y sospecha de {name}. {truth}",
+    "heard": "{other} ha oído que {name} se llevó {coins} de la casa de {victim} y quiere saber si es verdad. {truth}",
     "guilty": "Fuiste tú.",
     "innocent": "No fuiste tú.",
     "noCoin": "En casa no hay tantas monedas.",
@@ -22,6 +24,7 @@
   },
   "levy": {
     "answerDays": 336,
+    "askFromBreadDays": 1,
     "situation": "La casa de {name} debe {due} de gravamen este mes, y parte de los ahorros podría no declararse. Lo que respondas, o dejarlo a su carácter, vale para un año.",
     "options": [
       { "label": "Pagarlo", "value": "order", "cost": "−{paid}", "gut": { "trait": 1, "text": "Lo que se debe se paga, y a otra cosa." } },
@@ -31,17 +34,21 @@
   "plea": {
     "seasonDays": 84,
     "breadDays": 7,
+    "leastBreadDays": 2,
+    "debtorsAsk": true,
     "purseTimes": 2,
-    "givePermille": 200,
-    "lendPermille": 200,
+    "givePermille": 600,
+    "lendPermille": 300,
+    "giveDebtorPermille": 500,
     "giveOpinion": 20,
     "refuseOpinion": -8,
     "giveStanding": [2, 2],
-    "situation": "{other} llama a la puerta de {name} y pide {coins}, el pan de una semana. {home} {regard}",
+    "situation": "{other} llama a la puerta de {name} y pide {coins}, el pan de {bread}. {home} {regard}",
     "family": "En su casa son {people} y han pasado {days} sin pan por no poder pagarlo.",
     "alone": "Vive sin nadie más y ha pasado {days} sin pan por no poder pagarlo.",
     "days": "{count} días",
     "oneDay": "un día",
+    "week": "una semana",
     "noCoin": "En casa no hay tantas monedas.",
     "owes": "Ya tiene una deuda.",
     "options": [

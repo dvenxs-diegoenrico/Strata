@@ -128,7 +128,7 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
-pub use moments::{ChoiceTotals, MomentKind};
+pub use moments::{ChoiceTotals, MomentKind, SURPRISE_LEVEL};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
@@ -701,6 +701,8 @@ pub struct Campaign {
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
     surprises_on: bool,
+    /// Which rules of surprises (`moments/rules.rs`), 0 without them.
+    surprise_level: u8,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     charter_totals: CharterTotals,
@@ -925,6 +927,7 @@ impl Campaign {
             drive_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
+            surprise_level: 0,
             psyche: psyche::Psyche::default(),
             charter_totals: CharterTotals::default(),
             levy_remit_until: [0; MAX_TOWNS],

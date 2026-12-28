@@ -90,17 +90,17 @@ fn outcome(world: &World) -> impl PartialEq + std::fmt::Debug {
 }
 
 /// Every adult of the first town to rise is followed in turn; what their dice said leaves the
-/// same island that evening, after the first round and when the war is over.
+/// same island that evening, after each round and when the war is over.
 #[test]
 fn an_answer_does_what_the_resident_did() {
     let (eve, evening, town) = first_rising(8);
     let mut later = evening.clone();
     let mut steps = vec![outcome(&later)];
-    for _ in 0..2 {
+    while later.campaign().unwrap().rebellion(town).is_some() {
         live(&mut later, MONTH);
         steps.push(outcome(&later));
     }
-    assert!(later.campaign().unwrap().rebellion(town).is_none());
+    assert!(steps.len() > 2, "over before a round was fought");
     let (mut asked, mut told) = (0, 0);
     for id in evening.residents(town) {
         let Some(mut seat) = seat(&eve, id) else {

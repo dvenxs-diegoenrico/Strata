@@ -11,7 +11,8 @@
 //! player when the history it rebuilt is not the one they saved, and whether the rules changed.
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
-//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
+//! extra flags, era fingerprint, balance revision (its low byte; the next one is the level of the
+//! rules of surprises, 0 in games without them or from before it was written), rules fingerprint (2), state digest (2) and,
 //! only when a flag says so and always in this order, three optional words: the last month of games
 //! longer than 100 years (`LENGTH`), a second flag word (`MORE`, in the first one), and the level of
 //! the inner life (`PSYCHE`, in the second one). Then
@@ -247,7 +248,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         parts.flags,
         extra,
         era,
-        u32::from(campaign.balance_revision()),
+        u32::from(campaign.balance_revision()) | u32::from(campaign.surprise_level()) << 8,
         rules[0],
         rules[1],
         state[0],
@@ -298,7 +299,9 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
     if era_rules && !crate::campaign::era_fingerprint_known(era) || !era_rules && era != 0 {
         return Err("La partida usa otras reglas de era.");
     }
-    let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
+    let [revision, surprise_level, 0, 0] = at(7).to_le_bytes() else {
+        return Err("Archivo de partida inválido.");
+    };
     let (end_month, records) = if extra & LENGTH == 0 {
         (END_MONTH, &data[HEADER_BYTES..])
     } else {
@@ -383,6 +386,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         psyche,
         drive: more & DRIVE != 0,
         revision,
+        surprise_level,
         end_month,
         seed: at(1),
         founders: at(2),

@@ -678,6 +678,8 @@ struct Save<'a> {
     /// Drive; only layout 2 can record it.
     drive: bool,
     revision: u8,
+    /// Which rules of surprises; only layout 2 can record it.
+    surprise_level: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
     seed: u32,
@@ -843,6 +845,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         psyche: false,
         drive: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
+        surprise_level: 0,
         end_month: END_MONTH,
         seed,
         founders,
@@ -898,6 +901,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         psyche,
         drive,
         revision,
+        surprise_level,
         end_month,
         seed,
         founders,
@@ -1053,10 +1057,11 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         };
         let mut world =
             World::campaign_with_map_and_options(seed, founders, difficulty, map_rules, options);
-        world
+        let campaign = world
             .campaign_mut_for_replay()
-            .ok_or("Archivo de partida inválido.")?
-            .set_balance_revision(revision)?;
+            .ok_or("Archivo de partida inválido.")?;
+        campaign.set_balance_revision(revision)?;
+        campaign.set_surprise_level(surprise_level)?;
         world.use_end_month(end_month)?;
         if era_rules {
             world

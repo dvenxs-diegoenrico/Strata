@@ -58,6 +58,8 @@ pub struct Tale {
     pub origin: usize,
     pub believers: u32,
     pub(super) event: usize,
+    /// Coins missed from the home robbed: none when the thief was seen.
+    pub(super) taken: u64,
 }
 
 impl Tale {
@@ -121,7 +123,7 @@ impl Campaign {
     }
 
     /// Start a tale in the victim's head for each offence, let the week's gossip run, and then hear
-    /// whoever those tales name (`moments/accusation.rs`).
+    /// whoever those tales, or those the town talks of by now, name (`moments/accusation.rs`).
     pub(super) fn weekly_rumors(&mut self, world: &mut World, offences: Vec<Offence>) {
         if !self.rumors {
             return;
@@ -165,13 +167,14 @@ impl Campaign {
                 origin: offence.crime,
                 believers: 0,
                 event,
+                taken: offence.taken,
             });
             self.rumor_totals.started += 1;
             self.rumor_totals.false_started += u32::from(subject != offence.thief);
             let tale = self.tales.len() - 1;
             self.learn(offence.victim, tale, strength);
             if !offence.noticed {
-                accusations.push((tale, offence.taken));
+                accusations.push((tale, offence.victim));
             }
         }
         let weekday = self.day % DAYS_PER_WEEK;
@@ -217,6 +220,9 @@ impl Campaign {
                 continue;
             }
             self.rumor_totals.believed += 1;
+            if self.town_asks(told.tale) && world.people[peer].age(world.month) >= 16 {
+                accusations.push((told.tale, peer));
+            }
             let tale = &self.tales[told.tale];
             self.rumor_totals.false_believed += u32::from(tale.is_false());
             let (origin, believers, event) = (tale.origin, tale.believers, tale.event);
@@ -250,8 +256,8 @@ impl Campaign {
             self.hearsay.retain(|_, held| !held.is_empty());
         }
         // After the gossip, as whoever is asked answers.
-        for (tale, taken) in accusations {
-            self.accused(world, tale, taken);
+        for (tale, asker) in accusations {
+            self.accused(world, tale, asker);
         }
     }
 }
@@ -292,6 +298,7 @@ mod tests {
             origin: 0,
             believers: 0,
             event: 0,
+            taken: 0,
         });
         campaign.learn(teller, 0, 100);
         (world, campaign, folk)

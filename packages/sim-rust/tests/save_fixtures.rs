@@ -70,6 +70,15 @@ fn every_frozen_save_replays_into_its_recorded_world() {
     }
 }
 
+/// Both sets of rules of surprises have a save that plays by them.
+#[test]
+fn the_frozen_saves_cover_every_level_of_surprises() {
+    for (level, file) in [(0, "game_surprises.save"), (1, "game_surprises_1.save")] {
+        let world = replay::restore(&fs::read(dir().join(file)).unwrap()).unwrap();
+        assert_eq!(world.campaign().unwrap().surprise_level(), level, "{file}");
+    }
+}
+
 #[test]
 fn the_frozen_saves_cover_every_ruleset_the_reader_accepts() {
     let mut rulesets: Vec<u32> = expected().iter().map(|fixture| fixture.ruleset).collect();
@@ -348,11 +357,12 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
-    worlds.push(("game_surprises", {
-        // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
-        // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 31 that
-        // meets them all.
-        let (mut world, asked) = every_kind::play(31, 30);
+    // Every kind of moment answered under the rules of `--decisiones`, and a hundred days more.
+    // `game_surprises.save` is frozen from seed 12, before credit and drive joined the game, and plays
+    // by the first rules of surprises (level 0); `game_surprises_1` by those of level 1. No save of
+    // level 0 can be written any more: were the first file lost, git has it.
+    worlds.push(("game_surprises_1", {
+        let (mut world, asked) = every_kind::play(47, 30);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();

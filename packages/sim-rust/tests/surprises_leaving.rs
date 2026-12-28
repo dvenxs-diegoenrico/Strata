@@ -114,6 +114,12 @@ fn an_answer_does_what_the_resident_did() {
         for (head, option) in leavings(evening, count(eve)) {
             let mut seat = seat(eve, head);
             seat.advance_day();
+            if eve.person(head).age(eve.month()) < 16 {
+                // Children left alone go as character says, whoever is followed.
+                assert_eq!(seat.moment_kind(head), None);
+                assert_eq!(outcome(&seat), outcome(evening), "{head}");
+                continue;
+            }
             assert_eq!(seat.moment_kind(head), Some(MomentKind::Leaving));
             seat.answer(head, Some(option)).unwrap();
             assert_eq!(outcome(&seat), outcome(evening), "{head}");

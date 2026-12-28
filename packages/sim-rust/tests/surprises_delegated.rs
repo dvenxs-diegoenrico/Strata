@@ -4,6 +4,10 @@ use strata_sim::campaign::{Campaign, CampaignOptions, Difficulty, MomentKind};
 use strata_sim::demo_world::{Person, World};
 use strata_sim::replay;
 
+#[path = "common/every_kind.rs"]
+#[allow(dead_code)]
+mod every_kind;
+
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     choices: true,
@@ -15,12 +19,13 @@ fn new_game(seed: u32, options: CampaignOptions) -> World {
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
 }
 
+fn young(world: &World) -> impl Fn(&usize) -> bool + '_ {
+    |&id| (18..25).contains(&world.person(id).age(0))
+}
+
 /// A young adult of the first town, followed from the first day.
 fn follow_young(world: &mut World) -> usize {
-    let id = world
-        .residents(0)
-        .find(|&id| (18..25).contains(&world.person(id).age(0)))
-        .unwrap();
+    let id = world.residents(0).find(young(world)).unwrap();
     world.follow(id).unwrap();
     id
 }
@@ -55,19 +60,22 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
     assert!(came.iter().sum::<u32>() > 3, "{came:?}");
 }
 
-/// With promotions a rising comes to this life. The side it takes is told, as nobody's is when no
+/// On this island a rising comes to this life. The side it takes is told, as nobody's is when no
 /// one is followed; everything and everyone else ends the same.
 #[test]
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        // With credit, or with drive, no rising comes to this life.
+        // With credit, or with drive, no rising comes to these lives.
         credit: false,
         drive: false,
+        goods: false,
+        hands: false,
         ..ON
     };
-    let (mut seat, mut none) = (new_game(1, options), new_game(1, options));
-    let id = follow_young(&mut seat);
+    let (mut seat, mut none) = (new_game(7, options), new_game(7, options));
+    let id = seat.residents(1).find(young(&seat)).unwrap();
+    seat.follow(id).unwrap();
     for kind in MomentKind::ALL {
         seat.delegate(id, kind, true).unwrap();
     }
@@ -149,11 +157,14 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
             levy(world, id)
         })
     };
-    // On most islands the levy asks this life once or never.
+    // Only a levy worth a day's bread is asked about: whoever is richest once the island has
+    // settled is asked again and again.
     let (first, id) = (33..=36)
         .find_map(|seed| {
             let mut world = new_game(seed, ON);
-            let id = follow_young(&mut world);
+            live(&mut world, 4 * DAYS);
+            let id = every_kind::richest(&world)?;
+            world.follow(id).unwrap();
             if !until_asked(&mut world, id, 20 * DAYS) {
                 return None;
             }

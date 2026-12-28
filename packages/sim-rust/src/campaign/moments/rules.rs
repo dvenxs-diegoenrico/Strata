@@ -202,12 +202,22 @@ pub(super) struct Plea {
     /// How long a home that was asked is left in peace.
     pub season_days: u32,
     /// What is asked for, in days of the asker's bread, and how many times that the home asked
-    /// must hold.
+    /// must hold: with less it is asked for fewer days, down to `least_bread_days` (always the
+    /// whole of it when unset, as at first).
     pub bread_days: u64,
+    #[serde(default)]
+    least_bread_days: Option<u64>,
     pub purse_times: u64,
+    /// Whether a home with a loan of the credit layer asks too. At first it kept to its lenders.
+    #[serde(default)]
+    pub debtors_ask: bool,
     /// Residents who give it if as kind as can be, and those who lend it whatever they are like.
     pub give_permille: u32,
     pub lend_permille: u32,
+    /// Of those who would lend to a home that already owes, which cannot be: who gives instead.
+    /// The others refuse, as all did at first.
+    #[serde(default)]
+    pub give_debtor_permille: u32,
     /// What the asker thinks of being helped and of being refused, and what the family and the
     /// town think of whoever gives.
     pub give_opinion: i8,
@@ -219,6 +229,9 @@ pub(super) struct Plea {
     pub alone: String,
     pub days: String,
     pub one_day: String,
+    /// What seven days of bread are called; the first texts always say it.
+    #[serde(default)]
+    pub week: String,
     pub no_coin: String,
     pub owes: String,
     pub options: [Choice; 3],
@@ -229,6 +242,10 @@ pub(super) struct Plea {
 pub(super) struct Levy {
     /// How long an answer stands, from the day it was asked.
     pub answer_days: u32,
+    /// The followed life is asked from here on: the levy and the fine together, in days of its
+    /// home's bread. For less, character decides and nothing is said. 0, as at first, asks always.
+    #[serde(default)]
+    pub ask_from_bread_days: u64,
     pub situation: String,
     pub options: [Choice; 2],
 }
@@ -251,21 +268,47 @@ pub(super) struct Accusation {
     pub disbelieved_opinion: i8,
     /// What the town thinks of whoever paid.
     pub pay_back_standing: i8,
+    /// Whoever comes to believe the tale when this many do, the one robbed included, asks the one
+    /// it names too. 0, as at first, for nobody.
+    #[serde(default)]
+    pub town_talk_believers: u32,
     pub situation: String,
+    /// The situation when who asks is not who was robbed.
+    #[serde(default)]
+    pub heard: String,
     pub guilty: String,
     pub innocent: String,
     pub no_coin: String,
     pub options: [Choice; 3],
 }
 
+impl Plea {
+    pub(super) fn least_days(&self) -> u64 {
+        self.least_bread_days.unwrap_or(self.bread_days)
+    }
+}
+
+/// The rules of surprises a new game plays by. A save records its own, so an old one replays with
+/// those it was played under (`data/people/archive`).
+pub const SURPRISE_LEVEL: u8 = 1;
+
 pub(super) fn surprises() -> &'static Surprises {
-    static RULES: OnceLock<Surprises> = OnceLock::new();
-    RULES.get_or_init(|| {
+    surprises_at(SURPRISE_LEVEL)
+}
+
+pub(super) fn surprises_at(level: u8) -> &'static Surprises {
+    static RULES: [OnceLock<Surprises>; SURPRISE_LEVEL as usize + 1] =
+        [const { OnceLock::new() }; SURPRISE_LEVEL as usize + 1];
+    const TEXTS: [&str; SURPRISE_LEVEL as usize + 1] = [
+        include_str!("../../../../../data/people/archive/surprises.v1.json"),
+        include_str!("../../../../../data/people/surprises.json"),
+    ];
+    RULES[usize::from(level)].get_or_init(|| {
         let rules: Surprises =
-            serde_json::from_str(include_str!("../../../../../data/people/surprises.json"))
-                .expect("Strata surprise data");
+            serde_json::from_str(TEXTS[usize::from(level)]).expect("Strata surprise data");
         assert!(rules.note.len() < 1_000);
         let accusation = &rules.accusation;
+        assert!(accusation.town_talk_believers == 0 || !accusation.heard.is_empty());
         assert!(accusation.deny_permille + accusation.pay_back_permille <= 1_000);
         assert!(0 <= accusation.believe_min && accusation.believe_min <= accusation.believe_max);
         assert!(accusation.believe_max <= 1_000);
@@ -274,7 +317,9 @@ pub(super) fn surprises() -> &'static Surprises {
         check(&rules.levy.options);
         let plea = &rules.plea;
         assert!(plea.season_days > 0 && plea.bread_days > 0 && plea.purse_times > 0);
+        assert!((1..=plea.bread_days).contains(&plea.least_days()));
         assert!(plea.give_permille + plea.lend_permille <= 1_000);
+        assert!(plea.give_debtor_permille <= 1_000);
         check(&plea.options);
         let leaving = &rules.leaving;
         assert!(leaving.stay_permille <= 1_000 && leaving.stay_months > 0);
@@ -303,4 +348,34 @@ pub(super) fn rules() -> &'static Rules {
         check(&rules.offer.options);
         rules
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    /// `leaving.rs` and `rising.rs` read the current file whatever the level of a game: were their
+    /// rules to change, old saves would no longer replay.
+    #[test]
+    fn homes_that_leave_and_risings_go_by_the_same_rules_at_every_level() {
+        let [first, now] = [
+            include_str!("../../../../../data/people/archive/surprises.v1.json"),
+            include_str!("../../../../../data/people/surprises.json"),
+        ]
+        .map(|text| serde_json::from_str::<Value>(text).unwrap());
+        for kind in ["leaving", "rising"] {
+            assert!(now[kind].is_object());
+            assert_eq!(first[kind], now[kind], "{kind}");
+        }
+    }
+
+    #[test]
+    fn the_first_rules_are_kept_as_they_were() {
+        for level in 0..=super::SURPRISE_LEVEL {
+            let rules = super::surprises_at(level);
+            assert_eq!(rules.levy.ask_from_bread_days > 0, level > 0);
+            assert_eq!(rules.accusation.town_talk_believers > 0, level > 0);
+            assert_eq!(rules.plea.least_days() < rules.plea.bread_days, level > 0);
+        }
+    }
 }

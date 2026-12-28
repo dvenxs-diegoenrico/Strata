@@ -7,12 +7,15 @@ const KINDS: usize = MomentKind::ALL.len();
 
 /// Plays with the rules of `--decisiones` until every kind of moment was answered, or `years` are
 /// over. The seat goes to a grown-up, to another when they die, and to whoever the evening of a
-/// month is about to ask what nobody was asked yet: a copy that lives it first says who.
+/// month is about to ask what nobody was asked yet: a copy that lives it first says who. A levy is
+/// asked about only when it is worth a day's bread, so until one is, whoever is richest has the seat.
 pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
     let options = CampaignOptions {
         choices: true,
         surprises: true,
         promotions: true,
+        goods: false,
+        hands: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -22,7 +25,12 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         let someone = grown_up(&world).filter(|_| followed.is_none_or(|id| !world.alive(id)));
         let evening = (world.tick() / 24 + 1).is_multiple_of(MONTH);
         let awaited = evening.then(|| about_to_be_asked(&world, &asked)).flatten();
-        if let Some(id) = awaited.or(someone).filter(|&id| followed != Some(id)) {
+        let taxed = (evening && asked[MomentKind::Levy as usize] == 0).then(|| richest(&world));
+        if let Some(id) = awaited
+            .or(taxed.flatten())
+            .or(someone)
+            .filter(|&id| followed != Some(id))
+        {
             world.follow(id).unwrap();
         }
         world.advance_day();
@@ -41,6 +49,18 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
 fn grown_up(world: &World) -> Option<usize> {
     let mut lives = (0..world.town_count()).flat_map(|town| world.residents(town));
     lives.find(|&id| (18..25).contains(&world.person(id).age(world.month())))
+}
+
+/// The first grown-up of the home that holds most coin.
+pub fn richest(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let coins = |id| {
+        let home = campaign.life(id)?.household;
+        campaign.household(home).map(|home| home.coins)
+    };
+    let lives = (0..world.town_count()).flat_map(|town| world.residents(town));
+    let grown = lives.filter(|&id| (18..45).contains(&world.person(id).age(world.month())));
+    grown.max_by_key(|&id| (coins(id), std::cmp::Reverse(id)))
 }
 
 /// Whoever leads a home that leaves tonight, or lives where a rising breaks out.
