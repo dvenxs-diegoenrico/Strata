@@ -7,19 +7,23 @@
 //! Option `surprises` adds five kinds, from `Accusation` on (`data/people/surprises.json`);
 //! without it only the first two arise or can be delegated.
 //!
-//! What residents do needs the dice of `campaign.choices`; what only a card needs (whose house it
-//! was that nobody robbed) those of `campaign.seat`, so holding a seat moves no other stream.
+//! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
+//! that option); what only a card needs (whose house it was that nobody robbed) those of
+//! `campaign.seat`, so holding a seat moves no other stream.
 use super::people::change_opinion;
 use super::rumors::Offence;
 use super::*;
 use std::collections::BTreeSet;
 
+mod about;
+mod accusation;
 mod card;
 mod matches;
 mod rules;
 #[cfg(test)]
 mod tests;
 mod theft;
+use self::about::{About, Moment};
 use self::card::Face;
 use self::rules::rules;
 
@@ -73,44 +77,6 @@ pub struct ChoiceTotals {
     /// Weeks given to a leaning in the years closed so far, and those nothing came of.
     pub planned_weeks: u32,
     pub lost_weeks: u32,
-}
-
-#[derive(Clone, PartialEq, Eq)]
-enum About {
-    /// The home, and whether the watch will notice: decided already, and told to nobody.
-    Theft { victim: usize, noticed: bool },
-    /// Who would marry them.
-    Match { other: usize },
-}
-
-/// Printing a game must not tell the player what no card does: whether the watch will notice.
-impl std::fmt::Debug for About {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Theft { victim, .. } => f
-                .debug_struct("Theft")
-                .field("victim", victim)
-                .finish_non_exhaustive(),
-            Self::Match { other } => f.debug_struct("Match").field("other", other).finish(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Moment {
-    person: usize,
-    /// The option character takes.
-    usual: usize,
-    about: About,
-}
-
-impl Moment {
-    fn kind(&self) -> MomentKind {
-        match self.about {
-            About::Theft { .. } => MomentKind::Temptation,
-            About::Match { .. } => MomentKind::Match,
-        }
-    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -197,13 +163,18 @@ impl Campaign {
         event
     }
 
-    /// Whether what the moment is about can still happen.
-    fn stands(&self, world: &World, moment: &Moment) -> bool {
-        world.people[moment.person].died.is_none()
-            && match moment.about {
-                About::Theft { victim, .. } => self.theft_stands(world, moment.person, victim),
-                About::Match { other } => self.match_stands(world, moment.person, other),
+    /// The dice brought a moment: put aside when the player is asked, and done at once by anyone
+    /// else.
+    fn arise(&mut self, world: &mut World, moment: Moment) {
+        if self.has_seat(moment.person) {
+            let kind = moment.kind();
+            self.moments.totals.asked[kind as usize] += 1;
+            if self.is_asked(moment.person, kind) {
+                self.moments.waiting.push(moment);
+                return;
             }
+        }
+        self.act(world, &moment, moment.usual, false);
     }
 
     /// The oldest moment waiting for `person`, if they are the followed one.
@@ -213,18 +184,6 @@ impl Campaign {
             .iter()
             .position(|moment| moment.person == person && self.stands(world, moment))
             .filter(|_| self.has_seat(person))
-    }
-
-    /// Does what was decided. `chosen` when the player said so, not character.
-    fn act(&mut self, world: &mut World, moment: &Moment, option: usize, chosen: bool) {
-        match moment.about {
-            About::Theft { victim, noticed } => {
-                self.act_theft(world, moment.person, victim, noticed, option, chosen);
-            }
-            About::Match { other } => {
-                self.act_match(world, moment.person, other, option, chosen);
-            }
-        }
     }
 
     /// The start of a day: what still waits is decided by character.

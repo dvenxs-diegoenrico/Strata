@@ -117,10 +117,35 @@ fn with_last_order(bytes: &[u8], tag: u8, target: u32) -> Vec<u8> {
     let at = data.len() - 5;
     data[at] = tag;
     data[at + 1..].copy_from_slice(&target.to_le_bytes());
+    sealed(data)
+}
+
+/// `data` with its checksum.
+fn sealed(mut data: Vec<u8>) -> Vec<u8> {
     for part in Hasher::default().bytes(&data).digest_parts() {
         data.extend_from_slice(&part.to_le_bytes());
     }
     data
+}
+
+#[test]
+fn a_save_with_a_flag_still_spoken_for_is_refused() {
+    let bytes = replay::encode(&new_game(3, ON));
+    // The second flag word follows the 56-byte header; surprises are its bit 7.
+    const AT: usize = 56;
+    let with_flags = |flags: u32| {
+        let mut data = bytes[..bytes.len() - 8].to_vec();
+        data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
+        sealed(data)
+    };
+    assert_eq!(with_flags(1 << 7), bytes);
+    for bit in 1..=6 {
+        assert_eq!(
+            replay::restore(&with_flags(1 << 7 | 1 << bit)).err(),
+            Some("La partida pertenece a otra versión de la simulación."),
+            "bit {bit}"
+        );
+    }
 }
 
 /// Tag 217: `person << 4 | kind << 1 | on`.
@@ -163,6 +188,76 @@ fn a_save_delegating_a_kind_the_game_lacks_is_refused() {
     for kind in 3..8 {
         refused(CHOICES, kind);
     }
+}
+
+#[test]
+fn the_first_two_kinds_are_refused_under_the_wider_tag() {
+    let mut world = new_game(3, ON);
+    let id = follow_young(&mut world);
+    world.delegate(id, MomentKind::Match, true).unwrap();
+    let bytes = replay::encode(&world);
+    for kind in 0..2 {
+        let forged = with_last_order(&bytes, 217, wide(id, kind));
+        let refused = Some("Orden desconocida.");
+        assert_eq!(replay::restore(&forged).err(), refused, "kind {kind}");
+    }
+}
+
+#[test]
+fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
+    for seed in 1..=2 {
+        let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
+        let id = follow_young(&mut seat);
+        for kind in kinds() {
+            seat.delegate(id, kind, true).unwrap();
+        }
+        for _ in 0..10 * DAYS {
+            seat.advance_day();
+            none.advance_day();
+            assert!(seat.moment(id).is_none());
+        }
+        assert_eq!(replay::state_digest(&seat), replay::state_digest(&none));
+    }
+}
+
+/// Lives on until the followed life is accused; another is followed when it ends.
+fn until_accused() -> (World, usize) {
+    for seed in 1..=8 {
+        let mut world = new_game(seed, ON);
+        let mut id = follow_young(&mut world);
+        for _ in 0..40 * DAYS {
+            if !world.alive(id) {
+                let month = world.month();
+                id = world
+                    .residents(0)
+                    .find(|&id| (18..25).contains(&world.person(id).age(month)))
+                    .unwrap();
+                world.follow(id).unwrap();
+            }
+            if world.moment_kind(id) == Some(MomentKind::Accusation) {
+                return (world, id);
+            }
+            world.advance_day();
+        }
+    }
+    panic!("never accused");
+}
+
+#[test]
+fn an_answered_accusation_replays_and_moves_no_coin_it_should_not() {
+    let (mut world, id) = until_accused();
+    let coins = world.campaign().unwrap().total_coins();
+    let asked = world.campaign().unwrap().choice_totals().asked;
+    assert_eq!(asked[MomentKind::Accusation as usize], 1);
+    world.answer(id, Some(1)).unwrap();
+    assert!(world.moment_kind(id) != Some(MomentKind::Accusation));
+    live(&mut world, DAYS);
+    assert_eq!(world.campaign().unwrap().total_coins(), coins);
+    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    assert_eq!(
+        replay::state_digest(&restored),
+        replay::state_digest(&world)
+    );
 }
 
 #[test]

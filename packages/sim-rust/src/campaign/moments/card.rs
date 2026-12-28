@@ -15,18 +15,20 @@ pub(super) struct Face {
 }
 
 impl Campaign {
-    pub(super) fn face(&self, world: &World, moment: &Moment) -> Face {
-        match moment.about {
-            About::Theft { victim, .. } => self.theft_face(world, moment.person, victim),
-            About::Match { other } => self.match_face(world, moment.person, other),
-        }
-    }
-
     pub(super) fn moment_card(&self, world: &World, person: usize) -> Option<Card> {
         let moment = &self.moments.waiting[self.waiting_for(world, person)?];
         let life = &self.lives[person];
         let face = self.face(world, moment);
         let choices = face.choices;
+        let advice = self.advice(
+            world,
+            person,
+            choices
+                .iter()
+                .zip(&face.blocked)
+                .filter(|(_, blocked)| blocked.is_none())
+                .map(|(choice, _)| (&*choice.label, choice.value())),
+        );
         let options = choices
             .iter()
             .zip(face.costs.into_iter().zip(face.blocked))
@@ -47,13 +49,6 @@ impl Campaign {
                 (life.traits[choice.gut.index], std::cmp::Reverse(*index))
             })
             .map_or_else(String::new, |(_, choice)| choice.gut.text.clone());
-        let advice = self.advice(
-            world,
-            person,
-            choices
-                .iter()
-                .map(|choice| (&*choice.label, choice.value())),
-        );
         Some(Card {
             person,
             situation: face.situation,

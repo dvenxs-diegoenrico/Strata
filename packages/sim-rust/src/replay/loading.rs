@@ -168,8 +168,12 @@ impl Orders {
                 world.delegate(target >> 2, kind, target & 1 == 1)?;
             }
             DELEGATE_WIDE_TAG => {
-                let kind = crate::campaign::MomentKind::ALL.get(target >> 1 & 7);
-                let kind = *kind.ok_or("Archivo de partida inválido.")?;
+                let kind = target >> 1 & 7;
+                // The first two kinds have the tag above, so each order is written one way only.
+                if kind < 2 {
+                    return Err("Orden desconocida.");
+                }
+                let kind = crate::campaign::MomentKind::ALL[kind];
                 world.delegate(target >> 4, kind, target & 1 == 1)?;
             }
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,

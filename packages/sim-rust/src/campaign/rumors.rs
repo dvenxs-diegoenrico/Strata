@@ -47,6 +47,8 @@ pub(super) struct Offence {
     pub crime: usize,
     pub town: usize,
     pub noticed: bool,
+    /// Coins gone from the victim's home: none when the thief was seen.
+    pub taken: u64,
 }
 
 /// One suspicion going around: whom it names and whether it is true.
@@ -56,7 +58,7 @@ pub struct Tale {
     pub culprit: usize,
     pub origin: usize,
     pub believers: u32,
-    event: usize,
+    pub(super) event: usize,
 }
 
 impl Tale {
@@ -68,7 +70,7 @@ impl Tale {
 /// What one person believes about a tale, from 0 to 100.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Hearsay {
-    tale: usize,
+    pub(super) tale: usize,
     strength: u8,
 }
 
@@ -104,7 +106,7 @@ impl Campaign {
             .map_or(0, |h| h.strength)
     }
 
-    fn learn(&mut self, person: usize, tale: usize, strength: u8) -> bool {
+    pub(super) fn learn(&mut self, person: usize, tale: usize, strength: u8) -> bool {
         let max = rules().max_held;
         let held = self.hearsay.entry(person).or_default();
         if let Some(known) = held.iter_mut().find(|h| h.tale == tale) {
@@ -125,8 +127,8 @@ impl Campaign {
             return;
         }
         let rule = rules();
-        let rng = world.rng.stream("campaign.rumor").expect("rumor stream");
         for offence in offences {
+            let rng = world.rng.stream("campaign.rumor").expect("rumor stream");
             let (culprit, strength) = if offence.noticed {
                 (offence.thief, rule.noticed_strength)
             } else if u64::from(roll(rng, 1_000)) < rule.suspect_permille {
@@ -167,7 +169,11 @@ impl Campaign {
             self.rumor_totals.false_started += u32::from(subject != offence.thief);
             let tale = self.tales.len() - 1;
             self.learn(offence.victim, tale, strength);
+            if !offence.noticed {
+                self.accused(world, tale, offence.taken);
+            }
         }
+        let rng = world.rng.stream("campaign.rumor").expect("rumor stream");
         let weekday = self.day % DAYS_PER_WEEK;
         let holders: Vec<usize> = self.hearsay.keys().copied().collect();
         for holder in holders {
@@ -342,6 +348,7 @@ mod tests {
             crime: 0,
             town: world.people[folk[2]].town,
             noticed: true,
+            taken: 0,
         };
         campaign.day = 1; // not a fading day
         campaign.weekly_rumors(&mut world, vec![offence]);

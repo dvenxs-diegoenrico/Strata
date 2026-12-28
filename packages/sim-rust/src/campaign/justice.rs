@@ -90,7 +90,7 @@ pub(super) enum Filing {
 }
 
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
-fn morals(life: &Life) -> u64 {
+pub(super) fn morals(life: &Life) -> u64 {
     [
         life.traits[1],
         life.traits[3],
@@ -255,6 +255,7 @@ impl Campaign {
             crime,
             town,
             noticed,
+            taken: if noticed { 0 } else { take },
         })
     }
 

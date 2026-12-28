@@ -87,10 +87,43 @@ impl Choice {
     }
 }
 
+fn check(options: &[Choice]) {
+    for choice in options {
+        assert!(choice.gut.index < 7);
+        choice.value();
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Surprises {
     note: String,
+    pub accusation: Accusation,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Accusation {
+    /// Whether the accuser believes a denial: with no opinion of the accused, for each point of
+    /// it, taken off when it is a lie, and the least and most it can be.
+    pub believe_permille: i32,
+    pub believe_per_opinion: i32,
+    pub believe_less_if_true: i32,
+    pub believe_min: i32,
+    pub believe_max: i32,
+    /// Residents who deny it if as outgoing as can be, and who pay what they took if as
+    /// scrupulous.
+    pub deny_permille: u32,
+    pub pay_back_permille: u32,
+    /// What the accuser thinks of a denial they do not believe.
+    pub disbelieved_opinion: i8,
+    /// What the town thinks of whoever paid.
+    pub pay_back_standing: i8,
+    pub situation: String,
+    pub guilty: String,
+    pub innocent: String,
+    pub no_coin: String,
+    pub options: [Choice; 3],
 }
 
 pub(super) fn surprises() -> &'static Surprises {
@@ -100,6 +133,11 @@ pub(super) fn surprises() -> &'static Surprises {
             serde_json::from_str(include_str!("../../../../../data/people/surprises.json"))
                 .expect("Strata surprise data");
         assert!(rules.note.len() < 1_000);
+        let accusation = &rules.accusation;
+        assert!(accusation.deny_permille + accusation.pay_back_permille <= 1_000);
+        assert!(0 <= accusation.believe_min && accusation.believe_min <= accusation.believe_max);
+        assert!(accusation.believe_max <= 1_000);
+        check(&accusation.options);
         rules
     })
 }
@@ -114,10 +152,8 @@ pub(super) fn rules() -> &'static Rules {
         assert!(rules.medium_risk_from <= rules.high_risk_from);
         let matches = &rules.matches;
         assert!(matches.wait_permille + matches.refuse_permille <= 1_000);
-        for choice in rules.temptation.options.iter().chain(&matches.options) {
-            assert!(choice.gut.index < 7);
-            choice.value();
-        }
+        check(&rules.temptation.options);
+        check(&matches.options);
         rules
     })
 }

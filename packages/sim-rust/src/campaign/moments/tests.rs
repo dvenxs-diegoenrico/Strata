@@ -2,9 +2,10 @@
 use super::{matches::*, theft::*, *};
 
 /// A followed adult and a neighbour's home with coin to spare.
-fn scenario() -> (World, usize, usize) {
+pub(super) fn scenario() -> (World, usize, usize) {
     let options = CampaignOptions {
         choices: true,
+        surprises: true,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);
@@ -39,7 +40,7 @@ fn hold(world: &mut World, thief: usize, victim: usize, noticed: bool, usual: us
 }
 
 /// What a theft can touch: every home's coin, the treasuries and the thief's name.
-fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS], [i8; 2]) {
+pub(super) fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS], [i8; 2]) {
     let campaign = world.campaign.as_ref().unwrap();
     (
         campaign.homes.iter().map(|home| home.coins).collect(),
@@ -48,7 +49,7 @@ fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS], [i8; 2]) {
     )
 }
 
-fn opinion(world: &World, of: usize, about: usize) -> i8 {
+pub(super) fn opinion(world: &World, of: usize, about: usize) -> i8 {
     let opinions = &world.campaign.as_ref().unwrap().lives[of].opinions;
     opinions
         .iter()

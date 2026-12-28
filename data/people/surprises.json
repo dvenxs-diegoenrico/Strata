@@ -1,3 +1,23 @@
 {
-  "note": "Surprises (campaign/moments.rs, option surprises, needs choices): more kinds of moment for the followed life. Each kind adds its rates, points and texts here."
+  "note": "Surprises (campaign/moments.rs, option surprises, needs choices): more kinds of moment for the followed life. Each kind adds its rates, points and texts here. Permilles are chances; opinions and standing are points of -100 to 100.",
+  "accusation": {
+    "believePermille": 400,
+    "believePerOpinion": 4,
+    "believeLessIfTrue": 200,
+    "believeMin": 50,
+    "believeMax": 900,
+    "denyPermille": 150,
+    "payBackPermille": 60,
+    "disbelievedOpinion": -5,
+    "payBackStanding": -3,
+    "situation": "A {other} le faltan {coins} monedas y sospecha de {name}. {truth}",
+    "guilty": "Fuiste tú.",
+    "innocent": "No fuiste tú.",
+    "noCoin": "En casa no hay tantas monedas.",
+    "options": [
+      { "label": "Callar", "value": "order", "cost": "No dices nada", "gut": { "trait": 4, "text": "Mejor no remover el asunto." } },
+      { "label": "Negarlo", "value": "status", "cost": "Tu palabra contra la suya", "gut": { "trait": 2, "text": "Esto se habla a la cara, y cuanto antes." } },
+      { "label": "Pagar lo que falta", "value": "fairness", "cost": "−{coins} monedas de tu casa", "gut": { "trait": 1, "text": "Con las cuentas claras se duerme mejor." } }
+    ]
+  }
 }
