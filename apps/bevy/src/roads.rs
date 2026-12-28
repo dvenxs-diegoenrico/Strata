@@ -100,12 +100,15 @@ fn key(climate: &Climate) -> Key {
     (climate.settled, climate.cleared, climate.looks)
 }
 
+/// A straight piece of road: from, to and what it is made of.
+type Piece = ([f32; 2], [f32; 2], Made);
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Roads {
     pub roads: Vec<Road>,
     pub spans: Vec<Span>,
-    /// The pieces of road near each tile: from, to and what they are made of.
-    near: Vec<Vec<([f32; 2], [f32; 2], Made)>>,
+    /// The pieces of road near each tile.
+    near: Vec<Vec<Piece>>,
 }
 
 /// Two towns are neighbours if no third is closer to both than they are to each other: a road

@@ -1,5 +1,7 @@
 //! What a family takes with it when it leaves a town for good: everything it can move, on
 //! whatever its era has to move it. Each goes towards +x, and what goes ahead of it pulls there.
+use std::f32::consts::FRAC_PI_2;
+
 use super::buildings::{cylinder, Color};
 use super::props::sack;
 use super::shapes::{ball, tube};
@@ -276,11 +278,18 @@ fn luggage_trolley(b: &mut Builder) {
         b.color("aged_paper"),
         b.color("cloth_moss"),
     );
-    case(b, [0.012, top, 0.0], 1.5708, [0.05, 0.036, 0.02], red, sand);
+    case(
+        b,
+        [0.012, top, 0.0],
+        FRAC_PI_2,
+        [0.05, 0.036, 0.02],
+        red,
+        sand,
+    );
     case(
         b,
         [-0.012, top, 0.002],
-        1.5708,
+        FRAC_PI_2,
         [0.046, 0.044, 0.018],
         blue,
         steel,
@@ -357,7 +366,7 @@ fn luggage_rover(b: &mut Builder) {
     case(
         b,
         [0.018, top, 0.0],
-        1.5708,
+        FRAC_PI_2,
         [0.046, 0.034, 0.02],
         blue,
         shell,
@@ -381,7 +390,7 @@ fn luggage_rover(b: &mut Builder) {
     case(
         b,
         [-0.052, top, 0.0],
-        1.5708,
+        FRAC_PI_2,
         [0.04, 0.03, 0.014],
         green,
         dark,
