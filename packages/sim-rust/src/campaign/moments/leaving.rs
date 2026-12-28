@@ -60,6 +60,15 @@ impl Campaign {
         self.departures(world);
     }
 
+    /// Keeps why each town is in crisis as it is counted: a grievance fades later that day.
+    pub(in super::super) fn note_crises(&mut self, world: &World) {
+        if self.surprises_on {
+            for town in 0..self.town_count {
+                self.moments.crises[town] = self.troubles(world, town, true);
+            }
+        }
+    }
+
     /// A home was chosen to leave: one throw of `campaign.surprises`, whoever lives in it.
     pub(in super::super) fn think_of_leaving(
         &mut self,
@@ -101,7 +110,10 @@ impl Campaign {
             _ => None,
         });
         let all = asked.chain(self.moments.bound.0.iter().copied());
-        all.filter(move |leaving| Some(leaving.home) != but)
+        // One the player moved since is where it is.
+        all.filter(move |leaving| {
+            Some(leaving.home) != but && self.homes[leaving.home].town == leaving.origin
+        })
     }
 
     /// The people of a town once every home but this one is where it is bound for.
@@ -207,11 +219,7 @@ impl Campaign {
         let fill = |text: &str| {
             text.replace(
                 "{here}",
-                &town_state(
-                    leaving.origin,
-                    self.troubles(world, leaving.origin, true),
-                    true,
-                ),
+                &town_state(leaving.origin, self.moments.crises[leaving.origin], true),
             )
             .replace(
                 "{there}",

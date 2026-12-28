@@ -5,8 +5,8 @@ use crate::campaign::careers::Job;
 use crate::campaign::rumors::Tale;
 
 /// Someone of the home that leaves, who is not at its head, and someone of another home.
-struct Pair {
-    case: Case,
+pub(super) struct Pair {
+    pub(super) case: Case,
     inside: usize,
     outside: usize,
 }
@@ -273,7 +273,7 @@ fn people(case: &Case) -> impl PartialEq + std::fmt::Debug {
     )
 }
 
-fn waiting_wedding() -> Pair {
+pub(super) fn waiting_wedding() -> Pair {
     let mut pair = pair();
     pair.case.world.follow(pair.outside).unwrap();
     let moment = Moment {
@@ -372,4 +372,19 @@ fn printing_does_not_say_that_it_leaves() {
     let printed = format!("{:?}", pair.case.campaign().moments);
     pair.case.edit().moments.bound.0.clear();
     assert_eq!(format!("{:?}", pair.case.campaign().moments), printed);
+}
+
+/// Whoever is followed since the evening finds their home about to leave, and is not asked.
+#[test]
+fn a_life_followed_that_evening_leaves_with_its_home() {
+    let mut pair = waiting_wedding();
+    let (head, home) = (pair.case.head, pair.case.home);
+    pair.case.world.follow(head).unwrap();
+    assert!(pair.case.world.moment(head).is_none());
+    assert_eq!(pair.case.campaign().moments.bound.0.len(), 1);
+    assert_eq!(pair.case.town(home), pair.case.origin);
+    pair.case.world.advance_day();
+    assert_eq!(pair.case.asked_times(), 0);
+    assert_eq!(pair.case.town(home), pair.case.destination);
+    assert_eq!(pair.case.world.people[head].town, pair.case.destination);
 }

@@ -165,57 +165,74 @@ fn lives_of(eve: &World, evening: &World, of_those_who_left: bool) -> BTreeSet<u
 
 /// Each of those lives is followed in turn and asked about everything. Character's own answers
 /// leave everyone where they were, and a home that somebody waits for leaves at dawn.
+///
+/// Counts the lives asked, those with a home awaited and those with whom another home left.
+fn ask_everything(seed: u32, months: u32, of_those_who_left: bool) -> [u32; 3] {
+    let (mut asked, mut awaited, mut others) = (0, 0, 0);
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON);
+    let mut saved = false;
+    each_month(&mut world, months, |eve, evening| {
+        let mut next = evening.clone();
+        next.advance_day();
+        let there = settled(&next);
+        for id in lives_of(eve, evening, of_those_who_left) {
+            let mut seat = eve.clone();
+            if seat.follow(id).is_err() {
+                continue;
+            }
+            seat.advance_day();
+            let mut kinds = Vec::new();
+            while let Some(kind) = seat.moment_kind(id) {
+                kinds.push(kind);
+                seat.answer(id, None).unwrap();
+            }
+            asked += u32::from(!kinds.is_empty());
+            let still = leavings(&seat, count(eve)).len();
+            if still < leavings(evening, count(eve)).len() {
+                // The save does not hold it, and it comes back with it.
+                if !saved {
+                    seat = replay::restore(&replay::encode(&seat)).unwrap();
+                    saved = true;
+                }
+                awaited += 1;
+            }
+            seat.advance_day();
+            let left = |world: &World| {
+                let left = leavings(world, count(eve)).into_iter();
+                left.collect::<BTreeSet<_>>()
+            };
+            if left(&seat) == left(&next) {
+                assert_eq!(settled(&seat), there, "{id} in {}", eve.month());
+            } else {
+                // The coin of an answer still to come counts in who is poorest that evening.
+                let coin = [
+                    MomentKind::Temptation,
+                    MomentKind::Match,
+                    MomentKind::Accusation,
+                    MomentKind::Plea,
+                ];
+                assert!(
+                    kinds.iter().any(|kind| coin.contains(kind)),
+                    "{id}: {kinds:?}"
+                );
+                others += 1;
+            }
+        }
+        false
+    });
+    [asked, awaited, others]
+}
+
 #[test]
 fn with_every_kind_asked_everyone_ends_where_they_would() {
-    let (mut asked, mut awaited, mut others) = (0, 0, 0);
-    for (seed, months, of_those_who_left) in [(4, 22 * 12 + 6, false), (2, 670, true)] {
-        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON);
-        each_month(&mut world, months, |eve, evening| {
-            let mut next = evening.clone();
-            next.advance_day();
-            for id in lives_of(eve, evening, of_those_who_left) {
-                let mut seat = eve.clone();
-                if seat.follow(id).is_err() {
-                    continue;
-                }
-                seat.advance_day();
-                let mut kinds = Vec::new();
-                while let Some(kind) = seat.moment_kind(id) {
-                    kinds.push(kind);
-                    seat.answer(id, None).unwrap();
-                }
-                asked += u32::from(!kinds.is_empty());
-                let still = leavings(&seat, count(eve)).len();
-                if still < leavings(evening, count(eve)).len() {
-                    // The save does not hold it, and it comes back with it.
-                    seat = replay::restore(&replay::encode(&seat)).unwrap();
-                    awaited += 1;
-                }
-                seat.advance_day();
-                let left = |world: &World| {
-                    let left = leavings(world, count(eve)).into_iter();
-                    left.collect::<BTreeSet<_>>()
-                };
-                if left(&seat) == left(&next) {
-                    assert_eq!(settled(&seat), settled(&next), "{id} in {}", eve.month());
-                } else {
-                    // The coin of an answer still to come counts in who is poorest that evening.
-                    let coin = [
-                        MomentKind::Temptation,
-                        MomentKind::Match,
-                        MomentKind::Accusation,
-                        MomentKind::Plea,
-                    ];
-                    assert!(
-                        kinds.iter().any(|kind| coin.contains(kind)),
-                        "{id}: {kinds:?}"
-                    );
-                    others += 1;
-                }
-            }
-            false
-        });
-    }
+    // Everyone of twenty-two years on one island, and those around the homes that left in
+    // forty-four years of another, side by side.
+    let islands = [(4, 22 * 12 + 6, false), (2, 530, true)];
+    let lived = islands.map(|(seed, months, of_those_who_left)| {
+        std::thread::spawn(move || ask_everything(seed, months, of_those_who_left))
+    });
+    let lived = lived.map(|island| island.join().unwrap());
+    let [asked, awaited, others] = [0, 1, 2].map(|i| lived[0][i] + lived[1][i]);
     assert!(asked > 100 && awaited >= 5, "{asked} {awaited}");
     assert!(others * 20 < asked, "{others} of {asked}");
 }

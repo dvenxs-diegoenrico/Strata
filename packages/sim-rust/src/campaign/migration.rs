@@ -131,6 +131,7 @@ impl Campaign {
                 self.crisis[town] = 0;
             }
         }
+        self.note_crises(world);
         // With `surprises` they leave as the day ends (`moments/leaving.rs`).
         if !self.surprises_on {
             self.departures(world);

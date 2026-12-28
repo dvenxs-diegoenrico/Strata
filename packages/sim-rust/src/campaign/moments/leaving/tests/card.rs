@@ -66,6 +66,11 @@ fn hunger(case: &mut Case, town: usize, percent: u32) {
     daily.unaffordable = 0;
 }
 
+/// The month's crises are counted again.
+fn count(case: &mut Case) {
+    case.with(|campaign, world| campaign.monthly_migration(world));
+}
+
 const FINE: &str = "no faltan ni la comida ni el agua";
 
 #[test]
@@ -103,14 +108,16 @@ fn the_card_names_the_crisis_it_is() {
         for change in changes {
             change(&mut case);
         }
-        let campaign = case.campaign();
-        assert!(campaign.troubles(&case.world, origin, true).contains(&true));
+        count(&mut case);
+        assert!(case.campaign().crisis[origin] > 0);
         assert_eq!(towns(&case), [says, FINE.to_owned()]);
     }
     // The crisis is over, or what is left of it is no crisis.
     for percent in [0, 29] {
         let mut case = base.clone();
         hunger(&mut case, origin, percent);
+        count(&mut case);
+        assert_eq!(case.campaign().crisis[origin], 0);
         let over = "lo peor parece haber pasado".to_owned();
         assert_eq!(towns(&case), [over, FINE.to_owned()]);
     }
@@ -137,6 +144,31 @@ fn a_little_hunger_counts_only_where_they_would_go() {
         let text = town_state(town, troubles, leaving);
         assert_eq!(text, format!("En {place} {says}."));
     }
+}
+
+/// The grievance fades the same day, after the crisis was counted.
+#[test]
+fn a_grievance_that_has_faded_since_is_named() {
+    let mut case = eve();
+    let origin = case.origin;
+    case.world.towns[origin].order = None;
+    case.world.towns[origin].weather = 100;
+    case.edit().grievance[origin] = 200;
+    case.world.advance_day();
+    assert_eq!(case.campaign().crisis[origin], 3);
+    assert_eq!(case.campaign().grievance[origin], 120);
+    let hurt = "la gente sigue dolida por el último desastre";
+    assert_eq!(towns(&case), [hurt, FINE]);
+}
+
+#[test]
+fn without_the_layer_no_reason_is_kept() {
+    let mut case = eve();
+    case.edit().surprises_on = false;
+    case.world.advance_day();
+    let campaign = case.campaign();
+    assert_eq!(campaign.crisis[case.origin], 3);
+    assert_eq!(campaign.moments.crises, [[false; 5]; MAX_TOWNS]);
 }
 
 /// A disaster may weigh on the other town and still not close it.

@@ -106,6 +106,8 @@ pub(super) struct Moments {
     asked_until: BTreeMap<usize, u32>,
     /// The month each home that chose to stay in a crisis may think of leaving again.
     stays: BTreeMap<usize, u32>,
+    /// What was wrong in each town when its crisis was last counted (`Campaign::troubles`).
+    crises: [[bool; 5]; MAX_TOWNS],
     /// Homes that leave at dawn.
     bound: leaving::Bound,
 }

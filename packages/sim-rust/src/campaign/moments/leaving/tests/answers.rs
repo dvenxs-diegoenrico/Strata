@@ -179,3 +179,20 @@ fn a_crisis_that_ends_does_not_withdraw_it() {
     case.answer(GO).unwrap();
     assert_eq!(case.town(case.home), case.destination);
 }
+
+/// The player moves a home that was about to go, asked or awaited: it is counted once, even in a
+/// town where hardly anybody else lives.
+#[test]
+fn a_home_moved_by_hand_is_no_longer_counted_as_bound() {
+    for (name, mut case) in [("asked", case()), ("awaited", dawn::waiting_wedding().case)] {
+        let (origin, destination) = (case.origin, case.destination);
+        let size = case.members(case.home).len() as u32;
+        case.world.towns[origin].population = size + 1;
+        let head = case.head;
+        case.world.relocate_household(head, destination).unwrap();
+        let count = |town| case.campaign().headcount(&case.world, town, None);
+        assert_eq!(count(origin), 1, "{name}");
+        let there = case.world.towns[destination].population;
+        assert_eq!(count(destination), there, "{name}");
+    }
+}
