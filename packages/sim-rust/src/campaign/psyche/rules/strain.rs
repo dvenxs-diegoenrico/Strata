@@ -78,6 +78,7 @@ struct RawWay {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct RawCrises {
+    from_age: u32,
     base: u16,
     per_resilience: u16,
     quiet_days: u32,
@@ -150,6 +151,8 @@ pub(in super::super) struct Breaking {
 
 #[derive(Debug)]
 pub(in super::super) struct Crises {
+    /// The age from which people break.
+    pub(in super::super) from_age: u32,
     pub(in super::super) base: u16,
     pub(in super::super) per_resilience: u16,
     pub(in super::super) quiet_days: u32,
@@ -289,6 +292,7 @@ pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
         });
     }
     Ok(Crises {
+        from_age: raw.from_age,
         base: raw.base,
         per_resilience: raw.per_resilience,
         quiet_days: raw.quiet_days,

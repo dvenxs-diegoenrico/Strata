@@ -260,6 +260,7 @@ mod tests {
             ("\"grief\": 3,", "\"grief\": 0,", "stress.fadePerWeek.grief"),
             ("\"tiltPer\": 64", "\"tiltPer\": 0", "stress.tiltPer"),
             ("\"copeFrom\": 300", "\"copeFrom\": 3000", "stress.copeFrom"),
+            ("\"fromAge\": 13, ", "", "missing field `fromAge`"),
             ("\"base\": 500", "\"base\": 5000", "crises.base"),
             (
                 "\"envy\": { \"work\": 3",

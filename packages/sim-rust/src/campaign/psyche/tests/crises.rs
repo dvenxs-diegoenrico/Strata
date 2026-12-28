@@ -338,3 +338,24 @@ fn an_order_stands_in_a_collapse() {
     assert_eq!(next_turn(&mut world, person), Activity::Socialize);
     assert_eq!(next_turn(&mut world, person), Activity::Rest, "the next");
 }
+
+/// A child cannot carry what breaks an adult, and does not break: from thirteen on, they may.
+#[test]
+fn nobody_under_thirteen_breaks() {
+    for (years, breaks) in [(12, false), (13, true)] {
+        let mut world = island(1_100);
+        let (person, _) = broken(&mut world, &[(Disposition::Discipline, 200)], Blame::Nobody);
+        aged(&mut world, person, years);
+        week(&mut world, person);
+        assert_eq!(crisis(&world, person).is_some(), breaks, "{years}");
+        assert_eq!(
+            world
+                .campaign()
+                .unwrap()
+                .events
+                .iter()
+                .any(|event| event.kind == EventKind::Feeling),
+            breaks
+        );
+    }
+}

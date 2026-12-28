@@ -115,12 +115,15 @@ impl Campaign {
     }
 
     /// Whoever can bear no more breaks over the worst of what they remember. Someone with nothing
-    /// of the kind to remember goes on: a crisis always has a cause.
+    /// of the kind to remember goes on: a crisis always has a cause. So does a child.
     fn break_down(&mut self, world: &World, person: usize) {
         let crises = &rules().crises;
         let mind = &self.psyche.minds[person];
         let resilience = u16::from(mind.character[Disposition::Resilience as usize]);
         if mind.stress < crises.base + crises.per_resilience * resilience {
+            return;
+        }
+        if world.people[person].age(self.day / DAYS_PER_MONTH) < crises.from_age {
             return;
         }
         let last = mind.crisis.map(|(_, event)| self.events[event].day);
