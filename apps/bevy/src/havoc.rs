@@ -12,7 +12,7 @@ use strata_sim::campaign::{Campaign, War};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::{hex_distance, Terrain};
 
-use crate::blows::{self, Kind};
+use crate::blows::{self, Blow, Kind};
 use crate::crisis::{self, Crises};
 use crate::dressing::troupe::{Form, Pose, Stage, Stand, Troupe};
 use crate::dressing::Coat;
@@ -63,6 +63,12 @@ fn stand(model: &'static str, at: Point, yaw: f32, scale: f32, beat: u32) -> Sta
 /// The flames over every house that burns, and the smoke of every one that has just burnt.
 pub fn fires(terrain: &Terrain, palette: &Palette, shown: &Shown) -> Vec<Stand> {
     let mut out = Vec::new();
+    let houses = &shown.houses;
+    let hamlets = houses.hamlets.iter().flatten().flat_map(|h| &h.blows);
+    let mut blows = houses.blows.iter().flatten().chain(hamlets);
+    if blows.all(|&blow| blow == Blow::None) {
+        return out;
+    }
     let mut stock = Stock::new(palette);
     for town in 0..MAX_TOWNS {
         let tiles = scenery::building_tiles(terrain, &shown.climate, town);
