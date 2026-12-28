@@ -128,14 +128,15 @@ impl Campaign {
         format!("{} a {} {}", s.name, s.options[usize::from(option)], s.unit)
     }
 
-    /// The adults of a town by interest group, each list in ascending id.
-    pub(super) fn grouping(&self, world: &World, town: usize) -> [Vec<usize>; 3] {
+    /// The adults of a town by interest group, each list in ascending id (read-only: the view
+    /// draws them).
+    pub fn grouping(&self, world: &World, town: usize) -> [Vec<usize>; 3] {
         let rule = rules();
         let mut coins: Vec<u64> = self
             .active_homes
             .iter()
             .filter(|&&id| self.homes[id].town == town)
-            .map(|&id| self.homes[id].coins)
+            .map(|&id| self.purse(id))
             .collect();
         coins.sort_unstable();
         let cut = coins
@@ -153,10 +154,9 @@ impl Campaign {
             if world.people[id].town != town || world.people[id].age(month) < 16 {
                 continue;
             }
-            let home = &self.homes[self.lives[id].household];
             let group = if self.lives[id].values[3] >= self.trait_devout(town, rule.devout_faith) {
                 2
-            } else if home.coins >= rich_line {
+            } else if self.purse(self.lives[id].household) >= rich_line {
                 0
             } else {
                 1
@@ -171,12 +171,12 @@ impl Campaign {
         let (mut people, mut heads, mut money) = ([0u64; 3], [0u64; 3], [0u64; 3]);
         for (group, members) in groups.iter().enumerate() {
             for &id in members {
-                let home = &self.homes[self.lives[id].household];
+                let home = self.lives[id].household;
                 // A reader speaks twice in the council's head count (letters ladder: the
                 // lettered write the petitions); referendums still count one adult, one vote.
                 people[group] += 1 + u64::from(self.reads(id));
                 heads[group] += 1;
-                money[group] += home.coins / home.members.len().max(1) as u64;
+                money[group] += self.purse(home) / self.homes[home].members.len().max(1) as u64;
             }
         }
         let share = |part: [u64; 3]| -> [u32; 3] {

@@ -130,10 +130,12 @@ impl Campaign {
     }
 
     /// Moves a household to another town, as a migration does, without a chronicle entry.
-    fn rehome(&mut self, world: &mut World, home: usize, destination: usize) -> u32 {
+    pub(super) fn rehome(&mut self, world: &mut World, home: usize, destination: usize) -> u32 {
         let origin = self.homes[home].town;
         let members = self.homes[home].members.clone();
         self.homes[home].town = destination;
+        self.moments.left_town(home);
+        self.leave_shops(home, origin);
         world.towns[origin].population -= members.len() as u32;
         world.towns[destination].population += members.len() as u32;
         for &id in &members {
@@ -307,6 +309,8 @@ impl World {
             .find(|&i| campaign.hamlets[i].town == town)
             .expect("validated hamlet");
         campaign.charter(self, town, oldest);
+        // Whoever left with the hamlet leaves their post today.
+        campaign.end_posts(self);
         campaign.inputs.push(Input::Charter { tick, town });
         self.campaign = Some(campaign);
         Ok(())

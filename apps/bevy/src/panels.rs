@@ -5,6 +5,7 @@
 //! The player's orders on a panel (a decree, a town's works, the followed life's choices) are the
 //! only place outside the clock where the world changes.
 use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
@@ -24,7 +25,7 @@ const EDGE: Color = Color::srgb_u8(55, 72, 63);
 const TEXT: Color = Color::srgb_u8(244, 235, 207);
 const MUTED: Color = Color::srgb_u8(180, 194, 176);
 const GOLD: Color = Color::srgb_u8(240, 190, 103);
-const ALARM: Color = Color::srgb_u8(220, 90, 70);
+pub(crate) const ALARM: Color = Color::srgb_u8(220, 90, 70);
 const GOOD: Color = Color::srgb_u8(151, 203, 142);
 const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
 const HOVER: Color = Color::srgba_u8(82, 112, 87, 110);
@@ -32,13 +33,17 @@ const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.68);
 
 /// What a drawn panel was drawn for: the view (or the guide's welcome), the day, the world and
 /// how many people are on the watched list.
-type Drawn = (Option<View>, bool, u32, u32, usize);
+type Drawn = (Option<View>, bool, u32, u32, usize, bool);
 
 /// The panel being read, if any, and what it was last drawn for.
 #[derive(Resource, Default)]
 pub struct Panels {
     pub view: Option<View>,
+    /// The stage shows what the panel is about (`seats`): the panel moves aside for it.
+    pub staged: bool,
     drawn: Option<Drawn>,
+    /// Which panel was last laid out, to keep the place where it was being read.
+    read: Option<Kind>,
     /// What came of the last thing the followed life decided, for the status line.
     decided: Option<String>,
 }
@@ -50,7 +55,7 @@ impl Panels {
 
     /// Whether the open panel sits at the side, leaving the island free to look at and click.
     pub fn docked(&self) -> bool {
-        self.view.as_ref().is_some_and(crate::plan::picks_tiles)
+        self.staged || self.view.as_ref().is_some_and(crate::plan::picks_tiles)
     }
 
     /// Whether keys go into the census search.
@@ -90,6 +95,12 @@ impl Panels {
     pub fn press(&mut self, action: Action, sim: &mut Sim, game: &mut Game) {
         if let Action::Tour(step) = action {
             game.step_tour(step, self);
+            return;
+        }
+        if action == Action::Menu {
+            self.view = None;
+            game.title.open = true;
+            game.title.notice = None;
             return;
         }
         let Some(view) = self.view.as_mut() else {
@@ -424,15 +435,20 @@ pub fn panel_hover(
         &UiGlobalTransform,
         &mut BackgroundColor,
         &Base,
+        Option<&Lit>,
     )>,
 ) {
     let cursor = windows
         .iter()
         .next()
         .and_then(Window::physical_cursor_position);
-    for (node, transform, mut back, base) in &mut pressable {
+    for (node, transform, mut back, base, lit) in &mut pressable {
         let over = cursor.is_some_and(|at| node.contains_point(*transform, at));
-        let want = if over { HOVER } else { base.0 };
+        let want = if over {
+            lit.map_or(HOVER, |lit| lit.0)
+        } else {
+            base.0
+        };
         if back.0 != want {
             back.0 = want;
         }
@@ -443,8 +459,13 @@ pub fn panel_hover(
 #[derive(Component, Clone, Copy)]
 pub struct Base(pub Color);
 
+/// The background of a button under the cursor, when the usual shade would hide its words.
+#[derive(Component, Clone, Copy)]
+pub struct Lit(pub Color);
+
 /// Draw the open panel again when the view changes or the world moves on a day. With no panel
 /// open, the guide's welcome is drawn as a sheet of its own.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_panels(
     mut commands: Commands,
     sim: Res<Sim>,
@@ -453,6 +474,7 @@ pub fn draw_panels(
     icons: Option<Res<crate::icons::Icons>>,
     mut panels: ResMut<Panels>,
     roots: Query<Entity, With<PanelRoot>>,
+    bodies: Query<&ScrollPosition, With<Scrolls>>,
 ) {
     let welcome = panels.view.is_none() && game.welcoming();
     let want = (panels.view.is_some() || welcome).then(|| {
@@ -462,6 +484,7 @@ pub fn draw_panels(
             sim.calendar().day_index,
             sim.generation(),
             game.watched.len(),
+            panels.staged,
         )
     });
     if want == panels.drawn {
@@ -480,6 +503,11 @@ pub fn draw_panels(
     };
     let font = font.map(|f| f.0.clone()).unwrap_or_default();
     let docked = panels.docked();
+    // The same page drawn again, for a new day or a choice made on it, stays where it was read.
+    let page = panels.view.as_ref().map(|view| view.kind);
+    let scrolled = bodies.iter().next().map_or(0.0, |at| at.0.y);
+    let scrolled = if panels.read == page { scrolled } else { 0.0 };
+    panels.read = page;
     spawn_sheet(
         &mut commands,
         &sheet,
@@ -487,7 +515,37 @@ pub fn draw_panels(
         icons.as_deref(),
         !welcome && !game.founding,
         docked,
+        scrolled,
     );
+}
+
+/// The part of a panel that moves under the wheel when it does not fit.
+#[derive(Component)]
+pub struct Scrolls;
+
+/// Moves the page of a panel at the side with the wheel, while the cursor is on it.
+pub fn scroll_panel(
+    wheel: Res<AccumulatedMouseScroll>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    mut bodies: Query<(&ComputedNode, &UiGlobalTransform, &mut ScrollPosition), With<Scrolls>>,
+) {
+    let by = match wheel.unit {
+        MouseScrollUnit::Line => wheel.delta.y * 38.0,
+        MouseScrollUnit::Pixel => wheel.delta.y,
+    };
+    let cursor = windows
+        .iter()
+        .next()
+        .and_then(Window::physical_cursor_position);
+    let Some(cursor) = cursor.filter(|_| by != 0.0) else {
+        return;
+    };
+    for (node, transform, mut at) in &mut bodies {
+        if node.contains_point(*transform, cursor) {
+            let most = (node.content_size().y - node.size().y).max(0.0);
+            at.0.y = (at.0.y - by).clamp(0.0, most * node.inverse_scale_factor());
+        }
+    }
 }
 
 fn tone(tone: Tone) -> Color {
@@ -548,6 +606,7 @@ pub fn spawn_sheet(
     icons: Option<&crate::icons::Icons>,
     close: bool,
     docked: bool,
+    scrolled: f32,
 ) {
     let shade = commands
         .spawn((
@@ -630,9 +689,17 @@ pub fn spawn_sheet(
                 },
                 column_gap: px(26),
                 row_gap: px(12),
-                overflow: Overflow::clip(),
+                // What does not fit beside the island or the stage is reached with the wheel.
+                min_height: px(0),
+                overflow: if docked {
+                    Overflow::scroll_y()
+                } else {
+                    Overflow::clip()
+                },
                 ..default()
             },
+            Scrolls,
+            ScrollPosition(Vec2::Y * scrolled),
             ChildOf(paper),
         ))
         .id();
@@ -644,12 +711,13 @@ pub fn spawn_sheet(
             .spawn((
                 Node {
                     flex_direction: FlexDirection::Column,
-                    flex_basis: percent(if column == 0 && !sheet.right.is_empty() {
-                        58
-                    } else {
-                        42
-                    }),
-                    flex_grow: 1.0,
+                    flex_basis: match (docked, column == 0 && !sheet.right.is_empty()) {
+                        (true, _) => Val::Auto,
+                        (false, true) => percent(58),
+                        (false, false) => percent(42),
+                    },
+                    flex_grow: if docked { 0.0 } else { 1.0 },
+                    flex_shrink: if docked { 0.0 } else { 1.0 },
                     row_gap: px(5),
                     padding: if docked {
                         UiRect::top(px(if column == 1 { 10 } else { 0 }))
@@ -668,7 +736,7 @@ pub fn spawn_sheet(
             ))
             .id();
         for item in items.iter() {
-            spawn_item(commands, side, item, font, icons);
+            spawn_item(commands, side, item, font, icons, docked);
         }
     }
     let foot = commands
@@ -738,6 +806,7 @@ fn spawn_item(
     item: &Item,
     font: &Handle<Font>,
     icons: Option<&crate::icons::Icons>,
+    docked: bool,
 ) {
     match item {
         Item::Badge { icon, text } => {
@@ -783,13 +852,16 @@ fn spawn_item(
                     (
                         Node {
                             width: px(130),
+                            flex_shrink: 0.0,
                             ..default()
                         },
                         children![words(font, name.clone(), 15.0, TEXT)],
                     ),
                     (
                         Node {
+                            // The number after it is always whole: the bar gives way.
                             width: px(190),
+                            min_width: px(40),
                             height: px(14),
                             border: UiRect::all(px(1)),
                             ..default()
@@ -805,7 +877,13 @@ fn spawn_item(
                             BackgroundColor(GOLD),
                         )],
                     ),
-                    words(font, value.to_string(), 14.0, MUTED),
+                    (
+                        Node {
+                            flex_shrink: 0.0,
+                            ..default()
+                        },
+                        children![words(font, value.to_string(), 14.0, MUTED)],
+                    ),
                 ],
             ));
         }
@@ -821,7 +899,7 @@ fn spawn_item(
                 Base(base),
                 Node {
                     column_gap: px(14),
-                    padding: UiRect::axes(px(10), px(6)),
+                    padding: UiRect::axes(px(10), px(if docked { 3 } else { 6 })),
                     border: UiRect::bottom(px(1)),
                     ..default()
                 },

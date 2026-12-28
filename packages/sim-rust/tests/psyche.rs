@@ -22,7 +22,13 @@ const OPTIONAL: usize = 8 + 12 * 4;
 const MORE: u32 = 1 << 31;
 /// Bits of the second flag word.
 const NECESSITY: u32 = 1;
+const HANDS: u32 = 1 << 1;
+const POSTS: u32 = 1 << 2;
+const HOLDINGS: u32 = 1 << 3;
+const GOODS: u32 = 1 << 4;
 const PSYCHE: u32 = 1 << 5;
+const PROMOTIONS: u32 = 1 << 6;
+const SURPRISES: u32 = 1 << 7;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -96,7 +102,8 @@ fn a_save_with_the_layer_round_trips() {
     let world = game(7, 2, ON);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, EXTRA) & MORE, MORE);
-    assert_eq!(word(&bytes, OPTIONAL), PSYCHE);
+    // The game itself needs the word, for necessity.
+    assert_eq!(word(&bytes, OPTIONAL), NECESSITY | PSYCHE);
     assert_eq!(word(&bytes, OPTIONAL + 4), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
@@ -106,14 +113,20 @@ fn a_save_with_the_layer_round_trips() {
 }
 
 /// The length of a long game, the second flag word and the level of the layer are all optional:
-/// together they keep their order, two layers share the flag word, and the commands after them are
-/// still read.
+/// together they keep their order, every layer of the flag word shares it, and the commands after
+/// them are still read.
 #[test]
 fn a_long_game_with_the_layer_round_trips() {
     let mut world = new_game(
         7,
         CampaignOptions {
             necessity: true,
+            hands: true,
+            posts: true,
+            goods: true,
+            promotions: true,
+            choices: true,
+            surprises: true,
             ..ON
         },
     );
@@ -124,13 +137,15 @@ fn a_long_game_with_the_layer_round_trips() {
     let world = live(world, 1);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, OPTIONAL), LONG_END_MONTH);
-    assert_eq!(word(&bytes, OPTIONAL + 4), NECESSITY | PSYCHE);
+    let all = NECESSITY | HANDS | POSTS | GOODS | PSYCHE | PROMOTIONS | SURPRISES;
+    assert_eq!(word(&bytes, OPTIONAL + 4), all);
     assert_eq!(word(&bytes, OPTIONAL + 8), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);
     assert_eq!(back.end_month(), LONG_END_MONTH);
     let campaign = back.campaign().unwrap();
     assert!(campaign.necessity_enabled() && campaign.psyche_enabled());
+    assert!(campaign.goods_enabled() && campaign.surprises_enabled());
     assert_eq!(replay::encode(&back), bytes);
 }
 
@@ -138,8 +153,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bit 0 is necessity and 5 this layer; 1 to 4 wait for theirs.
-    for bit in (1..32).filter(|bit| 1 << bit != PSYCHE) {
+    // Bit 3 waits for its layer, and from 8 on nobody has asked for one.
+    for bit in (0..32).filter(|bit| 1 << bit == HOLDINGS || 1 << bit > SURPRISES) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

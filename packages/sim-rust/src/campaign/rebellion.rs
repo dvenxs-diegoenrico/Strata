@@ -9,9 +9,11 @@
 //!
 //! A rebel victory seats the organizer as ruler with the people's preferred statutes; a
 //! government victory restores order. Nothing is random: victims are picked by day and index.
+//! With option `surprises` people can choose their side or keep out (`moments/rising.rs`).
 //! No coins move, so `total_coins` is unaffected (a death inherits as any other).
 //!
 //! Switched on per game and recorded in the save header, so earlier saves replay as they did.
+use super::moments::Stance;
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -63,7 +65,7 @@ pub struct Rebellion {
     pub since_day: u32,
     pub rounds: u32,
     pub momentum: i64,
-    event: usize,
+    pub(super) event: usize,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -88,7 +90,7 @@ impl Campaign {
         self.rebellion_totals
     }
 
-    fn pick_organizer(&self, people: &[usize]) -> Option<usize> {
+    pub(super) fn pick_organizer(&self, people: &[usize]) -> Option<usize> {
         people.iter().copied().max_by_key(|&id| {
             let life = &self.lives[id];
             (
@@ -163,23 +165,25 @@ impl Campaign {
                             event,
                         });
                         self.rebellion_totals.risings += 1;
+                        self.take_sides(world, town, &groups);
                     }
                 }
                 continue;
             };
             // One round of fighting.
+            let sides = self.sides(town, &groups);
+            let declared = self.declared_power(town, &sides);
             war.rounds += 1;
             let rebels = i64::from(
                 clout[1]
                     + self.unrest[town] / rule.unrest_share
                     + (1_000 - seat.legitimacy) / rule.deficit_share,
-            );
-            let government = i64::from(clout[0] + clout[2] + seat.legitimacy / 2);
+            ) + declared[0];
+            let government = i64::from(clout[0] + clout[2] + seat.legitimacy / 2) + declared[1];
             war.momentum += (rebels - government) / rule.momentum_divisor;
             let count = 1 + (world.towns[town].population / rule.residents_per_casualty) as usize;
-            let loyal: Vec<usize> = groups[0].iter().chain(&groups[2]).copied().collect();
-            let lost = self.fall(world, &groups[1], war.organizer, count, war.event)
-                + self.fall(world, &loyal, war.organizer, count, war.event);
+            let lost = self.fall(world, &sides[0], war.organizer, count, war.event)
+                + self.fall(world, &sides[1], war.organizer, count, war.event);
             self.rebellion_totals.dead += lost;
             self.event_add(
                 EventKind::War,
@@ -211,7 +215,7 @@ impl Campaign {
     fn rebels_win(&mut self, world: &World, town: usize, war: Rebellion) {
         let rule = &rules().after_rebel_win;
         self.rebellion_totals.rebel_wins += 1;
-        self.rebellions[town] = None;
+        self.end_rising(world, town, Some(Stance::Rebels));
         self.install(
             world,
             town,
@@ -231,7 +235,7 @@ impl Campaign {
     fn government_wins(&mut self, world: &mut World, town: usize, war: Rebellion) {
         let rule = &rules().after_government_win;
         self.rebellion_totals.government_wins += 1;
-        self.rebellions[town] = None;
+        self.end_rising(world, town, Some(Stance::Government));
         if world.people[war.organizer].died.is_none() {
             self.die(world, war.organizer, DeathCause::War, Some(war.event));
         }
@@ -251,10 +255,9 @@ impl Campaign {
 
     fn stalemate(&mut self, world: &World, town: usize, war: Rebellion) {
         self.rebellion_totals.stalemates += 1;
-        self.rebellions[town] = None;
+        self.end_rising(world, town, None);
         self.unrest[town] = rules().stalemate_unrest;
         self.concede_works(town);
-        let _ = world;
         self.event_add(
             EventKind::War,
             Some(town),

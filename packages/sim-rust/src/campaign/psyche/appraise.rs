@@ -57,7 +57,7 @@ impl Campaign {
                         self.psyche.minds[reached.person].grow_used(entry, reached.role);
                         continue;
                     }
-                    let judgement = self.judge(world, entry, event, &reached, blow, amount);
+                    let judgement = self.judge_news(world, entry, event, &reached, blow, amount);
                     self.live_through(world, entry, reached.role, &judgement, &mut turns);
                 }
             }
@@ -109,7 +109,7 @@ impl Campaign {
             .filter_map(|reached| {
                 let blow = entry.reach[reached.role as usize].as_ref()?.blow.as_ref()?;
                 let amount = self.amount(entry, reached, blow);
-                Some(self.judge(world, entry, event, reached, blow, amount))
+                Some(self.judge_news(world, entry, event, reached, blow, amount))
             })
             .collect()
     }
@@ -146,7 +146,7 @@ impl Campaign {
         amount.min(255) as u8
     }
 
-    fn judge(
+    fn judge_news(
         &self,
         world: &World,
         entry: &Entry,

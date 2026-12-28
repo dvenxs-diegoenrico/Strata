@@ -8,13 +8,16 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+pub mod asked;
 pub mod atlas;
 pub mod camera;
 pub mod catalog;
 pub mod chunks;
 pub mod coarse;
+pub mod cover;
 pub mod crisis;
 pub mod dressing;
+pub mod ending;
 pub mod game;
 pub mod ground;
 pub mod hd2d;
@@ -37,13 +40,16 @@ pub mod relief;
 pub mod renewal;
 pub mod scenery;
 pub mod seasons;
+pub mod seats;
 pub mod sim;
 pub mod sky;
+pub mod sound;
 pub mod streets;
 pub mod sun;
 pub mod surface;
 pub mod touch;
 pub mod wardrobe;
+pub mod warnings;
 pub mod wild;
 pub mod woods;
 pub mod yard;
@@ -67,6 +73,10 @@ pub struct StrataPlugin {
     pub title: bool,
     /// New games ask the followed life what it does (`--decisiones`).
     pub choices: bool,
+    /// New games share out hands and posts (`--gobierno`).
+    pub govern: bool,
+    /// New games make flour, bread and beer (`--talleres`).
+    pub goods: bool,
 }
 
 impl Default for StrataPlugin {
@@ -75,6 +85,8 @@ impl Default for StrataPlugin {
             seed: SEED,
             title: false,
             choices: false,
+            govern: false,
+            goods: false,
         }
     }
 }
@@ -84,20 +96,28 @@ impl Plugin for StrataPlugin {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
-        app.add_plugins(sun::SunPlugin)
+        app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
             .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
                 atlas: Arc::new(atlas),
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
-            .insert_resource(Sim::with_choices(self.seed, self.choices))
+            .insert_resource(Sim::with(
+                self.seed,
+                sim::Extras {
+                    choices: self.choices,
+                    govern: self.govern,
+                    goods: self.goods,
+                },
+            ))
             .insert_resource(SimClock::default())
             .insert_resource(folk)
             .insert_resource(panels::Panels::default())
             .insert_resource(game::Game::new(self.seed, self.title))
             .insert_resource(Paints(palette))
             .insert_resource(preview::Preview::default())
+            .init_resource::<cover::Cover>()
             .add_systems(Startup, (spawn_world, hud::spawn_status, icons::load_icons))
             .add_systems(
                 Update,
@@ -107,13 +127,20 @@ impl Plugin for StrataPlugin {
                         hud::speed_keys
                             .run_if(game::title_closed)
                             .run_if(panels::not_typing),
+                        // Before the rest: a press on it is not one on the island behind.
+                        hud::press_time,
                         panels::panel_keys,
                         game::title_keys,
+                        // Before the rest: a press on a warning is not one on the island behind.
+                        warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
                         plan::hold_founding,
                         game::title_clicks,
                         preview::preview_world,
+                        sim::forget_the_last_world,
+                        // Before the clock: it stops a finished game, and play has to be seen here.
+                        ending::show_ending.run_if(game::running),
                         sim::advance_sim.run_if(game::running),
                         panels::farewell.run_if(game::title_closed),
                         panels::ask.run_if(game::title_closed),
@@ -134,6 +161,7 @@ impl Plugin for StrataPlugin {
                         woods::show_woods,
                         people::show_people,
                         hud::update_status,
+                        hud::draw_time,
                         panels::draw_panels,
                         plan::mark_tiles,
                         game::draw_title,
@@ -141,6 +169,7 @@ impl Plugin for StrataPlugin {
                         game::draw_tour,
                         game::draw_loading,
                         panels::panel_hover,
+                        panels::scroll_panel,
                     )
                         .chain(),
                 )

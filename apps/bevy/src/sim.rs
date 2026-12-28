@@ -15,11 +15,29 @@ pub const MAX_DAYS_PER_FRAME: u32 = 12;
 pub const MAX_FRAME: f32 = 0.25;
 pub const FOUNDERS: u32 = 1_100;
 
+/// Rules on trial that a new game can add to the ones every game has.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Extras {
+    /// The followed life plans its years and is asked things, surprises and promotions
+    /// included (`--decisiones`).
+    pub choices: bool,
+    /// Towns share out their hands and people head each post (`--gobierno`).
+    pub govern: bool,
+    /// Homes, neighbours and workshops make flour, bread and beer (`--talleres`).
+    pub goods: bool,
+}
+
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
-fn new_world(seed: u32, difficulty: Difficulty, choices: bool) -> World {
+fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
-        choices,
+        choices: extras.choices,
+        // On trial with `choices`: five more things people decide, and who rises in a trade.
+        surprises: extras.choices,
+        promotions: extras.choices,
+        hands: extras.govern,
+        posts: extras.govern,
+        goods: extras.goods,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -35,8 +53,8 @@ pub struct Sim {
     /// Counts the worlds this game has had: a new game or a loaded one is a new world, and the 3D
     /// island is rebuilt for it.
     generation: u32,
-    /// Whether new games plan the followed life's years and ask it things (`--decisiones`).
-    choices: bool,
+    /// What new games add to the usual rules.
+    extras: Extras,
 }
 
 impl Sim {
@@ -45,12 +63,24 @@ impl Sim {
         Self::with_choices(seed, false)
     }
 
-    /// The same, saying whether the followed life decides (the `choices` rules).
+    /// The same, saying whether the followed life decides (the `choices`, `surprises` and
+    /// `promotions` rules).
     pub fn with_choices(seed: u32, choices: bool) -> Self {
+        Self::with(
+            seed,
+            Extras {
+                choices,
+                ..default()
+            },
+        )
+    }
+
+    /// The same, with the rules on trial that new games are to have.
+    pub fn with(seed: u32, extras: Extras) -> Self {
         Self {
-            world: new_world(seed, Difficulty::Gentle, choices),
+            world: new_world(seed, Difficulty::Gentle, extras),
             generation: 0,
-            choices,
+            extras,
         }
     }
 
@@ -73,7 +103,7 @@ impl Sim {
     /// The life is followed once Puerto is founded ([`Sim::founded`]): following is an order, and
     /// Puerto can only be founded before the first one.
     pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
-        self.replace(new_world(seed, difficulty, self.choices));
+        self.replace(new_world(seed, difficulty, self.extras));
     }
 
     /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is
@@ -192,6 +222,14 @@ impl SimClock {
         }
     }
 
+    /// Another world is in play: what the last one was waiting for is no longer anybody's business.
+    /// A pause of the player's own stays.
+    fn forget(&mut self) {
+        self.release();
+        self.call = None;
+        self.remainder = 0.0;
+    }
+
     /// Whole days due this frame. Pure: elapsed time in, days out, nothing else read.
     pub fn due(&mut self, seconds: f32) -> u32 {
         if self.speed == 0 {
@@ -205,6 +243,18 @@ impl SimClock {
             self.remainder = self.remainder.fract();
         }
         days
+    }
+}
+
+/// A game left with a decision waiting must not hold the days of the next one, new or loaded.
+pub fn forget_the_last_world(
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut seen: Local<Option<u32>>,
+) {
+    let now = Some(sim.generation());
+    if std::mem::replace(&mut *seen, now).is_some_and(|last| Some(last) != now) {
+        clock.forget();
     }
 }
 
@@ -231,6 +281,17 @@ pub fn advance_sim(time: Res<Time>, mut clock: ResMut<SimClock>, mut sim: ResMut
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn talleres_turns_on_goods() {
+        let with = |goods| {
+            let sim = Sim::with(7, Extras { goods, ..default() });
+            let campaign = sim.world().campaign().unwrap();
+            (campaign.goods_enabled(), campaign.hands_enabled())
+        };
+        assert_eq!(with(true), (true, true));
+        assert_eq!(with(false), (false, false));
+    }
 
     #[test]
     fn days_follow_speed_and_carry_fractions() {

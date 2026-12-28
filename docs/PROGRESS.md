@@ -94,6 +94,727 @@ devotos. Semilla 42, año 100: devoción media 130 (127 al empezar), duda 123 (1
 **Abierto: la velocidad.** Un siglo con la capa cuesta un 70 % más que sin ella (semilla 42), y se pedía un 25 % como mucho. Lo que gasta la capa es
 alrededor de un 35 %; el resto lo gastan las demás reglas, porque la isla que sale vive otra historia, con un 10 % más de gente en total.
 
+## El crédito entra en las partidas nuevas (2026-12-28)
+
+**Decisión de Diego** (2026-12-28): `credit` pasa a estar activo en el juego (`CampaignOptions::GAME`) y en `all`, con el pan
+fiado sin interés y los depósitos a la vista del gravamen y del motín. Las partidas guardadas conservan sus reglas.
+
+**Un fallo corregido antes de encenderlo.** Donde cinco prestamistas comparten un préstamo (`bank`), un hogar que no pagaba
+contaba como cinco impagos: cinco entradas y cinco veces el coste para su nombre en el pueblo. A 200 años el impago era el
+segundo suceso más frecuente (unos 96 000 de 425 000). Ahora un hogar falla una vez al mes, deba a quien deba
+(`collect.rs`, `tell_failures`), y la entrada dice cuántos acreedores hay; cada uno lo recuerda. La crónica de la isla deja
+los impagos a la historia de cada vida, como la enfermedad.
+
+**Medido** (reglas del juego; `docs/audit/game_map_game_rules_with_credit_*`; es la línea base nueva):
+
+| | 100 años, sin crédito | con | 200 años, sin | con |
+|---|---|---|---|---|
+| Semillas | 50 | 50 | 24 | 24 |
+| Continuidad | 38 | 46 | 21 | 24 |
+| Ciclo de motines / hambruna / guerra civil / deposición | 4 / 5 / 3 / 0 | 0 / 2 / 0 / 2 | 0 / 0 / 2 / 1 | 0 / 0 / 0 / 0 |
+| Muertes sin poder pagar (suma) | 15 002 | 14 633 | 9 018 | 8 095 |
+| Muertes sin grano (mediana) | 115 | 117 | 154 | 224 |
+| Motines (suma) | 1 102 | 672 | 606 | 352 |
+| Población (mediana) | 2 813 | 2 843 | 2 852 | 2 869 |
+| Riqueza mediana del hogar | 1 766 | 1 614 | 1 350 | 1 131 |
+| Gini (‰) | 539 | 592 | 611 | 666 |
+| Alfabetización (‰) | 486 | 458 | 1000 | 999 |
+| Sucesos por partida (mediana) | 175 700 | 187 900 | 322 700 | 363 800 |
+
+Más islas en paz, un 39-42 % menos de motines y algo menos de hambre. Lo que cuesta: más desigualdad (+53 y +55 de Gini),
+el hogar mediano con un 9-16 % menos y, a 200 años, más muertes por falta de grano (sigue sin explicar).
+
+Semilla a semilla (media de la diferencia, error típico): motines −8,6 ± 2,3 a 100 años y −10,6 ± 4,9 a 200, claro; muertes sin
+poder pagar −7 ± 8 y −38 ± 23, no distinguible de cero; muertes sin grano +24 ± 18 y +46 ± 47, tampoco en la media, aunque a 200
+años suben en 17 islas y bajan en 5. Lo seguro es que hay menos motines y más desigualdad.
+
+**En pantalla.** Gobierno enseña «Crédito»: cómo se fía en el pueblo, cuántos hogares deben y cuánto, los embargados y el
+banco. La ficha de una persona ya enseñaba las cuentas de su casa.
+
+**Junto a las sorpresas de una vida** (`surprises`, llegadas a `main` a la vez): la multa por esconder el gravamen y el
+gravamen contestado tarde también cuentan los ahorros del banco. Quien debe al crédito no pide a un vecino (regla de esa capa):
+las súplicas siguen llegando (vistas en 25 de 72 islas de 30 años; no medí cuántas había sin crédito).
+
+**Pruebas que daban por fijo lo que ahora se mueve.** Partida congelada nueva, `game_credit.save` (año 99, con bancos). Las
+siete eras del juego pasan a la semilla 5 y la partida que lo pregunta todo (`every_kind`) a la 2. Las pruebas de `surprises` que
+comparan islas y huellas concretas siguen en las de antes (`credit: false`); con crédito encendido vi que las respuestas dan lo
+mismo que las de los vecinos (30 partidas de hogares, y las súplicas hasta que un alzamiento añade su línea, como debe), salvo un
+huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo, por el
+impago único. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. En el
+juego, la prueba del reloj sin `choices` (`headless.rs`) pasa a la semilla 2: en la 42 la persona seguida muere el segundo año y la
+despedida para los días, como debe. La prueba de la carta que
+se lleva al encargado elige ahora a la persona en una copia que ya ha vivido ese día: deja de depender de la isla y del
+`necessity: false` que le puse ayer. La de lo que sabe un pueblo con carta (`charters`, fuera del juego) sigue en su isla de antes
+(`credit: false`): con crédito un pueblo se queda en el 58 % de un oficio de su pueblo madre y la prueba pide el 60 %.
+
+## El pan fiado ya no lleva interés; y la necesidad junto a las decisiones (2026-12-28)
+
+**El pan fiado, sin interés** (`breadInterest: false` en `credit.json`; casas y cargamentos lo siguen llevando). Era la
+hipótesis de la entrada anterior: el interés va de quien no llega al pan al gremio que presta. Medido, con los depósitos ya
+a la vista del gravamen (reglas del juego; `docs/audit/game_map_credit_no_bread_interest_*`):
+
+| | 100 años, sin crédito | con interés | sin interés | 200 años, sin crédito | con interés | sin interés |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Continuidad | 38 | 40 | 43 | 21 | 20 | 23 |
+| Ciclo de motines | 4 | 3 | 0 | 0 | 0 | 0 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 504 | 14 598 | 9 018 | 10 068 | 8 729 |
+| Muertes sin grano (mediana) | 115 | 124 | 153 | 154 | 168 | 161 |
+| Motines (suma) | 1 102 | 781 | 706 | 606 | 419 | 345 |
+| Riqueza mediana del hogar | 1 766 | 1 486 | 1 554 | 1 350 | 947 | 1 140 |
+| Gini (‰) | 539 | 618 | 583 | 611 | 702 | 660 |
+| Población (mediana) | 2 813 | 2 793 | 2 709 | 2 852 | 2 887 | 2 887 |
+
+Sin interés el crédito mejora en todo lo que con interés empeoraba: por primera vez no sube el hambre (−3 % en los dos
+plazos), los motines bajan más (−36 % y −43 %) y hay más islas que llegan al final en paz. Lo que sigue costando: el Gini
+queda por encima de la isla sin crédito (+44 y +49), la bolsa mediana por debajo, y a 100 años mueren más por falta de grano
+y hay 100 vecinos menos de mediana. Tres pruebas daban por hecho que el pan fiado lleva interés; ahora siguen al dato.
+**El crédito sigue fuera del juego**: es la primera versión que yo defendería encender, pero es decisión de Diego.
+
+**Necesidad junto a decisiones** (lo pidió la sesión de `choices`; 24 semillas, 100 años, `all,choices` con y sin
+`necessity`; `docs/audit/game_map_choices_24_seeds*` y `game_map_choices_without_necessity*`): la necesidad sigue haciendo lo suyo con la gente planeando su año: muertes sin
+poder pagar 8 760 → 7 078 (−19 %), población 2 784 → 2 925, alfabetización 408 → 444 ‰, motines 533 → 489. Los finales leen
+peor (continuidad 20 → 17 de 24; hambruna 2 → 3, guerra civil 2 → 3, una destitución), dentro de lo que 24 semillas pueden
+decir; habría que repetirlo con 50 antes de encender `choices`.
+
+**Siguiente.** Una partida congelada del crédito cuando Diego dé por buenos estos números; la auditoría de `choices` con 50
+semillas; y por qué con crédito mueren más por falta de grano a 100 años.
+
+## El gravamen y el motín alcanzan los depósitos: ayuda poco (capa `credit`) (2026-12-28)
+
+**Por qué.** Contando los depósitos, el crédito con bancos concentraba la riqueza. Una causa era evidente: un depósito no lo
+veían ni el gravamen de riqueza, ni el motín, ni la desigualdad que irrita al pueblo.
+
+**Construido** (`bank.depositsSeen` en `credit.json`; `Campaign::means` y `charge` en `credit/bank.rs`; `state.rs`,
+`unrest.rs`). Esas tres reglas cuentan la bolsa y los ahorros juntos y cobran del banco cuando la bolsa no alcanza; una caja
+que no puede pagar entrega lo que tiene y queda marcada para una corrida. Sin crédito nada cambia (partidas congeladas).
+
+**Medido** (reglas del juego, ya con `necessity`; `docs/audit/*_2026-12-28.*`; determinismo idéntico en dos pasadas):
+
+| | 100 años, sin crédito | crédito, depósitos ocultos | depósitos vistos | 200 años, sin | ocultos | vistos |
+|---|---|---|---|---|---|---|
+| Semillas | 50 | 50 | 50 | 24 | 24 | 24 |
+| Gini (‰) | 539 | 643 | 618 | 611 | 737 | 702 |
+| Riqueza mediana del hogar | 1 766 | 1 400 | 1 486 | 1 350 | 882 | 947 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 491 | 15 504 | 9 018 | 10 333 | 10 068 |
+| Muertes sin grano (mediana) | 115 | 135 | 124 | 154 | 191 | 168 |
+| Motines (suma) | 1 102 | 778 | 781 | 606 | 398 | 419 |
+| Continuidad | 38 | 39 | 40 | 21 | 22 | 20 |
+
+**Lo que dice.** El refugio explicaba una cuarta parte de la concentración, no más. El resto es el crédito mismo: el interés
+va de quien no llega al pan al gremio que presta, y a 200 años el hogar mediano tiene un tercio menos (1 350 → 947) y
+mueren un 12 % más sin poder pagar. El crédito, tal como está, compra menos motines (−30 %) a cambio de una isla más
+desigual y algo más hambrienta. **No debe entrar en el juego así.**
+
+**Siguiente (a decidir con Diego).** Lo que estas medidas señalan dentro del crédito: (a) bajar o quitar el interés del pan
+fiado (hoy 8-20 % al año a quien no puede comer) y dejar el interés para casas y cargamentos; (b) que el gremio no cobre a
+quien está en hambre (ya solo cobra por encima del pan del día: quizá por encima de una semana); o (c) dejar el crédito
+como capa de laboratorio y dedicar el esfuerzo a las auditorías de combinaciones que pidió la otra sesión (`necessity` con
+`choices`).
+
+## Cinco sorpresas más de una vida (capa `surprises`, segunda palabra de banderas, bit 7) (2026-12-28, rama `claude/eager-bell-i2dk8m`)
+
+**Por qué.** Diego pidió que a la vida seguida le pasen más cosas que decidir. Con `choices` y `promotions` ya había tres (robar, boda, ascenso). Esta
+capa añade cinco que el mundo ya producía sin preguntar a nadie, o casi. Plan: `docs/superpowers/plans/2026-12-27-surprises-of-a-life.md`.
+
+**Construido** (`campaign/moments/{accusation,levy,plea,leaving,rising}.rs`, `data/people/surprises.json`; necesita `choices`).
+- *Sospecha* de un hurto que nadie vio: callar, negarlo o pagar lo que falta. *Gravamen*: pagarlo o esconder los ahorros; la respuesta vale un año.
+  *Vecino* sin pan a la puerta: dar, prestar o negarse. *Marcharse* de un pueblo en crisis o quedarse. *Alzamiento*: unirse, defender o apartarse.
+- Los residentes hacen lo que dice su carácter en el acto; a la vida seguida se le pregunta. El mismo acto tiene el mismo efecto para todos.
+- Cada clase se puede dejar siempre al carácter (orden 217). `--decisiones` en el juego y `strata-report --surprises`; `--live N` cuenta los momentos por clase.
+- Para las capturas, `--panel acusacion|gravamen|vecino|marcharse|alzamiento` (y `ascenso`) espera a que la pregunta llegue sola.
+
+**Cuántas llegan** (16 islas de 100 años, reglas del juego con `choices`, `promotions` y `surprises`; 252 vidas, 7 050 años enteros de 16 a 60; todo
+respondido según el carácter y sin plan de año).
+
+| Clase | Preguntas | De todas | De las cinco nuevas | Por vida | Vidas con alguna |
+|---|---|---|---|---|---|
+| Tentación | 843 | 29,4 % | | 3,35 | 79 % |
+| Boda | 273 | 9,5 % | | 1,08 | 84 % |
+| Ascenso | 376 | 13,1 % | | 1,49 | 44 % |
+| Sospecha | 131 | 4,6 % | 9,6 % | 0,52 | 35 % |
+| Gravamen | 869 | 30,4 % | 63,4 % | 3,45 | 42 % |
+| Vecino | 345 | 12,1 % | 25,2 % | 1,37 | 37 % |
+| Marcharse | 2 | 0,1 % | 0,1 % | 0,01 | menos del 1 % |
+| Alzamiento | 24 | 0,8 % | 1,8 % | 0,10 | 7 % |
+
+**No llega a lo que pedía el diseño** (una sorpresa al año de mediana y ninguna clase por encima del 25 %). La mediana es **0**: el 70 % de los años no trae
+ninguna, el 23 % una, el 6 % dos y el 2 % tres o más (media 0,40; el que más, 9). Solo de las nuevas, el 84 % de los años no trae ninguna (media 0,19).
+Por vida, la mediana es 0,34 al año, y solo el 5 % de las vidas llega a una. El gravamen (30 %) y la tentación (29 %) pasan del 25 %. Entre las vidas que
+cumplen 16 hacia el año 41 el gravamen sube al 37 % y la tentación baja al 22 %. **No se ha cambiado ninguna frecuencia**: es decisión de Diego.
+
+**Qué responden los residentes** cuando nadie es seguido (50 islas de 100 años; en 24 de 200 sale lo mismo con menos de un punto de diferencia):
+
+| Clase | Por isla | Lo que eligen |
+|---|---|---|
+| Sospecha | 1 464 | calla 96,3 %, lo niega 2,9 %, paga 0,8 % |
+| Gravamen | 17 678 | paga 19,9 %, esconde 80,1 % |
+| Vecino | 5 410 | da 3,9 %, presta 20,1 %, se niega 76,0 % |
+| Marcharse | 25 | se va 93,6 %, se queda 6,4 % |
+| Alzamiento | 217 | se une 2,6 %, defiende 1,7 %, se aparta 9,8 %, no se pronuncia 86,0 % |
+
+**Qué le hace al mundo.** Mismas semillas con y sin la capa, `choices` en las dos (`docs/audit/game_map_{choices,surprises}_{100,200}y_2026-12-28`). Medidas
+fijadas antes de mirar. «Suerte» es la prueba del laboratorio (`lab/trial.rs`: de cada cien repartos al azar de las islas, cuántos dan una diferencia igual o
+mayor), con 100 000 repartos porque la exacta no pasa de 20 islas; ± son dos errores de la diferencia por semilla.
+
+| Por isla | 50 × 100 años: sin → con | Diferencia | Suerte | 24 × 200 años: sin → con | Diferencia | Suerte |
+|---|---|---|---|---|---|---|
+| Población | 2 677 → 2 721 | +44 ± 71 | 51 % | 2 787 → 2 800 | +13 ± 22 | 72 % |
+| Muertes por hambre | 449 → 446 | −3 ± 35 | 91 % | 588 → 568 | −20 ± 109 | 59 % |
+| de ellas, sin poder pagar | 298 → 300 | +2 ± 17 | 92 % | 385 → 352 | −33 ± 47 | 20 % |
+| Alzamientos | 2,0 → 2,0 | 0,0 ± 1,0 | 46 % | 3,8 → 2,7 | −1,2 ± 1,7 | 31 % |
+| Hurtos | 6 560 → 6 509 | −51 ± 223 | 79 % | 13 112 → 13 034 | −78 ± 486 | 63 % |
+| Gini (‰) | 542 → 537 | −5 ± 12 | 16 % | 620 → 606 | −14 ± 23 | 38 % |
+| Hogar mediano (monedas) | 1 905 → 1 849 | −56 ± 102 | 96 % | 1 296 → 1 358 | +63 ± 125 | 59 % |
+| En manos del 10 % más rico | 36,2 → 36,1 % | −0,1 ± 1,1 | 58 % | 42,8 → 41,8 % | −1,0 ± 2,2 | 45 % |
+
+En total los alzamientos los ganan los rebeldes 82 → 79 veces, el gobierno 13 → 13 y quedan en tablas 5 → 7 (100 años); 77 → 53, 12 → 7 y 3 → 4 (200 años). Finales a
+los 100 años: continuidad 38 → 39, guerra civil 6 → 3, hambruna 4 → 1, deposición 1 → 3, motines 1 → 4; a los 200, continuidad 22 → 23. **Ninguna diferencia se
+distingue de la suerte**, así que con estas islas no se ve que la capa cambie el equilibrio; con tan pocas, un efecto pequeño tampoco se vería.
+Todas las monedas se conservan. Ocho islas de 100 años con `goods`, `hands`, `posts` y `promotions` además acaban sin fallos y con las monedas cuadradas cada día.
+
+**Tiempo por día simulado** (semillas 1, 2, 3 y 5, 200 años, de una en una): 0,398 ms con `choices` y 0,460 con `surprises` de media (+16 %). Los años 1-20,
+0,144 → 0,147; 81-100, 0,51 → 0,56; 121-160, 0,52 → 0,68 (la peor parte, +31 %); 181-200, 0,56 → 0,61. Casi todo está en el último día del mes, que pasa de
+1,8 a 2,8 ms. Son islas distintas con y sin la capa; por habitante el aumento es el mismo (+16 %).
+
+**Diferencias conocidas**, aceptadas, entre que responda la vida seguida y que nadie la siga:
+- Si una respuesta mueve monedas y tarda, las casas más pobres del pueblo se eligen sin contar ese movimiento, y el gravamen pagado tarde no llega a las obras del mes.
+- Esa noche, el gravamen que espera respuesta aún se cuenta como dinero de la casa en el descontento por desigualdad, en los motines y al designar a un gobernante
+  por su riqueza. En el concejo, las aldeas, las casas nuevas, los productos, las marchas y los vecinos ya no: ahí se descuenta.
+- La casa que un momento en espera necesita se marcha al amanecer: la crónica lo cuenta un día después.
+- Un adulto sin padres vivos puede acabar en otra casa tras una boda respondida tarde (visto dos veces en la semilla 8). La prueba de las marchas se
+  llama ahora `answers_of_character_leave_these_islands_as_residents_do`, que es lo que comprueba.
+- Con los alzamientos dejados al carácter, la crónica dice de qué lado se pone la vida seguida; sin seguirla no se escribe. Es una línea, no cambia nada más: `surprises_delegated.rs`
+  lo comprueba en la semilla 1 con `promotions` (20 años; crónica, personas, hogares, monedas, opiniones y muertes) y, sin `promotions`, historia idéntica en las semillas 1-3.
+- El tutor de un menor que deja solo una boda tardía se arregla solo con `surprises`: las partidas de `choices` tienen que repetirse igual.
+
+**Capturas y arreglos.** Mirando las cinco tarjetas en el juego: «debe 1 monedas» (ahora la cantidad trae su nombre), el consejo de la pareja cortado por el borde
+(los párrafos usan todo el ancho del panel) y «sirve a orden» (ahora «al orden», también en las tarjetas de antes). Cada uno con su prueba.
+`game_surprises.save` es la partida congelada (semilla 12): se juega hasta que cada clase se ha respondido al menos una vez, lo que pasa en el año 28,
+y se guarda cien días después, aún en el año 28.
+
+**Revisión final.** Arreglado, cada cosa con su prueba: devolver el gravamen al jugador no servía hasta un año después, porque la palabra dada seguía
+valiendo (ahora la siguiente ocasión pregunta); quien se marchaba con un cargo leía que lo dejaba y no que se había ido; pagar lo que falta no avisaba de la
+mala fama; y la casa que debía responder por el gravamen podía gastarlo esa noche en una casa o una aldea.
+
+**Raro para el juego.** El gravamen suele ser calderilla: en 183 preguntas la mitad son de 21 monedas o menos, una de cada quince de una sola, y la mediana es el 0,1 %
+de lo que hay en casa. El vecino pide mucho: 3 920 monedas de mediana, un 35 % de la bolsa. Se responde a menudo a lo que no importa y poco a lo que sí. Un 80 % que
+esconde los ahorros y un 96 % que calla dejan casi iguales a los residentes. Marcharse casi no se verá: 2 preguntas en 252 vidas.
+
+**Pendiente.** La respuesta de Diego: ¿se quiere una sorpresa al año, y cómo (más ocasiones de las que ya hay, o más clases)?, ¿el gravamen se pregunta solo cuando pesa
+en la casa?, y ¿se enciende en el juego? Hasta entonces, **apagada en el juego y fuera de `all`**. No hay captura de una tarjeta con dos opciones cerradas (dar y prestar
+se cierran juntas si faltan monedas, y no salió sola). `campaign/cards.rs` pasa de 1 200 líneas.
+
+## Las imágenes del menú: una escena viva de cada modo (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Los cuatro modos ya tienen sus gráficos, pero quien abría el juego solo veía el mapa de la isla y no sabía qué podía jugar.
+Junto a la columna del menú se turnan ahora la isla, una vida, una familia, un pueblo con quien lo gobierna y el banco del laboratorio.
+
+**Qué hay.**
+- `apps/bevy/src/cover.rs` (`Cover`) dice qué imagen toca; no dibuja escenas propias: usa las de `seats` y `lab`. Cada una dura 11 s (17 s la
+  ladera de una familia) y entre dos cae un telón. Cada vuelta enseña otra escena: otra vida, otro pueblo, otra parte de la familia.
+- Botones con el nombre de cada modo y las flechas izquierda y derecha. La elegida se queda y va cambiando de escena; pulsarla otra vez la
+  cambia ya. Quien toca la semilla vuelve a ver su isla y su ficha.
+- `cover/cast.rs` elige de quién trata. Con una partida empezada, de ella: la vida seguida, su familia, sus pueblos. Si aún no tiene
+  familias o gobernantes, y antes de la primera partida, de una isla de muestra: 300 fundadores y 40 años con las reglas del juego,
+  vividos a trozos de 6 ms por fotograma. El texto dice siempre si es «Tu isla» o «Isla de muestra» y el año. No abre con tumbas ni enfermos.
+- El laboratorio enseña el experimento del jugador, quieto, si tiene uno; si no, dos islas recién fundadas sin repeticiones ni veredicto.
+- Al cerrar el menú se sueltan la isla de muestra y las dos del banco. La línea de estado ya no se escribe sobre el menú.
+
+**Decisión.** Los botones enseñan, no empiezan: elegir cómo se juega es del diseño «un mundo, muchas sillas», que añade sus entradas al menú.
+
+**Pruebas.** Cada imagen toma la cámara y la devuelve, ninguna cambia la partida, nada queda al empezarla, el laboratorio abre en sus preguntas
+y no en la muestra. `--modo vida:3` captura la cuarta escena de una vida (también `isla`, `linaje`, `gobierno`, `laboratorio`).
+
+**Pendiente.** No se ha probado en una tarjeta gráfica real ni en el navegador. Con menos de 770 px de ancho solo se ve la isla.
+
+## Harina, pan y cerveza: los primeros productos (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Por qué.** Primera parte de «productos y empresas» (`docs/superpowers/specs/2026-12-27-companies-design.md`). Hasta ahora nadie hacía el
+pan: el grano se comía y ya. Diego pidió que empiece con los tiempos (nadie tiene horno al fundar la isla) y que un horno en casa
+cueste lo que cuesta: saber hacerlo, materiales, brazos o dinero.
+
+**Construido** (capa `goods`, bit 4 de la segunda palabra de banderas, órdenes 218 y 219; `campaign/goods/`, `data/world/goods_rules.json`).
+- *En casa.* Cada hogar hierve su grano. Tiene horno o molino de mano solo si alguien sabe construirlo, hay leña y barro, brazos y con qué
+  pagar lo que no pone; o usa el de familia y amigos. Se gastan, se arreglan, se heredan y arden con la casa.
+- *El vecino que hornea.* Con la rotación de cultivos sobra grano, y quien tiene buena mano hace el pan de otros por monedas.
+- *Los talleres.* Con pesos y herramientas de hierro el pueblo puede levantar horno, molino y cervecería: caja propia, gente que trabaja
+  allí unos días por semana, precio según lo que cuesta. Cierran si no se pagan, si falta grano o si nadie sabe hornear.
+- *Órdenes* de quien gobierna: levantar o cerrar un taller y prohibir la cerveza. *Página* «Del campo a la mesa» en Gobierno; horno, molino
+  y cervecería se ven en el pueblo cuando existen y paran si nadie trabaja. `--talleres` en el juego, `strata-report --goods`.
+
+**Medido** (100 semillas de 100 años, `all,goods` frente a `all,hands`, misma semilla con y sin):
+
+| Media por isla | Sin `goods` | Primera medida | Ahora | Diferencia ahora (± 2 errores) |
+|---|---|---|---|---|
+| Población a los 100 años | 2 640 | 2 780 | 2 719 | +78 ± 57 |
+| Muertes sin poder pagar | 316 | 391 | 336 | +20 ± 13 |
+| Motines | 23 | 27 | 23 | −1 ± 4 |
+| Riqueza mediana del hogar | 1 974 | 819 | 1 675 | −299 ± 111 |
+| Gini (‰) | 538 | 698 | 592 | +55 ± 9 |
+| Muertos en epidemias | 708 | 786 | 800 | +92 ± 41 |
+| Migrantes | 132 | 25 | 67 | −65 ± 15 |
+| Alfabetización (‰) | 451 | 511 | 515 | +64 ± 32 |
+
+De 100 islas acaban en continuidad 73 (antes 74), hambruna 6 (6), guerra civil 11 (5), motines 8 (8), deposición 2 (7). No es neutro: más gente, más letrada y algo
+más desigual, con un hogar mediano un 15 % más pobre. La guerra civil sube de 5 a 11: con cien islas no se distingue de la suerte, pero hay que vigilarla.
+
+**Lo que enseñó la primera medida.** Con el consuelo que el pan daba al principio (3, 6 y 6 por semana) el hogar mediano acababa el siglo con un 58 %
+menos de monedas, el Gini subía 160 ‰ y morían de hambre sin poder pagar un 24 % más. Apagando las partes una a una, pagar pan y cerveza no
+explica casi nada: lo explica el consuelo. En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
+hasta quedarse sin nada. Ahora el pan consuela poco (1, 2 y 2). Se eligió entre cuatro valores con las semillas 1-24 y se comprobó con las 100.
+
+**Decisiones.** Los pasos y los precios salen de una medida, no del plan (sus números se contradecían: ningún horno podía pagarse).
+Un taller toma días de la semana, no personas enteras. Una orden de abrir se rechaza con menos de 60 días de grano: cerraría al abrir.
+El molino de agua solo ayuda a la cosecha si está en pie y con molinero. Prescindir de todo esto nunca cuesta comida.
+
+**Revisión.** Un revisor nuevo no encontró nada crítico. Arreglado, cada cosa con su prueba en rojo primero: quien se mudaba de pueblo perdía el
+jornal hasta fin de mes; un horno sin nadie que supiera hornear seguía abierto; causas falsas en la crónica; leña de la nada;
+arreglos de hornos ya quemados; órdenes que pagaban un horno que cerraba en el acto; cervecerías en obras con la cerveza prohibida.
+
+**Pendiente.** Una obra abandonada a los dos años no se cuenta en la crónica. La página no dice cuándo frenan el monte pelado o el poco grano. Quien
+hereda y solo tiene molino de mano no recibe el horno. `making.rs` pasa de 400 líneas. El tiempo por día y persona sube un 15 % (el plan pedía 10 %).
+
+**Preguntas abiertas.** Apagada en el juego y fuera de `all`. ¿Debe el trabajo depender de la comodidad? Cada producto nuevo que haga la vida
+mejor (abrigo, muebles) chocará con lo mismo. **Siguiente:** las partes 1 y 4 de Propiedad, que la segunda
+parte de este diseño (pescado salado, paño, muebles) necesita.
+
+## GitHub revisa también las ramas de las sesiones (2026-12-27, rama `claude/ci-ramas`)
+
+**Por qué.** Siete sesiones trabajan en ramas `claude/**` y GitHub solo miraba `main`, `strata/**` y `rust/**`: un fallo de una sesión
+aparecía cuando ya estaba en main.
+
+**Construido.** `.github/workflows/ci.yml` corre en cada subida a `claude/**`, solo en Linux: formato, clippy, simulación, reglas, la vista
+en Bevy, un cuadro dibujado y el paquete web. Windows y Mac se quedan para `main`, `strata/**`, `rust/**` y las propuestas (pull requests),
+porque hay pocas Mac y main tendría que esperarlas. Una subida nueva cancela las pruebas de la anterior en la misma rama; en main no se
+cancela ninguna.
+
+**Límites.** Una rama empieza a revisarse cuando ya trae este archivo, es decir, después de unir main. Lo que solo falla en Windows o en
+Mac se sigue viendo al llegar a main.
+## Los avisos se ven sobre la isla (2026-12-27, rama `strata/avisos-en-pantalla`)
+
+**Por qué.** Una crecida, un brote, una erupción o un incendio se anunciaban solo dentro del panel de Gobierno (O): quien no lo abría se
+enteraba cuando ya había muertos.
+
+**Construido** (la simulación no cambia; las reglas y los días de aviso son los de siempre):
+- Arriba a la derecha sale una línea por peligro: el pueblo, qué viene y en cuántos días. Borde rojo si es seguro o ya está ahí, dorado si
+  es un pronóstico. Primero lo urgente y, dentro de eso, el pueblo de la vida que sigues. Caben cuatro; el resto se cuenta.
+- Al pulsar un aviso se abre el Gobierno de ese pueblo, donde están las órdenes contra él (diques, cuarentena, evacuar, cortafuegos).
+- A toda velocidad un peligro llega y pasa en menos de un segundo: su línea se queda, apagada, hasta cumplir cinco segundos en pantalla.
+- Las palabras salen de un solo sitio, `government::dangers`: el panel da el día del año y la pantalla, los días que faltan
+  (`panels/src/alerts.rs`, `apps/bevy/src/warnings.rs`).
+
+**Comprobado.** Cada día de cuarenta años, la pantalla avisa de lo mismo que el panel, ni más ni menos, y salen los cuatro peligros.
+
+**Límites.** No paran ni frenan el tiempo. Se esconden mientras hay un panel abierto.
+## La partida tiene final (2026-12-27, rama `strata/final-de-partida`)
+
+**Por qué.** Al cumplirse los 200 años los días se paraban sin decir nada: parecía un fallo.
+
+**Construido** (la simulación no cambia: solo se lee):
+- Al pasar el último día se abre «Fin de la partida»: quién fundó la isla y cuántos viven, cómo creció, las vidas que seguiste
+  con su edad y su año, cuántos descienden de la primera y cuántos viven, y las cuatro mejores historias de la isla.
+- Botones a la crónica, las historias y el linaje, y «Otra isla», que lleva al menú (también en una tableta, sin tecla Esc).
+- Se abre una vez sola y espera si estás leyendo otra cosa. Al cerrarla la isla se puede seguir mirando; si pulsas seguir, vuelve.
+- `Campaign::followed_lives` lee de las órdenes de la partida a quién se siguió, así que vale también para una guardada
+  (`panels/src/ending.rs`, `apps/bevy/src/ending.rs`).
+
+**Comprobado.** Una partida entera de 100 años, pasando de heredero en heredero, cuenta a todos; la descendencia coincide con la del
+panel de Linaje.
+
+**Límites.** Es la misma página para una isla próspera que para una vacía: no juzga cómo te fue.
+## La isla suena (2026-12-27, rama `strata/sonido`)
+
+**Por qué.** El juego era mudo (PENDIENTE 14.4).
+
+**Construido** (la simulación no cambia):
+- *Lo que suena siempre*, más o menos fuerte según dónde está la cámara: el mar en la costa y desde lejos, el viento (más en invierno), los
+  pájaros de día, los grillos en las noches de verano y el murmullo de un pueblo de cerca, según su gente.
+- *Lo que suena una vez*, por la vida que sigues: una campana si muere, un tambor si a su pueblo le viene un desastre seguro, cuatro notas en
+  un nacimiento o una boda y dos cuando asciende.
+- *Todo se hace con cuentas* al abrir el juego (`sound/synth.rs`): no hay grabaciones que cargar ni licencias.
+- M lo quita y lo pone, y hay un botón abajo a la izquierda para quien juega con los dedos.
+- *Dónde suena* (`sound/speakers_*.rs`). En la web, con el mezclador del navegador, que va aparte y no se corta si un cuadro tarda; empieza
+  al primer toque, porque ningún navegador deja sonar antes, y calla al cambiar de pestaña. En Windows y Mac, con el audio de Bevy. En Linux
+  no suena salvo que se compile con `--features sonido-linux`, que pide `libasound2-dev`: así las sesiones y la CI no necesitan nada nuevo.
+
+**Límites.** No hay música ni voces, y quitar el sonido no se recuerda de una partida a otra. En un iPad con el interruptor en silencio,
+Safari calla también al juego.
+## Los años tardíos corren al doble (2026-12-27, rama `strata/anios-tardios`)
+
+**Por qué.** Una partida dura 200 años y cada década pesaba más que la anterior: en la semilla 42, los años 101 a 120 costaban casi
+dos tercios de lo que costaban los cien primeros.
+
+**Construido** (ninguna regla cambia; la historia es la misma, byte a byte):
+- Los mercaderes contaban a los tripulantes del pueblo, repasando todos los oficios de la isla, una vez por mercader. Ahora cada pueblo los
+  cuenta una vez al día (`trade.rs`, `merchant_voyages`): zarpar mueve grano y monedas, nunca oficios.
+- Los ascensos del mes repasaban todos los oficios por cada pueblo, oficio y rango, y otra vez por cada candidato. Ahora se reparten en una
+  sola pasada (`careers.rs`, `roster`).
+- La comida buscaba el sueldo de cada persona, una por una, cada día. Ahora los lee todos de una vez (`wages_permille`).
+
+| Semilla 42 | Antes | Después |
+|---|---|---|
+| Años 81 a 100 | 7,5 s | 4,0 s |
+| Años 101 a 120 | 10,4 s | 4,8 s |
+| Los 120 años | 26,4 s | 15,0 s |
+
+**Comprobado.** El guardado sale idéntico cada 20 años hasta el 120, en dos semillas. Dos pruebas nuevas vigilan lo que hace válido el
+atajo: que zarpar no cambia la tripulación de ningún pueblo, y que la pasada única dice lo mismo que las búsquedas.
+
+**Límites.** Lo que queda se reparte entre decidir, comer y las cuentas del mes, sin un culpable claro.
+
+## Laboratorio: el banco del taller y sus balanzas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuarto y último modo con gráficos propios. Las islas del experimento flotaban en mar abierto y nada decía que aquello era
+un experimento. Ahora están en el banco de un taller. El motor, las preguntas, las noticias y los veredictos son los de antes.
+
+**Construido** (`apps/bevy/src/lab/workshop.rs` y `balance.rs`; la simulación no cambia).
+- *El banco.* Tablas de madera. Cada isla está en su bandeja de agua con borde de latón; del cristal solo se ven los brillos, para no
+  tapar la isla. El nombre va en una placa de latón, más clara la de la pregunta que se mira.
+- *Las cosas de cada pregunta.* Junto a su isla hay hasta tres objetos del kit que dicen qué cambia: una barca si es el comercio, una casa ardiendo
+  si son los desastres, la vara de medir si es la economía. Al elegir preguntas, sus cosas van saliendo al borde del banco.
+- *Las balanzas.* Una por medida: a la izquierda una piedra (la isla de siempre), a la derecha una pesa dorada (la isla cambiada). Baja el
+  lado que tiene más. Mientras las islas viven se mecen; con el veredicto se inclinan mucho si es claro, poco si es un indicio y
+  quedan a nivel si pudo ser suerte.
+
+**Arreglado.** En invierno, de lejos, la nieve era un ruido de puntos blancos y marrones: su grano es más fino que un píxel a esa
+escala. Ahora se pinta en el suelo, en manchas enteras (de cerca sigue siendo la del juego).
+
+**Decisiones.** Las balanzas comparan las dos islas de la mesa mientras viven y, al acabar, la media de todas las repeticiones, que
+es lo que juzga el veredicto. Crecen con la mesa para que se lean con seis islas. Todo son formas hechas una vez que solo se mueven.
+
+**Pruebas.** Cada pregunta y cada regla tiene sus cosas, ninguna balanza se inclina por suerte, nada pisa una bandeja, solo hay nieve en
+invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres preguntas elegidas.
+
+**Pendiente.** No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
+
+## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
+
+**Hecho.** `wealth.rs` leía solo la bolsa de cada hogar; ahora suma lo que tiene en el banco (lectura: ninguna regla usa esas
+cifras). Yo había escrito, también en el mensaje de esa entrega, que con bancos el hogar mediano «parecía» más pobre porque
+sus ahorros estaban en el banco. **Medido, no es así.**
+
+| 100 años, 50 semillas, reglas del juego (ya con `necessity`) | Sin crédito | Con crédito y bancos, medida vieja | medida corregida |
+|---|---|---|---|
+| Riqueza mediana del hogar | 1 766 | 1 303 | 1 400 |
+| Gini (‰) | 539 | 591 | 643 |
+| Muertes sin poder pagar (suma) | 15 002 | 15 491 | 15 491 |
+| Motines (suma) | 1 102 | 778 | 778 |
+| Continuidad | 38 | 39 | 39 |
+
+Contando los depósitos, el hogar mediano sigue teniendo un 21 % menos y la desigualdad es **mayor** de lo que se leía: los
+depósitos son de los ricos. El crédito con bancos concentra la riqueza (Gini +104) a cambio de menos motines (−29 %), y no
+mejora el hambre. Es un argumento más para dejarlo fuera del juego mientras no cambie eso.
+
+La línea base nueva (`all`, con `necessity`) da las mismas 50 islas, semilla a semilla, que `all,necessity` de ayer.
+
+**Siguiente.** Que el gravamen de riqueza y el motín vean los depósitos (hoy son un refugio), y volver a medir: es la palanca
+evidente contra esa concentración.
+
+## La necesidad entra en las partidas nuevas (2026-12-27)
+
+**Decisión de Diego** (2026-12-27): `necessity` pasa a estar activa en el juego (`CampaignOptions::GAME`) y en `all`. Las
+partidas guardadas antes conservan sus reglas: cada una lleva sus banderas, y las del formato antiguo no pueden llevarla.
+
+**La pregunta que quedaba: ¿se estudia menos?** No. Con las auditorías ya hechas (mismas semillas, con y sin la capa):
+
+| | 100 años, sin | con | 200 años, sin | con | original 100, sin | con |
+|---|---|---|---|---|---|---|
+| Alfabetización (‰, mediana) | 423 | 486 | 999 | 1000 | 358 | 353 |
+| Técnicas ganadas (mediana) | 120 | 130 | 199 | 205 | 121 | 123 |
+| Islas en la era de internet o más allá | 16 de 50 | 28 de 50 | 24 de 24 | 24 de 24 | 5 de 24 | 8 de 24 |
+| Guerras (mediana) | 7,5 | 6 | 8,5 | 6,5 | 7 | 6,5 |
+| Destituciones (mediana) | 6 | 4 | 8 | 5 | 8 | 6,5 |
+| Emigrantes (mediana) | 126 | 104 | 150 | 139 | 136 | 133 |
+
+Quien deja de descansar o de pasear cuando su casa pasa hambre no es quien estaba estudiando; y con menos muertos hay más
+gente que aprende. El resto de las cifras está en la entrada de la capa, más abajo.
+
+**Línea base nueva.** `all` incluye ya la necesidad: las auditorías `docs/audit/game_map_necessity_{100y,200y}_2026-12-27.*`
+son desde hoy la línea base de las reglas del juego (mapa del juego; el original, `original_necessity_100y`).
+
+**Pruebas.** Las de `necessity` comparan ahora el juego con la capa apagada. Ocho pruebas daban por fijo lo que la capa
+mueve; cada una, por su motivo:
+- **Tamaño de las partidas** (`length.rs`, `save_format.rs`): toda partida nueva lleva la segunda palabra de banderas, cuatro
+  octetos más. `save_format` comprueba además que el bit 31 solo, sin esa palabra, se rechaza, y una bandera desconocida en
+  la segunda palabra también.
+- **Una pareja rechazada no vuelve** (`moments.rs`): la prueba dejaba sin contestar las tentaciones de hurto. Con una
+  esperando, llegó una propuesta, la resolvió el carácter y la persona se casó: es lo que la capa `choices` dice que pasa
+  con lo que no se contesta. La prueba contesta ahora todo lo que se le pregunta. No toqué la capa; lo anoto por si su
+  sesión prefiere que una propuesta espere detrás de otra carta.
+- **Un pueblo bien abastecido no ve subir el precio** (`price_signal.rs`, capa fuera del juego): con la necesidad una isla
+  tiene un mes con 204 días de grano de media y una semana por debajo de los 180 de la cotización; el margen de 200 días de
+  la prueba no lo cubre. La prueba se mide en sus cuatro islas de antes (`necessity: false`). El margen es estrecho: queda
+  dicho.
+- **Historias y noticias** (`story_lives.rs`, `panels/lab/news.rs`): buscan en islas concretas una sangre en varios tronos y
+  un alzamiento en doce años; con menos destituciones y alzamientos no aparecen en esas islas. Se miden en las islas en
+  que se escribieron (`necessity: false`).
+- **Corrida bancaria** (prueba mía de `credit`): la prueba tiraba las monedas sueltas del deudor; corregida.
+- **Las siete eras del juego** (`apps/bevy/tests/era_crossing.rs`): pasa a la semilla 32, como pide su propia cabecera cada
+  vez que una regla nueva escribe otras historias. Busqué entre 48 islas las que cruzan las siete eras sin perder ninguna y
+  con cinco años o más entre una y otra: siete lo hacen (11, 16, 29, 32, 33, 34, 35); la 32 es la de saltos más anchos
+  (años 17, 76, 99, 120, 135 y 152).
+
+- **Una escena cabe junto al panel** (`apps/bevy/src/seats`, de otra sesión): no era la prueba. En la escena del campo el
+  tercer compañero de faena quedaba bajo el panel en una ventana de 1920 (0,54 de ancho contra un límite de 0,533). En la
+  isla de antes la persona seguida tenía menos de tres compañeros y ese sitio no se miraba. Lo moví dos centésimas hacia
+  dentro (`seats/life/days.rs`); las 17 pruebas de las escenas pasan.
+
+- **Todos y sus nombres ante el ojo** (`apps/bevy/src/seats/rule`, la vista de Gobierno, llegada a `main` mientras se
+  comprobaba esto): en el concejo, el rótulo de un grupo se ponía bajo su última fila; con un «pueblo» que pesa el 58 % y
+  llena cuatro filas caía 2,6 píxeles en el margen de abajo. Tiene ahora un tope (`hall.rs`).
+
+- **Manos y cargos** (`hands`, `posts`, llegadas a `main` mientras tanto): `tests/hands.rs` contaba los octetos de una
+  partida sin segunda palabra; ahora esa partida es la del juego sin necesidad, y la de `hands` lleva las dos banderas. Dos
+  pruebas se miden en la isla en que se escribieron (`necessity: false`): en una, con la necesidad, un pueblo de la
+  semilla 1 sigue sin nadie al cargo de las obras al cabo de un año (**queda para la capa de cargos mirarlo**); en la otra,
+  la persona que la prueba elige concediendo la carta en una copia un día antes no está entre las que la carta mueve.
+
+**Comprobado**, ya con `main` de hoy fusionado: pruebas de la simulación (99 ejecutables) y del juego
+(`cargo test -p strata-bevy`), todas en verde.
+
+**Un fallo mío, encontrado leyendo el informe.** `strata-report --juego` copia las opciones del juego una a una y no
+copiaba `necessity` (ni `credit` ni `choices`, apagadas en el juego): el informe «del juego» seguía dando la isla de antes,
+con las mismas cifras. Corregido; y al fusionar `main` esa lista escrita a mano desapareció (las reglas cortas de
+`strata/reglas-sin-listas` la sacan de `LAYERS`), así que no puede volver a pasar. Semilla 42, 100 años, antes y ahora: 2 791 → 2 946 habitantes, 4 001 → 3 779 muertes,
+15 → 5 motines, Gini 554 → 517. Solo quedan sin copiar `land` y `offices`, que el juego no usa.
+
+## Los ascensos los deciden personas (capa `promotions`, segunda palabra de banderas, bit 6) (2026-12-27, rama `claude/hopeful-bell-mecdvz`)
+
+**Por qué.** Una plaza libre se la llevaba quien más habilidad tenía, y ya está. Estudiar apenas se notaba, y lo que pensaran los
+demás solo contaba como veto desde el rango 4. Diego pidió que estudiar sirva para ascender y que el ascenso dependa también de la
+mente de los superiores y de otras personas.
+
+**Construido** (`campaign/careers/promotions.rs`, `campaign/moments/promotion.rs`, `data/world/promotions.json`, tarjetas en
+`data/people/moments.json`; sin dados, sin mover moneda). Los requisitos de siempre van primero y no cambian. Entre quienes cumplen:
+- *Mérito*: la habilidad más hasta 200 puntos por haber estudiado en el último año, que se van olvidando.
+- *Quien decide*: el de más rango en ese oficio y ese pueblo. Suma lo que piensa de cada uno: su opinión (de un desconocido, una
+  primera impresión según se parezcan sus valores, siempre menor que una amistad), la familia según lo que esta le importe, y el
+  miedo a que le hagan sombra si es nervioso y amante del estatus. Su sentido de la justicia dice cuánto de eso deja contar.
+- *Los compañeros* pesan un poco, y deciden ellos si no hay nadie por encima.
+- A quien ve muy mal no le da la plaza, aunque quede vacía, durante un año.
+- *La crónica* dice quién decidió. Si alguien con más mérito quedó fuera, lo cuenta con el motivo que más pesó, y el ascenso apunta a ello.
+- *En el asiento* (con `choices`): si diriges el oficio, das las plazas desde el rango 3; si te ofrecen una, la aceptas o renuncias, y
+  quien la recibe te lo agradece. El panel Vida dice quién decide tu ascenso y qué piensa de ti.
+- `Campaign::regard(juez, candidato)` es el único juicio. La mente (`psyche`) enchufará ahí envidia, orgullo y gratitud.
+
+**Medido.**
+
+*¿Sirve estudiar?* (24 islas, 50 años; ascensos de quienes estudiaron frente a los de otros con la misma centena de habilidad)
+
+| Desde el rango | Antes | Con `promotions` |
+|---|---|---|
+| 1 | 1,14 veces | **1,70 veces** |
+| 2 | 1,47 | 1,78 |
+| 3 | 3,41 | 3,09 |
+
+Dentro de una centena quien estudia también suele tener algo más de habilidad: por eso «antes» no es 1. Desde el rango 3 no hay mejora.
+
+En las vidas seguidas (`--live`, semillas 1-5, 84 vidas, 60 años), «Siempre estudiar» pasa de rango 1,22 (cuarto de cinco planes) a 1,39 (el
+primero). Las diferencias son pequeñas y la duración de cada vida pesa mucho: la tabla de arriba es la prueba buena.
+
+*¿Quién gana por favor?* (8 islas, 60 años) De unos 2 250 ascensos, unos 490 (22 %) dejaron fuera a alguien con más mérito: 58 % por
+confianza, 25 % por los compañeros, 11 % por familia y 6 % por miedo a la sombra. Negar la plaza a todos es rarísimo (0,6 por isla).
+
+*¿Empeoran los oficios?* La habilidad media desde el rango 3 no cambia (587 → 588). La de los sanadores baja de 608 a 592, menos de lo que
+varía entre islas.
+
+*La isla* (`strata-audit --seeds 24`, `all` contra `all,promotions`, 100 años; medianas; `docs/audit/game_map_promotions*_2026-12-27.json`):
+
+| | `all` | con `promotions` |
+|---|---|---|
+| Continuidad / motines / deposición / guerra civil / hambruna | 20 / 3 / 1 / 0 / 0 | 20 / 2 / 1 / 0 / 1 |
+| Población | 2 858 | 2 946 |
+| Muertes de hambre por no poder pagar | 358 | 328 |
+| Motines | 16 | 12 |
+| Muertos en epidemias | 655 | 706 |
+| Deposiciones | 5 | 4 |
+| Gini | 539 ‰ | 533 ‰ |
+
+Motines (−27 % de media) y epidemias (+8 %) rozan lo que el azar explica entre cuarenta medidas. No hay señal de que el favor hunda la medicina ni el gobierno.
+
+*¿Cuántas tarjetas?* Siguiendo siempre a quien más rango tiene, una cada dos o tres años.
+
+**Decisiones.** (1) La primera versión apenas dejaba contar al superior: casi nunca conocía al candidato y decidían los compañeros. La
+primera impresión lo arregla. (2) Quien queda fuera no guarda rencor todavía: eso es de la mente. (3) Los tipos de momento desde el
+tercero se delegan con la orden 217: la 212 solo tenía sitio para dos. (4) Partida congelada nueva: `game_promotions.save` (año 9).
+
+**Siguiente.** Está en main, apagada; se prueba con `--decisiones`. Falta decidir con Diego cuándo se enciende para todos. Cuando la
+mente llegue a main, que `views` la lea.
+
+## Cada pueblo reparte sus brazos y alguien lleva cada cargo (capas `hands` y `posts`, apagadas) (2026-12-27)
+
+Parte 1 de Gobernar (`docs/superpowers/specs/2026-12-27-govern-design.md`; plan en
+`docs/superpowers/plans/2026-12-27-govern-hands-and-posts.md`).
+
+**Construido.**
+- **Los brazos** (`campaign/hands.rs`, `data/world/hands.json`): los trabajadores de un pueblo se reparten entre campos, mar, bosque,
+  obras y guardia. Con el reparto de siempre todo da lo de siempre. Cada brazo de más rinde menos que el anterior, la tierra forzada
+  se cansa y tarda años en volver, y pocos en el bosque son casas frías y ninguna nueva. Los brazos públicos de más se pagan cada
+  mes o se fuerzan, que es gratis en monedas y caro en descontento y legitimidad.
+- **Los cargos** (`campaign/posts.rs`, `data/world/posts.json`): una persona con nombre al frente de cada área y de las arcas. Su valía
+  sube o baja lo que da; de ella solo se sabe lo que se dice, que en una de cada cinco personas yerra en una cosa. Nombrar a un
+  familiar por delante de alguien mejor lo paga quien gobierna en opiniones.
+- **Quien gobierna sin ti** (`campaign/govern_ai.rs`, `data/world/govern.json`): una decisión al mes, sin dados. Tu orden deja al pueblo en
+  paz un año.
+- **En el juego**: `cargo strata jugar -- --gobierno`; el panel Gobierno gana «Quién lleva qué» (`packages/panels/src/rule.rs`).
+- **Guardado**: segunda palabra de banderas (bit 31 de la primera), bits 1 y 2; órdenes 213-216.
+
+**Medido** (`strata-audit --seeds 50 --years 100`; medias por isla; «otras 50» son las semillas 51-100 sin capas, para ver cuánto
+cambia el azar solo; la diferencia es semilla a semilla contra `all`, con su error):
+
+| | `all` | otras 50 | con `hands` | con las dos |
+|---|---|---|---|---|
+| Población | 2 580 | 2 527 | 2 566 (−14 ± 40) | 2 432 (**−148 ± 50**) |
+| Nacimientos | 5 307 | 5 287 | 5 306 (−1 ± 54) | 5 095 (**−212 ± 75**) |
+| Protestas / motines | 73 / 28 | 76 / 26 | 72 / 29 | 91 / 34 (**+18 ± 4** / +6 ± 2,5) |
+| Destituciones | 8 | 8 | 7 (−0,9 ± 0,5) | 9,5 (+1,7 ± 0,6) |
+| Guerras | 7 | 7 | 7 (−0,7 ± 0,6) | 9 (+1,2 ± 0,6) |
+| Muertes de hambre: sin grano / sin poder pagar | 157 / 391 | 165 / 394 | 151 / 384 | 177 / 395 |
+| Riqueza mediana | 2 106 | 2 127 | 2 140 (+34 ± 78) | 2 437 (**+332 ± 127**) |
+| Final: continuidad / motines / hambruna / guerra civil / deposición | 34/10/1/3/2 | 32/5/5/5/3 | 33/4/9/3/1 | 29/3/10/4/4 |
+
+**Lo que dice.** Los brazos solos no mueven la isla. Los cargos sí, un poco: un 6 % menos de gente, porque nace menos y no porque muera
+más, con más protestas, más motines y hogares algo más ricos. El precio del pan no se distingue: el máximo es 68 en todas las
+partidas, con capas o sin ellas. Diego dio por bueno ese 6 % (2026-12-27): es el precio
+de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fuera de `--gobierno`.
+
+**Lo que se corrigió al medir** (los números de la tabla son de después):
+- La paga de un cargo era de 24 días de pan al mes: los seis cargos se comían el gravamen entero (semilla 42, 60 años: limosnas de
+  2 118 983 a 355 154 monedas, motines de 15 a 46). Ahora es de un día, casi un honor. Con dos, las destituciones aún subían.
+- Sin las carreras de tierra y de Estado no hay labradores, pescadores ni guardias de oficio, y nadie valía para esos cargos: nombrar
+  a alguien empeoraba el pueblo. Ahora, donde no hay oficio para el cargo, cuenta la habilidad en el propio (`untradedFit`).
+- La deuda por pagas no tenía fin; ahora son tres meses como mucho.
+- De casi todos se decía que «conviene contar las monedas»: la escala de la honradez estaba mal. Ahora las tres frases reparten a la gente.
+- Los valores de una persona van de 20 a 80 y se leían como si llegaran a 255: ningún gobernante podía forzar trabajo y la familia
+  casi no contaba. Con la escala buena, `kinWeight` sube de 3 a 5 para que se note quién antepone a los suyos.
+- Terminar el trabajo forzado un día antes borraba el descontento y dejaba el trabajo gratis: ahora acaba con el mes.
+- **Tiempo**: calcular el calor de la leña una vez por pueblo y día, y no por persona, bajó esa cuenta del 4,1 % al 0,4 % de las
+  instrucciones, con la misma historia byte a byte. En 12 años de la semilla 2 las capas suman un 7 % de instrucciones, con un 10 % más de
+  gente viva al final.
+
+**Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
+quien la lleva.
+
+
+## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Tercer modo con gráficos propios. Quien gobierna quiere saber de un vistazo si su silla aguanta, qué falta y qué arde.
+Dibuja solo lo que la simulación sabe hoy; las reglas nuevas de `docs/superpowers/specs/2026-12-27-govern-design.md` son de otra rama.
+
+**Construido** (`apps/bevy/src/seats/rule.rs` y `rule/`). Se abre con el panel Gobierno (tecla O) y sigue la pestaña del pueblo.
+- *Siempre, si hay quien gobierne*: la sala (la silla se tuerce y se raja cuando baja la legitimidad, las cuatro leyes en la pared, los tres
+  grupos con tanta gente como pesan), la calle (tranquila o en protesta, según el descontento), el granero y el pósito (sacos según los días de grano), el tesoro
+  (cofre según las monedas), los otros pueblos alrededor del mapa (más cerca cuanto mejor es el trato) y el saber (un estante por
+  campo). Las obras salen cuando hay casas en obras.
+- *Lo que apremia va primero*: rebelión, guerra, volcán, fuego, crecida, brote, y durante unos días la llegada al mando y la ley nueva.
+  Los enfermos en cama son los del brote. Si no queda nadie, el pueblo vacío.
+- *Quien gobierna se reconoce*: aro dorado y manto en las dos primeras eras; banda roja, cadena y medalla después.
+
+**Cambios fuera de la vista.** Dos lecturas de la simulación que no cambian nada: `grouping` (qué grupo es cada persona) es pública
+y `epidemic_cases` dice quién está enfermo en el brote de un pueblo.
+
+**Arreglado.** En el panel Gobierno la flecha de «Saber» salía como un cuadro vacío y los números de la derecha se cortaban. En las
+escenas los pinos ya no se ponen rojos en otoño (en la isla ya eran siempre verdes) y un pie largo se dobla en dos líneas.
+
+**Medido.** Leer un pueblo cuesta 0,008 ms al día con 1015 personas, y montar una escena menos de 0,01 ms, sin contar las mallas.
+
+**Pruebas.** `seats/rule/tests.rs` (8) y una en `tests/seats.rs`: siempre hay sala y lo que apremia va delante, nadie sale muerto ni dos
+veces, los sacos siguen al grano, la silla a la legitimidad, y todos caben junto al panel.
+
+**Pendiente.** Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
+tienen escena propia. No se ha probado en una tarjeta gráfica real.
+
+## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Segundo modo con gráficos propios. En Generaciones se juega una familia, y lo que hay que ver es de dónde viene,
+quién queda y qué tiene. Usa el mismo escenario que la vida, que ahora sirve para cualquier asiento.
+
+**Construido** (`apps/bevy/src/seats/line/`, `act.rs`, `terrace.rs`, `tags.rs`; la simulación no cambia). Se abre con el panel Linaje
+(tecla F), pestaña «Descendencia», y muestra la misma familia que el panel: la mayor de la isla o la de la vida seguida.
+- *La ladera.* Un bancal por generación: arriba la casa de la primera persona, abajo el mar. Los vivos están de pie, los muertos
+  tienen su piedra (con cruz y flores si murieron hace menos de un año) y un camino con escalera va de cada uno a sus hijos. La
+  cámara baja sola de la primera generación a la más joven; «Generación anterior» y «Generación siguiente» la llevan a mano. El
+  último bancal está vacío: es para quien venga. Si no queda nadie, la casa es una ruina.
+- *Los que viven* (retrato), *Sus casas* (cofre según sus monedas), *Sus oficios* y *Los que faltan* (cementerio).
+- *Lo que acaba de pasar*: un nacimiento, una boda o una muerte de los últimos 28 días usa la escena de la vida de esa persona.
+- *Nombres.* Una escena puede poner nombres bajo su gente (`Set::names`).
+
+**Decisiones.** Caben 9 por bancal. Se ve primero un hijo de cada uno y luego los segundos, con preferencia por la rama de la vida
+seguida y por las que llegan más lejos; el pie dice cuántos hay y cuántos se ven. Quien desciende por dos lados está en la generación más antigua. La familia se relee
+una vez por semana: 0,5 ms con 909 personas (el panel tarda 3 ms al día).
+
+**Pruebas.** `seats/line/tests.rs` (7) y una en `tests/seats.rs`: están todos los descendientes, cada camino une a un padre con su hijo y
+ninguno se cruza, nadie sale dos veces ni después de muerto, la vida seguida siempre está, todo se pinta en las siete eras, todos caben
+junto al panel y el mundo queda idéntico.
+
+**Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
+reconocía la más antigua.
+
+**Pendiente.** No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+
+## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
+
+**Por qué.** Cada regla es un interruptor de `CampaignOptions`, y unos cincuenta conjuntos los nombraban todos, uno a uno, aunque casi
+todos fueran `false`. Dos ramas que añaden una regla cada una tocan la misma línea en todos ellos. Medido hoy con `git merge-tree`:
+
+| Ramas que se unen | Archivos en conflicto, antes | Con las listas cortas en las dos |
+|---|---|---|
+| Vida (`choices`) y mente (`psyche`) | 35 | 9 |
+| Vida y necesidad (`necessity`) | 38 | 11 |
+| Mente y necesidad | 37 | 11 |
+
+Los que quedan son sitios donde de verdad hay que decidir (el guardado, la lista de reglas, la documentación).
+
+**Construido** (la simulación no cambia):
+- Un conjunto de reglas dice lo que enciende y termina en `..CampaignOptions::NONE`. También `GAME` y `ALL`. Si se apoya en otro del
+  mismo archivo, ya no repite lo que aquel tenía apagado.
+- `scripts/shorten_rule_lists.mjs` lo hace solo, también en una rama a medio construir: se pasa, se confirma y luego se une main.
+- `LAYERS` y `rule_files::FILES` ya no llevan su número: dos ramas que pasan de 48 a 49 se unían sin aviso en un 49 que no compila.
+- `strata-report` entiende cualquier regla por su nombre en `LAYERS`, y `--juego` lee `GAME` en vez de copiarlo a mano. `--help` las lista.
+- `tests/rule_lists.rs` falla si vuelve una lista entera.
+
+**Comprobado.** Un guion aparte leyó los otros conjuntos (144 al unir `choices` y `necessity`) antes y después: dicen lo mismo, regla por regla. El informe sale igual,
+byte a byte, con seis combinaciones de argumentos.
+
+**Límites.** `balance_revision.rs` y `discoveries.rs` conservan su lista a propósito: dicen qué reglas no caben en el guardado antiguo
+aunque `ALL` las encienda. `replay.rs` sigue nombrando cada regla al leer una partida.
+
+**Siguiente.** Que cada rama abierta pase el guion antes de unir main.
+
+## La vida se ve de cerca: 22 escenas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Los modos (vida, generaciones, gobierno, laboratorio) se jugaban todos sobre la misma isla vista de lejos. Diego
+quiere gráficos propios para cada uno y que la vida no sea una sola escena, sino muchas, según lo que la persona vive. Esta es
+la primera entrega: el escenario común y la vida.
+
+**Construido** (`apps/bevy/src/seats/`; la simulación no cambia):
+- *El escenario* (`mod.rs`, `set.rs`). Un rincón en alta mar donde se monta una escena cada vez. Se abre con el panel Vida si se
+  sigue a alguien, la cámara se acerca y el panel queda a un lado; al cerrarlo la cámara vuelve a donde estaba. Las escenas se
+  turnan cada 14 segundos o se eligen con sus botones. Una actividad que se está eligiendo se enseña antes de confirmarla. Una
+  escena nueva es una función que devuelve un `Set` (objetos, personas con su gesto y encuadre).
+- *Las escenas* (`life.rs`, `life/`). Despedida, duelo, boda, nacimiento, cama de enfermo, campo, puesto, taller, oficio, enfermos,
+  descanso, paseo, vecinos, ayuda, compras, capilla, estudio, discusión, juego, escuela, patio y casa. Una boda, un nacimiento o una
+  muerte se enseñan durante 28 días; la casa está siempre.
+- *Todo sale del mundo.* La familia que se sienta a la mesa es la del hogar, con su edad, ropa y oficio; la mesa va de cuencos vacíos
+  a llena según el hambre y las monedas; el cofre enseña las monedas; quien ha muerto no aparece. Los vecinos y compañeros son personas de
+  su pueblo.
+- *Los interiores* (`room.rs`, `furniture/`). Casa, taller y capilla sin techo ni pared delantera, con un aspecto por era, y 18
+  clases de muebles y objetos.
+- *La luz de noche.* `ToonLook::lamp`: un fuego o una farola calienta lo que tiene cerca cuando oscurece, en tres pasos. Solo
+  actúa en el escenario; en la isla vale cero.
+- *El panel Vida* junto al escenario tiene filas más juntas y se desplaza con la rueda: antes el texto se salía por abajo.
+
+**Decisiones.** El escenario está en la misma escena 3D, lejos de la isla, y no en otra cámara: así usa el mismo cielo, la misma hora y
+la misma estación. Las paredes no dan sombra, o la gente viviría a oscuras. Como mucho se hacen seis formas nuevas por cuadro.
+
+**Pruebas.** `seats/tests.rs` (10) y `tests/seats.rs` (2, con la aplicación en marcha): cada actividad tiene escena, nadie sale dos veces ni
+después de muerto, todo se pinta con la paleta en las siete eras, las personas caben junto al panel, la cámara vuelve y el mundo
+queda idéntico (`state_digest`).
+
+**Pendiente.** Generaciones, gobierno y laboratorio sobre el mismo escenario; las flechas y los
+números cortados del panel Gobierno. No se ha probado en una tarjeta gráfica real.
+
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 
 Parte 1 de «un mundo, muchos asientos» (`docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; plan en
@@ -170,8 +891,9 @@ en cumpleaños y momentos: antes los pasaba de largo.
 (4) Un año en el que no cabe nada que elegir (un niño muy pequeño, o seguir a alguien días antes de su cumpleaños) empieza solo.
 (5) Un robo o un aviso solo se achaca al hambre si se pasa hambre ese día; una boda, nunca.
 
-**Pendiente (menor).** Si dejas una página cerrada y empiezas otra partida, esta abre en pausa. En tableta no hay botón de
-seguir los días: tras cerrar la página hace falta teclado.
+**Arreglado después.** Una página dejada sin responder ya no pone en pausa la partida siguiente, nueva o cargada (una pausa
+del jugador sí se conserva). Bajo la línea de estado hay un botón «Pausar» / «Seguir», así que en tableta los días ya no
+dependen del teclado; si algo espera respuesta, «Seguir» vuelve a abrir su hoja.
 
 **Unión de dos versiones.** Dos sesiones construyeron este plan a la vez. La base es la que llegó completa y medida: la
 estructura, los momentos, los paneles, el guardado y las tiradas. De la otra vienen las correcciones de lo que se lee y sus
@@ -186,6 +908,7 @@ cambia nada); y el gasto de ayudar o darse un gusto se paga cada semana, no una 
 
 **Siguiente.** Parte 2 del diseño (personas), con el arreglo de las amistades; espera a la primera pieza de `psyche`. La capa sigue apagada en
 `GAME` y `ALL` hasta la parte 5.
+
 ## Prestamistas de oficio y bancos con depósitos y corridas (capa `credit`) (2026-12-27)
 
 **Por qué.** Diego pidió las tres cosas, no solo el hambre de los fundadores: que prestar sea un oficio y que haya bancos
@@ -585,6 +1308,7 @@ decisión (`cards.rs`) siguen aparte. (5) Aún no hay partida congelada de `cred
 interés ni embargo, deuda apuntada (tarjas, escritura, ley escrita), banca; y que alcance a casas, estudios y oficios. Las
 técnicas ya existen (`letters.tally`, `trade.weights`, `letters.written_law`, `trade.bookkeeping`, `trade.banking`). Es el
 siguiente paso de esta rama, con plan antes.
+
 ## Nadie se queda como una estatua (2026-12-27)
 
 **Por qué.** El usuario pidió seguir puliendo modelos y animaciones. Al mirar los bucles de cerca, casi todas las poses de la gente eran
@@ -777,7 +1501,6 @@ chimeneas; la garza y las mariposas, manchas negras. Solo cambia la vista.
 **Pruebas que cambian, y por qué.** Las dos que exigen que todo color salga de la paleta comparaban también el alfa; ahora admiten,
 además, el alfa exacto de `AIRY`. El color sigue teniendo que ser de la paleta.
 
-
 ## Órdenes de gobierno: abrir el pósito, acuñar, dar carta de pueblo
 
 **Por qué.** Diego preguntó qué le falta a la simulación para ser más interactiva y completa, y pidió empezar. Lo más
@@ -852,7 +1575,6 @@ puerta. Ahora anda, así que perro y gato pasan a la lista de los que vagan, con
 
 **Límites.** La hora de las ventanas es la del cielo, no la de cada familia. Las láminas de cerca de los animales
 (`animales_de_cerca.png`) enseñan el perro anterior.
-
 
 ## Indexación y clima entran juntos en las partidas nuevas
 
@@ -964,6 +1686,7 @@ los fundadores el precio justo del pósito (26), los umbrales de tesorería del 
 de obras (40) y los costes de cuarentena, aldea y funeral; se lo he pasado a esa sesión.
 
 **Siguiente:** dieta.
+
 ## Moneda por cabeza: el resto de las cantidades fijas
 
 **Por qué.** La auditoría independiente de `indexation` (100 semillas, sesión de reglas de era: guerra civil 350 → 30 ‰,
@@ -1191,6 +1914,7 @@ aerogenerador de 9,9 m puesto en el sitio del molino. Diego pidió una regla par
 **Lo que no arregla la vista.** El aspecto de las eras 6-7 no se ve en ninguna partida: en 42 semillas de 100 años,
 ninguna pasa de la era 5 (Internet y redes, años 86 a 100, en 11 de ellas). Depende del ritmo de los descubrimientos
 (`data/world/discoveries.json`). Abierto: acelerar las últimas eras, alargar la partida o dejarlo como está.
+
 ## Por qué se alzan los pueblos nuevos: la moneda por cabeza (capa `indexation`, bandera 25; fuera del juego y de «all»)
 
 **Pregunta de Diego.** «Encuentra por qué se alzan los pueblos nuevos.»
@@ -1247,6 +1971,7 @@ indexados la cuota de fundar aldea (300), los umbrales de carreras ni el coste d
 `mint`, `price_signal` y `diseases`.
 
 **Siguiente.** Decidir si entra en el juego; después la caja común de la comarca.
+
 ## Enfermedades con nombre y con causa (capa `diseases`, bandera 24)
 
 **Por qué.** Segundo paso del modelo biológico. La capa de epidemias tenía una sola enfermedad, tirada una vez al año
@@ -1550,6 +2275,7 @@ nueva: carga un mundo con cartas y un sexto pueblo y la vista sigue corriendo.
 
 **Siguiente.** Averiguar por qué los pueblos nuevos caen en guerra civil (medir descontento y legitimidad de los pueblos
 ascendidos contra los fundadores, mes a mes) antes de pensar en activar las cartas en el juego.
+
 ## La auditoría ve los pueblos nuevos (cartas)
 
 **Fallo.** Con `charters`, el bucle mensual de la auditoría (`src/audit/mod.rs`) solo miraba los cinco pueblos fundadores, pero
@@ -1578,6 +2304,7 @@ motines.
 pueblos pequeños pierden técnicas. Pero la era de la isla solo pide que cada técnica la tenga algún pueblo
 (`settle_era`): un pueblo nuevo puede sumar, nunca restar. La caída tiene que venir de los fundadores, que saben menos
 (más pequeños tras la partida de colonos, o con menos contacto por las guerras). Sin medir todavía.
+
 ## El precio del grano vuelve a decir algo (capa `price_signal`, bandera 18)
 
 **Por qué.** El precio más alto era 68 en las 50 semillas de la auditoría. Dos causas:
@@ -1801,6 +2528,7 @@ X» de varias pruebas apagaban también esas capas. Corregido igual que antes.
 
 **Preguntas abiertas.** Las aldeas subieron la guerra civil base de 280 a 400 ‰ (pueblos más grandes); los motines suben
 un poco con las dádivas (26,5 → 31).
+
 ## Las casas cuestan, los rebaños dan de comer y los desastres dejan heridos (capas `building`, `husbandry`, `wounds`; banderas 13, 14 y 15)
 
 **Por qué.** La escena (casas con fecha de obra, muertos de desastres, rebaños) se hizo sin tocar ninguna regla, y eso
@@ -1936,6 +2664,7 @@ deshacen rápido; quizá una casa deba esperar más de un año vacía. (2) Herid
 `Wound`) sí cambia partidas y necesita bandera. (3) Pueblos nuevos: resuelto como aldeas en la entrada de arriba.
 
 **Siguiente.** Que la vista lea `dwellings`, `unburied` y `herd` en vez de derivarlos (lo hace la sesión de Bevy).
+
 ## Los pósitos: graneros públicos contra los ciclos de motines (capa `posito`, bandera 11)
 
 **Diagnóstico.** Una sonda en los pueblos con ciclo de motines (≥3 motines en la última década) mostró que sus meses de
@@ -4478,6 +5207,7 @@ fundadores (1.100 ocupa 11 bits); detectado por una prueba de ida y vuelta. Los 
 **Abierto.** La isla base ya pierde pueblos enteros hacia el año 60 por las capas de desastres, con o sin rasgos; la divergencia
 mide pueblos habitados. Hay que revisar esa dureza antes de M3. Una revuelta sigue reescribiendo las leyes. **Siguiente.** M3 ya
 se adelantó (linaje); toca M4 (metas).
+
 ## Milestone 27c — Trazar el efecto de las secuelas en el mundo con economía (sin cambios de reglas)
 
 Con la capa de economía fusionada se repitió la medición (8 semillas, 60 años, todas las capas).

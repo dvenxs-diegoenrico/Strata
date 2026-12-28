@@ -172,14 +172,14 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .copied()
-                .filter(|&home| {
-                    let home = &self.homes[home];
+                .filter(|&id| {
+                    let home = &self.homes[id];
                     home.town == town
                         && !home.members.is_empty()
-                        && home.coins >= cost_per_household
+                        && self.purse(id) >= cost_per_household
                 })
                 .collect();
-            founders.sort_by_key(|&home| (self.homes[home].coins, home));
+            founders.sort_by_key(|&home| (self.purse(home), home));
             founders.truncate(rule.max_households);
             if founders.len() < rule.min_households {
                 self.hamlet_totals.no_founders += 1;

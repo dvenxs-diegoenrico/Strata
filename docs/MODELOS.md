@@ -502,6 +502,16 @@ encienden las ventanas de cristal y el fuego conserva su color. Con `--hd no` y 
 
 **Mirar arriba**: Re Pág y Av Pág, o arrastrar con el botón derecho.
 
+## Las escenas de una vida
+
+`apps/bevy/src/seats/` monta de cerca lo que vive la persona seguida. Una escena (`Set`) es una lista de objetos (`Prop`), de personas con
+su gesto (`Actor`) y un encuadre (`Eye`); las medidas son las del kit, a escala 6. Los muebles (`furniture/`) y las habitaciones (`room.rs`)
+tienen una forma por era y solo usan colores de la paleta. Para añadir una: una función en `seats/life/`, su nombre en `Scene` y, si es de
+una actividad, su línea en `Scene::of_activity`; las pruebas miran el resto.
+
+Para verlas: `--captura casa.png --panel vida --escena casa [--era 1-7] [--dias N] [--hora H]`. Claves: `despedida duelo boda nacimiento
+enfermedad campo puesto taller oficio enfermos descanso paseo vecinos ayuda compras capilla estudio discusion juego escuela patio casa`.
+
 ## Cómo verlos
 
 ```sh
@@ -524,3 +534,31 @@ pantalla, con `xvfb-run -a` delante.
 - Los objetos largos (carro, barcas, valla, dique) están tumbados a lo largo de x; al colocarlos hay que girarlos.
 - Las formas compartidas del final de `buildings.rs` merecen su propio archivo (`kit/shapes.rs`).
 - En la fila a escala, los nombres de los modelos más pequeños se pisan.
+
+## Las escenas de una familia
+
+`seats/line/` hace lo mismo con todos los que descienden de una persona (`Kin`). La ladera se construye con tres piezas de `terrace.rs`: el
+bancal, su muro de piedra seca y el camino con escalera que baja de una persona a su hijo. Los nombres que cuelgan bajo la gente son
+`Set::names`. Para verlas: `--captura ladera.png --panel linaje --escena ladera --dias 26880 --cuadros 110`. Claves: `ladera retrato casas
+oficios tumbas nace casan muere`; las tres últimas solo se ven si ha pasado en los últimos 28 días.
+
+## Las escenas de un gobierno
+
+`seats/rule/` hace lo mismo con un pueblo (`Reign`: quién gobierna, los grupos, el grano, el tesoro y lo que apremia). Los muebles propios
+son la silla, las leyes y los sacos (`furniture/rule.rs`), y el mapa, los estantes del saber y el volcán (`furniture/realm.rs`). Para
+verlas: `--captura sala.png --panel gobierno --escena sala --pueblo 2 --dias 13524 --cuadros 110`. Claves: `sala calle granero tesoro
+pueblos obras saber nadie` y las que apremian: `rebelion guerra volcan fuego crecida brote mando ley`; pedidas sin que pase nada, el pie
+sale vacío.
+
+## Las imágenes del menú
+
+Junto al menú de inicio se turnan la isla y una escena de cada modo, hechas con las piezas de los asientos y del taller (`cover.rs`,
+`cover/cast.rs`). No hay modelos nuevos: una escena nueva de una vida o de un pueblo sale aquí sola si va en `WELCOME` (vidas) o en su
+`reel`. Para verlas: `--captura menu.png --modo gobierno:2 --cuadros 100`.
+
+## El taller del laboratorio
+
+`apps/bevy/src/lab/workshop.rs` pone el banco, las bandejas y las cosas de cada pregunta alrededor de las islas; `balance.rs`, las
+balanzas. Las cosas son modelos del kit con el lado mayor puesto a 1: una regla nueva necesita la suya en `tool` (hay una prueba que lo
+pide). Para verlo: `--captura taller.png --laboratorio 1::3 --cuadros 90` (`0:3` es la página de preguntas con tres elegidas,
+`1:0:3` el primer pueblo de cerca). Con menos de unos 60 cuadros la captura puede salir negra: aún no están los materiales.

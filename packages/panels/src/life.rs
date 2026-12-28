@@ -409,7 +409,10 @@ fn career(sheet: &mut Sheet, world: &World, campaign: &Campaign, id: usize, aliv
     } else {
         format!("Para ascender: {}", gates.join("; "))
     };
-    for line in wrap(&text, 44) {
-        sheet.right.push(Item::Line(line, Tone::Muted));
+    let decides = campaign.promotion_outlook(world, id);
+    for text in [Some(text), decides].into_iter().flatten() {
+        for line in wrap(&text, 44) {
+            sheet.right.push(Item::Line(line, Tone::Muted));
+        }
     }
 }

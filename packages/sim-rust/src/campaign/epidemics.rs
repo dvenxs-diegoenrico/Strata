@@ -169,6 +169,12 @@ impl Campaign {
         self.immune.len()
     }
 
+    /// Who is ill in the outbreak of a town, by id (read-only: the view shows them in bed).
+    pub fn epidemic_cases(&self, town: usize) -> Vec<usize> {
+        let outbreak = self.outbreaks.iter().find(|o| o.town == town);
+        outbreak.map_or_else(Vec::new, |o| o.cases.keys().copied().collect())
+    }
+
     pub fn epidemic_watch(&self, town: usize) -> Option<EpidemicWatch> {
         let rule = rules();
         self.outbreaks

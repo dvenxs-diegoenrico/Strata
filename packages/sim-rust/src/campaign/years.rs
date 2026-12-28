@@ -75,7 +75,7 @@ impl Campaign {
         past(end) - past(self.day)
     }
 
-    fn free_weeks(&self, world: &World, person: usize) -> u32 {
+    pub(super) fn free_weeks(&self, world: &World, person: usize) -> u32 {
         let rules = rules();
         let small = self.lives[person]
             .children
@@ -88,7 +88,8 @@ impl Campaign {
         let stage = life().stage(world.people[person].age(world.month));
         let owed = rules.owed_weeks.of(stage)
             + (small * rules.small_child.weeks).min(rules.small_child.most);
-        YEAR_TURNS.saturating_sub(owed).max(rules.least_free_weeks)
+        let bought = self.ordered_weeks(person);
+        (YEAR_TURNS.saturating_sub(owed).max(rules.least_free_weeks) + bought).min(YEAR_TURNS)
     }
 
     fn open_year(&mut self, world: &World, person: usize, last: (Vec<String>, bool)) {

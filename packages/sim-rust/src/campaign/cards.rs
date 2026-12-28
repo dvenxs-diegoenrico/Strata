@@ -17,6 +17,13 @@ pub(super) const VALUE_NAMES: [&str; 10] = [
     "riqueza", "estatus", "familia", "fe", "libertad", "orden", "justicia", "lealtad", "saber",
     "placer",
 ];
+/// A value with its article, as a sentence says it.
+fn the_value(name: &str) -> String {
+    match name {
+        "estatus" | "orden" | "saber" | "placer" => format!("el {name}"),
+        _ => format!("la {name}"),
+    }
+}
 pub const AUDIENCES: [&str; 2] = ["familia", "pueblo"];
 const MAX_CARD_OPTIONS: usize = 8;
 
@@ -93,21 +100,7 @@ enum Effect {
         mood: u8,
         relief: u8,
     },
-    #[serde(rename_all = "camelCase")]
-    Loan {
-        source: Source,
-        days: u64,
-        due_days: u32,
-        interest_percent: u64,
-        accept_base: u32,
-        refused: i8,
-        owed: i8,
-        repaid: i8,
-        defaulted: i8,
-        repaid_standing: [i8; 2],
-        defaulted_standing: [i8; 2],
-        relief: u8,
-    },
+    Loan(Favour),
     Endure {
         mood: u8,
     },
@@ -132,6 +125,31 @@ enum Effect {
         base: u32,
         failed: i8,
     },
+}
+
+/// A loan between people: how it is asked for, its terms, and what comes of it.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Favour {
+    source: Source,
+    days: u64,
+    pub(super) due_days: u32,
+    interest_percent: u64,
+    accept_base: u32,
+    refused: i8,
+    owed: i8,
+    repaid: i8,
+    defaulted: i8,
+    repaid_standing: [i8; 2],
+    defaulted_standing: [i8; 2],
+    relief: u8,
+}
+
+impl Favour {
+    /// What is owed for `amount` coins, interest included.
+    pub(super) fn back(&self, amount: u64) -> u64 {
+        amount + amount * self.interest_percent / 100
+    }
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -221,6 +239,18 @@ fn cards() -> &'static Cards {
     })
 }
 
+/// The loan a neighbour makes, whoever asks for it.
+pub(super) fn neighbour_loan() -> &'static Favour {
+    let options = cards().cards.iter().flat_map(|card| &card.options);
+    options
+        .filter_map(|rule| match &rule.effect {
+            Effect::Loan(favour) => Some(favour),
+            _ => None,
+        })
+        .find(|favour| favour.source == Source::Neighbour)
+        .expect("a card asks a neighbour for a loan")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardOption {
     pub label: &'static str,
@@ -229,6 +259,13 @@ pub struct CardOption {
     pub value: &'static str,
     /// Why the option cannot be taken right now.
     pub blocked: Option<&'static str>,
+}
+
+impl CardOption {
+    /// What it is good for: "a la familia", "al orden".
+    pub fn serves(&self) -> String {
+        format!("a {}", the_value(self.value)).replacen("a el ", "al ", 1)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -292,7 +329,7 @@ impl Campaign {
         }
     }
 
-    fn day_cost(&self, home: usize, world: &World) -> u64 {
+    pub(super) fn day_cost(&self, home: usize, world: &World) -> u64 {
         let price = u64::from(self.markets[self.homes[home].town].price);
         self.homes[home]
             .members
@@ -356,7 +393,7 @@ impl Campaign {
                 let firm = self.markets[world.people[person].town].firm / 10;
                 ((day_cost * days).min(firm), None)
             }
-            Effect::Loan { source, days, .. } => {
+            Effect::Loan(Favour { source, days, .. }) => {
                 let amount = day_cost * days;
                 (amount, self.lender(world, person, source, amount))
             }
@@ -376,10 +413,10 @@ impl Campaign {
             Effect::Wage { .. } | Effect::Push { .. } if amount == 0 => {
                 Some("El mercado no puede pagar más horas.")
             }
-            Effect::Loan { .. } if self.obligations.contains_key(&person) => {
+            Effect::Loan(_) if self.obligations.contains_key(&person) => {
                 Some("Ya debe un favor y no puede pedir otro.")
             }
-            Effect::Loan { source, .. } if lender.is_none() => Some(match source {
+            Effect::Loan(Favour { source, .. }) if lender.is_none() => Some(match source {
                 Source::Kin => "Ningún pariente del pueblo puede prestar.",
                 Source::Neighbour => "Ningún vecino puede prestar.",
             }),
@@ -410,13 +447,10 @@ impl Campaign {
                 let (amount, _) = self.option_amount(world, person, rule);
                 let effect = match rule.effect {
                     Effect::Wage { mood, .. } => format!("+{amount} monedas, ánimo −{mood}"),
-                    Effect::Loan {
-                        due_days,
-                        interest_percent,
-                        ..
-                    } => format!(
-                        "+{amount} monedas, devuelves {} en {due_days} días",
-                        amount + amount * interest_percent / 100
+                    Effect::Loan(favour) => format!(
+                        "+{amount} monedas, devuelves {} en {} días",
+                        favour.back(amount),
+                        favour.due_days
                     ),
                     Effect::Endure { .. } => "Sin coste, el hambre sigue".to_owned(),
                     Effect::Heal { shorten, .. } => {
@@ -506,7 +540,7 @@ impl Campaign {
             } else {
                 "él"
             },
-            VALUE_NAMES[value],
+            the_value(VALUE_NAMES[value]),
         ))
     }
 
@@ -602,19 +636,7 @@ impl Campaign {
                     );
                 }
             }
-            Effect::Loan {
-                due_days,
-                interest_percent,
-                accept_base,
-                refused,
-                owed,
-                repaid,
-                defaulted,
-                repaid_standing,
-                defaulted_standing,
-                relief,
-                ..
-            } => {
+            Effect::Loan(favour) => {
                 let lender = lender.expect("checked by blocked");
                 let lender_name = world.people[lender].name(lender);
                 let goodwill = self.lives[lender]
@@ -622,7 +644,7 @@ impl Campaign {
                     .iter()
                     .find(|(peer, _)| *peer == person)
                     .map_or(0, |(_, value)| i32::from(*value));
-                let chance = (accept_base as i32
+                let chance = (favour.accept_base as i32
                     + goodwill / 2
                     + i32::from(self.lives[lender].traits[3]) / 10)
                     .clamp(10, 95) as u64;
@@ -632,25 +654,10 @@ impl Campaign {
                 };
                 if u64::from(draw) < chance {
                     transfer(&mut self.homes, self.lives[lender].household, home, amount);
-                    self.move_opinion(lender, person, -owed);
-                    self.lives[person].hunger = self.lives[person].hunger.saturating_sub(relief);
-                    let due = self.day + due_days;
-                    let back = amount + amount * interest_percent / 100;
-                    self.obligations.insert(
-                        person,
-                        Obligation {
-                            creditor: lender,
-                            creditor_home: self.lives[lender].household,
-                            amount: back,
-                            due,
-                            event: choice,
-                            opinion_repaid: repaid,
-                            opinion_defaulted: defaulted,
-                            standing_repaid: repaid_standing,
-                            standing_defaulted: defaulted_standing,
-                            extended: false,
-                        },
-                    );
+                    self.move_opinion(lender, person, -favour.owed);
+                    self.lives[person].hunger =
+                        self.lives[person].hunger.saturating_sub(favour.relief);
+                    let (back, due) = self.owe(person, lender, amount, choice, &favour);
                     self.event_add(
                         EventKind::Choice,
                         Some(town),
@@ -661,7 +668,7 @@ impl Campaign {
                         ),
                     );
                 } else {
-                    self.move_opinion(lender, person, -refused);
+                    self.move_opinion(lender, person, -favour.refused);
                     self.event_add(
                         EventKind::Choice,
                         Some(town),
@@ -673,6 +680,35 @@ impl Campaign {
             }
         }
         Ok(())
+    }
+
+    /// `debtor` got `amount` coins from `creditor`, as `event` tells, and owes them on these
+    /// terms. Returns what is owed and the day it is due.
+    pub(super) fn owe(
+        &mut self,
+        debtor: usize,
+        creditor: usize,
+        amount: u64,
+        event: usize,
+        terms: &Favour,
+    ) -> (u64, u32) {
+        let (back, due) = (terms.back(amount), self.day + terms.due_days);
+        self.obligations.insert(
+            debtor,
+            Obligation {
+                creditor,
+                creditor_home: self.lives[creditor].household,
+                amount: back,
+                due,
+                event,
+                opinion_repaid: terms.repaid,
+                opinion_defaulted: terms.defaulted,
+                standing_repaid: terms.repaid_standing,
+                standing_defaulted: terms.defaulted_standing,
+                extended: false,
+            },
+        );
+        (back, due)
     }
 
     fn shorten_illness(&mut self, person: usize, days: u32) {
@@ -729,19 +765,24 @@ impl Campaign {
                 outcome = Some((-debt.opinion_defaulted, debt.standing_defaulted));
                 format!("{name} nunca pagó a {creditor}: la deuda se dio por perdida.")
             };
+            // A favour returned, or lost with a life, shames nobody.
+            let blameless = outcome.is_none_or(|(opinion, _)| opinion > 0);
             if let Some((opinion, standing)) = outcome {
                 if world.people[debt.creditor].died.is_none() {
                     self.move_opinion(debt.creditor, person, opinion);
                 }
                 self.shift_standing(person, standing);
             }
-            self.event_add(
+            let event = self.event_add(
                 EventKind::Choice,
                 Some(town),
                 &[person, debt.creditor],
                 Some(debt.event),
                 format!("{text} Esto viene de la decisión del día {}.", origin + 1),
             );
+            if blameless {
+                self.blame_nobody(event);
+            }
         }
     }
 }
@@ -772,6 +813,16 @@ impl World {
 mod tests {
     use super::*;
     use crate::campaign::Difficulty;
+
+    #[test]
+    fn a_value_is_named_with_its_article() {
+        let said = VALUE_NAMES.map(the_value).join(", ");
+        assert_eq!(
+            said,
+            "la riqueza, el estatus, la familia, la fe, la libertad, el orden, la justicia, \
+             la lealtad, el saber, el placer"
+        );
+    }
 
     /// A hungry adult in a seeded world, with the household's earnings frozen in place.
     fn scenario(seed: u32) -> (World, usize) {

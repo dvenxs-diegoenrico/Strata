@@ -13,61 +13,94 @@ use crate::text::wrap;
 /// urgent. Days are shown within the year, as the native panel does.
 pub fn watches(campaign: &Campaign, town: usize) -> Vec<(String, bool)> {
     let year = DAYS_PER_MONTH * MONTHS_PER_YEAR;
+    let day = |day: u32, near: bool| {
+        let day = day % year + 1;
+        if near {
+            format!("hacia el día {day}")
+        } else {
+            format!("el día {day}")
+        }
+    };
+    dangers(campaign, town, day)
+        .into_iter()
+        .map(|danger| (danger.text, danger.urgent))
+        .collect()
+}
+
+/// What threatens a town.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Threat {
+    Flood,
+    Outbreak,
+    Eruption,
+    Fire,
+}
+
+pub struct Danger {
+    pub threat: Threat,
+    pub text: String,
+    /// It is certain, or it is already here.
+    pub urgent: bool,
+}
+
+/// The dangers a town knows of. `when` words the day, told that day and whether it is only a rough
+/// guess: the government panel gives the day of the year, the warnings over the island how many
+/// days are left.
+pub fn dangers(
+    campaign: &Campaign,
+    town: usize,
+    when: impl Fn(u32, bool) -> String,
+) -> Vec<Danger> {
     let mut out = Vec::new();
+    let mut add = |threat, urgent, text: String, answer: Option<&str>| {
+        let text = match answer {
+            Some(answer) => format!("{text} ({answer})"),
+            None => text,
+        };
+        out.push(Danger {
+            threat,
+            text,
+            urgent,
+        });
+    };
     if let Some(watch) = campaign.flood_watch(town) {
+        let day = when(watch.day, false);
         let text = if watch.urgent {
-            format!("URGENTE: crecida segura el día {}", watch.day % year + 1)
+            format!("URGENTE: crecida segura {day}")
         } else {
-            format!(
-                "Pronóstico: posible crecida el día {}",
-                watch.day % year + 1
-            )
+            format!("Pronóstico: posible crecida {day}")
         };
-        let text = if watch.dikes {
-            format!("{text} (diques en obra)")
-        } else {
-            text
-        };
-        out.push((text, watch.urgent));
+        let answer = watch.dikes.then_some("diques en obra");
+        add(Threat::Flood, watch.urgent, text, answer);
     }
     if let Some(watch) = campaign.epidemic_watch(town) {
         let text = if watch.started {
             format!("BROTE: {} enfermos", watch.sick)
         } else {
-            format!("Aviso: posible brote hacia el día {}", watch.day % year + 1)
+            format!("Aviso: posible brote {}", when(watch.day, true))
         };
-        let text = if watch.quarantine {
-            format!("{text} (en cuarentena)")
-        } else {
-            text
-        };
-        out.push((text, watch.started));
+        let answer = watch.quarantine.then_some("en cuarentena");
+        add(Threat::Outbreak, watch.started, text, answer);
     }
     if let Some(watch) = campaign.volcano_watch(town) {
+        let day = when(watch.day, false);
         let text = if watch.urgent {
-            format!("URGENTE: erupción segura el día {}", watch.day % year + 1)
+            format!("URGENTE: erupción segura {day}")
         } else {
-            format!("Señales: posible erupción el día {}", watch.day % year + 1)
+            format!("Señales: posible erupción {day}")
         };
-        let text = if watch.evacuated {
-            format!("{text} (evacuando)")
-        } else {
-            text
-        };
-        out.push((text, watch.urgent));
+        let answer = watch.evacuated.then_some("evacuando");
+        add(Threat::Eruption, watch.urgent, text, answer);
     }
     if let Some(watch) = campaign.fire_watch(town) {
+        let day = when(watch.day, false);
         let text = if watch.urgent {
-            format!("URGENTE: incendio seguro el día {}", watch.day % year + 1)
+            format!("URGENTE: incendio seguro {day}")
         } else {
-            format!("Aviso: posible incendio el día {}", watch.day % year + 1)
+            format!("Aviso: posible incendio {day}")
         };
-        let text = if watch.firebreak {
-            format!("{text} (cortafuegos)")
-        } else {
-            text
-        };
-        out.push((text, watch.urgent));
+        let answer = watch.firebreak.then_some("cortafuegos");
+        add(Threat::Fire, watch.urgent, text, answer);
     }
     out
 }
@@ -132,6 +165,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
             Tone::Alarm,
         ));
     }
+    lending(campaign, town, left);
     let right = &mut sheet.right;
     let warnings = watches(campaign, town);
     if !warnings.is_empty() {
@@ -221,6 +255,13 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
             sheet.buttons.push((label.into(), Action::Run(command)));
         }
     }
+    if crate::rule::offered(world, town) {
+        sheet.buttons.push(("Quién lleva qué".into(), Action::Rule));
+    }
+    if crate::goods::offered(world, town) {
+        let page = ("Del campo a la mesa".into(), Action::Goods);
+        sheet.buttons.push(page);
+    }
     sheet
 }
 
@@ -234,6 +275,48 @@ pub fn era_badge(era: &str) -> &'static str {
         "automated-bio" => "era-bio",
         "strata-horizon" => "era-horizon",
         _ => "era-origins",
+    }
+}
+
+/// How the town lends, what its homes owe, and its bank if it has one (credit rules).
+fn lending(campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+    if !campaign.credit_enabled() {
+        return;
+    }
+    out.push(Item::Gap);
+    out.push(Item::Heading("Crédito".into()));
+    let mut line = |text: String, tone| out.push(Item::Line(text, tone));
+    let (_, how) = campaign.credit_stage(town);
+    line(format!("Aquí {how}."), Tone::Muted);
+    let credit = campaign.town_credit(town);
+    if credit.debtors == 0 {
+        line("Nadie debe nada.".into(), Tone::Plain);
+    } else {
+        line(
+            format!(
+                "Hogares con deudas: {} · deben {} monedas",
+                credit.debtors, credit.outstanding
+            ),
+            Tone::Plain,
+        );
+    }
+    if credit.in_default > 0 {
+        line(
+            format!("Hogares embargados: {}", credit.in_default),
+            Tone::Accent,
+        );
+    }
+    let bank = campaign.bank(town);
+    if bank.open && bank.depositors > 0 {
+        line(
+            format!(
+                "Banco: {} en caja para {} en depósitos",
+                bank.vault, bank.deposits
+            ),
+            Tone::Plain,
+        );
+    } else if bank.runs > 0 && !bank.open {
+        line("El banco quebró y sigue cerrado.".into(), Tone::Alarm);
     }
 }
 
@@ -252,7 +335,7 @@ fn knowledge(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item
     });
     for field in campaign.field_progress(town) {
         let (name, max) = match field.next {
-            Some((next, threshold)) => (format!("{} → {next}", field.label), threshold),
+            Some((next, threshold)) => (format!("{}: hacia {next}", field.label), threshold),
             None => (
                 format!("{} (todo dominado)", field.label),
                 field.points.max(1),
@@ -334,6 +417,34 @@ mod tests {
         };
         let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
         assert!(!sheet_of(&world).contains(&Item::Heading("Saber".into())));
+    }
+
+    #[test]
+    fn the_government_shows_how_the_town_lends() {
+        let mut world =
+            World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..24 {
+            world.advance();
+        }
+        let town = (0..world.town_count())
+            .find(|&town| world.campaign().unwrap().town_credit(town).debtors > 0)
+            .expect("somebody owes something after two years");
+        let left = sheet(&world, town).left;
+        assert!(left.contains(&Item::Heading("Crédito".into())));
+        let owed = world.campaign().unwrap().town_credit(town).outstanding;
+        let says = |what: &str| {
+            left.iter()
+                .any(|item| matches!(item, Item::Line(text, _) if text.contains(what)))
+        };
+        assert!(says("se fía de palabra") && says(&format!("deben {owed} monedas")));
+        let off = CampaignOptions {
+            credit: false,
+            ..CampaignOptions::GAME
+        };
+        let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
+        assert!(!sheet(&world, 0)
+            .left
+            .contains(&Item::Heading("Crédito".into())));
     }
 
     fn sheet_of(world: &World) -> Vec<Item> {

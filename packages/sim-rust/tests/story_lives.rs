@@ -10,12 +10,18 @@ use strata_sim::stories::{sift, Story};
 const YEARS: u32 = 100;
 const DAYS: u32 = 336;
 
-/// Four islands of the game, lived once for all the tests of this file.
+/// Four islands of the game, lived once for all the tests of this file. They are the islands the
+/// stories were found on, before necessity and credit joined the game: with them rulers fall less often, and
+/// none of these four puts one blood on several thrones.
 fn islands() -> &'static [World] {
     static ISLANDS: OnceLock<Vec<World>> = OnceLock::new();
     ISLANDS.get_or_init(|| {
         let live = |seed| {
-            let game = CampaignOptions::GAME;
+            let game = CampaignOptions {
+                necessity: false,
+                credit: false,
+                ..CampaignOptions::GAME
+            };
             let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, game);
             for _ in 0..YEARS * DAYS {
                 world.advance_day();

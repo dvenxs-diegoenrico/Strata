@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Activity, MomentKind, WorkKind};
+use strata_sim::campaign::{Activity, MomentKind, Post, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +16,17 @@ pub enum Command {
     Mint(usize),
     /// Grant a town's oldest hamlet its charter.
     Charter(usize),
+    /// Order a town's hands towards these shares: fields, sea, woods, works, watch.
+    Hands(usize, [u32; 5]),
+    /// Have a town's extra public hands work without pay, or pay them again.
+    Force(usize, bool),
+    /// Put a person at the head of a post, or take it back.
+    Name(usize, Post, usize),
+    Dismiss(usize, Post),
+    /// Have a town build a workshop, or close the one it has.
+    Workshop(usize, WorkshopKind, bool),
+    /// Forbid a town to brew, or allow it again.
+    BanBrewing(usize, bool),
     /// Lay a decree on a town.
     Decree(usize, Decree),
     /// Set a person's trade, while they are still at the first ranks.
@@ -71,6 +82,41 @@ impl Command {
             Self::Charter(town) => world
                 .grant_charter(town)
                 .map(|()| "Carta concedida: la aldea ya es pueblo.".into()),
+            Self::Hands(town, shares) => world
+                .set_hands(town, shares)
+                .map(|()| "Orden dada: los brazos se moverán mes a mes.".into()),
+            Self::Force(town, on) => world.force_labour(town, on).map(|()| {
+                if on {
+                    "Desde el mes que viene nadie cobra por el trabajo del pueblo.".into()
+                } else {
+                    "El trabajo forzado acaba con este mes: luego volverá a pagarse.".into()
+                }
+            }),
+            Self::Name(town, post, person) => world.name_to_post(town, post, person).map(|()| {
+                format!(
+                    "{} queda al frente de {}.",
+                    world.person(person).name(person),
+                    post.name()
+                )
+            }),
+            Self::Dismiss(town, post) => world
+                .dismiss(town, post)
+                .map(|()| format!("Nadie queda al frente de {}.", post.name())),
+            Self::Workshop(town, kind, open) => world.order_workshop(town, kind, open).map(|()| {
+                let name = kind.name();
+                if open {
+                    format!("Orden dada: se empieza a levantar · {name}.")
+                } else {
+                    format!("Orden dada: se cierra por un año · {name}.")
+                }
+            }),
+            Self::BanBrewing(town, on) => world.ban_brewing(town, on).map(|()| {
+                if on {
+                    "Prohibido hacer cerveza: el grano queda para el pan.".into()
+                } else {
+                    "Vuelve a poder hacerse cerveza.".into()
+                }
+            }),
             Self::Decree(town, decree) => world
                 .decree(town, decree)
                 .map(|()| format!("{} decretada.", decree.name())),
@@ -131,12 +177,26 @@ impl Command {
             Self::Answer(person, option) => {
                 let events = |world: &World| world.campaign().map_or(0, |c| c.events().count());
                 let before = events(world);
+                let chosen = option.and_then(|option| {
+                    let card = world.moment(person)?;
+                    card.options.get(option).map(|chosen| chosen.label)
+                });
+                let kind = world.moment_kind(person);
                 world.answer(person, option).map(|()| {
-                    // The last thing told is how it ended: a fine comes after the theft.
-                    let ended = world.campaign().and_then(|c| c.events().next_back());
-                    match ended.filter(|_| events(world) > before) {
-                        Some(event) => event.text.clone(),
-                        None => {
+                    let campaigns = world.campaign().into_iter();
+                    let mut told = campaigns.flat_map(|c| c.events().skip(before));
+                    let ended = match kind {
+                        // They moved; a post left behind is told after it.
+                        Some(MomentKind::Leaving) => told.next(),
+                        // The last thing told is how it ended: a fine comes after the theft, a
+                        // wedding after the decision, a rise after whom it passed over.
+                        _ => told.last(),
+                    };
+                    match (ended, chosen) {
+                        (Some(event), _) => event.text.clone(),
+                        // Not every choice leaves something to tell.
+                        (None, Some(label)) => format!("Elegiste «{label}»."),
+                        (None, None) => {
                             format!("{} decidió a su manera.", world.person(person).name(person))
                         }
                     }

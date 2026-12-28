@@ -244,6 +244,7 @@ impl Campaign {
         self.psyche_tone(event, -1);
         world.log(text);
         self.burn_records(world, town, event);
+        self.shut_shops(town, event);
         let (homes, fields) = self.apply_damage(
             world,
             town,

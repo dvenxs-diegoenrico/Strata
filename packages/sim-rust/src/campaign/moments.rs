@@ -4,19 +4,37 @@
 //! player leaves that kind to character, the usual answer is taken, so the player is asked neither
 //! more nor less often than anyone else is tried.
 //!
-//! What residents do needs the dice of `campaign.choices`; what only a card needs (whose house it
-//! was that nobody robbed) those of `campaign.seat`, so holding a seat moves no other stream.
+//! Option `promotions` adds `Promotion`, a free seat of a trade (`careers/promotions.rs`), and
+//! option `surprises` five kinds from `Accusation` on (`data/people/surprises.json`).
+//!
+//! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
+//! that option; a promotion throws none); what only a card needs (whose house it was that nobody
+//! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
+use super::careers::Seat;
 use super::rumors::Offence;
 use super::*;
 use std::collections::BTreeSet;
 
+mod about;
+mod accusation;
+mod card;
+mod leaving;
+mod levy;
 mod matches;
+mod plea;
+mod promotion;
+mod rising;
 mod rules;
 #[cfg(test)]
 mod tests;
 mod theft;
-use self::rules::{rules, Choice};
+use self::about::{About, Moment};
+use self::card::{coins, Face};
+use self::leaving::Leaving;
+use self::rules::rules;
 
+pub(super) use levy::Levy;
+pub(super) use rising::Stance;
 pub(super) use theft::STEAL;
 
 /// Saved by position: add new kinds at the end.
@@ -24,10 +42,33 @@ pub(super) use theft::STEAL;
 pub enum MomentKind {
     Temptation,
     Match,
+    /// A free seat of a trade (option `promotions`): to give, or to take.
+    Promotion,
+    /// From here on, those of option `surprises`.
+    Accusation,
+    Levy,
+    Plea,
+    Leaving,
+    Rising,
 }
 
 impl MomentKind {
-    pub const ALL: [Self; 2] = [Self::Temptation, Self::Match];
+    pub const ALL: [Self; 8] = [
+        Self::Temptation,
+        Self::Match,
+        Self::Promotion,
+        Self::Accusation,
+        Self::Levy,
+        Self::Plea,
+        Self::Leaving,
+        Self::Rising,
+    ];
+
+    /// Whether a game has this kind, with or without option `surprises`. Promotions can be left
+    /// to character even where nobody will ask about them: saves made so must load.
+    fn in_a_game(self, surprises: bool) -> bool {
+        surprises || matches!(self, Self::Temptation | Self::Match | Self::Promotion)
+    }
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -35,56 +76,14 @@ impl MomentKind {
 pub struct ChoiceTotals {
     pub temptations: u32,
     pub matches: u32,
+    /// Only those the player was asked about.
+    pub promotions: u32,
     pub warned: u32,
+    /// Moments of the followed life by `MomentKind`, asked or left to character.
+    pub asked: [u32; MomentKind::ALL.len()],
     /// Weeks given to a leaning in the years closed so far, and those nothing came of.
     pub planned_weeks: u32,
     pub lost_weeks: u32,
-}
-
-#[derive(Clone, PartialEq, Eq)]
-enum About {
-    /// The home, and whether the watch will notice: decided already, and told to nobody.
-    Theft { victim: usize, noticed: bool },
-    /// Who would marry them.
-    Match { other: usize },
-}
-
-/// Printing a game must not tell the player what no card does: whether the watch will notice.
-impl std::fmt::Debug for About {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Theft { victim, .. } => f
-                .debug_struct("Theft")
-                .field("victim", victim)
-                .finish_non_exhaustive(),
-            Self::Match { other } => f.debug_struct("Match").field("other", other).finish(),
-        }
-    }
-}
-
-/// What a card shows of a moment, beside the gut and the spouse's word.
-struct Face {
-    choices: &'static [Choice; 3],
-    situation: String,
-    costs: [String; 3],
-    risk: Risk,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Moment {
-    person: usize,
-    /// The option character takes.
-    usual: usize,
-    about: About,
-}
-
-impl Moment {
-    fn kind(&self) -> MomentKind {
-        match self.about {
-            About::Theft { .. } => MomentKind::Temptation,
-            About::Match { .. } => MomentKind::Match,
-        }
-    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -92,7 +91,7 @@ pub(super) struct Moments {
     /// Oldest first.
     waiting: Vec<Moment>,
     /// Kinds this seat leaves to character.
-    delegated: [bool; 2],
+    delegated: [bool; MomentKind::ALL.len()],
     pub(super) totals: ChoiceTotals,
     /// Thefts of an answer, for the next day's gossip.
     pub(super) offences: Vec<Offence>,
@@ -102,20 +101,55 @@ pub(super) struct Moments {
     waits: BTreeMap<usize, u32>,
     /// Couples one of whom said no, the lower id first.
     refused: BTreeSet<[usize; 2]>,
+    /// What this seat said about the levy of its home.
+    levy_word: Option<levy::Word>,
+    /// The day each home a neighbour turned to can be asked again.
+    asked_until: BTreeMap<usize, u32>,
+    /// The month each home that chose to stay in a crisis may think of leaving again.
+    stays: BTreeMap<usize, u32>,
+    /// What was wrong in each town when its crisis was last counted (`Campaign::troubles`).
+    crises: [[bool; 5]; MAX_TOWNS],
+    /// Homes that leave at dawn.
+    bound: leaving::Bound,
+    /// Who took a side in the rising of each town.
+    stances: rising::Stances,
 }
 
 impl Moments {
     /// Another life is asked about everything again.
     pub(super) fn new_seat(&mut self) {
-        self.delegated = [false; 2];
+        self.delegated = Default::default();
+        self.levy_word = None;
     }
 
-    pub(super) fn harmless(&self, event: usize) -> bool {
+    /// The followed life lives elsewhere now, and is asked about that home.
+    pub(super) fn new_home(&mut self) {
+        self.levy_word = None;
+    }
+
+    fn harmless(&self, event: usize) -> bool {
         self.harmless.contains(&event)
     }
 }
 
+/// One throw of `campaign.surprises`, of a thousand.
+fn throw(world: &mut World) -> u32 {
+    let own = world.rng.stream("campaign.surprises");
+    roll(own.expect("surprise stream"), 1_000)
+}
+
 impl Campaign {
+    /// Switches `surprises` on; its data is checked here, before the first day.
+    pub(super) fn surprises_turn_on(&mut self) {
+        rules::surprises();
+        self.surprises_on = true;
+    }
+
+    /// Whether the followed life is also asked about surprises (`CampaignOptions::surprises`).
+    pub fn surprises_enabled(&self) -> bool {
+        self.surprises_on
+    }
+
     pub fn choice_totals(&self) -> ChoiceTotals {
         self.moments.totals
     }
@@ -129,6 +163,17 @@ impl Campaign {
         self.choices_on && self.followed == Some(person)
     }
 
+    /// The followed person, when they can speak for this home: 16 or older, and its first member
+    /// or that member's partner living in it.
+    fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
+        let id = self.followed.filter(|&id| self.has_seat(id))?;
+        let first = *self.homes[home].members.first()?;
+        let person = &world.people[id];
+        let partner = world.people[first].partner == Some(id) && self.lives[id].household == home;
+        (person.died.is_none() && person.age(world.month) >= 16 && (id == first || partner))
+            .then_some(id)
+    }
+
     /// Whether the player is asked about this: the followed life, and not left to character.
     fn is_asked(&self, person: usize, kind: MomentKind) -> bool {
         self.has_seat(person) && !self.delegated(kind)
@@ -140,7 +185,14 @@ impl Campaign {
         life.hunger_cause.filter(|_| life.hunger > 0)
     }
 
-    /// Records a choice that harmed nobody.
+    /// What someone thinks of another, 0 when they have no opinion.
+    fn opinion_of(&self, of: usize, about: usize) -> i8 {
+        let mut opinions = self.lives[of].opinions.iter();
+        let known = opinions.find(|(peer, _)| *peer == about);
+        known.map_or(0, |(_, opinion)| *opinion)
+    }
+
+    /// Records a choice that no later loss of rank is blamed on.
     fn told(&mut self, world: &World, who: &[usize], cause: Option<usize>, text: String) -> usize {
         let town = world.people[who[0]].town;
         let event = self.event_add(EventKind::Choice, Some(town), who, cause, text);
@@ -148,13 +200,32 @@ impl Campaign {
         event
     }
 
-    /// Whether what the moment is about can still happen.
-    fn stands(&self, world: &World, moment: &Moment) -> bool {
-        world.people[moment.person].died.is_none()
-            && match moment.about {
-                About::Theft { victim, .. } => self.theft_stands(world, moment.person, victim),
-                About::Match { other } => self.match_stands(world, moment.person, other),
+    /// Whether this choice can explain why `person` lost their rank: with `surprises`, only one of
+    /// their own, never what someone else did to them.
+    pub(super) fn may_blame(&self, person: usize, event: usize) -> bool {
+        !self.moments.harmless(event)
+            && (!self.surprises_on || self.events[event].actors.first() == Some(&person))
+    }
+
+    /// With `surprises`, no later loss of rank is blamed on this choice either.
+    pub(super) fn blame_nobody(&mut self, event: usize) {
+        if self.surprises_on {
+            self.moments.harmless.insert(event);
+        }
+    }
+
+    /// The dice brought a moment: put aside when the player is asked, and done at once by anyone
+    /// else.
+    fn arise(&mut self, world: &mut World, moment: Moment) {
+        if self.has_seat(moment.person) {
+            let kind = moment.kind();
+            self.moments.totals.asked[kind as usize] += 1;
+            if self.is_asked(moment.person, kind) {
+                self.moments.waiting.push(moment);
+                return;
             }
+        }
+        self.act(world, &moment, moment.usual, false);
     }
 
     /// The oldest moment waiting for `person`, if they are the followed one.
@@ -166,22 +237,11 @@ impl Campaign {
             .filter(|_| self.has_seat(person))
     }
 
-    /// Does what was decided. `chosen` when the player said so, not character.
-    fn act(&mut self, world: &mut World, moment: &Moment, option: usize, chosen: bool) {
-        match moment.about {
-            About::Theft { victim, noticed } => {
-                self.act_theft(world, moment.person, victim, noticed, option, chosen);
-            }
-            About::Match { other } => {
-                self.act_match(world, moment.person, other, option, chosen);
-            }
-        }
-    }
-
     /// The start of a day: what still waits is decided by character.
     pub(super) fn settle_moments(&mut self, world: &mut World) {
         let waiting = std::mem::take(&mut self.moments.waiting);
         self.decide_alone(world, waiting);
+        self.leave_at_dawn(world);
     }
 
     fn decide_alone(&mut self, world: &mut World, moments: Vec<Moment>) {
@@ -194,50 +254,6 @@ impl Campaign {
         }
     }
 
-    fn moment(&self, world: &World, person: usize) -> Option<Card> {
-        let moment = &self.moments.waiting[self.waiting_for(world, person)?];
-        let life = &self.lives[person];
-        let face = match moment.about {
-            About::Theft { victim, .. } => self.theft_face(world, person, victim),
-            About::Match { other } => self.match_face(world, person, other),
-        };
-        let choices = face.choices;
-        let options = choices
-            .iter()
-            .zip(face.costs)
-            .enumerate()
-            .map(|(index, (choice, cost))| CardOption {
-                label: &choice.label,
-                cost,
-                risk: if index == 0 { face.risk } else { Risk::Low },
-                value: cards::VALUE_NAMES[choice.value()],
-                blocked: None,
-            })
-            .collect();
-        // The hunch follows temperament, not the usual answer: the card gives nothing away.
-        let gut = choices
-            .iter()
-            .enumerate()
-            .max_by_key(|(index, choice)| {
-                (life.traits[choice.gut.index], std::cmp::Reverse(*index))
-            })
-            .map_or_else(String::new, |(_, choice)| choice.gut.text.clone());
-        let advice = self.advice(
-            world,
-            person,
-            choices
-                .iter()
-                .map(|choice| (&*choice.label, choice.value())),
-        );
-        Some(Card {
-            person,
-            situation: face.situation,
-            options,
-            gut,
-            advice,
-        })
-    }
-
     fn answer(
         &mut self,
         world: &mut World,
@@ -248,8 +264,14 @@ impl Campaign {
         let index = self
             .waiting_for(world, person)
             .ok_or_else(|| self.nothing_to_answer(person))?;
-        if option.is_some_and(|option| option > 2) {
-            return Err("Opción desconocida.");
+        if let Some(option) = option {
+            let face = self.face(world, &self.moments.waiting[index]);
+            if option >= face.choices.len() {
+                return Err("Opción desconocida.");
+            }
+            if let Some(reason) = face.blocked[option] {
+                return Err(reason);
+            }
         }
         let moment = self.moments.waiting.remove(index);
         self.act(
@@ -271,6 +293,7 @@ impl Campaign {
         let mut waiting = self.moments.waiting.iter();
         match waiting.find(|moment| moment.person == person && self.has_seat(person)) {
             Some(moment) if moment.kind() == MomentKind::Match => "Esa boda ya no puede ser.",
+            Some(moment) if moment.kind() == MomentKind::Promotion => "Esa plaza ya no se da.",
             Some(_) => "La ocasión ya pasó.",
             None => "Esta persona no tiene una decisión pendiente.",
         }
@@ -287,6 +310,9 @@ impl Campaign {
         if !self.has_seat(person) || world.people[person].died.is_some() {
             return Err("No llevas la vida de esta persona.");
         }
+        if !kind.in_a_game(self.surprises_on) {
+            return Err("Esta partida no tiene esa decisión.");
+        }
         if self.delegated(kind) == on {
             return Err("Ya se decide así.");
         }
@@ -297,6 +323,11 @@ impl Campaign {
                 .partition(|moment| moment.person == person && moment.kind() == kind);
             self.moments.waiting = rest;
             self.decide_alone(world, now);
+        }
+        // Whatever was answered about the levy ends here, the answer character just gave included:
+        // taken back, the next chance is the player's.
+        if kind == MomentKind::Levy {
+            self.moments.levy_word = None;
         }
         self.inputs.push(Input::Delegate {
             tick: self.day * HOURS_PER_DAY,
@@ -315,7 +346,7 @@ impl World {
         if self.finished() {
             return None;
         }
-        self.campaign.as_ref()?.moment(self, person)
+        self.campaign.as_ref()?.moment_card(self, person)
     }
 
     /// What the moment `moment` shows is about.

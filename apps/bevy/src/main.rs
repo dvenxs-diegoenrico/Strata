@@ -12,17 +12,24 @@
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
 //! on the start menu.
 //! `--decisiones` starts games where the life you follow plans each year and is asked when it is
-//! tempted or could marry (off by default); with it a capture's `--panel` also takes `anio` and
-//! `momento`.
+//! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
+//! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
+//! `gravamen`, `vecino`, `marcharse` or `alzamiento`.
+//! `--gobierno` starts games where each town shares out its hands and someone is at the head of each
+//! post (off by default); with it a capture's `--panel` also takes `brazos`.
+//! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
+//! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
+use strata_bevy::asked::{self, Ask};
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::chunks;
+use strata_bevy::cover::{Cover, CoverPlugin};
 use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
@@ -33,12 +40,15 @@ use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
+use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
 use strata_panels::menu::Order;
+use strata_panels::pictures::Picture;
 use strata_panels::tutorial::Stage;
 use strata_panels::{Command, Kind};
 
@@ -67,12 +77,18 @@ struct Capture {
     /// Look at this tile of the island instead of a town (`--casilla`).
     tile: Option<usize>,
     panel: Option<Kind>,
-    /// Live on until the followed life is asked this (`--panel anio` or `momento`).
+    /// Live on until the followed life is asked this (`--panel anio`, `momento` or a kind).
     ask: Option<Ask>,
+    /// Open the government on who runs what (`--panel brazos`).
+    hands: bool,
+    /// Open the government on the way from the field to the table (`--panel talleres`).
+    goods: bool,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
     /// Show the start menu, or the guide's welcome, in the frame.
     menu: bool,
+    /// The picture beside the menu, and the how manieth of its kind (`--modo`).
+    picture: Option<(Picture, usize)>,
     welcome: bool,
     /// Distinct colors in the saved frame, once it arrives.
     colors: Option<usize>,
@@ -92,6 +108,9 @@ struct Capture {
     trades: bool,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
+    /// Show this scene of the followed life with `--panel vida`, or of the family with
+    /// `--panel linaje` or a town with `--panel gobierno` (`--escena`).
+    scene: Option<seats::Act>,
     /// Show the lab: its questions (0), or an experiment with this many of them (`--laboratorio`).
     lab: Option<LabShot>,
 }
@@ -106,7 +125,8 @@ struct LabShot {
 }
 
 impl LabShot {
-    /// `3`, `3:0` (town 0 up close) or `3:0:5` (after five years); `3::5` keeps all the islands.
+    /// `0` (the questions; `0:3` with three of them chosen), `3`, `3:0` (town 0 up
+    /// close) or `3:0:5` (after five years); `3::5` keeps all the islands.
     fn read(value: &str) -> Option<Self> {
         let mut parts = value.split(':');
         let asked = parts.next()?.parse().ok()?;
@@ -123,21 +143,28 @@ impl LabShot {
     }
 }
 
-/// What a capture waits to be asked.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Ask {
-    Year,
-    Moment,
-}
-
 fn main() -> AppExit {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let given = args.len();
-    args.retain(|arg| arg != "--decisiones");
-    let choices = args.len() < given;
+    let mut given = |flag: &str| {
+        let before = args.len();
+        args.retain(|arg| arg != flag);
+        args.len() < before
+    };
+    let (choices, govern) = (given("--decisiones"), given("--gobierno"));
+    let goods = given("--talleres");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.ask.is_some() && !choices => {
-            eprintln!("Strata: --panel anio y momento van con --decisiones");
+            eprintln!(
+                "Strata: --panel anio, momento y las decisiones por su nombre van con --decisiones"
+            );
+            std::process::exit(2);
+        }
+        Ok(Some(capture)) if capture.hands && !govern => {
+            eprintln!("Strata: --panel brazos va con --gobierno");
+            std::process::exit(2);
+        }
+        Ok(Some(capture)) if capture.goods && !goods => {
+            eprintln!("Strata: --panel talleres va con --talleres");
             std::process::exit(2);
         }
         Ok(capture) => capture,
@@ -163,6 +190,8 @@ fn main() -> AppExit {
         StrataPlugin {
             title: capture.is_none(),
             choices,
+            govern,
+            goods,
             ..default()
         },
         LookPlugin,
@@ -174,6 +203,8 @@ fn main() -> AppExit {
         WildPlugin,
         NamesPlugin,
         LabPlugin,
+        SeatsPlugin,
+        CoverPlugin,
         TouchPlugin,
     ));
     if let Some(capture) = capture {
@@ -194,6 +225,8 @@ fn main() -> AppExit {
         .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
         .add_systems(Update, capture_frame);
+    } else {
+        app.add_plugins((SoundPlugin, SpeakersPlugin));
     }
     app.run()
 }
@@ -234,7 +267,10 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     tile: None,
                     panel: None,
                     ask: None,
+                    hands: false,
+                    goods: false,
                     menu: false,
+                    picture: None,
                     found: false,
                     welcome: false,
                     colors: None,
@@ -246,16 +282,13 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     crisis: false,
                     trades: false,
                     load: false,
+                    scene: None,
                     lab: None,
                 })
             }
             "--panel" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.ask = match value.as_str() {
-                    "anio" => Some(Ask::Year),
-                    "momento" => Some(Ask::Moment),
-                    _ => None,
-                };
+                target.ask = Ask::from_key(&value);
                 if target.ask.is_some() {
                     continue;
                 }
@@ -265,6 +298,14 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "linaje" => Kind::Lineage,
                     "censo" => Kind::Census,
                     "gobierno" => Kind::Government,
+                    "brazos" => {
+                        target.hands = true;
+                        Kind::Government
+                    }
+                    "talleres" => {
+                        target.goods = true;
+                        Kind::Government
+                    }
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
                     "decretos" => Kind::Decrees,
@@ -280,7 +321,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, anio o momento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });
@@ -329,11 +370,27 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     target.welcome = on;
                 }
             }
+            "--modo" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let (key, turn) = value.split_once(':').unwrap_or((&value, "0"));
+                let picture = Picture::from_key(key);
+                target.picture = Some(picture.zip(turn.parse().ok()).ok_or(
+                    "--modo espera isla, vida, linaje, gobierno o laboratorio, y qué vuelta: vida:3",
+                )?);
+                target.menu = true;
+            }
             "--laboratorio" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.lab = Some(
                     LabShot::read(&value)
                         .ok_or("--laboratorio espera preguntas[:pueblo[:año]], como 3 o 3:0:5")?,
+                );
+            }
+            "--escena" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.scene = Some(
+                    seats::Act::from_key(&value)
+                        .ok_or("--escena: casa, campo, boda… de una vida; ladera, retrato, casas… de una familia; sala, calle, granero… de un pueblo (seats::*::Scene::key)")?,
                 );
             }
             "--obra" | "--desgaste" => {
@@ -424,7 +481,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--talleres] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -436,7 +493,11 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
 fn show_lab(commands: &mut Commands, shot: LabShot) {
     use strata_panels::lab::{Lab, Press, Question, Speed, View};
     let mut lab = Lab::new(strata_bevy::SEED, default(), false);
-    for question in Question::all().into_iter().take(shot.asked) {
+    let chosen = match shot.asked {
+        0 => shot.town.unwrap_or(0),
+        asked => asked,
+    };
+    for question in Question::all().into_iter().take(chosen) {
         lab.press(Press::Ask(question), 0);
     }
     lab.press(Press::Years(25), 0);
@@ -468,6 +529,7 @@ fn capture_frame(
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut step: Option<ResMut<Step>>,
+    (mut stage, mut cover): (ResMut<seats::Stage>, ResMut<Cover>),
     island: Option<Res<chunks::Island>>,
     mut frame: Local<u32>,
 ) {
@@ -520,14 +582,25 @@ fn capture_frame(
         show_lab(&mut commands, shot);
         game.lab = true;
     }
+    if let Some((picture, turn)) = capture.picture.take() {
+        // As it is seen before the first game.
+        game.title.started = false;
+        cover.pose(picture, turn);
+    }
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;
     }
     if std::mem::take(&mut capture.welcome) {
         game.tour = Some(Stage::Welcome);
     }
-    if let Some(ask) = capture.ask.take() {
-        live_until(&mut sim, ask);
+    if let Some(scene) = capture.scene.take() {
+        stage.only = Some(scene);
+    }
+    // It may take another island, which the first frames can't build yet.
+    if *frame == FOUND_FRAME {
+        if let Some(ask) = capture.ask.take() {
+            asked::live_until(&mut sim, ask);
+        }
     }
     if let Some(kind) = capture.panel.take() {
         if kind == Kind::Life {
@@ -552,6 +625,8 @@ fn capture_frame(
         panels.toggle(kind, capture.town.unwrap_or(0));
         if let Some(view) = panels.view.as_mut() {
             view.open = site;
+            view.rule = capture.hands.then(Default::default);
+            view.goods = capture.goods;
         }
     }
     // Founding rebuilds the island, which the first frames can't take yet, so `obras` founds
@@ -626,36 +701,6 @@ fn capture_frame(
                 exit.write(AppExit::from_code(3));
             }
         }
-    }
-}
-
-/// Follows the island's first adult through planned years until they are asked `ask`. The game then
-/// stops the days and opens the sheet on its own, as it does for a player.
-fn live_until(sim: &mut Sim, ask: Ask) {
-    let Some(id) = first_adult(sim.world()) else {
-        return;
-    };
-    let _ = Command::Follow(id).run(sim.world_mut());
-    let mut years = 0;
-    while sim.world().person(id).died.is_none() && years < 60 {
-        if sim.world().moment(id).is_some() {
-            if ask == Ask::Moment {
-                return;
-            }
-            let _ = Command::Answer(id, None).run(sim.world_mut());
-        }
-        if sim.world().year_due(id) {
-            if ask == Ask::Year && years == 2 {
-                return;
-            }
-            // Studying and people, when there is room for both.
-            let picked = Command::Year(id, 1 << 2 | 1 << 3).run(sim.world_mut());
-            if picked.is_err() {
-                let _ = Command::Year(id, 0).run(sim.world_mut());
-            }
-            years += 1;
-        }
-        sim.skip_days(1);
     }
 }
 

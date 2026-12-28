@@ -59,7 +59,7 @@ pub struct CreditTotals {
     pub interest: u64,
     /// Paid back, seizures and garnished wages included.
     pub repaid: u64,
-    /// Loans that came due unpaid, and what was then taken by force.
+    /// Households that could not pay what came due in a month, and what was then taken by force.
     pub defaults: u32,
     pub seized: u64,
     /// Given up for lost: after the garnishment, or with a household that died out.

@@ -1,0 +1,173 @@
+//! What stands indoors, as each era makes it. The same table is split logs, turned wood, steel
+//! tube or a white shell; what lies on it says how the home is doing.
+use crate::scenery::Builder;
+
+mod hearth;
+mod home;
+mod realm;
+mod rites;
+mod rule;
+mod tables;
+
+use hearth::{hanging, hearth};
+use home::{bed, chest, cradle, rug, shelf};
+use realm::{lore, map, peak};
+use rites::{altar, arch, candle, toys, vase};
+use rule::{laws, sacks, throne};
+pub use rule::{DAIS, PILE};
+use tables::{board, desk, form, stool, table, workbench};
+
+type Color = [f32; 4];
+
+/// A thing of a room. The numbers say how much: food on the table, coins in the chest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Thing {
+    /// A table for four: 0 bare bowls, 1 a heel of bread, 2 bread and stew, 3 a feast.
+    Table(u8),
+    Stool,
+    /// A long seat for three, with no back.
+    Form,
+    Bed,
+    /// With a child in it or not.
+    Cradle(bool),
+    /// Where the home cooks and warms itself.
+    Hearth,
+    /// Books, or jars of herbs when it is a healer's.
+    Shelf(bool),
+    /// 0 empty and open, 1 a few coins, 2 half full, 3 heaped.
+    Chest(u8),
+    Rug,
+    Desk,
+    Altar,
+    Workbench,
+    Board,
+    Vase,
+    /// An arch of green and flowers, for a wedding.
+    Arch,
+    Toys,
+    Candle,
+    /// What hangs on the wall: pots and herbs, a picture and a clock, a screen, moss.
+    Hanging,
+    /// The chair of whoever rules, from 3 (it stands firm) to 0 (a pole holds it up).
+    Throne(u8),
+    /// The four laws of the council, and how far each goes (0 to 2).
+    Laws([u8; 4]),
+    /// So many sacks of grain in a pile.
+    Sacks(u8),
+    /// A round table with the island on it.
+    Map,
+    /// A shelf for a field of knowledge, and how many of its four boards are full.
+    Lore(u8, u8),
+    /// The volcano, as it is seen from the houses.
+    Peak,
+}
+
+/// How high tables and beds are.
+pub const TABLE: f32 = 0.034;
+pub const BED: f32 = 0.022;
+
+/// What an era makes its furniture of.
+struct Style {
+    top: &'static str,
+    leg: &'static str,
+    cloth: &'static str,
+    metal: &'static str,
+}
+
+const STYLES: [Style; 7] = [
+    Style {
+        top: "wood_light",
+        leg: "wood_dark",
+        cloth: "cloth_undyed",
+        metal: "rock_mid",
+    },
+    Style {
+        top: "wood_light",
+        leg: "wood_mid",
+        cloth: "cloth_madder",
+        metal: "rock_dark",
+    },
+    Style {
+        top: "wood_mid",
+        leg: "wood_dark",
+        cloth: "cloth_moss",
+        metal: "brass",
+    },
+    Style {
+        top: "terracotta",
+        leg: "rock_light",
+        cloth: "cloth_ochre",
+        metal: "rock_light",
+    },
+    Style {
+        top: "bone",
+        leg: "wood_light",
+        cloth: "cloth_indigo",
+        metal: "warm_charcoal",
+    },
+    Style {
+        top: "bone",
+        leg: "plaster_shadow",
+        cloth: "cloth_slate",
+        metal: "cloth_slate_light",
+    },
+    Style {
+        top: "wood_light",
+        leg: "bone",
+        cloth: "cloth_moss_light",
+        metal: "bone",
+    },
+];
+
+struct Make {
+    look: u8,
+    top: Color,
+    leg: Color,
+    cloth: Color,
+    metal: Color,
+}
+
+impl Thing {
+    pub fn moves(self) -> bool {
+        matches!(self, Thing::Hearth | Thing::Cradle(_) | Thing::Candle)
+    }
+
+    pub(crate) fn draw(self, b: &mut Builder, look: u8) {
+        let look = look.min(STYLES.len() as u8 - 1);
+        let style = &STYLES[usize::from(look)];
+        let make = Make {
+            look,
+            top: b.color(style.top),
+            leg: b.color(style.leg),
+            cloth: b.color(style.cloth),
+            metal: b.color(style.metal),
+        };
+        match self {
+            Thing::Table(food) => table(b, &make, food),
+            Thing::Stool => stool(b, &make),
+            Thing::Form => form(b, &make),
+            Thing::Bed => bed(b, &make),
+            Thing::Cradle(baby) => cradle(b, &make, baby),
+            Thing::Hearth => hearth(b, &make),
+            // Before there are books, shelves hold jars.
+            Thing::Shelf(jars) => shelf(b, &make, jars || look == 0),
+            Thing::Chest(coins) => chest(b, &make, coins),
+            Thing::Rug => rug(b, &make),
+            Thing::Desk => desk(b, &make),
+            Thing::Altar => altar(b, &make),
+            Thing::Workbench => workbench(b, &make),
+            Thing::Board => board(b, &make),
+            Thing::Vase => vase(b),
+            Thing::Arch => arch(b, &make),
+            Thing::Toys => toys(b),
+            Thing::Candle => candle(b, &make),
+            Thing::Hanging => hanging(b, &make),
+            Thing::Throne(firm) => throne(b, &make, firm),
+            Thing::Laws(levels) => laws(b, &make, levels),
+            Thing::Sacks(count) => sacks(b, count),
+            Thing::Map => map(b, &make),
+            Thing::Peak => peak(b),
+            Thing::Lore(field, full) => lore(b, &make, field, full),
+        }
+    }
+}

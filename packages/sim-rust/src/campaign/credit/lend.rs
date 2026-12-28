@@ -265,7 +265,12 @@ impl Campaign {
                     self.homes[home].coins += amount;
                 }
             }
-            let interest = amount * stage.rate_permille * u64::from(term) / (12 * 1_000);
+            let rate = if purpose == Purpose::Bread && !rules().bread_interest {
+                0
+            } else {
+                stage.rate_permille
+            };
+            let interest = amount * rate * u64::from(term) / (12 * 1_000);
             let owed = amount + interest;
             self.lending.loans.push(Loan {
                 borrower: home,

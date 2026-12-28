@@ -70,6 +70,10 @@ pub struct UnrestParts {
     pub era: i64,
     /// Households under garnishment (credit rules).
     pub debt: i64,
+    /// Forced labour (hands rules).
+    pub labour: i64,
+    /// Brewing forbidden in plenty (goods rules).
+    pub beer: i64,
     pub relief: i64,
 }
 
@@ -82,6 +86,8 @@ impl UnrestParts {
         self.grievance += other.grievance;
         self.era += other.era;
         self.debt += other.debt;
+        self.labour += other.labour;
+        self.beer += other.beer;
         self.relief += other.relief;
     }
 }
@@ -127,7 +133,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&id| self.homes[id].town == town)
-                .map(|&id| self.homes[id].coins)
+                .map(|&id| self.means(id))
                 .collect();
             coins.sort_unstable();
             let all: u64 = coins.iter().sum();
@@ -144,14 +150,23 @@ impl Campaign {
                 grievance: self.grievance_pressure(town),
                 era: self.era_unrest_pressure(town),
                 debt: self.credit_pressure(town),
+                labour: self.labour_pressure(town),
+                beer: self.ban_pressure(town),
                 relief: self.relief[town] as i64 * rule.relief_weight / people,
             };
-            let pressure =
-                parts.hunger + parts.levy + parts.gap + parts.grievance + parts.era + parts.debt;
+            let pressure = parts.hunger
+                + parts.levy
+                + parts.gap
+                + parts.grievance
+                + parts.era
+                + parts.debt
+                + parts.labour
+                + parts.beer;
             let relief = parts.relief;
             self.unrest_parts[town].add(parts);
             self.levied[town] = 0;
             self.relief[town] = 0;
+            self.ban_felt(town);
             let level = (i64::from(self.unrest[town]) * rule.fade_percent / 100 + pressure
                 - relief)
                 .clamp(0, 1_000);
@@ -207,7 +222,7 @@ impl Campaign {
         let mut levies = Vec::new();
         let (poor_below, exempt) = (self.indexed(rule.poor_below), self.indexed(rule.exempt));
         for id in homes {
-            let coins = self.homes[id].coins;
+            let coins = self.means(id);
             if coins < poor_below {
                 poor.push(id);
             } else if coins > exempt {
@@ -221,8 +236,10 @@ impl Campaign {
             self.unrest[town] = rules().after_riot as u32;
             return;
         }
+        // What a bank cannot hand over to the crowd is not shared out.
+        let mut taken = 0;
         for (id, loot) in levies {
-            self.homes[id].coins -= loot;
+            taken += self.charge(id, loot);
         }
         let share = taken / poor.len() as u64;
         let mut left = taken;

@@ -239,6 +239,10 @@ fn a_refused_match_does_not_come_back() {
                 assert!(!refused.contains(&who), "{who} again");
                 refused.push(who);
                 world.answer(id, Some(2)).unwrap();
+            } else if world.moment(id).is_some() {
+                // Any other moment is answered too (the temptation is let go). Left waiting, a
+                // match that came meanwhile was settled by character, and the person married.
+                world.answer(id, Some(1)).unwrap();
             }
             world.advance_day();
         }

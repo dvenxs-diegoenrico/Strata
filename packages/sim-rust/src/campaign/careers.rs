@@ -23,6 +23,11 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+mod promotions;
+#[cfg(test)]
+mod promotions_tests;
+pub(super) use promotions::{Promotions, Seat};
+
 pub const RANKS: usize = 6;
 const MAX_TRACKS: usize = 32;
 /// Terrain keys a land ladder can weigh, in this order: food, fish, wood, stone, metal.
@@ -451,6 +456,18 @@ impl Campaign {
         })
     }
 
+    /// [`Campaign::wage_permille`] of everyone at once, by person: feeding asks for all of them
+    /// every day, and one pass over the jobs is far cheaper than a lookup each.
+    pub(super) fn wages_permille(&self) -> Vec<u32> {
+        let mut wages = vec![1_000; self.lives.len()];
+        if self.careers {
+            for (&id, job) in &self.jobs {
+                wages[id] = careers().ladder[usize::from(job.rank) - 1].wage_permille;
+            }
+        }
+        wages
+    }
+
     /// The track whose values and temperament fit this person best, plus a little noise. Without
     /// the land layer the score is the plain weighted sum it always was, so old games replay.
     fn best_track(
@@ -515,7 +532,9 @@ impl Campaign {
         if usize::from(job.rank) >= RANKS {
             return None;
         }
-        Some(self.gate_failures(world, person, job, usize::from(job.rank) + 1))
+        let group = self.group(world, world.people[person].town, job.track);
+        let target = usize::from(job.rank) + 1;
+        Some(self.gate_failures(world, person, job, target, &group))
     }
 
     fn group(&self, world: &World, town: usize, track: u8) -> Vec<(usize, Job)> {
@@ -526,7 +545,25 @@ impl Campaign {
             .collect()
     }
 
-    fn gate_failures(&self, world: &World, person: usize, job: Job, target: usize) -> Vec<String> {
+    /// Everyone with a job by town and track (`town * total + track`), in id order: what
+    /// [`Campaign::group`] answers for each pair, in one pass over the jobs.
+    fn roster(&self, world: &World, total: usize) -> Vec<Vec<(usize, Job)>> {
+        let mut roster = vec![Vec::new(); MAX_TOWNS * total];
+        for (&id, &job) in &self.jobs {
+            roster[world.people[id].town * total + usize::from(job.track)].push((id, job));
+        }
+        roster
+    }
+
+    /// `group` is everyone in the person's town and track.
+    fn gate_failures(
+        &self,
+        world: &World,
+        person: usize,
+        job: Job,
+        target: usize,
+        group: &[(usize, Job)],
+    ) -> Vec<String> {
         let rung = careers().ladder[target - 1];
         let age = world.people[person].age(world.month);
         let mut missing = Vec::new();
@@ -553,8 +590,6 @@ impl Campaign {
                 rung.min_town_standing
             ));
         }
-        let town = world.people[person].town;
-        let group = self.group(world, town, job.track);
         let holders = group
             .iter()
             .filter(|(_, other)| usize::from(other.rank) >= target)
@@ -607,6 +642,7 @@ impl Campaign {
         rank: u8,
         kind: &str,
         cause: Option<usize>,
+        tail: &str,
     ) {
         let town = world.people[person].town;
         let name = world.people[person].name(person);
@@ -614,7 +650,7 @@ impl Campaign {
         let (old, track) = (job.rank, usize::from(job.track));
         job.rank = rank;
         let text = format!(
-            "{name} {kind} de {} a {} ({}).",
+            "{name} {kind} de {} a {} ({}).{tail}",
             rank_title(track, usize::from(old)),
             rank_title(track, usize::from(rank)),
             track_name(track)
@@ -637,6 +673,9 @@ impl Campaign {
                 let study = matches!(life.activity, Activity::Study | Activity::Learn);
                 let gain = 2 + u16::from(life.traits[1]) / 80 + if study { 3 } else { 0 };
                 job.skill = (job.skill + gain).min(SKILL_CAP);
+                if self.promotions.on {
+                    self.remember_study(id, study);
+                }
             }
         }
         // Retirement and falls free their seats before anyone is promoted.
@@ -674,7 +713,7 @@ impl Campaign {
                 self.lives[id].hunger_cause
             } else {
                 self.lives[id].history.iter().rev().copied().find(|&event| {
-                    self.events[event].kind == EventKind::Choice && !self.moments.harmless(event)
+                    self.events[event].kind == EventKind::Choice && self.may_blame(id, event)
                 })
             };
             let entry = self.jobs.get_mut(&id).expect("job exists");
@@ -698,6 +737,7 @@ impl Campaign {
                     "perdió la confianza del pueblo y bajó"
                 },
                 cause,
+                "",
             );
         }
         // New adults (and the founders on the first pass) choose a ladder.
@@ -754,14 +794,15 @@ impl Campaign {
             );
         }
         // Promotions: every town and track fills its free seats from the rank below,
-        // best skill first, top ranks first.
+        // best skill first, top ranks first. They change ranks only, so one roster serves all.
+        let mut roster = self.roster(world, total);
         for town in 0..self.town_count {
             for track in 0..total {
                 for target in (2..=RANKS).rev() {
                     if self.rank_closed(town, track, target) {
                         continue;
                     }
-                    let group = self.group(world, town, track as u8);
+                    let group = &mut roster[town * total + track];
                     let slots = ceil_share(
                         group.len(),
                         self.slots_permille(target, rules.ladder[target - 1].slots_permille),
@@ -773,8 +814,17 @@ impl Campaign {
                     if holders >= slots {
                         continue;
                     }
+                    if self.promotions.on {
+                        self.fill_seats(world, town, track, target, slots - holders);
+                        // It gave the seats itself: the roster takes their new ranks.
+                        for (id, job) in group.iter_mut() {
+                            *job = self.jobs[id];
+                        }
+                        continue;
+                    }
                     let mut candidates: Vec<(usize, Job)> = group
-                        .into_iter()
+                        .iter()
+                        .copied()
                         .filter(|(_, job)| usize::from(job.rank) == target - 1)
                         .collect();
                     candidates.sort_by_key(|(id, job)| (std::cmp::Reverse(job.skill), *id));
@@ -784,12 +834,14 @@ impl Campaign {
                             break;
                         }
                         // A gate that failed only for lack of a seat no longer applies: check the rest.
-                        let blockers = self.gate_failures(world, id, job, target);
+                        let blockers = self.gate_failures(world, id, job, target, group);
                         if blockers
                             .iter()
                             .all(|reason| reason.starts_with("No hay plaza"))
                         {
-                            self.set_rank(world, id, target as u8, "ascendió", None);
+                            self.set_rank(world, id, target as u8, "ascendió", None, "");
+                            let seat = group.binary_search_by_key(&id, |&(member, _)| member);
+                            group[seat.expect("a member of the group")].1.rank = target as u8;
                             // A promotion earns the town's respect.
                             self.shift_standing(id, [0, 2]);
                             self.falls.remove(&id);
@@ -802,6 +854,9 @@ impl Campaign {
         // Seats of the dead were freed by `die`; forget stale falls.
         self.falls
             .retain(|_, fall| self.day <= fall.day + FALL_WINDOW_DAYS);
+        if self.promotions.on {
+            self.tidy_promotions();
+        }
         self.refresh_offices(world);
     }
 
@@ -891,7 +946,14 @@ impl Campaign {
             .get(&person)
             .is_some_and(|job| job.rank < fall.rank)
         {
-            self.set_rank(world, person, fall.rank, "recuperó su puesto y subió", None);
+            self.set_rank(
+                world,
+                person,
+                fall.rank,
+                "recuperó su puesto y subió",
+                None,
+                "",
+            );
         }
         true
     }
@@ -991,6 +1053,28 @@ mod tests {
             .copied()
             .find(|&id| campaign.jobs.get(&id).is_some_and(|job| job.rank == rank))
             .expect("someone holds the rank")
+    }
+
+    #[test]
+    fn one_pass_over_the_jobs_answers_what_each_lookup_did() {
+        let world = settled(42);
+        let campaign = world.campaign().unwrap();
+        let total = campaign.track_total();
+        let roster = campaign.roster(&world, total);
+        let mut seen = 0;
+        for town in 0..campaign.town_count {
+            for track in 0..total {
+                let group = &roster[town * total + track];
+                assert_eq!(*group, campaign.group(&world, town, track as u8));
+                seen += group.len();
+            }
+        }
+        assert_eq!(seen, campaign.jobs.len());
+        let wages = campaign.wages_permille();
+        for id in 0..campaign.lives.len() {
+            assert_eq!(wages[id], campaign.wage_permille(id), "person {id}");
+        }
+        assert!(wages.iter().any(|&wage| wage != 1_000), "no rank pays more");
     }
 
     /// Starves the person just before the monthly review so the fall lands this month.

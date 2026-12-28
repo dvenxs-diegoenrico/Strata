@@ -195,6 +195,8 @@ impl Campaign {
             by_town[world.people[id].town].push(id);
         }
         let mut news = Vec::new();
+        // Once a day for each town, not for each person: the wood does not change by the hour.
+        let wood: [i32; MAX_TOWNS] = std::array::from_fn(|town| self.wood_warmth(town));
         for &id in &world.living {
             let person = &world.people[id];
             if self.day % DAYS_PER_WEEK != self.lives[id].offset {
@@ -202,12 +204,19 @@ impl Campaign {
             }
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
+            let comfort = wood[person.town] - self.forced_toll(person.town, id);
+            let (bread, ease) = self.home_table(self.lives[id].household);
             let tilt = self.psyche_week(world, id);
             let resident = &mut self.lives[id];
             let age = person.age(self.day / DAYS_PER_MONTH);
             let stage = life().stage(age);
             for (need, decay) in resident.needs.iter_mut().zip([0, 21, 14, 14, 7]) {
                 *need = need.saturating_sub(decay);
+            }
+            resident.needs[3] = (i32::from(resident.needs[3]) + comfort).clamp(0, 255) as u8;
+            if bread > 0 && goods::at_the_table(age) {
+                resident.needs[3] = resident.needs[3].saturating_add(bread);
+                resident.needs[1] = resident.needs[1].saturating_add(ease);
             }
             resident.needs[0] = 255 - felt * 2;
             for (peer, opinion) in &mut resident.opinions {
@@ -251,6 +260,7 @@ impl Campaign {
             self.lives[id].activity = activity;
             let verb = &verbs()[activity as usize];
             let cost = activity.coins_spent(self.homes[home].coins);
+            let mut drunk = 0;
             let effect_applied = match (activity, target) {
                 (Activity::Help, Some(peer)) if cost > 0 => {
                     let peer_home = self.lives[peer].household;
@@ -258,8 +268,9 @@ impl Campaign {
                     true
                 }
                 (Activity::Spend, _) if cost > 0 => {
-                    self.homes[home].coins -= cost;
-                    self.markets[town].firm += cost;
+                    drunk = self.buy_beer(town, home, age, cost);
+                    self.homes[home].coins -= cost - drunk;
+                    self.markets[town].firm += cost - drunk;
                     true
                 }
                 (Activity::Help | Activity::Spend, _) => false,
@@ -271,6 +282,9 @@ impl Campaign {
                 for (need, effect) in resident.needs.iter_mut().zip(verb.effect) {
                     *need = (i32::from(*need) + effect).clamp(0, 255) as u8;
                 }
+            }
+            if drunk > 0 {
+                resident.needs[2] = resident.needs[2].saturating_add(Self::beer_company());
             }
             resident.mood = (resident
                 .needs
@@ -592,6 +606,7 @@ impl Campaign {
                 town,
                 inheriting.filter(|&heir| heir != household),
             );
+            self.home_ended(household, inheriting.filter(|&heir| heir != household));
             self.markets[town].firm += std::mem::take(&mut self.homes[household].coins);
             self.active_homes.retain(|&home| home != household);
         }
@@ -807,7 +822,7 @@ impl Campaign {
         );
     }
 
-    fn move_home(&mut self, id: usize, destination: usize) {
+    pub(super) fn move_home(&mut self, id: usize, destination: usize) {
         let home = self.lives[id].household;
         if home == destination {
             return;
@@ -821,12 +836,17 @@ impl Campaign {
         }
         self.homes[destination].members.push(id);
         self.lives[id].household = destination;
+        if self.followed == Some(id) {
+            self.moments.new_home();
+        }
         if emptied {
             self.credit_moved(home, destination);
+            self.home_ended(home, Some(destination));
         }
     }
 
-    pub(super) fn guardians(&mut self, world: &World) {
+    /// Homes with nobody to look after them join others: all of them, or only those of `left`.
+    pub(super) fn guardians(&mut self, world: &World, left: Option<[usize; 2]>) {
         let mut available: [Vec<usize>; MAX_TOWNS] = Default::default();
         let mut dependents = Vec::new();
         for &id in &self.active_homes {
@@ -837,7 +857,7 @@ impl Campaign {
                 (13..=72).contains(&age)
             }) {
                 available[home.town].push(id);
-            } else {
+            } else if left.is_none_or(|homes| homes.contains(&id)) {
                 dependents.extend(home.members.iter().copied());
             }
         }

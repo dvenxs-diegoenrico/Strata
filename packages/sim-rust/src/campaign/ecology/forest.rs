@@ -51,6 +51,11 @@ impl Campaign {
         u64::from(wood).max(rule.min_wood) * rule.units_per_wood
     }
 
+    /// Wood in the steepest corners, that no cutting reaches.
+    pub(in super::super) fn forest_floor(&self, town: usize) -> u64 {
+        self.forest_full(town) * rules().forest.refuge_permille / 1_000
+    }
+
     /// Flood chance off the town's slopes: up to `floodExtraPercent` more as the woods go.
     pub(in super::super) fn ecology_flood_chance(&self, town: usize, permille: u64) -> u64 {
         if !self.ecology_on || self.forest_state[town] == StockState::Unseen {
@@ -59,6 +64,21 @@ impl Campaign {
         let full = self.forest_full(town).max(1);
         let lost = full.saturating_sub(self.forest[town]);
         permille * (100 + rules().forest.flood_extra_percent * lost / full) / 100
+    }
+
+    /// Whether the hills have this much wood within reach today; always so where nobody counts it.
+    pub(in super::super) fn has_wood(&self, town: usize, wood: u64) -> bool {
+        let counted = self.ecology_on && self.forest_state[town] != StockState::Unseen;
+        !counted || self.forest[town] >= self.forest_floor(town) + wood
+    }
+
+    /// Cuts wood for something other than the month's fires and houses.
+    pub(in super::super) fn cut_wood(&mut self, town: usize, wood: u64) {
+        if self.ecology_on && self.forest_state[town] != StockState::Unseen {
+            let cut = wood.min(self.forest[town].saturating_sub(self.forest_floor(town)));
+            self.forest[town] -= cut;
+            self.ecology_totals.wood_used += cut;
+        }
     }
 
     /// A town fire reaches the woods.
@@ -89,9 +109,12 @@ impl Campaign {
             .filter(|house| house.started > since)
             .count() as u64;
         let need = u64::from(world.towns[town].population) * rule.firewood_per_person_month
-            + begun * rule.timber_per_house;
+            + begun * rule.timber_per_house
+            + self.oven_wood(town)
+            + self.shop_wood(town);
+        let need = self.worked(town, Area::Woods, need);
         let stock = self.forest[town].min(full);
-        let floor = full * rule.refuge_permille / 1_000;
+        let floor = self.forest_floor(town);
         let grown = stock + regrow(stock, full, rule.growth_permille_per_year) / 12;
         let used = need.min(grown.saturating_sub(floor));
         let stock = (grown - used).max(floor).min(full);

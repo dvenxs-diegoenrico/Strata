@@ -2,11 +2,14 @@
 //! read from the simulation and laid out as a [`Sheet`] that any front end can draw, plus what both
 //! games share around them: the player's orders, the start menu, the first-game guide and the save
 //! file. The panels only read the world; an order changes it through [`View::run`].
+pub mod alerts;
 pub mod card;
 pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod decrees;
+pub mod ending;
+pub mod goods;
 pub mod government;
 pub mod guide;
 pub mod inspector;
@@ -15,7 +18,9 @@ pub mod life;
 pub mod lineage;
 pub mod menu;
 pub mod moment;
+pub mod pictures;
 pub mod preview;
+pub mod rule;
 pub mod save;
 pub mod settlement;
 pub mod sheet;
@@ -51,9 +56,12 @@ pub enum Kind {
     Works,
     /// The developer's readings of a town or a tile.
     Inspector,
+    /// The last page of a game that reached its last year.
+    Ending,
 }
 
 impl Kind {
+    /// The panels a player opens. The closing page is not one: it opens by itself (`ending`).
     pub const ALL: [Kind; 11] = [
         Kind::Life,
         Kind::Decrees,
@@ -87,6 +95,10 @@ pub struct View {
     pub notice: Option<(String, bool)>,
     /// The census's state, search and family.
     pub census: census::Filter,
+    /// Who runs what, when the government shows that page.
+    pub rule: Option<rule::Draft>,
+    /// Whether the government shows the way from the field to the table.
+    pub goods: bool,
 }
 
 impl View {
@@ -108,6 +120,8 @@ impl View {
             draft: life::Draft::default(),
             notice: None,
             census: census::Filter::default(),
+            rule: None,
+            goods: false,
         }
     }
 
@@ -185,10 +199,16 @@ impl View {
                 &self.census,
                 watched,
             ),
-            Kind::Government => government::sheet(world, self.tab),
+            Kind::Government => self
+                .rule
+                .as_ref()
+                .and_then(|draft| rule::sheet(world, self.tab, draft))
+                .or_else(|| self.goods.then(|| goods::sheet(world, self.tab)).flatten())
+                .unwrap_or_else(|| government::sheet(world, self.tab)),
             Kind::Guide => guide::sheet(),
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
+            Kind::Ending => ending::sheet(world),
         }
     }
 
@@ -214,6 +234,7 @@ impl View {
                     self.census.query.clear();
                 } else {
                     self.open = None;
+                    self.rule = self.rule.take().map(|_| rule::Draft::default());
                 }
             }
             Action::Tab(_) => {}
@@ -261,7 +282,18 @@ impl View {
             Action::Lean(leaning) => {
                 self.draft.leanings = Some(year::flipped(sheet, leaning));
             }
-            Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
+            Action::Rule => {
+                self.rule = match self.rule {
+                    Some(_) => None,
+                    None => Some(rule::Draft::default()),
+                };
+            }
+            Action::Goods => self.goods = !self.goods,
+            Action::Hands(shares) => {
+                self.rule.get_or_insert_default().shares = Some(shares);
+            }
+            Action::Pick(post) => self.rule.get_or_insert_default().post = post,
+            Action::Run(_) | Action::Tour(_) | Action::Watch(_) | Action::Menu => {}
         }
         true
     }
@@ -297,6 +329,9 @@ impl View {
                     self.draft.result = turn_day;
                 }
                 Command::Decree(..) => self.open = None,
+                Command::Hands(..) | Command::Name(..) => {
+                    self.rule = Some(rule::Draft::default());
+                }
                 _ => {}
             }
         }

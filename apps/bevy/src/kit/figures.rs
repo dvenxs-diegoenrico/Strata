@@ -56,6 +56,9 @@ struct Look {
     era: u8,
     /// Hurt in an accident: a bandage round the head and an arm in a sling.
     wounded: bool,
+    /// Whoever rules the town: the first eras put a circlet and a robe on them, the later ones
+    /// a sash and a chain of office over what everyone wears.
+    rules: bool,
     /// The tool is carried, not worked with: a balance, a banner or a bucket is never swung.
     carries: bool,
     /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
@@ -80,6 +83,7 @@ const PLAIN: Look = Look {
     overall: false,
     era: 1,
     wounded: false,
+    rules: false,
     carries: false,
     tool: None,
 };
@@ -524,6 +528,29 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         solid(b, 0.0, 3.4, 1.35, 3.6, 5.0, 0.5, apron);
         solid(b, 0.0, 8.2, 1.4, 1.4, 0.9, 0.45, strings);
         solid(b, 0.0, 6.6, 0.0, 5.5, 0.4, 3.3, strings);
+    }
+    if look.rules && look.era >= 2 {
+        // A sash from the shoulder to the hip, and the chain with its medal.
+        let (sash, gold, bright) = (
+            b.color("cloth_madder"),
+            b.color("brass"),
+            b.color("pale_gold"),
+        );
+        for (z, turn) in [(1.78, 1.0), (-1.78, -1.0)] {
+            b.beam(
+                [2.35 * k, (8.9 + bob) * k, z * k],
+                [-2.35 * k, (4.9 + bob) * k, (z + 0.02 * turn) * k],
+                0.95 * k,
+                sash,
+            );
+        }
+        for side in [-1.0, 1.0] {
+            solid(b, side * 1.75, 8.55, 1.5, 0.8, 0.5, 0.75, gold);
+            solid(b, side * 1.3, 7.8, 1.85, 0.7, 0.6, 0.35, gold);
+            solid(b, side * 0.7, 7.1, 1.95, 0.7, 0.6, 0.35, gold);
+        }
+        solid(b, 0.0, 5.9, 2.0, 1.3, 1.3, 0.35, gold);
+        solid(b, 0.0, 6.2, 2.15, 0.7, 0.7, 0.3, bright);
     }
     let torso_to = b.mesh.positions.len();
     let mut held = 0..0;
@@ -1004,6 +1031,8 @@ pub struct Villager {
     pub age: u32,
     /// Carrying a wound: bandaged.
     pub wounded: bool,
+    /// Whether they rule a town: it shows whatever their trade.
+    pub rules: bool,
 }
 
 /// Draws a villager at the origin, facing +z, in `pose`.
@@ -1018,15 +1047,18 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         age: who.age,
         era: who.era,
         wounded: who.wounded,
+        rules: who.rules,
         // Old men let their beards grow.
         beard: !who.female && who.age >= 66,
         ..PLAIN
     };
+    // Whoever rules has laid down the tools of their trade.
+    let trade = if who.rules { Trade::None } else { who.trade };
     if who.field {
         look.hat = Hat::Straw;
         look.tool = Some((tools::hoe, 5.9));
     } else {
-        match who.trade {
+        match trade {
             Trade::None => {}
             Trade::Commerce => {
                 look.hat = Hat::Cap;
@@ -1066,8 +1098,14 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         5 => look.legs = "plaster_shadow",
         _ => {}
     }
+    if who.rules && who.era < 2 {
+        look.hat = Hat::Crown;
+        look.hat_color = "pale_gold";
+        look.robe = true;
+        look.cloth = "berry";
+    }
     if !who.field {
-        match (who.trade, who.era) {
+        match (trade, who.era) {
             // The first trades: what is worn is hide and fur, and little else tells them apart.
             (Trade::Commerce, 0) => {
                 look.hat = Hat::Scarf;
@@ -1776,6 +1814,7 @@ const SAMPLE: Villager = Villager {
     era: 1,
     age: 30,
     wounded: false,
+    rules: false,
 };
 
 fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {

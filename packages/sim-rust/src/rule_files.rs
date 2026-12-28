@@ -47,6 +47,14 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../../../data/world/posito.json"),
     ),
     (
+        "data/world/goods_rules.json",
+        include_str!("../../../data/world/goods_rules.json"),
+    ),
+    (
+        "data/world/posts.json",
+        include_str!("../../../data/world/posts.json"),
+    ),
+    (
         "data/world/districts.json",
         include_str!("../../../data/world/districts.json"),
     ),
@@ -63,6 +71,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../../../data/world/necessity.json"),
     ),
     (
+        "data/world/promotions.json",
+        include_str!("../../../data/world/promotions.json"),
+    ),
+    (
         "data/world/politics.json",
         include_str!("../../../data/world/politics.json"),
     ),
@@ -73,6 +85,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "data/world/letters.json",
         include_str!("../../../data/world/letters.json"),
+    ),
+    (
+        "data/people/surprises.json",
+        include_str!("../../../data/people/surprises.json"),
     ),
     (
         "data/people/cards.json",
@@ -209,6 +225,14 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "data/world/hamlets.json",
         include_str!("../../../data/world/hamlets.json"),
+    ),
+    (
+        "data/world/govern.json",
+        include_str!("../../../data/world/govern.json"),
+    ),
+    (
+        "data/world/hands.json",
+        include_str!("../../../data/world/hands.json"),
     ),
     (
         "data/world/husbandry.json",

@@ -4,7 +4,7 @@
 //! market, a smithy, a chapel), the guard it pays (a watchtower) and the grain it has put by (a
 //! granary and its sacks, which come and go with the store). Nothing here writes to the world.
 use bevy::prelude::*;
-use strata_sim::campaign::{track_count, track_name, WorkKind};
+use strata_sim::campaign::{track_count, track_name, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{World, MAX_TOWNS};
 use strata_sim::terrain::Terrain;
 
@@ -31,7 +31,9 @@ pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
 
 /// Working buildings with something that moves, redrawn at every step of the loop.
-pub const MOVING: [&str; 11] = [
+pub const MOVING: [&str; 13] = [
+    "building_bakery",
+    "building_inn",
     "building_mill",
     "building_workshop",
     "works_press",
@@ -93,6 +95,11 @@ pub struct Yard {
     pub lighthouse: bool,
     /// Which buildings of `WORKS` the town's techniques have raised, a bit each.
     pub works: u16,
+    /// The town keeps an oven that sells bread, and a brewery (the `goods` rules).
+    pub bakery: bool,
+    pub brewery: bool,
+    /// Its mill, its oven or its brewery has nobody at work: no sail turns and nothing smokes.
+    pub still: [bool; 3],
 }
 
 impl Yard {
@@ -107,6 +114,9 @@ impl Yard {
         school: true,
         lighthouse: true,
         works: (1 << WORKS.len()) - 1,
+        bakery: true,
+        brewery: true,
+        still: [false; 3],
     };
 
     /// The buildings of this yard, in the order they take their ground. The lighthouse is not
@@ -120,6 +130,8 @@ impl Yard {
             (self.watchtower, "building_watchtower"),
             (self.mill, "building_mill"),
             (self.school, "building_school"),
+            (self.bakery, "building_bakery"),
+            (self.brewery, "building_inn"),
         ]
         .into_iter()
         .chain(
@@ -130,6 +142,12 @@ impl Yard {
         )
         .filter_map(|(on, id)| on.then_some(id))
         .collect()
+    }
+
+    /// Whether a building that works somebody's days has nobody in it today.
+    fn is_still(self, id: &str) -> bool {
+        let shops = ["building_mill", "building_bakery", "building_inn"];
+        (0..3).any(|kind| shops[kind] == id && self.still[kind])
     }
 }
 
@@ -304,6 +322,12 @@ impl Yards {
             yard.watchtower = campaign.watch_level(town) > 0;
             let held = campaign.techniques(town);
             yard.mill = held.contains(&WATERMILL);
+            if campaign.goods_enabled() {
+                // Knowing how is not having one: here the town has to build it and work it.
+                let has = |kind| campaign.workshops(town).iter().any(|s| s.kind == kind);
+                [yard.mill, yard.bakery, yard.brewery] = WorkshopKind::ALL.map(has);
+                yard.still = WorkshopKind::ALL.map(|kind| !campaign.shop_works(town, kind));
+            }
             yard.school = held.contains(&SCHOOLS);
             yard.lighthouse = held.contains(&CHARTS);
             yard.works = works_of(&held);
@@ -473,7 +497,7 @@ fn laid(
         for (id, &tile) in yard.models().into_iter().zip(&grounds) {
             // What moves in a town's work moves here too: the sails of the mill turn.
             let look = yards.look_of(town, id, houses.look);
-            let moves = MOVING.contains(&id) || look != AGRARIAN;
+            let moves = (MOVING.contains(&id) || look != AGRARIAN) && !yard.is_still(id);
             // A town's work is housed as its era builds.
             let drawn = kit::forms::in_look(id, look);
             let life = yards.life_of(town, id);
@@ -658,7 +682,7 @@ mod tests {
     #[test]
     fn yards_name_models_that_exist_and_a_site_is_a_building_site_until_its_day() {
         assert!(Yard::default().models().is_empty());
-        assert_eq!(Yard::FULL.models().len(), 7 + WORKS.len());
+        assert_eq!(Yard::FULL.models().len(), 9 + WORKS.len());
         assert!(find("building_lighthouse").is_some());
         // The techniques the yard reads are ones the simulation has.
         for id in [WATERMILL, SCHOOLS, CHARTS] {
@@ -969,6 +993,52 @@ mod tests {
                 "{id} reaches {reach} from the middle of its tile"
             );
         }
+    }
+
+    /// A town has the workshops it built, at work while somebody is in them; without the rules it
+    /// is as it always was.
+    #[test]
+    fn workshops_stand_where_they_were_built_and_rest_without_workers() {
+        use strata_sim::campaign::{CampaignOptions, Difficulty};
+        let options = CampaignOptions {
+            goods: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = strata_sim::demo_world::World::new_seeded_campaign(
+            3,
+            1_100,
+            Difficulty::Gentle,
+            options,
+        );
+        let mut seen = [false; 2];
+        for _ in 0..12 * 60 {
+            world.advance();
+            let campaign = world.campaign().unwrap();
+            let yards = Yards::of(&world);
+            for town in 0..world.town_count() {
+                let yard = yards.towns[town];
+                let shops = campaign.workshops(town);
+                let has = |kind| shops.iter().any(|s| s.kind == kind);
+                assert_eq!(
+                    [yard.mill, yard.bakery, yard.brewery],
+                    WorkshopKind::ALL.map(has)
+                );
+                assert_eq!(yard.models().contains(&"building_bakery"), yard.bakery);
+                if yard.bakery {
+                    let works = campaign.shop_works(town, WorkshopKind::Bakery);
+                    assert_eq!(yard.is_still("building_bakery"), !works);
+                    seen[usize::from(works)] = true;
+                }
+            }
+            if seen[1] {
+                break;
+            }
+        }
+        assert!(seen[1], "no oven in sixty years");
+        assert!(!Yard::FULL.is_still("building_bakery"));
+        let palette = Palette::load().unwrap();
+        let oven = kit::find("building_bakery").unwrap();
+        assert!(motion::moves(oven, &palette), "its oven smokes");
     }
 
     #[test]

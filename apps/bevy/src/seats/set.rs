@@ -1,0 +1,425 @@
+//! What a scene is made of: a ground or a room, the things that stand in it and the people who
+//! are there, each at a place and doing something. A scene is plain data worked out from the
+//! world, so it can be tested without a window; `shape` turns each part into a model.
+use std::f32::consts::TAU;
+
+use bevy::math::{Vec3, Vec4};
+
+use crate::kit::figures::{self, Arms, Hold, Pose, Villager};
+use crate::kit::{self, gestures, motion};
+use crate::palette::Palette;
+use crate::relief::ReliefMesh;
+use crate::scenery::{self, Builder, Point};
+use crate::seasons::Season;
+
+use super::ground::{self, Ground};
+use super::{furniture::Thing, room, terrace, PLACE, SCALE};
+
+/// The drawings of a loop.
+const STEPS: u32 = motion::STEPS;
+
+/// What someone in a scene is doing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Gesture {
+    Idle,
+    /// Quite still, for those who are only seen from afar.
+    Stand,
+    Talk,
+    Listen,
+    Eat,
+    Grieve,
+    Argue,
+    Cheer,
+    Pray,
+    Read,
+    Ail,
+    Rest,
+    Buy,
+    Preach,
+    Sleep,
+    /// At work with the tool of the trade.
+    Work,
+    /// The same on foot, for whoever goes from one place to another.
+    Walk,
+    Carry,
+    /// Sitting at a table or on a bench.
+    Sit,
+    SitEat,
+    SitRead,
+    SitTalk,
+    /// Sitting with the head down over nothing to eat.
+    SitHungry,
+}
+
+impl Gesture {
+    /// Drawings a second.
+    fn rate(self) -> f32 {
+        match self {
+            Self::Stand => 0.0,
+            Self::Idle | Self::Rest | Self::Sit | Self::SitHungry => 1.5,
+            Self::Read | Self::SitRead | Self::Pray => 2.0,
+            Self::Sleep | Self::Ail | Self::Listen => 3.0,
+            Self::Grieve => 4.0,
+            Self::Eat | Self::SitEat | Self::Buy | Self::Talk | Self::SitTalk | Self::Preach => 5.0,
+            Self::Argue => 9.0,
+            Self::Cheer | Self::Work | Self::Walk | Self::Carry => 12.0,
+        }
+    }
+
+    /// The drawing of the loop on show, each person at their own point of it.
+    pub fn step(self, seconds: f32, id: usize) -> u32 {
+        ((seconds.max(0.0) * self.rate()) as usize + id * 5) as u32 % STEPS
+    }
+
+    pub fn pose(self, step: u32) -> Pose {
+        let step = step % STEPS;
+        let turn = step as f32 / STEPS as f32;
+        let part = step as usize / 2;
+        let quiet = Pose {
+            bob: [0.0, 0.07, 0.14, 0.14, 0.07, 0.0][part],
+            look: [0.0, 0.0, 0.35, 0.35, 0.0, -0.3][part],
+            shut: step == 7,
+            ..Pose::REST
+        };
+        let word = [0.0, 0.6, 0.2, 1.0, 0.4, 0.0][part];
+        let speech = Pose {
+            arms: Arms::Gesture,
+            swing: word,
+            nod: 0.1 * word,
+            turn: 0.08,
+            look: 0.0,
+            ..quiet
+        };
+        let seated = |pose: Pose| Pose {
+            perch: true,
+            bob: 1.0,
+            ..pose
+        };
+        match self {
+            Self::Idle | Self::Stand => quiet,
+            Self::Talk => speech,
+            Self::Listen => Pose {
+                nod: [0.0, 0.14, 0.0, 0.16, 0.0, 0.0][part],
+                look: 0.0,
+                ..quiet
+            },
+            Self::Eat => gestures::eating(step),
+            Self::Grieve => gestures::grieving(step),
+            Self::Argue => gestures::arguing(step),
+            Self::Cheer => gestures::celebrating(step),
+            Self::Pray => gestures::praying(step),
+            Self::Read => gestures::reading(step),
+            Self::Ail => gestures::ailing(step),
+            Self::Rest => gestures::resting(step),
+            Self::Buy => gestures::buying(step),
+            Self::Preach => Pose {
+                arms: Arms::BothUp,
+                swing: 0.4 * word,
+                nod: -0.16,
+                look: [0.3, 0.3, 0.0, -0.3, -0.3, 0.0][part],
+                ..quiet
+            },
+            Self::Sleep => gestures::asleep(step),
+            Self::Work => Pose::at(6 + step % 6, true),
+            Self::Walk => Pose::walking(turn),
+            Self::Carry => gestures::laden(Pose::walking(turn)),
+            Self::Sit => seated(quiet),
+            Self::SitEat => seated(gestures::eating(step)),
+            Self::SitRead => seated(Pose {
+                sit: false,
+                ..gestures::reading(step)
+            }),
+            Self::SitTalk => seated(speech),
+            Self::SitHungry => seated(Pose {
+                bow: 0.2,
+                nod: [0.3, 0.32, 0.34, 0.34, 0.32, 0.3][part],
+                look: 0.0,
+                ..quiet
+            }),
+        }
+    }
+
+    fn seated(self) -> bool {
+        matches!(
+            self,
+            Self::Sit | Self::SitEat | Self::SitRead | Self::SitTalk | Self::SitHungry
+        )
+    }
+}
+
+/// Someone of the island, where they are in the scene and what they do there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Actor {
+    pub id: usize,
+    pub who: Villager,
+    pub gesture: Gesture,
+    pub at: Point,
+    /// Which way they face: 0 looks at the camera, a quarter turn looks to the right.
+    pub yaw: f32,
+    /// Where they walk to and back from, and in how many seconds.
+    pub path: Option<(Point, f32)>,
+}
+
+/// How high a seat is for a grown person: a child on the same bench sits as high.
+const HIP: f32 = 0.0175;
+
+impl Actor {
+    pub fn new(id: usize, who: Villager, gesture: Gesture, at: Point, yaw: f32) -> Self {
+        let lift = if gesture.seated() {
+            HIP * (1.0 - who.size)
+        } else {
+            0.0
+        };
+        Self {
+            id,
+            who,
+            gesture,
+            at: [at[0], at[1] + lift, at[2]],
+            yaw,
+            path: None,
+        }
+    }
+
+    /// Goes to `to` and comes back, for ever.
+    pub fn walking(mut self, to: Point, seconds: f32) -> Self {
+        self.path = Some((to, seconds.max(0.5)));
+        self
+    }
+
+    /// Nothing in the hands: at home, at table or in tears nobody holds a hammer.
+    pub fn bare(mut self) -> Self {
+        self.who.holds = Hold::Nothing;
+        self
+    }
+
+    /// Where they are `seconds` into the scene, and which way they face.
+    pub fn place(&self, seconds: f32) -> (Point, f32) {
+        let Some((to, long)) = self.path else {
+            return (self.at, self.yaw);
+        };
+        let round = (seconds / long + (self.id % 7) as f32 / 7.0).rem_euclid(2.0);
+        let (from, to, part) = if round < 1.0 {
+            (self.at, to, round)
+        } else {
+            (to, self.at, round - 1.0)
+        };
+        let at = std::array::from_fn(|k| from[k] + (to[k] - from[k]) * part);
+        (at, (to[0] - from[0]).atan2(to[2] - from[2]))
+    }
+}
+
+/// What a thing of the scene is drawn with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum What {
+    /// A model of the kit.
+    Kit(&'static str),
+    /// Something indoors, as an era makes it.
+    Thing(Thing, u8),
+    /// Four walls (the near one is left out) as an era builds them.
+    Room(room::Room),
+    Ground(Ground),
+    /// A building of the kit so many of `stages::PARTS` of the way up.
+    Raised(&'static str, u8),
+    /// The smoke of a hearth.
+    Smoke,
+    /// A flat stone to step on.
+    Step,
+    /// A step of the hill of a family, the wall that holds it, and the path from someone to a
+    /// child so many thousandths to the side on the next one.
+    Terrace,
+    Wall,
+    Path(i16),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Prop {
+    pub what: What,
+    pub at: Point,
+    pub yaw: f32,
+    pub scale: f32,
+}
+
+impl Prop {
+    pub fn new(what: What, at: Point, yaw: f32) -> Self {
+        Self {
+            what,
+            at,
+            yaw,
+            scale: 1.0,
+        }
+    }
+
+    pub fn kit(id: &'static str, at: Point, yaw: f32) -> Self {
+        Self::new(What::Kit(id), at, yaw)
+    }
+
+    pub fn sized(mut self, scale: f32) -> Self {
+        self.scale = scale;
+        self
+    }
+}
+
+/// What the camera takes in: a point and the width and height round it that must be seen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Eye {
+    pub at: Point,
+    pub wide: f32,
+    pub tall: f32,
+    /// How far down it looks, in radians.
+    pub pitch: f32,
+    pub yaw: f32,
+}
+
+/// A scene ready to be shown.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Set {
+    pub props: Vec<Prop>,
+    pub actors: Vec<Actor>,
+    pub eye: Eye,
+    /// Under a roof: no snow settles here.
+    pub indoors: bool,
+    /// Who is who, where it is told: a name, and a line under it.
+    pub names: Vec<(Point, String)>,
+}
+
+/// The name of what a prop is drawn with, for the library of shapes. Leaves turn with the year.
+pub fn name(what: &What, season: Season, step: Option<u32>) -> String {
+    format!("seat/{what:?}/{season:?}/{step:?}")
+}
+
+/// The name of a person's drawing: everything about them that shows, and not who they are.
+pub fn figure_name(actor: &Actor, step: u32) -> String {
+    format!("seat/{:?}/{:?}/{step}", actor.who, actor.gesture)
+}
+
+pub fn figure(actor: &Actor, step: u32, palette: &Palette) -> ReliefMesh {
+    let mut b = Builder::new(palette);
+    figures::villager(&mut b, &actor.who, actor.gesture.pose(step));
+    b.mesh
+}
+
+pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) -> ReliefMesh {
+    let mut b = Builder::new(palette);
+    b.step = step;
+    match *what {
+        What::Kit(id) => {
+            let Some(model) = kit::find(id) else {
+                return ReliefMesh::default();
+            };
+            let mut mesh = match step {
+                Some(step) => motion::build_at(model, palette, step),
+                None => kit::build(model, palette).0,
+            };
+            // Pines are green all year, here as on the island.
+            let turns = scenery::is_tree(id) && !id.contains("pine");
+            if turns || id.contains("bush") {
+                kit::repaint(&mut mesh, palette, scenery::foliage(season));
+            }
+            return mesh;
+        }
+        What::Raised(id, part) => {
+            let Some(model) = kit::find(id) else {
+                return ReliefMesh::default();
+            };
+            let whole = kit::build(model, palette).0;
+            return kit::stages::raised(&whole, part, palette);
+        }
+        What::Smoke => return crate::life::wisp(palette, step.unwrap_or(0)),
+        What::Step => ground::stone(&mut b),
+        What::Thing(thing, look) => thing.draw(&mut b, look),
+        What::Room(room) => room.draw(&mut b),
+        What::Wall => terrace::wall(&mut b),
+        What::Path(dx) => terrace::path(&mut b, dx),
+        What::Ground(_) | What::Terrace => {
+            match *what {
+                What::Ground(ground) => ground.draw(&mut b, season),
+                _ => terrace::grass(&mut b, season),
+            }
+            // The shader takes it for ground: no light round its edges, and snow lies on it.
+            b.mesh.uvs = vec![[0.0; 2]; b.mesh.positions.len()];
+            b.mesh.ground = vec![[1.0, crate::relief::OPEN]; b.mesh.positions.len()];
+        }
+    }
+    b.mesh
+}
+
+/// Whether a prop has a loop of its own to play.
+pub fn moves(what: &What) -> bool {
+    match what {
+        What::Smoke => true,
+        What::Thing(thing, _) => thing.moves(),
+        What::Kit(id) => {
+            motion::sways(id)
+                || id.starts_with("animal_")
+                || id.starts_with("tool_banner")
+                || [
+                    "prop_campfire",
+                    "prop_brazier",
+                    "prop_laundry",
+                    "prop_torch",
+                ]
+                .contains(id)
+        }
+        What::Room(_) | What::Ground(_) | What::Step | What::Raised(..) => false,
+        What::Terrace | What::Wall | What::Path(_) => false,
+    }
+}
+
+/// The point at `turn` of the way round a circle, for those who stand in a ring.
+pub fn round(centre: Point, radius: [f32; 2], turn: f32) -> Point {
+    let a = turn * TAU;
+    [
+        centre[0] + radius[0] * a.sin(),
+        centre[1],
+        centre[2] + radius[1] * a.cos(),
+    ]
+}
+
+/// Which way someone at `from` looks to face `to`.
+pub fn toward(from: Point, to: Point) -> f32 {
+    (to[0] - from[0]).atan2(to[2] - from[2])
+}
+
+/// Whether this is the lamp of the streets in any era.
+fn is_lamp(name: &str) -> bool {
+    kit::forms::FORMS
+        .iter()
+        .any(|(thing, forms)| *thing == "prop_lamp" && forms.contains(&name))
+}
+
+impl Set {
+    /// The light people are gathered by after dark, in the world: the lamp over a room, or the
+    /// one standing in the street. The last number is how far it reaches.
+    pub fn lamp(&self) -> Vec4 {
+        let (at, reach) = if self.indoors {
+            ([0.04, 0.1, 0.0], 0.34)
+        } else {
+            let lamp = self
+                .props
+                .iter()
+                .find(|prop| matches!(prop.what, What::Kit(name) if is_lamp(name)));
+            let Some(lamp) = lamp else {
+                return Vec4::ZERO;
+            };
+            ([lamp.at[0], lamp.at[1] + 0.12, lamp.at[2] + 0.02], 0.36)
+        };
+        (PLACE + Vec3::from_array(at) * SCALE).extend(reach * SCALE)
+    }
+}
+
+/// The colors a prop asks for that the palette does not have, for the tests.
+#[cfg(test)]
+pub fn missing(what: &What, season: Season, palette: &Palette) -> Vec<String> {
+    let mut b = Builder::new(palette);
+    match *what {
+        What::Thing(thing, look) => thing.draw(&mut b, look),
+        What::Room(room) => room.draw(&mut b),
+        What::Ground(ground) => ground.draw(&mut b, season),
+        What::Terrace => terrace::grass(&mut b, season),
+        What::Wall => terrace::wall(&mut b),
+        What::Path(dx) => terrace::path(&mut b, dx),
+        // The kit has a test of its own.
+        What::Kit(_) | What::Raised(..) | What::Smoke | What::Step => {}
+    }
+    b.missing.take()
+}

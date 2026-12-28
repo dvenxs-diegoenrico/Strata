@@ -1,7 +1,7 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, WorkKind, MAX_INPUTS};
+use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, Post, WorkKind, MAX_INPUTS};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
@@ -134,6 +134,19 @@ const BY_CHARACTER: usize = 7;
 const BEGIN_TAG: u8 = 211;
 /// A kind of moment left to character: `person << 2 | kind << 1 | on`.
 const DELEGATE_TAG: u8 = 212;
+/// Shares of a town's hands (`hands.rs`), each in tens of permille: town, sea, woods, works and watch
+/// from the top bits down (4 + 4 × 7 bits); the fields are what is left.
+const HANDS_TAG: u8 = 213;
+/// Forced labour: `town << 1 | on`.
+const FORCE_TAG: u8 = 214;
+/// A post given (`posts.rs`): `person << 7 | town << 3 | post`, and taken back: `town << 3 | post`.
+const NAME_TAG: u8 = 215;
+const DISMISS_TAG: u8 = 216;
+/// A kind of moment after the first two left to character: `person << 4 | kind << 1 | on`.
+const DELEGATE_WIDE_TAG: u8 = 217;
+/// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
+const WORKSHOP_TAG: u8 = 218;
+const BAN_TAG: u8 = 219;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -327,6 +340,46 @@ fn parts(world: &World) -> Parts {
                 Input::Posito { tick, town } => (*tick, POSITO_ORDER_TAG, *town as u32),
                 Input::Mint { tick, town } => (*tick, MINT_ORDER_TAG, *town as u32),
                 Input::Charter { tick, town } => (*tick, CHARTER_ORDER_TAG, *town as u32),
+                Input::Hands {
+                    tick,
+                    town,
+                    targets,
+                } => (
+                    *tick,
+                    HANDS_TAG,
+                    targets[1..]
+                        .iter()
+                        .fold(*town as u32, |word, share| (word << 7) | (share / 10)),
+                ),
+                Input::ForceLabour { tick, town, on } => {
+                    (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
+                Input::Workshop {
+                    tick,
+                    town,
+                    kind,
+                    open,
+                } => (
+                    *tick,
+                    WORKSHOP_TAG,
+                    (*town as u32) << 3 | (*kind as u32) << 1 | u32::from(*open),
+                ),
+                Input::BanBrewing { tick, town, on } => {
+                    (*tick, BAN_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
+                Input::Name {
+                    tick,
+                    town,
+                    post,
+                    person,
+                } => (
+                    *tick,
+                    NAME_TAG,
+                    (*person as u32) << 7 | (*town as u32) << 3 | *post as u32,
+                ),
+                Input::Dismiss { tick, town, post } => {
+                    (*tick, DISMISS_TAG, (*town as u32) << 3 | *post as u32)
+                }
                 Input::Lean {
                     tick,
                     person,
@@ -352,11 +405,15 @@ fn parts(world: &World) -> Parts {
                     person,
                     kind,
                     on,
-                } => (
-                    *tick,
-                    DELEGATE_TAG,
-                    (*person as u32) << 2 | (*kind as u32) << 1 | u32::from(*on),
-                ),
+                } => {
+                    let (tag, shift) = if (*kind as u32) < 2 {
+                        (DELEGATE_TAG, 2)
+                    } else {
+                        (DELEGATE_WIDE_TAG, 4)
+                    };
+                    let order = (*kind as u32) << 1 | u32::from(*on);
+                    (*tick, tag, (*person as u32) << shift | order)
+                }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
                     (*tick, 8, *town as u32)
@@ -608,6 +665,14 @@ struct Save<'a> {
     choices: bool,
     /// Necessity; only layout 2 can record it.
     necessity: bool,
+    /// Hands and posts; only layout 2's second flag word can record them.
+    hands: bool,
+    posts: bool,
+    goods: bool,
+    /// Promotions; only layout 2 can record it.
+    promotions: bool,
+    /// Surprises (needs choices); only layout 2 can record it.
+    surprises: bool,
     /// The inner life of every resident; only layout 2 can record it.
     psyche: bool,
     revision: u8,
@@ -768,6 +833,11 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         credit: false,
         choices: false,
         necessity: false,
+        hands: false,
+        posts: false,
+        goods: false,
+        promotions: false,
+        surprises: false,
         psyche: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
@@ -817,6 +887,11 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         credit,
         choices,
         necessity,
+        hands,
+        posts,
+        goods,
+        promotions,
+        surprises,
         psyche,
         revision,
         end_month,
@@ -880,6 +955,9 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || largesse && !polity
         || price_signal && !economy
         || empty_hamlets && !hamlets
+        || hands && !(justice && polity && ecology)
+        || posts && !hands
+        || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
     }
@@ -953,6 +1031,11 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             credit,
             choices,
             necessity,
+            hands,
+            posts,
+            goods,
+            promotions,
+            surprises,
             psyche,
         };
         let map_rules = match version {

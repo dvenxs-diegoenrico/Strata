@@ -162,12 +162,45 @@ pub struct CampaignOptions {
     /// Necessity (`data/world/necessity.json`): people feel their household's hunger when they
     /// choose what to do.
     pub necessity: bool,
+    /// Hands (`data/world/hands.json`): each town's workers are shared among fields, sea, woods,
+    /// works and watch, and its ruler moves them.
+    pub hands: bool,
+    /// Posts (`data/world/posts.json`): a named person runs each of those areas (needs `hands`).
+    pub posts: bool,
+    /// Goods (`data/world/goods_rules.json`): homes and towns learn to make bread, flour and beer,
+    /// each in its own time.
+    pub goods: bool,
+    /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
+    /// highest in it, by merit and by what they and the workmates think. Needs careers.
+    pub promotions: bool,
+    /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
+    /// neighbours, leaving town and risings are decided person by person.
+    pub surprises: bool,
     /// The inner life of every resident (`campaign/psyche.rs`): character, feelings and memories
     /// moved by what happens to them.
     pub psyche: bool,
 }
 
 impl CampaignOptions {
+    /// Goods bring the hands that make them, what towns know and the woods and coin they take;
+    /// posts the hands they run, and hands the layers whose work they share.
+    fn with_needs(mut self) -> Self {
+        if self.goods {
+            self.careers = true;
+            self.discoveries = true;
+            self.letters = true;
+            self.economy = true;
+        }
+        self.hands |= self.posts | self.goods;
+        if self.hands {
+            self.state = true;
+            self.justice = true;
+            self.polity = true;
+            self.ecology = true;
+        }
+        self
+    }
+
     /// Every rule set a new game starts with. The Bevy game uses it, and `strata-report` mirrors it, so
     /// a game and a headless run simulate the same world.
     pub const GAME: Self = Self {
@@ -211,6 +244,8 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: true,
+        necessity: true,
         ..Self::NONE
     };
 }
@@ -270,6 +305,11 @@ impl Campaign {
         rules().works.reserve_per_person
     }
 
+    /// What a town keeps back before its works spend.
+    pub(super) fn works_reserve(&self, world: &World, town: usize) -> u64 {
+        self.indexed(u64::from(world.towns[town].population) * rules().works.reserve_per_person)
+    }
+
     pub(super) fn monthly_state(&mut self, world: &mut World) {
         if !self.state {
             return;
@@ -283,7 +323,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&h| self.homes[h].town == town)
-                .map(|&h| self.homes[h].coins)
+                .map(|&h| self.means(h))
                 .collect();
             coins.sort_unstable();
             coins.get(coins.len() * 4 / 5).copied().unwrap_or(u64::MAX)
@@ -292,34 +332,39 @@ impl Campaign {
         let exempt_per_home = self.indexed(levy.exempt_per_home);
         for id in homes {
             let home = &self.homes[id];
-            let due = home.coins.saturating_sub(exempt_per_home)
+            // Savings in the bank are wealth too, where the rules see them (credit).
+            let means = self.means(id);
+            let due = means.saturating_sub(exempt_per_home)
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
             // A new ruler's remission: the street pays nothing for a season.
-            let due = if home.coins < rich_line[home.town] && self.levy_remitted(home.town) {
+            let (town, street) = (home.town, means < rich_line[home.town]);
+            let due = if street && self.levy_remitted(town) {
                 0
             } else {
                 due
             };
-            let (town, filing) = (
-                home.town,
-                if self.justice && due > 0 {
-                    let rng = world.rng.stream("campaign.crime").expect("crime stream");
-                    self.file_levy(rng, id, due)
-                } else {
-                    justice::Filing::Honest
-                },
-            );
-            let (paid, fine) = match filing {
-                justice::Filing::Honest => (due, 0),
-                justice::Filing::Hidden => (0, 0),
-                justice::Filing::Caught { fine } => (due, fine),
+            let filing = if self.justice && due > 0 {
+                let levy = moments::Levy {
+                    home: id,
+                    town,
+                    due,
+                    street,
+                    day: self.day,
+                    noticed: false,
+                };
+                self.file_levy(world, levy)
+            } else {
+                justice::Filing::Honest
             };
-            if self.homes[id].coins < rich_line[town] {
+            let (paid, fine) = filing.takes(due);
+            // What the bank cannot hand over is not collected.
+            let taken = self.charge(id, paid + fine);
+            let (paid, fine) = (paid.min(taken), taken - paid.min(taken));
+            if street {
                 felt[town] += paid;
             }
-            self.homes[id].coins -= paid + fine;
             collected[town] += paid;
             fined[town] += fine;
         }
@@ -332,12 +377,11 @@ impl Campaign {
                 felt[town]
             } else {
                 collected[town]
-            };
+            } + std::mem::take(&mut self.late_levy[town]);
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
-            let reserve =
-                self.indexed(u64::from(world.towns[town].population) * works.reserve_per_person);
+            let reserve = self.works_reserve(world, town);
             let spent = self.treasury[town].saturating_sub(reserve)
                 * self
                     .statute(town, council::WORKS)
@@ -346,7 +390,7 @@ impl Campaign {
             self.treasury[town] -= spent;
             self.markets[town].firm += spent;
             self.state_totals.works += spent;
-            self.relief[town] += spent;
+            self.relief[town] += self.worked(town, Area::Works, spent);
             if collected[town] > 0 || spent > 0 {
                 let text = format!(
                     "{} recaudó {} monedas de gravámenes y destinó {} a obras que pagan jornales.",
@@ -394,6 +438,7 @@ impl World {
     ) -> Self {
         let mut world = Self::campaign_with_map(seed, founders, difficulty, map_rules);
         let seed = world.seed();
+        let options = options.with_needs();
         if let Some(campaign) = world.campaign.as_mut() {
             campaign.careers = options.careers
                 || options.trade
@@ -468,9 +513,16 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            if options.surprises && options.choices {
+                campaign.surprises_turn_on();
+            }
             if options.necessity {
                 campaign.necessity_turn_on();
             }
+            campaign.hands_on = options.hands;
+            campaign.posts_on = options.posts;
+            campaign.goods.on = options.goods;
+            campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();
             }

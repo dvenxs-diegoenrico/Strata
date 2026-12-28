@@ -631,6 +631,10 @@ fn bakery(b: &mut Builder) {
         Some(soot),
     );
     homely(b, -0.055, z, None, Some(-0.004));
+    // Smoke over the stack while there is bread in the oven.
+    if b.step.is_some() {
+        super::disasters::hearth_smoke(b, [-0.13, 0.304, -0.02], 3, 0.42);
+    }
 }
 
 /// The smithy: a stone shop and, beside it in the yard, the forge with its glowing embers, its

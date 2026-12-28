@@ -81,20 +81,27 @@ const CLIMATE: u32 = 1 << 27;
 const DIET: u32 = 1 << 28;
 /// Credit and debt (`CampaignOptions::credit`).
 const CREDIT: u32 = 1 << 29;
-/// Decisions (`CampaignOptions::choices`). Bit 31 is the last one: it is reserved to mean "another
-/// flag word follows", so no layer may take it.
+/// Decisions (`CampaignOptions::choices`).
 const CHOICES: u32 = 1 << 30;
 /// Another flag word follows the header (after the last month of a long game, if any): the
 /// first word is full.
 const MORE: u32 = 1 << 31;
-/// Second flag word. Its bits: 0 `necessity`; 1 to 4 are spoken for by approved plans (`hands`,
-/// `posts`, `holdings`, `goods`, in that order) and refused until those land; 5 `psyche`.
-/// Necessity (`CampaignOptions::necessity`).
+/// Second flag word. Necessity (`CampaignOptions::necessity`).
 const NECESSITY: u32 = 1;
+/// Hands and posts (`CampaignOptions::hands`, `CampaignOptions::posts`).
+const HANDS: u32 = 1 << 1;
+const POSTS: u32 = 1 << 2;
+/// Goods (`CampaignOptions::goods`). Bit 3 is kept for `holdings`.
+const GOODS: u32 = 1 << 4;
 /// The inner life of every resident (`CampaignOptions::psyche`). One more header word, the last
 /// one, holds its level.
 const PSYCHE: u32 = 1 << 5;
-const KNOWN_MORE: u32 = NECESSITY | PSYCHE;
+/// Promotions (`CampaignOptions::promotions`). Bit 3 is spoken for on a branch and stays
+/// refused until its layer lands: `holdings`.
+const PROMOTIONS: u32 = 1 << 6;
+/// Surprises (`CampaignOptions::surprises`).
+const SURPRISES: u32 = 1 << 7;
+const KNOWN_MORE: u32 = NECESSITY | HANDS | POSTS | GOODS | PSYCHE | PROMOTIONS | SURPRISES;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one.
 pub const PSYCHE_LEVEL: u32 = 1;
@@ -213,8 +220,13 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.diet_enabled(), DIET)
         | bit(campaign.credit_enabled(), CREDIT)
         | bit(campaign.choices_enabled(), CHOICES);
-    let more =
-        bit(campaign.necessity_enabled(), NECESSITY) | bit(campaign.psyche_enabled(), PSYCHE);
+    let more = bit(campaign.necessity_enabled(), NECESSITY)
+        | bit(campaign.hands_enabled(), HANDS)
+        | bit(campaign.posts_enabled(), POSTS)
+        | bit(campaign.goods_enabled(), GOODS)
+        | bit(campaign.promotions_enabled(), PROMOTIONS)
+        | bit(campaign.surprises_enabled(), SURPRISES)
+        | bit(campaign.psyche_enabled(), PSYCHE);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -360,6 +372,11 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         credit: extra & CREDIT != 0,
         choices: extra & CHOICES != 0,
         necessity: more & NECESSITY != 0,
+        hands: more & HANDS != 0,
+        posts: more & POSTS != 0,
+        goods: more & GOODS != 0,
+        promotions: more & PROMOTIONS != 0,
+        surprises: more & SURPRISES != 0,
         psyche,
         revision,
         end_month,

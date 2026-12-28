@@ -43,12 +43,22 @@ pub enum Action {
     Watch(usize),
     /// Show a person's close family in the census.
     Kin(usize),
+    /// Leave the panels for the start menu, to begin another island or load one.
+    Menu,
     /// Switch the life panel between the followed life and its pending decision card.
     Card,
     /// Switch the life panel between the followed life and the page of its year.
     Year,
     /// Mark or unmark a leaning on the page of the year; nothing is ordered until the year is lived.
     Lean(usize),
+    /// Switch the government between its laws and who runs what.
+    Rule,
+    /// Open or leave the way from the field to the table, in the government.
+    Goods,
+    /// Put these shares of a town's hands on the table; nothing is ordered yet.
+    Hands([u32; 5]),
+    /// See who could be at the head of a post, or go back to the hands.
+    Pick(Option<strata_sim::campaign::Post>),
 }
 
 #[derive(Clone, Debug, PartialEq)]

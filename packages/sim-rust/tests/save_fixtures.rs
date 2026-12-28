@@ -11,10 +11,13 @@
 use std::fs;
 use std::path::PathBuf;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, WorkKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind, WorkKind};
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
+
+#[path = "common/every_kind.rs"]
+mod every_kind;
 
 const DAYS: u32 = 336;
 
@@ -288,11 +291,71 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_credit", {
+        // Loans from favours to banks, saved in year 99, with banks open and debts on the books.
+        let options = CampaignOptions {
+            credit: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..98 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
+    worlds.push(("game_promotions", {
+        // Seats given by people, one of them the followed life, saved in year 9: answers and the
+        // wide delegation tag are in the file.
+        let options = CampaignOptions {
+            promotions: true,
+            choices: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        let senior = |world: &World| {
+            let campaign = world.campaign().unwrap();
+            world
+                .residents(0)
+                .filter(|&id| world.person(id).age(world.month()) < 60)
+                .max_by_key(|&id| campaign.job(id).map_or(0, |job| job.rank))
+                .unwrap()
+        };
+        let mut id = usize::MAX;
+        for day in 0..8 * DAYS + 100 {
+            if day >= 40 && (id == usize::MAX || !world.alive(id)) {
+                id = senior(&world);
+                world.follow(id).unwrap();
+            }
+            if day >= 40 && world.moment(id).is_some() {
+                world.answer(id, Some(0)).unwrap();
+            }
+            if day == 7 * DAYS {
+                world.delegate(id, MomentKind::Promotion, true).unwrap();
+            }
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
+    worlds.push(("game_surprises", {
+        // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
+        // The frozen file is seed 12, written before credit joined the game; now it is seed 2 that
+        // meets them all.
+        let (mut world, asked) = every_kind::play(2, 30);
+        assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+        for _ in 0..100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push(("game_one_flag_word", {
         // Two years of the game, frozen before any save had a second word of flags:
         // `tests/psyche.rs` checks that a save without those layers keeps every byte.
-        let mut world =
-            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        let options = CampaignOptions {
+            credit: false,
+            necessity: false,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
         for _ in 0..2 * DAYS {
             world.advance_day();
         }
