@@ -100,13 +100,102 @@ fn with_everything_delegated_a_seat_changes_nothing() {
             .find(|&id| (30..40).contains(&seat.person(id).age(0)))
             .unwrap();
         seat.follow(id).unwrap();
-        for kind in MomentKind::ALL {
+        // The later kinds belong to `surprises`, which this game does not have.
+        for &kind in &MomentKind::ALL[..3] {
             seat.delegate(id, kind, true).unwrap();
         }
         live(&mut seat, 8 * DAYS);
         live(&mut none, 8 * DAYS);
         assert_eq!(replay::state_digest(&seat), replay::state_digest(&none));
     }
+}
+
+/// Ten years with choices, promotions and surprises, following whoever ranks highest among the
+/// young of the first town.
+fn ten_years(seed: u32, mut each_day: impl FnMut(&mut World, usize)) -> World {
+    let options = CampaignOptions {
+        choices: true,
+        promotions: true,
+        surprises: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    live(&mut world, 60);
+    let mut id = usize::MAX;
+    for _ in 60..10 * DAYS {
+        if id == usize::MAX || !world.alive(id) {
+            let campaign = world.campaign().unwrap();
+            let rank = |id: usize| campaign.job(id).map_or(0, |job| job.rank);
+            id = world
+                .residents(0)
+                .filter(|&id| (16..45).contains(&world.person(id).age(world.month())))
+                .max_by_key(|&id| (rank(id), std::cmp::Reverse(id)))
+                .unwrap();
+            world.follow(id).unwrap();
+        }
+        each_day(&mut world, id);
+        world.advance_day();
+    }
+    world
+}
+
+#[test]
+fn promotions_and_surprises_live_together() {
+    // Accusations are rare: the search starts at an island whose followed life meets both.
+    for seed in 15..=60 {
+        let mut coins = None;
+        let mut answered = [0; MomentKind::ALL.len()];
+        let mut answers = 0;
+        let world = ten_years(seed, |world, id| {
+            let total = world.campaign().unwrap().total_coins();
+            assert_eq!(*coins.get_or_insert(total), total);
+            if let Some(kind) = world.moment_kind(id) {
+                // The options in turn, or character when one is blocked.
+                let card = world.moment(id).unwrap();
+                let option = answers % card.options.len();
+                let open = card.options[option].blocked.is_none();
+                world.answer(id, open.then_some(option)).unwrap();
+                answers += 1;
+                answered[kind as usize] += 1;
+            }
+        });
+        let (loaded, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+        assert_eq!(fidelity, replay::Fidelity::Verified);
+        assert_eq!(replay::state_digest(&loaded), replay::state_digest(&world));
+        let (a, b) = (world.campaign().unwrap(), loaded.campaign().unwrap());
+        assert_eq!(Some(a.total_coins()), coins);
+        assert_eq!(a.total_coins(), b.total_coins());
+        assert_eq!(a.choice_totals(), b.choice_totals());
+        // Nothing is delegated, so each promotion counted was also asked.
+        let totals = a.choice_totals();
+        assert_eq!(
+            totals.asked[MomentKind::Promotion as usize],
+            totals.promotions
+        );
+        let met = |kind: MomentKind| answered[kind as usize] > 0;
+        if met(MomentKind::Promotion) && met(MomentKind::Accusation) {
+            return;
+        }
+    }
+    panic!("no life was asked about both layers");
+}
+
+#[test]
+fn promotions_left_to_character_are_counted_too() {
+    for seed in 1..=8 {
+        let world = ten_years(seed, |world, id| {
+            let campaign = world.campaign().unwrap();
+            if !campaign.delegated(MomentKind::Promotion) {
+                world.delegate(id, MomentKind::Promotion, true).unwrap();
+            }
+        });
+        let totals = world.campaign().unwrap().choice_totals();
+        assert_eq!(totals.promotions, 0, "nobody was asked");
+        if totals.asked[MomentKind::Promotion as usize] > 0 {
+            return;
+        }
+    }
+    panic!("nobody ever gave or was offered a seat");
 }
 
 #[test]

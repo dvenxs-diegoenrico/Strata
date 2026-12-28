@@ -772,3 +772,26 @@ fn the_levy_and_the_crowd_reach_savings_in_the_bank() {
     assert!(campaign.lending.bank_short[0]);
     assert_eq!(campaign.total_coins(), total);
 }
+
+#[test]
+fn a_hidden_levy_found_out_is_fined_from_savings_too() {
+    let (_world, mut campaign) = settled();
+    let (saver, _) = pair(&campaign);
+    campaign.homes[saver].coins = 100_000;
+    let levy = moments::Levy {
+        home: saver,
+        town: 0,
+        due: 1_000,
+        street: false,
+        day: campaign.day,
+        noticed: true,
+    };
+    let fine = campaign.evasion_fine(&levy);
+    assert!(fine > 0);
+    banked(&mut campaign, saver, 100_000);
+    assert_eq!(
+        campaign.evasion_fine(&levy),
+        fine,
+        "the bank hid it from the fine"
+    );
+}

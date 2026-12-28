@@ -57,7 +57,7 @@ pub(super) fn lay(
     let (Some(lab), Some(islands)) = (&bench.lab, &bench.islands) else {
         return;
     };
-    if !bench.open {
+    if !bench.on() {
         return;
     }
     let Some(terrain) = islands.worlds()[0].campaign().map(|c| c.terrain()) else {
@@ -69,7 +69,7 @@ pub(super) fn lay(
         table.plots = vec![Plots::of(terrain, &climate); islands.worlds().len()];
     }
     let shown = lab.on_show();
-    let aspect = Room::of(&windows).aspect();
+    let aspect = Room::of(&windows, bench.pictured).aspect();
     let (frame, close) = match lab.view {
         // Two towns share the room: beside each other when it is wide, or one over the other.
         View::Town(town) => {
@@ -253,7 +253,7 @@ pub(super) fn draw(
     let (Some(layout), Some(paint)) = (table.layout.clone(), table.paint.clone()) else {
         return;
     };
-    let Some(islands) = bench.islands.as_ref().filter(|_| bench.open) else {
+    let Some(islands) = bench.islands.as_ref().filter(|_| bench.on()) else {
         return;
     };
     let palette = &paints.0;

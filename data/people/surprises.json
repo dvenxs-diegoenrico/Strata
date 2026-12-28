@@ -1,0 +1,87 @@
+{
+  "note": "Surprises (campaign/moments.rs, option surprises, needs choices): more kinds of moment for the followed life. Each kind adds its rates, points and texts here. Permilles are chances; opinions and standing are points of -100 to 100.",
+  "accusation": {
+    "believePermille": 400,
+    "believePerOpinion": 4,
+    "believeLessIfTrue": 200,
+    "believeMin": 50,
+    "believeMax": 900,
+    "denyPermille": 150,
+    "payBackPermille": 60,
+    "disbelievedOpinion": -5,
+    "payBackStanding": -3,
+    "situation": "{other} echa en falta {coins} y sospecha de {name}. {truth}",
+    "guilty": "Fuiste tú.",
+    "innocent": "No fuiste tú.",
+    "noCoin": "En casa no hay tantas monedas.",
+    "options": [
+      { "label": "Callar", "value": "order", "cost": "No dices nada", "gut": { "trait": 4, "text": "Mejor no remover el asunto." } },
+      { "label": "Negarlo", "value": "status", "cost": "Tu palabra contra la suya", "gut": { "trait": 2, "text": "Esto se habla a la cara, y cuanto antes." } },
+      { "label": "Pagar lo que falta", "value": "fairness", "cost": "−{coins} de tu casa, y mala fama", "gut": { "trait": 1, "text": "Con las cuentas claras se duerme mejor." } }
+    ]
+  },
+  "levy": {
+    "answerDays": 336,
+    "situation": "La casa de {name} debe {due} de gravamen este mes, y parte de los ahorros podría no declararse. Lo que respondas, o dejarlo a su carácter, vale para un año.",
+    "options": [
+      { "label": "Pagarlo", "value": "order", "cost": "−{paid}", "gut": { "trait": 1, "text": "Lo que se debe se paga, y a otra cosa." } },
+      { "label": "Esconder los ahorros", "value": "wealth", "cost": "Nada; si se descubre, −{paid} y −{fine} de multa", "gut": { "trait": 5, "text": "Lo que nadie ve, nadie lo cuenta." } }
+    ]
+  },
+  "plea": {
+    "seasonDays": 84,
+    "breadDays": 7,
+    "purseTimes": 2,
+    "givePermille": 200,
+    "lendPermille": 200,
+    "giveOpinion": 20,
+    "refuseOpinion": -8,
+    "giveStanding": [2, 2],
+    "situation": "{other} llama a la puerta de {name} y pide {coins}, el pan de una semana. {home} {regard}",
+    "family": "En su casa son {people} y han pasado {days} sin pan por no poder pagarlo.",
+    "alone": "Vive sin nadie más y ha pasado {days} sin pan por no poder pagarlo.",
+    "days": "{count} días",
+    "oneDay": "un día",
+    "noCoin": "En casa no hay tantas monedas.",
+    "owes": "Ya tiene una deuda.",
+    "options": [
+      { "label": "Dárselas", "value": "loyalty", "cost": "−{coins} de tu casa", "gut": { "trait": 3, "text": "Hoy es su puerta; mañana puede ser la tuya." } },
+      { "label": "Prestárselas", "value": "fairness", "cost": "−{coins} de tu casa; te deberá {back} en {term} días", "gut": { "trait": 1, "text": "Ayudar, sí, pero con las cuentas claras." } },
+      { "label": "Negarse", "value": "wealth", "cost": "No das nada", "gut": { "trait": 4, "text": "Si mañana falta aquí, nadie vendrá a traerlo." } }
+    ]
+  },
+  "leaving": {
+    "stayPermille": 50,
+    "stayMonths": 12,
+    "situation": "La crisis de {origin} dura ya {months} meses y en la casa de {name} se habla de marcharse a {destination}. {here} {there} {friends}",
+    "town": "En {town} {state}.",
+    "troubles": ["hay sequía", "escasea la comida", "queda poca agua en los pozos", "faltan muchas casas desde el último desastre", "la gente sigue dolida por el último desastre"],
+    "littleFood": "la comida no llega para todos",
+    "eased": "lo peor parece haber pasado",
+    "fine": "no faltan ni la comida ni el agua",
+    "friends": "Allí viven {count} personas a las que en casa se aprecia.",
+    "oneFriend": "Allí vive una persona a la que en casa se aprecia.",
+    "noFriends": "Allí no vive nadie a quien en casa se aprecie.",
+    "options": [
+      { "label": "Marcharse", "value": "freedom", "cost": "Toda la casa se muda a {destination}", "gut": { "trait": 0, "text": "Hay más mundo que este pueblo." } },
+      { "label": "Quedarse", "value": "loyalty", "cost": "La casa no volverá a pensarlo en un año", "gut": { "trait": 1, "text": "Esta casa se levantó aquí, y aquí se sale adelante." } }
+    ]
+  },
+  "rising": {
+    "crossPermille": 15,
+    "declarePermille": 30,
+    "outPermille": 100,
+    "strength": 2,
+    "strengthCap": 60,
+    "withOpinion": 8,
+    "againstOpinion": -8,
+    "situation": "{leader} ha levantado a {town} contra el gobierno de {ruler}. {group} Quien toma partido puede morir en los combates.",
+    "rulerLeads": "{leader} gobierna {town} y se ha puesto al frente de quienes se alzan contra el consejo; el resto del gobierno está con el consejo. {group} Quien toma partido puede morir en los combates.",
+    "groups": ["{name} es de los propietarios, que están con el gobierno.", "{name} es del pueblo, que está con los rebeldes.", "{name} es de los devotos, que están con el gobierno."],
+    "options": [
+      { "label": "Unirse al alzamiento", "value": "freedom", "cost": "Te cuentan entre los rebeldes; puedes morir", "gut": { "trait": 5, "text": "Si no es ahora, no será nunca." } },
+      { "label": "Defender al gobierno", "value": "order", "cost": "Te cuentan entre los defensores; puedes morir", "gut": { "trait": 1, "text": "Mal que bien, alguien tiene que mantener esto en pie." } },
+      { "label": "Mantenerse al margen", "value": "family", "cost": "No luchas con nadie", "gut": { "trait": 4, "text": "Cerrar la puerta y esperar a que pase." } }
+    ]
+  }
+}

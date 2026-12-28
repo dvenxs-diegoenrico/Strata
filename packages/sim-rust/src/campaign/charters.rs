@@ -134,6 +134,7 @@ impl Campaign {
         let origin = self.homes[home].town;
         let members = self.homes[home].members.clone();
         self.homes[home].town = destination;
+        self.moments.left_town(home);
         self.leave_shops(home, origin);
         world.towns[origin].population -= members.len() as u32;
         world.towns[destination].population += members.len() as u32;

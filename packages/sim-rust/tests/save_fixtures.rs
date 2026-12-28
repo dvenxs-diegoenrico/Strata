@@ -16,6 +16,9 @@ use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
 
+#[path = "common/every_kind.rs"]
+mod every_kind;
+
 const DAYS: u32 = 336;
 
 fn dir() -> PathBuf {
@@ -329,6 +332,17 @@ fn write_save_fixtures() {
             if day == 7 * DAYS {
                 world.delegate(id, MomentKind::Promotion, true).unwrap();
             }
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
+    worlds.push(("game_surprises", {
+        // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
+        // The frozen file is seed 12, written before credit joined the game; now it is seed 2 that
+        // meets them all.
+        let (mut world, asked) = every_kind::play(2, 30);
+        assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+        for _ in 0..100 {
             world.advance_day();
         }
         replay::encode(&world)

@@ -2,9 +2,10 @@
 use super::{matches::*, theft::*, *};
 
 /// A followed adult and a neighbour's home with coin to spare.
-fn scenario() -> (World, usize, usize) {
+pub(super) fn scenario() -> (World, usize, usize) {
     let options = CampaignOptions {
         choices: true,
+        surprises: true,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);
@@ -39,7 +40,7 @@ fn hold(world: &mut World, thief: usize, victim: usize, noticed: bool, usual: us
 }
 
 /// What a theft can touch: every home's coin, the treasuries and the thief's name.
-fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS], [i8; 2]) {
+pub(super) fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS], [i8; 2]) {
     let campaign = world.campaign.as_ref().unwrap();
     (
         campaign.homes.iter().map(|home| home.coins).collect(),
@@ -48,12 +49,19 @@ fn state(world: &World, thief: usize) -> (Vec<u64>, [u64; MAX_TOWNS], [i8; 2]) {
     )
 }
 
-fn opinion(world: &World, of: usize, about: usize) -> i8 {
-    let opinions = &world.campaign.as_ref().unwrap().lives[of].opinions;
-    opinions
-        .iter()
-        .find(|(id, _)| *id == about)
-        .map_or(0, |(_, value)| *value)
+pub(super) fn opinion(world: &World, of: usize, about: usize) -> i8 {
+    world.campaign.as_ref().unwrap().opinion_of(of, about)
+}
+
+/// A rising that has just begun.
+pub(super) fn rising(organizer: usize, event: usize) -> Rebellion {
+    Rebellion {
+        organizer,
+        since_day: 0,
+        rounds: 0,
+        momentum: 0,
+        event,
+    }
 }
 
 #[test]
@@ -334,4 +342,58 @@ fn hunger_is_no_reason_to_refuse_a_match() {
     });
     world.answer(person, Some(REFUSE)).unwrap();
     assert_eq!(cause(&world), None);
+}
+
+/// Residents marry before the month's guardians are found; the followed life, after.
+#[test]
+fn a_child_is_not_left_alone_by_a_late_wedding() {
+    for surprises in [true, false] {
+        let (mut world, person, _) = scenario();
+        let town = world.people[person].town;
+        let others = world.residents(town).filter(|&id| id != person);
+        let [other, child] = others.take(2).collect::<Vec<_>>()[..] else {
+            panic!("an empty town");
+        };
+        world.people[person].partner = None;
+        world.people[other].partner = None;
+        world.people[child].born = world.month as i32 - 5 * 12;
+        world.people[child].parents = Some([person, person]);
+        let campaign = world.campaign.as_mut().unwrap();
+        campaign.surprises_on = surprises;
+        let home = campaign.new_home(town);
+        campaign.move_home(person, home);
+        campaign.move_home(child, home);
+        campaign.moments.waiting.push(Moment {
+            person,
+            usual: MARRY,
+            about: About::Match { other },
+        });
+        world.answer(person, None).unwrap();
+        let lives = &world.campaign.as_ref().unwrap().lives;
+        let together = lives[child].household == lives[person].household;
+        assert_eq!(together, surprises);
+    }
+}
+
+#[test]
+fn only_the_head_of_a_home_and_their_partner_speak_for_it() {
+    let (mut world, first, _) = scenario();
+    let mut campaign = world.campaign.take().unwrap();
+    let home = campaign.lives[first].household;
+    let mine = campaign.homes[home].members.clone();
+    let other = *world.living.iter().find(|id| !mine.contains(id)).unwrap();
+    // The one followed is put at the head of the home, then second in it.
+    campaign.homes[home].members = vec![first, other];
+    campaign.lives[other].household = home;
+    assert_eq!(campaign.seat_in(&world, home), Some(first));
+    campaign.homes[home].members = vec![other, first];
+    world.people[other].partner = None;
+    assert_eq!(campaign.seat_in(&world, home), None);
+    world.people[other].partner = Some(first);
+    assert_eq!(campaign.seat_in(&world, home), Some(first));
+    let month = world.month;
+    world.month = 0;
+    world.people[first].born = -15 * 12;
+    assert_eq!(campaign.seat_in(&world, home), None);
+    world.month = month;
 }

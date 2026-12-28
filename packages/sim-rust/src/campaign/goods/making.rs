@@ -116,7 +116,7 @@ impl Campaign {
             .map(|id| (self.skill_in(id, Skill::Building), id))
             .collect();
         builders.sort_unstable_by_key(|&(knows, id)| (std::cmp::Reverse(knows), id));
-        homes.sort_by_key(|&home| (self.homes[home].coins, home));
+        homes.sort_by_key(|&home| (self.purse(home), home));
         let gatherers = homes
             .into_iter()
             .filter_map(|home| self.own_worker(world, home))
@@ -224,7 +224,7 @@ impl Campaign {
         }
         let bread = u64::from(self.markets[town].price) * self.homes[home].members.len() as u64;
         let keep = bread * rules().making.keep_bread_days;
-        let Some(spare) = self.homes[home].coins.checked_sub(keep) else {
+        let Some(spare) = self.purse(home).checked_sub(keep) else {
             return;
         };
         let hands = hands.get_or_insert_with(|| self.hands_for_hire(world, town));

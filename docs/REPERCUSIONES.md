@@ -77,6 +77,11 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
 | Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |
 | Pareja posible (`choices`) | **boda**, espera de seis meses o rechazo (**opinión** de quien fue rechazado); menos bodas inmediatas |
+| Sospecha de un hurto que nadie vio (`surprises` + `rumors`) | negarlo: quien acusa lo **olvida** o piensa **peor** de ti; pagar: **monedas** de casa a casa, el **rumor** se acaba en todo el pueblo y baja el **respeto**; callar no cambia nada |
+| Ocasión de esconder el gravamen (`surprises` + `justice`) | **tesoro** del pueblo, **multa** si se descubre, **descontento** por lo cobrado (un mes después si la vida seguida tardó en responder); la respuesta vale un año |
+| Casa que no puede pagar el pan (`surprises`) | un vecino que la aprecia **da** (opinión y respeto), **presta** (deuda entre vecinos, con su impago) o se **niega** (opinión); las monedas compran pan, así que menos **hambre** en esa casa |
+| Casa a punto de dejar un pueblo en crisis (`surprises` + `migration`) | casi todas se van; la que se **queda** no lo vuelve a pensar en un año: sigue contando en la **población**, el sitio y el grano del pueblo |
+| Alzamiento (`surprises` + `rebellion`) | quien toma partido suma **fuerza** a su bando y puede **morir** por él; al acabar, los vencedores que lo conocen piensan mejor o peor de esa persona |
 | Brazos de un pueblo (`hands`) | más o menos **cosecha, pesca, leña y madera, obras y vigilancia**; campos forzados → **la tierra se cansa** y tarda años en volver; pocos en el monte → **frío** en las casas y ninguna casa nueva |
 | Brazos de más pagados o forzados (`hands`) | paga: del **tesoro** a los hogares, cada mes; forzados: gratis, con **descontento**, menos **legitimidad** y peor ánimo en las casas pobres |
 | Persona al frente de un cargo (`posts`) | su valía sube o baja lo que da el área, o cuántos **evasores** se atrapan; cobra del **tesoro**; nombrar a un familiar por delante de alguien mejor cuesta **opinión** de esa persona y de sus amistades |

@@ -360,6 +360,12 @@ pub const LAYERS: &[Layer] = &[
         "Ascensos: cada plaza la da quien manda en el oficio, según el mérito, su carácter y lo que piensan los compañeros",
         ["careers"]
     ),
+    layer!(
+        "surprises",
+        surprises,
+        "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona",
+        ["choices"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -417,6 +423,7 @@ impl CampaignOptions {
         posts: false,
         goods: false,
         promotions: false,
+        surprises: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

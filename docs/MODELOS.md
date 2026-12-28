@@ -550,6 +550,12 @@ verlas: `--captura sala.png --panel gobierno --escena sala --pueblo 2 --dias 135
 pueblos obras saber nadie` y las que apremian: `rebelion guerra volcan fuego crecida brote mando ley`; pedidas sin que pase nada, el pie
 sale vacío.
 
+## Las imágenes del menú
+
+Junto al menú de inicio se turnan la isla y una escena de cada modo, hechas con las piezas de los asientos y del taller (`cover.rs`,
+`cover/cast.rs`). No hay modelos nuevos: una escena nueva de una vida o de un pueblo sale aquí sola si va en `WELCOME` (vidas) o en su
+`reel`. Para verlas: `--captura menu.png --modo gobierno:2 --cuadros 100`.
+
 ## El taller del laboratorio
 
 `apps/bevy/src/lab/workshop.rs` pone el banco, las bandejas y las cosas de cada pregunta alrededor de las islas; `balance.rs`, las

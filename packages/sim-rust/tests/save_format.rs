@@ -135,12 +135,16 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         replay::restore(&forged).err(),
         Some("La partida pertenece a otra versión de la simulación.")
     );
-    // An unknown flag in the second word is refused too.
-    let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << 7);
-    assert_eq!(
-        replay::restore(&forged).err(),
-        Some("La partida pertenece a otra versión de la simulación.")
-    );
+    // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
+    // goods, 6 promotions and 7 surprises are known.
+    for bit in [3, 5].into_iter().chain(8..32) {
+        let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
+        assert_eq!(
+            replay::restore(&forged).err(),
+            Some("La partida pertenece a otra versión de la simulación."),
+            "second word, bit {bit}"
+        );
+    }
     // Later eras (bit 6), the letters ladder (bit 7) and learned health (bit 9) need discoveries
     // (bit 3); learned health also needs the ladder.
     for bit in [6, 7, 9] {

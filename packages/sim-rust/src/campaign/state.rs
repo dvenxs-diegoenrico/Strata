@@ -173,6 +173,9 @@ pub struct CampaignOptions {
     /// Promotions (`data/world/promotions.json`): a free seat of a trade is given by whoever ranks
     /// highest in it, by merit and by what they and the workmates think. Needs careers.
     pub promotions: bool,
+    /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
+    /// neighbours, leaving town and risings are decided person by person.
+    pub surprises: bool,
 }
 
 impl CampaignOptions {
@@ -333,29 +336,30 @@ impl Campaign {
                 * self.levy_law(home.town)
                 / 10_000_000;
             // A new ruler's remission: the street pays nothing for a season.
-            let due = if means < rich_line[home.town] && self.levy_remitted(home.town) {
+            let (town, street) = (home.town, means < rich_line[home.town]);
+            let due = if street && self.levy_remitted(town) {
                 0
             } else {
                 due
             };
-            let (town, filing) = (
-                home.town,
-                if self.justice && due > 0 {
-                    let rng = world.rng.stream("campaign.crime").expect("crime stream");
-                    self.file_levy(rng, id, due)
-                } else {
-                    justice::Filing::Honest
-                },
-            );
-            let (paid, fine) = match filing {
-                justice::Filing::Honest => (due, 0),
-                justice::Filing::Hidden => (0, 0),
-                justice::Filing::Caught { fine } => (due, fine),
+            let filing = if self.justice && due > 0 {
+                let levy = moments::Levy {
+                    home: id,
+                    town,
+                    due,
+                    street,
+                    day: self.day,
+                    noticed: false,
+                };
+                self.file_levy(world, levy)
+            } else {
+                justice::Filing::Honest
             };
+            let (paid, fine) = filing.takes(due);
             // What the bank cannot hand over is not collected.
             let taken = self.charge(id, paid + fine);
             let (paid, fine) = (paid.min(taken), taken - paid.min(taken));
-            if means < rich_line[town] {
+            if street {
                 felt[town] += paid;
             }
             collected[town] += paid;
@@ -370,7 +374,7 @@ impl Campaign {
                 felt[town]
             } else {
                 collected[town]
-            };
+            } + std::mem::take(&mut self.late_levy[town]);
             if self.justice {
                 self.monthly_watch_town(&*world, town);
             }
@@ -506,6 +510,9 @@ impl World {
                 campaign.credit_turn_on();
             }
             campaign.choices_on = options.choices;
+            if options.surprises && options.choices {
+                campaign.surprises_turn_on();
+            }
             if options.necessity {
                 campaign.necessity_turn_on();
             }
