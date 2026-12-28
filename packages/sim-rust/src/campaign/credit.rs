@@ -87,6 +87,9 @@ struct BankRules {
     solvency_permille: u64,
     closed_months: u32,
     run_unrest: u32,
+    /// The wealth levy, riots and the town's sense of inequality count deposits as the
+    /// household's, and take from them when the purse falls short.
+    deposits_seen: bool,
 }
 
 #[derive(Deserialize)]
@@ -97,6 +100,8 @@ struct Rules {
     order: Order,
     hunger_at: u8,
     loan_days: u64,
+    /// Whether bread on credit bears the stage's interest; houses and cargoes always do.
+    bread_interest: bool,
     keep_days: u64,
     lend_permille: u64,
     treasury_keep_per_person: u64,

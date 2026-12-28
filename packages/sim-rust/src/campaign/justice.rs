@@ -9,10 +9,14 @@
 //! Fines go to the treasury. Every coin moves between accounts, so `total_coins` never changes.
 //! Randomness comes from its own stream (`campaign.crime`), used only when the rule set is on,
 //! so games created before it replay exactly as they did.
+use super::moments::Levy;
 use super::*;
 use crate::rng::Rng;
 use serde::Deserialize;
 use std::sync::OnceLock;
+
+mod evasion;
+pub(super) use evasion::Filing;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,13 +86,6 @@ pub struct JusticeTotals {
     pub watch_paid: u64,
 }
 
-/// What happened to one household's levy this month.
-pub(super) enum Filing {
-    Honest,
-    Hidden,
-    Caught { fine: u64 },
-}
-
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
 pub(super) fn morals(life: &Life) -> u64 {
     [
@@ -127,27 +124,29 @@ impl Campaign {
     }
 
     /// Decide whether a taxed household pays honestly, hides its wealth, or is caught at it.
-    pub(super) fn file_levy(&mut self, rng: &mut Rng, home: usize, due: u64) -> Filing {
-        let (rule, town) = (&rules().evasion, self.homes[home].town);
-        let Some(&head) = self.homes[home].members.first() else {
+    pub(super) fn file_levy(&mut self, world: &mut World, mut levy: Levy) -> Filing {
+        let rule = &rules().evasion;
+        let head = self.homes[levy.home].members.first();
+        let Some(&head) = head.filter(|_| levy.due > 0) else {
             return Filing::Honest;
         };
         let scruples = morals(&self.lives[head]);
-        let attempt = rule.attempt_permille * (255 - scruples) / 255;
-        if due == 0 || u64::from(roll(rng, 1_000)) >= attempt {
-            return Filing::Honest;
+        let rng = world.rng.stream("campaign.crime").expect("crime stream");
+        let dice = u64::from(roll(rng, 1_000));
+        let hides = dice < rule.attempt_permille * (255 - scruples) / 255;
+        if hides {
+            levy.noticed = u64::from(roll(rng, 1_000)) < self.evader_catch(levy.town);
         }
-        self.justice_totals.evasions += 1;
-        let caught = self.treasury_catch(town, self.office_catch(town, self.watch[town]));
-        if u64::from(roll(rng, 1_000)) >= caught {
-            self.justice_totals.evaded += due;
-            return Filing::Hidden;
+        if dice < rule.attempt_permille {
+            if let Some(filing) = self.levy_chance(world, &mut levy, hides) {
+                return filing;
+            }
         }
-        self.justice_totals.evaders_caught += 1;
-        let spare = self.homes[home].coins.saturating_sub(due);
-        let fine = (due * rule.penalty_multiple).min(spare);
-        self.justice_totals.fines += fine;
-        Filing::Caught { fine }
+        if hides {
+            self.hide_levy(&levy)
+        } else {
+            Filing::Honest
+        }
     }
 
     /// Month's end: pay a town's watch from its treasury; what it gets sets how much it notices.
@@ -260,6 +259,7 @@ impl Campaign {
             crime,
             town,
             noticed,
+            taken: if noticed { 0 } else { take },
         })
     }
 

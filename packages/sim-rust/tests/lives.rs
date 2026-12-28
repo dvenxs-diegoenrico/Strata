@@ -1,6 +1,6 @@
 //! `strata-report --choices --live N`: the same lives lived under five simple plans.
 use std::process::Command;
-use strata_sim::campaign::CampaignOptions;
+use strata_sim::campaign::{CampaignOptions, MomentKind};
 use strata_sim::lives::{self, Plan};
 
 fn options() -> CampaignOptions {
@@ -60,6 +60,50 @@ fn the_same_line_twice_gives_the_same_bytes() {
     for plan in Plan::ALL {
         assert!(first.contains(plan.name()), "{first}");
     }
+}
+
+#[test]
+fn every_moment_is_told_by_its_kind() {
+    let options = CampaignOptions {
+        surprises: true,
+        promotions: true,
+        ..options()
+    };
+    let lived = lives::measure(6, 3, 25, options);
+    let mut came = [0; MomentKind::ALL.len()];
+    for life in &lived {
+        for day in life.birthdays.iter().chain([&life.last]) {
+            assert_eq!(day.kinds.iter().sum::<u32>(), day.moments, "{life:?}");
+        }
+        for (came, kind) in came.iter_mut().zip(life.last.kinds) {
+            *came += kind;
+        }
+    }
+    let new = &came[MomentKind::Accusation as usize..];
+    assert!(new.iter().sum::<u32>() > 0, "{came:?}");
+    let table = lives::table(&lived);
+    let head = table
+        .lines()
+        .find(|line| line.starts_with("Momentos por vida"));
+    for kind in ["tentación", "acusación", "gravamen", "vecino", "alzamiento"] {
+        assert!(head.unwrap().contains(kind), "{table}");
+    }
+    assert!(
+        table.contains("Momentos al año hasta los 60: mediana "),
+        "{table}"
+    );
+}
+
+/// The columns there were before the kinds stay as they were.
+#[test]
+fn the_table_keeps_its_columns() {
+    let table = lives::table(&lives::measure(3, 1, 2, options()));
+    let head: Vec<&str> = table.lines().nth(1).unwrap().split_whitespace().collect();
+    let first = head.iter().position(|&word| word == "edad").unwrap();
+    assert_eq!(
+        head[first..].join(" "),
+        "edad monedas rango habilidad hijos amistades ánimo % momentos sem. perdidas"
+    );
 }
 
 #[test]

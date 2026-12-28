@@ -43,4 +43,5 @@ game_climate.save 35 448e39dabe3871d5
 game_diet.save 35 1eee09778a7ca25f
 game_necessity.save 35 54fd0195e1af3a07
 game_promotions.save 35 2cd490ef1e6e8353
-game_drive.save 35 9b6d4791d2662593
+game_surprises.save 35 b97dee2575090756
+game_credit.save 35 adee8a6bab7f8c8a

@@ -22,12 +22,27 @@ impl Campaign {
         other: Option<usize>,
         usual: usize,
     ) {
+        self.count_promotion(judge);
         self.moments.totals.promotions += 1;
         self.moments.waiting.push(Moment {
             person: judge,
             usual,
             about: About::Seat { seat, best, other },
         });
+    }
+
+    /// The followed life gives a seat and character chooses for them.
+    pub(in super::super) fn judged_alone(&mut self, judge: usize, target: usize) {
+        if Self::asks_from(target) {
+            self.count_promotion(judge);
+        }
+    }
+
+    /// Counts a seat the followed life gives or is offered, asked or left to character.
+    fn count_promotion(&mut self, person: usize) {
+        if self.has_seat(person) {
+            self.moments.totals.asked[MomentKind::Promotion as usize] += 1;
+        }
     }
 
     /// Puts an offer aside when it is the player's to answer.
@@ -38,6 +53,7 @@ impl Campaign {
         next: Option<usize>,
         passed: Option<usize>,
     ) -> bool {
+        self.count_promotion(person);
         let asked = self.is_asked(person, MomentKind::Promotion);
         if asked {
             self.moments.totals.promotions += 1;
@@ -127,17 +143,19 @@ impl Campaign {
         };
         let mut costs: Vec<String> = texts.options.iter().map(|one| fill(&one.cost)).collect();
         let mut situation = fill(&texts.situation);
+        let mut blocked = vec![None; texts.options.len()];
         if other.is_some() {
             situation += &fill(&texts.rival);
         } else {
             costs[OTHER].clear();
+            blocked[OTHER] = Some(texts.nobody.as_str());
         }
         Face {
             choices: &texts.options,
             situation,
             costs,
-            risk: Risk::Low,
-            blocked: other.is_none().then_some((OTHER, texts.nobody.as_str())),
+            risk: vec![],
+            blocked,
         }
     }
 
@@ -167,8 +185,8 @@ impl Campaign {
             choices: &texts.options,
             situation: fill(&texts.situation),
             costs: texts.options.iter().map(|one| fill(&one.cost)).collect(),
-            risk: Risk::Low,
-            blocked: None,
+            risk: vec![],
+            blocked: vec![None; texts.options.len()],
         }
     }
 }

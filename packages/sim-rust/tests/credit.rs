@@ -4,8 +4,10 @@ use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions {
-    credit: true,
+const ON: CampaignOptions = CampaignOptions::GAME;
+/// The game as it was before the layer.
+const OFF: CampaignOptions = CampaignOptions {
+    credit: false,
     ..CampaignOptions::GAME
 };
 
@@ -40,9 +42,10 @@ fn assert_books_agree(world: &World, when: &str) {
 }
 
 #[test]
-fn credit_is_out_of_the_game_until_it_is_calibrated() {
-    const { assert!(!CampaignOptions::GAME.credit && !CampaignOptions::ALL.credit) };
-    let world = game(42, 30, CampaignOptions::GAME);
+fn credit_is_part_of_new_games_and_can_be_left_out() {
+    // On in the game and in the Lab's `all` since 2026-12-28 (the user's decision; PROGRESS.md).
+    const { assert!(CampaignOptions::GAME.credit && CampaignOptions::ALL.credit) };
+    let world = game(42, 30, OFF);
     let campaign = world.campaign().unwrap();
     assert!(!campaign.credit_enabled());
     assert!(campaign.loans().is_empty());
@@ -132,7 +135,7 @@ fn a_game_with_credit_replays_exactly_and_uses_extra_flag_29() {
     assert_eq!(a.loans(), b.loans());
     assert_eq!(restored.towns(), world.towns());
     assert!(a.events().eq(b.events()));
-    let off = replay::encode(&game(5, 3, CampaignOptions::GAME));
+    let off = replay::encode(&game(5, 3, OFF));
     assert_eq!(
         u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 29 & 1,
         0

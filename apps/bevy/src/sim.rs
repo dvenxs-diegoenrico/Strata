@@ -18,7 +18,8 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// The followed life plans its years and is asked things (`--decisiones`).
+    /// The followed life plans its years and is asked things, surprises and promotions
+    /// included (`--decisiones`).
     pub choices: bool,
     /// Towns share out their hands and people head each post (`--gobierno`).
     pub govern: bool,
@@ -31,11 +32,12 @@ pub struct Extras {
 fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
         choices: extras.choices,
+        // On trial with `choices`: five more things people decide, and who rises in a trade.
+        surprises: extras.choices,
+        promotions: extras.choices,
         hands: extras.govern,
         posts: extras.govern,
         goods: extras.goods,
-        // On trial with `choices`: who rises in a trade is one of the things people decide.
-        promotions: extras.choices,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -61,7 +63,8 @@ impl Sim {
         Self::with_choices(seed, false)
     }
 
-    /// The same, saying whether the followed life decides (the `choices` and `promotions` rules).
+    /// The same, saying whether the followed life decides (the `choices`, `surprises` and
+    /// `promotions` rules).
     pub fn with_choices(seed: u32, choices: bool) -> Self {
         Self::with(
             seed,

@@ -3,9 +3,9 @@
 //! the rest of the town. So whatever made life better (bread from an oven, a warm house) kept the
 //! well-off at home, their coin stayed with them, and the median household ended up poorer.
 //!
-//! With this layer comfort lifts the mood and nothing else. Need sends people to work: hunger, as
-//! before, and how few days of bread their home's coin would buy. A full purse sends them to
-//! market. Their values and temper weigh as they did.
+//! With this layer comfort lifts the mood (which weighs a little, as it did) and nothing else. Need
+//! sends people to work: hunger, as before, and how few days of bread their home's coin would buy.
+//! A full purse sends them to market. Their values and temper weigh as they did.
 //!
 //! No dice of its own: it reads the ones the choice already throws. No coin moved. Switched on
 //! per game (`CampaignOptions::drive`, bit 9 of the save's second flag word).

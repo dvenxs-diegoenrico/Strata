@@ -16,6 +16,9 @@ use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
 
+#[path = "common/every_kind.rs"]
+mod every_kind;
+
 const DAYS: u32 = 336;
 
 fn dir() -> PathBuf {
@@ -288,6 +291,18 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_credit", {
+        // Loans from favours to banks, saved in year 99, with banks open and debts on the books.
+        let options = CampaignOptions {
+            credit: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..98 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push(("game_drive", {
         // Work by need and ambition, not for want of comfort, saved in year 21.
         let options = CampaignOptions {
@@ -329,6 +344,17 @@ fn write_save_fixtures() {
             if day == 7 * DAYS {
                 world.delegate(id, MomentKind::Promotion, true).unwrap();
             }
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
+    worlds.push(("game_surprises", {
+        // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
+        // The frozen file is seed 12, written before credit joined the game; now it is seed 2 that
+        // meets them all.
+        let (mut world, asked) = every_kind::play(2, 30);
+        assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+        for _ in 0..100 {
             world.advance_day();
         }
         replay::encode(&world)

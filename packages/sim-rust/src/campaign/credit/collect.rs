@@ -3,6 +3,19 @@ use super::super::people::change_opinion;
 use super::super::*;
 use super::{rules, Lender, Loan};
 
+/// What a household failed to pay this month, over all the loans that came due.
+struct Failure {
+    /// The first lender, by name; the chronicle counts the others.
+    lender: String,
+    cause: usize,
+    creditors: Vec<usize>,
+    loans: usize,
+    seized: u64,
+    owed: u64,
+}
+
+type Failures = BTreeMap<usize, Failure>;
+
 impl Campaign {
     /// After wages and before bread: each debtor's oldest loan takes its share of the day's
     /// wages at the source, a larger one once in default, and only from what the household
@@ -96,61 +109,89 @@ impl Campaign {
 
     /// A loan came due and what could be taken did not cover it. What follows depends on how
     /// the debtor's town lends: a favour is simply lost, a tallied debt is lost after the
-    /// seizure, a signed one is collected from the wage for some months.
-    fn default_on(&mut self, world: &World, loan: &mut Loan, seized: u64) {
-        let town = self.homes[loan.borrower].town;
-        let stage = self.stage(town);
+    /// seizure, a signed one is collected from the wage for some months. The household's
+    /// failure of the month is one, however many lenders shared its loans (`tell_failures`).
+    fn default_on(&mut self, world: &World, loan: &mut Loan, seized: u64, failed: &mut Failures) {
+        let stage = self.stage(self.homes[loan.borrower].town);
         let until = self.day + stage.garnish_months * DAYS_PER_MONTH;
         let barred = self.lending.barred.entry(loan.borrower).or_insert(0);
         *barred = (*barred).max(until + stage.barred_months * DAYS_PER_MONTH);
-        self.lending.totals.defaults += 1;
         self.lending.totals.seized += seized;
-        self.lending.defaults[town] += 1;
-        let debtor = self.head(loan.borrower);
         let creditor = match loan.lender {
             Lender::Home(home) => self.head(home),
             Lender::Treasury(_) | Lender::Bank(_) => None,
         };
-        if let (Some(debtor), Some(creditor)) = (debtor, creditor) {
+        if let (Some(debtor), Some(creditor)) = (self.head(loan.borrower), creditor) {
             change_opinion(
                 &mut self.lives[creditor].opinions,
                 debtor,
                 -stage.opinion_default,
             );
         }
-        if let Some(debtor) = debtor {
-            self.shift_standing(debtor, [0, -stage.standing_default]);
-        }
-        let actors: Vec<usize> = debtor.into_iter().chain(creditor).collect();
-        let name = debtor.map_or_else(|| "Un hogar".into(), |id| world.people[id].name(id));
         let lender = self.lender_name(world, loan.lender);
-        let owed = loan.owed;
-        let text = if stage.garnish_months > 0 {
-            format!(
-                "{name} no pudo devolver lo que debía a {lender}: le embargan {seized} monedas y parte del jornal durante {} meses; aún debe {owed}.",
-                stage.garnish_months
-            )
-        } else if stage.seizes {
-            format!(
-                "{name} no pudo devolver lo que debía a {lender}: le embargan {seized} monedas y las {owed} que faltan se dan por perdidas."
-            )
-        } else {
-            format!(
-                "{name} no devolvió el favor de {lender}: {owed} monedas que ya nadie espera, y un nombre peor en el pueblo."
-            )
-        };
-        self.event_add(
-            EventKind::Default,
-            Some(town),
-            &actors,
-            Some(loan.event),
-            text,
-        );
+        let failure = failed.entry(loan.borrower).or_insert_with(|| Failure {
+            lender,
+            cause: loan.event,
+            creditors: Vec::new(),
+            loans: 0,
+            seized: 0,
+            owed: 0,
+        });
+        failure.loans += 1;
+        failure.seized += seized;
+        failure.owed += loan.owed;
+        if let Some(id) = creditor.filter(|id| !failure.creditors.contains(id)) {
+            failure.creditors.push(id);
+        }
         if stage.garnish_months > 0 {
             loan.defaulted = Some(until);
         } else {
             let lost = self.cancel(loan);
             self.lending.totals.written_off += lost;
+        }
+    }
+
+    /// One default per household that failed this month: its name in town suffers once, and the
+    /// chronicle tells it once, with everyone it owed.
+    fn tell_failures(&mut self, world: &World, failed: Failures) {
+        for (home, failure) in failed {
+            let town = self.homes[home].town;
+            let stage = self.stage(town);
+            self.lending.totals.defaults += 1;
+            self.lending.defaults[town] += 1;
+            let debtor = self.head(home);
+            if let Some(debtor) = debtor {
+                self.shift_standing(debtor, [0, -stage.standing_default]);
+            }
+            let name = debtor.map_or_else(|| "Un hogar".into(), |id| world.people[id].name(id));
+            let Failure { seized, owed, .. } = failure;
+            let lender = match failure.loans {
+                1 => failure.lender,
+                2 => format!("{} y a otro acreedor", failure.lender),
+                n => format!("{} y a otros {} acreedores", failure.lender, n - 1),
+            };
+            let text = if stage.garnish_months > 0 {
+                format!(
+                    "{name} no pudo devolver lo que debía a {lender}: le embargan {seized} monedas y parte del jornal durante {} meses; aún debe {owed}.",
+                    stage.garnish_months
+                )
+            } else if stage.seizes {
+                format!(
+                    "{name} no pudo devolver lo que debía a {lender}: le embargan {seized} monedas y las {owed} que faltan se dan por perdidas."
+                )
+            } else {
+                format!(
+                    "{name} no devolvió el favor que debía a {lender}: {owed} monedas que ya nadie espera, y un nombre peor en el pueblo."
+                )
+            };
+            let actors: Vec<usize> = debtor.into_iter().chain(failure.creditors).collect();
+            self.event_add(
+                EventKind::Default,
+                Some(town),
+                &actors,
+                Some(failure.cause),
+                text,
+            );
         }
     }
 
@@ -167,6 +208,7 @@ impl Campaign {
             self.lending.residents[town] = world.towns[town].population;
         }
         let mut loans = std::mem::take(&mut self.lending.loans);
+        let mut failed = Failures::new();
         for loan in &mut loans {
             let home = loan.borrower;
             let day_cost = self.bread_cost(home);
@@ -191,7 +233,7 @@ impl Campaign {
                     0
                 };
                 if loan.owed > 0 {
-                    self.default_on(world, loan, seized);
+                    self.default_on(world, loan, seized, &mut failed);
                     continue;
                 }
             }
@@ -201,6 +243,7 @@ impl Campaign {
         }
         loans.retain(|loan| loan.owed > 0);
         self.lending.loans = loans;
+        self.tell_failures(world, failed);
         for town in 0..self.town_count {
             let (bread, coins) = std::mem::take(&mut self.lending.month_loans[town]);
             let (houses, down) = std::mem::take(&mut self.lending.month_houses[town]);

@@ -291,6 +291,9 @@ impl Campaign {
                 self.ask_judge(judge, seat, best.id, other, usual);
                 return;
             }
+            if let Some(judge) = judge {
+                self.judged_alone(judge, target);
+            }
             let Some(pick) = pick else {
                 self.refuse(world, seat, best.id);
                 return;

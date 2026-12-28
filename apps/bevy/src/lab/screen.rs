@@ -16,6 +16,7 @@ use crate::game::{entropy, Game};
 use crate::hud::UiFont;
 use crate::panels::Panels;
 use crate::seasons::Season;
+use crate::seats::{Frame, BY_THE_MENU};
 use crate::sim::Sim;
 
 /// A button of the lab.
@@ -38,16 +39,19 @@ pub(super) const BANNER: f32 = 96.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Room {
     pub window: Vec2,
+    /// Beside the start menu, with its words below, and no panel.
+    pub pictured: bool,
 }
 
 impl Room {
-    pub fn of(windows: &Query<&Window, With<PrimaryWindow>>) -> Self {
+    pub fn of(windows: &Query<&Window, With<PrimaryWindow>>, pictured: bool) -> Self {
         let window = windows
             .iter()
             .next()
             .map_or(Vec2::new(1280.0, 864.0), Window::size);
         Self {
             window: window.max(Vec2::splat(200.0)),
+            pictured,
         }
     }
 
@@ -57,7 +61,10 @@ impl Room {
 
     /// What the panel takes: a column at the right, or the lower part of an upright window.
     pub fn panel_size(&self) -> Vec2 {
-        if self.upright() {
+        if self.pictured {
+            let Frame { left, below, .. } = BY_THE_MENU;
+            Vec2::new(left.min(self.window.x * 0.6), below)
+        } else if self.upright() {
             Vec2::new(0.0, self.window.y * BELOW)
         } else {
             Vec2::new(WIDE.min(self.window.x * 0.46), 0.0)
@@ -221,7 +228,7 @@ pub(super) fn draw(
         .lab
         .as_ref()
         .filter(|_| bench.open)
-        .map(|lab| shown(lab, &bench, &table, Room::of(&windows)));
+        .map(|lab| shown(lab, &bench, &table, Room::of(&windows, false)));
     if want == *drawn {
         return;
     }
@@ -251,9 +258,11 @@ mod tests {
     fn an_upright_window_puts_the_panel_below() {
         let wide = Room {
             window: Vec2::new(1180.0, 740.0),
+            pictured: false,
         };
         let upright = Room {
             window: Vec2::new(820.0, 1100.0),
+            pictured: false,
         };
         assert_eq!((wide.panel_size().y, upright.panel_size().x), (0.0, 0.0));
         assert!(wide.free().x > 700.0 && upright.free().y > 400.0);

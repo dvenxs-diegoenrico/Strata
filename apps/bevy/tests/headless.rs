@@ -1105,7 +1105,9 @@ fn a_death_shows_the_farewell_first() {
 
 #[test]
 fn without_the_layer_the_clock_is_as_before() {
-    let mut app = app(42);
+    // An island where the followed life is asked old cards and outlives these three years: a death
+    // would stop the days too, with its farewell.
+    let mut app = app(2);
     app.update();
     let id = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world()).unwrap();
     let mut sim = app.world_mut().resource_mut::<Sim>();

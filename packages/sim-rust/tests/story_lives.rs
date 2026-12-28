@@ -11,7 +11,7 @@ const YEARS: u32 = 100;
 const DAYS: u32 = 336;
 
 /// Four islands of the game, lived once for all the tests of this file. They are the islands the
-/// stories were found on, before necessity and drive joined the game: with necessity rulers fall less often, and
+/// stories were found on, before necessity, credit and drive joined the game: with the first two rulers fall less often, and
 /// none of these four puts one blood on several thrones.
 fn islands() -> &'static [World] {
     static ISLANDS: OnceLock<Vec<World>> = OnceLock::new();
@@ -19,6 +19,7 @@ fn islands() -> &'static [World] {
         let live = |seed| {
             let game = CampaignOptions {
                 necessity: false,
+                credit: false,
                 drive: false,
                 ..CampaignOptions::GAME
             };

@@ -34,7 +34,8 @@ pub(super) fn caption(
     const PAPER: Color = Color::srgba_u8(24, 36, 35, 225);
     let want = stage
         .on
-        .filter(|_| stage.open && stage.set.is_some())
+        // The start menu has words of its own.
+        .filter(|_| stage.open && stage.set.is_some() && stage.billed.is_none())
         .map(|on| {
             let guided = game.tour.is_some();
             (stage.caption.clone(), stage.reel.clone(), Some(on), guided)

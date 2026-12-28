@@ -361,6 +361,12 @@ pub const LAYERS: &[Layer] = &[
         ["careers"]
     ),
     layer!(
+        "surprises",
+        surprises,
+        "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona",
+        ["choices"]
+    ),
+    layer!(
         "drive",
         drive,
         "Empeño: se trabaja por necesidad y ambición; y se gasta cuando la bolsa está llena; vivir cómodo alegra, y nada más",
@@ -423,6 +429,7 @@ impl CampaignOptions {
         posts: false,
         goods: false,
         promotions: false,
+        surprises: false,
         drive: false,
         codes: false,
     };
@@ -467,6 +474,7 @@ impl CampaignOptions {
         diseases: true,
         climate: true,
         diet: true,
+        credit: true,
         necessity: true,
         drive: true,
         codes: true,

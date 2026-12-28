@@ -4,16 +4,17 @@ use strata_sim::demo_world::World;
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-/// Without drive, which came later and has a flag beside this one's.
-const ON: CampaignOptions = CampaignOptions {
-    drive: false,
-    ..CampaignOptions::GAME
-};
+const ON: CampaignOptions = CampaignOptions::GAME;
 /// The game as it was before the layer.
 const OFF: CampaignOptions = CampaignOptions {
     necessity: false,
-    drive: false,
     ..CampaignOptions::GAME
+};
+/// What a save holds of this layer alone: drive, also in the game, has a flag beside its own.
+const ALONE: CampaignOptions = CampaignOptions { drive: false, ..ON };
+const NEITHER: CampaignOptions = CampaignOptions {
+    drive: false,
+    ..OFF
 };
 
 fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
@@ -47,7 +48,7 @@ fn no_coin_is_made_or_lost() {
 #[test]
 fn a_game_with_necessity_replays_exactly_and_opens_the_second_flag_word() {
     let word = |bytes: &[u8], at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
-    let world = game(5, 40, ON);
+    let world = game(5, 40, ALONE);
     let bytes = replay::encode(&world);
     // The first word is full: its last bit says a second one follows the 56-byte header.
     assert_eq!(word(&bytes, 28) >> 31, 1);
@@ -63,16 +64,16 @@ fn a_game_with_necessity_replays_exactly_and_opens_the_second_flag_word() {
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
     assert!(a.events().eq(b.events()));
     // Without it the save is as it always was: no bit, no word.
-    let plain = game(5, 3, OFF);
+    let plain = game(5, 3, NEITHER);
     let off = replay::encode(&plain);
     assert_eq!(word(&off, 28) >> 31, 0);
-    let on = replay::encode(&game(5, 3, ON));
+    let on = replay::encode(&game(5, 3, ALONE));
     assert_eq!(on.len(), off.len() + 4);
 }
 
 #[test]
 fn a_long_game_keeps_both_extra_words_in_order() {
-    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, ON);
+    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, ALONE);
     world
         .use_end_month(strata_sim::demo_world::LONG_END_MONTH)
         .unwrap();

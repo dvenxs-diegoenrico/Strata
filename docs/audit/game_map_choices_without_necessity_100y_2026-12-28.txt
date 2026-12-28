@@ -1,0 +1,47 @@
+24 semillas desde 1 · 100 años · mapa juego · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,codes,discoveries,later_eras,letters,politics,learned_health,treasury,posito,hamlets,building,husbandry,wounds,largesse,ecology,indexation,empty_hamlets,diseases,climate,diet,choices · gentle · mediana 15564 ms/partida, p95 20490 ms, 2158 días/s · pared 96806 ms
+finales    civil_war 83‰ · deposition 0‰ · famine 83‰ · riot_cycle 0‰ · continuity 833‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 6) · medicine.t3 1000‰ (año 26) · medicine.t4 958‰ (año 73) · medicine.t5 625‰ (año 91) · medicine.t6 0‰ (año -)
+eras       origins-frontier 1000‰ (año 0) · agrarian-civic 1000‰ (año 16) · mercantile-industrial 1000‰ (año 60) · grid-broadcast 916‰ (año 84) · internet-network 416‰ (año 97) · automated-bio 0‰ (año -) · strata-horizon 0‰ (año -)
+era final  origins-frontier 0‰ · agrarian-civic 0‰ · mercantile-industrial 83‰ · grid-broadcast 500‰ · internet-network 416‰ · automated-bio 0‰ · strata-horizon 0‰
+técnicas   craft.iron_tools 1000‰ (año 16) · agriculture.rotation 1000‰ (año 10) · trade.weights 1000‰ (año 16) · letters.writing 1000‰ (año 12) · craft.masonry 1000‰ (año 29) · agriculture.heavy_plough 1000‰ (año 23) · letters.written_law 1000‰ (año 23) · trade.bookkeeping 1000‰ (año 32) · agriculture.watermill 1000‰ (año 58) · trade.charts 1000‰ (año 58) · letters.schools 1000‰ (año 63) · letters.printing 1000‰ (año 77) · craft.steam_engine 958‰ (año 82) · trade.banking 1000‰ (año 82) · craft.electricity 958‰ (año 83) · letters.broadcast 958‰ (año 83) · agriculture.fertilizer 958‰ (año 84) · craft.computing 583‰ (año 95) · letters.networks 583‰ (año 97) · trade.global_markets 583‰ (año 97) · craft.automation 41‰ (año 95) · agriculture.biotech 333‰ (año 99) · letters.synthesis 41‰ (año 99) · letters.tally 1000‰ (año 3) · letters.seals 1000‰ (año 5) · letters.alphabet 1000‰ (año 16) · letters.parchment 1000‰ (año 23) · letters.archive 1000‰ (año 63) · letters.paper 1000‰ (año 73) · letters.gazette 958‰ (año 78) · letters.public_school 958‰ (año 81)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 495‰ · rank 2 252‰ · rank 3 167‰ · rank 4 60‰ · rank 5 20‰ · rank 6 3‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 0‰ · gravamen de riqueza a 1000 ‰ del tipo base 375‰ · gravamen de riqueza a 1500 ‰ del tipo base 625‰ · arancel a mercaderes a 0 ‰ de la venta 116‰ · arancel a mercaderes a 50 ‰ de la venta 33‰ · arancel a mercaderes a 150 ‰ de la venta 850‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 0‰ · gasto en obras a 600 ‰ de lo que excede la reserva 1000‰ · presupuesto de la guardia a 1 monedas por habitante y mes 333‰ · presupuesto de la guardia a 3 monedas por habitante y mes 266‰ · presupuesto de la guardia a 6 monedas por habitante y mes 400‰
+                   mediana       p90       mín       máx
+population            2747      3003       868      3029
+deaths                3747      4060      3192      4214
+hunger_deaths          390       632       252       870
+riots                   12        36         3       101
+depositions              4        10         1        20
+risings                  2         6         0        12
+wars                     7        11         2        13
+migrants                97       233         7       385
+median_wealth         1771      2563      1082      6552
+gini_permille          543       573       469       625
+top10_percent           36        40        31        45
+credit_loans             0         0         0         0
+credit_defaults          0         0         0         0
+credit_debt              0         0         0         0
+credit_lost              0         0         0         0
+price_max               68        68        68        68
+medicine_tier            5         5         3         5
+discoveries_gained       126       159        77       175
+discoveries_lost        27        37         9        50
+literacy_permille       367       563       158       718
+distinct_town_sets         4         5         1         5
+precio     sube en 608 de 828 años de sequía · baja en 4094 de 7478 años de buena cosecha tras carestía · media 40 con menos de 60 días de grano, 18 con 180 o más
+13 avisos:
+  DEAD        ending deposition — 0/24 (0‰)
+  DEAD        ending riot_cycle — 0/24 (0‰)
+  DOMINANT    ending continuity — 20/24 (833‰)
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        discovery medicine.t6 — 0/24 (0‰)
+  DEAD        era automated-bio — 0/24 (0‰)
+  DEAD        era strata-horizon — 0/24 (0‰)
+  DEAD        statute gravamen de riqueza a 500 ‰ del tipo base — 0/120 (0‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 102/120 (850‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/120 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/120 (0‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 120/120 (1000‰)
+informe: (ver docs/audit)

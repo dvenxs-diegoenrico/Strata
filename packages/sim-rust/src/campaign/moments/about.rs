@@ -1,0 +1,243 @@
+//! What a moment is about, and which rule each kind answers to: a new kind is named here and has
+//! its own file.
+use super::*;
+
+#[derive(Clone, PartialEq, Eq)]
+pub(super) enum About {
+    /// The home, and whether the watch will notice: decided already, and told to nobody.
+    Theft { victim: usize, noticed: bool },
+    /// Who would marry them.
+    Match { other: usize },
+    /// A seat they give: who has most merit, and who else could have it.
+    Seat {
+        seat: Seat,
+        best: usize,
+        other: Option<usize>,
+    },
+    /// A seat they are offered, who comes next, and who had more merit.
+    Offer {
+        seat: Seat,
+        next: Option<usize>,
+        passed: Option<usize>,
+    },
+    /// The tale that names them, the coins missed, and whether a denial would be believed:
+    /// decided already, and told to nobody.
+    Accusation {
+        tale: usize,
+        taken: u64,
+        believed: bool,
+    },
+    /// What their home owes the town and could hide.
+    Levy(Levy),
+    /// Someone whose home cannot pay its bread, the coins they ask for, and the home they ask.
+    Plea {
+        asker: usize,
+        amount: u64,
+        home: usize,
+    },
+    /// Their home, about to leave a town in crisis, and where to.
+    Leaving(Leaving),
+    /// The town that rose, and the event that says so.
+    Rising { town: usize, event: usize },
+}
+
+/// Printing a game must not tell the player what no card does: whether the watch will notice, the
+/// accuser believe them, or a hidden levy be found out.
+impl std::fmt::Debug for About {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Theft { victim, .. } => f
+                .debug_struct("Theft")
+                .field("victim", victim)
+                .finish_non_exhaustive(),
+            Self::Match { other } => f.debug_struct("Match").field("other", other).finish(),
+            Self::Seat { seat, best, other } => f
+                .debug_struct("Seat")
+                .field("seat", seat)
+                .field("best", best)
+                .field("other", other)
+                .finish(),
+            Self::Offer { seat, next, passed } => f
+                .debug_struct("Offer")
+                .field("seat", seat)
+                .field("next", next)
+                .field("passed", passed)
+                .finish(),
+            Self::Accusation { tale, taken, .. } => f
+                .debug_struct("Accusation")
+                .field("tale", tale)
+                .field("taken", taken)
+                .finish_non_exhaustive(),
+            Self::Levy(levy) => f
+                .debug_struct("Levy")
+                .field("home", &levy.home)
+                .field("town", &levy.town)
+                .field("due", &levy.due)
+                .field("street", &levy.street)
+                .field("day", &levy.day)
+                .finish_non_exhaustive(),
+            Self::Plea {
+                asker,
+                amount,
+                home,
+            } => f
+                .debug_struct("Plea")
+                .field("asker", asker)
+                .field("amount", amount)
+                .field("home", home)
+                .finish(),
+            Self::Leaving(leaving) => leaving.fmt(f),
+            Self::Rising { town, event } => f
+                .debug_struct("Rising")
+                .field("town", town)
+                .field("event", event)
+                .finish(),
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct Moment {
+    pub person: usize,
+    /// The option character takes.
+    pub usual: usize,
+    pub about: About,
+}
+
+/// What character would do is told to nobody either.
+impl std::fmt::Debug for Moment {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Moment")
+            .field("person", &self.person)
+            .field("about", &self.about)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Moment {
+    pub(super) fn kind(&self) -> MomentKind {
+        match self.about {
+            About::Theft { .. } => MomentKind::Temptation,
+            About::Match { .. } => MomentKind::Match,
+            About::Seat { .. } | About::Offer { .. } => MomentKind::Promotion,
+            About::Accusation { .. } => MomentKind::Accusation,
+            About::Levy(_) => MomentKind::Levy,
+            About::Plea { .. } => MomentKind::Plea,
+            About::Leaving(_) => MomentKind::Leaving,
+            About::Rising { .. } => MomentKind::Rising,
+        }
+    }
+}
+
+impl Campaign {
+    /// Whether what the moment is about can still happen.
+    pub(super) fn stands(&self, world: &World, moment: &Moment) -> bool {
+        world.people[moment.person].died.is_none()
+            && match moment.about {
+                About::Levy(ref levy) => self.levy_stands(moment.person, levy),
+                About::Theft { victim, .. } => self.theft_stands(world, moment.person, victim),
+                About::Match { other } => self.match_stands(world, moment.person, other),
+                About::Seat { seat, best, other } => self.seat_waits(world, seat, best, other),
+                About::Offer { seat, next, .. } => {
+                    self.seat_waits(world, seat, moment.person, next)
+                }
+                About::Accusation { tale, .. } => {
+                    self.accusation_stands(world, moment.person, tale)
+                }
+                About::Plea { asker, home, .. } => {
+                    self.plea_stands(world, moment.person, asker, home)
+                }
+                About::Leaving(leaving) => {
+                    self.lives[moment.person].household == leaving.home
+                        && self.leaving_stands(world, leaving)
+                }
+                About::Rising { town, event } => {
+                    self.rising_stands(world, moment.person, town, event)
+                }
+            }
+    }
+
+    /// Whether this home, or someone in it, must stay in town for the moment to stand.
+    pub(super) fn involves(&self, moment: &Moment, home: usize) -> bool {
+        let lives = |id: usize| self.lives[id].household == home;
+        let any = |ids: [Option<usize>; 3]| ids.into_iter().flatten().any(lives);
+        lives(moment.person)
+            || match moment.about {
+                About::Theft { victim, .. } => victim == home,
+                About::Match { other } => lives(other),
+                About::Seat { seat, best, other } => any([seat.judge, Some(best), other]),
+                About::Offer { seat, next, .. } => any([seat.judge, next, None]),
+                About::Accusation { tale, .. } => lives(self.accuser(tale)),
+                About::Plea { asker, .. } => lives(asker),
+                About::Levy(_) | About::Leaving(_) | About::Rising { .. } => false,
+            }
+    }
+
+    /// Does what was decided. `chosen` when the player said so, not character.
+    pub(super) fn act(&mut self, world: &mut World, moment: &Moment, option: usize, chosen: bool) {
+        match moment.about {
+            About::Theft { victim, noticed } => {
+                self.act_theft(world, moment.person, victim, noticed, option, chosen);
+            }
+            About::Match { other } => {
+                self.act_match(world, moment.person, other, option, chosen);
+            }
+            About::Seat { seat, best, other } => {
+                self.act_seat(world, seat, best, other, option);
+            }
+            About::Offer { seat, next, passed } => {
+                self.act_offer(world, moment.person, seat, [next, passed], option);
+            }
+            About::Accusation {
+                tale,
+                taken,
+                believed,
+            } => self.act_accusation(world, moment.person, tale, taken, believed, option),
+            About::Levy(ref levy) => {
+                self.act_levy(world, moment.person, levy, option, chosen);
+            }
+            About::Plea { asker, amount, .. } => {
+                self.act_plea(world, moment.person, asker, amount, option);
+            }
+            About::Leaving(leaving) => self.act_leaving(world, leaving, option),
+            About::Rising { town, event } => {
+                self.act_rising(world, moment.person, town, event, option);
+            }
+        }
+    }
+
+    /// What it was about can no longer happen.
+    pub(super) fn withdraw(&mut self, world: &mut World, moment: &Moment) {
+        match moment.about {
+            About::Match { other } => self.withdraw_match(world, moment.person, other),
+            About::Levy(ref levy) => self.withdraw_levy(levy, moment.usual),
+            About::Leaving(leaving) => {
+                self.withdraw_leaving(world, leaving, moment.usual);
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn face(&self, world: &World, moment: &Moment) -> Face {
+        let face = match moment.about {
+            About::Theft { victim, .. } => self.theft_face(world, moment.person, victim),
+            About::Match { other } => self.match_face(world, moment.person, other),
+            About::Seat { seat, best, other } => {
+                self.seat_face(world, moment.person, seat, best, other)
+            }
+            About::Offer { seat, next, .. } => self.offer_face(world, moment.person, seat, next),
+            About::Accusation { tale, taken, .. } => {
+                self.accusation_face(world, moment.person, tale, taken)
+            }
+            About::Levy(ref levy) => self.levy_face(world, moment.person, levy),
+            About::Plea { asker, amount, .. } => {
+                self.plea_face(world, moment.person, asker, amount)
+            }
+            About::Leaving(leaving) => self.leaving_face(world, moment.person, leaving),
+            About::Rising { town, .. } => self.rising_face(world, moment.person, town),
+        };
+        debug_assert_eq!(face.costs.len(), face.choices.len());
+        debug_assert_eq!(face.blocked.len(), face.choices.len());
+        face
+    }
+}

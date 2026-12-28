@@ -79,6 +79,7 @@ impl World {
         let home = campaign.lives[resident].household;
         let members = campaign.homes[home].members.clone();
         campaign.homes[home].town = destination;
+        campaign.moments.left_town(home);
         campaign.home_moved(home, origin);
         self.towns[origin].population -= plan.members;
         self.towns[destination].population += plan.members;

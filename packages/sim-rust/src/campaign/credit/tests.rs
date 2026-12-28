@@ -91,7 +91,8 @@ fn a_hungry_household_with_wages_borrows_some_days_of_bread_from_the_rich() {
     assert_eq!(loan.borrower, poor);
     assert_eq!(loan.principal, day_cost * rules().loan_days);
     assert_eq!(campaign.homes[poor].coins, loan.principal);
-    assert!(loan.owed > loan.principal, "no interest");
+    // Bread bears interest only where the data says so; a house or a cargo always does.
+    assert_eq!(loan.owed > loan.principal, rules().bread_interest);
     assert_eq!(campaign.household_debt(poor), loan.owed);
     let Lender::Home(rich) = loan.lender else {
         panic!("the treasury lent with rich neighbours at hand")
@@ -470,7 +471,11 @@ fn a_bank_shares_each_loan_among_several_lenders_at_a_lower_rate() {
     );
     let rate =
         |loan: &Loan, months: u64| (loan.owed - loan.principal) * 1_000 / loan.principal / months;
-    assert!(rate(&loans[0], 24) < rate(&signed, 12));
+    if rules().bread_interest {
+        assert!(rate(&loans[0], 24) < rate(&signed, 12));
+    } else {
+        assert_eq!(rate(&loans[0], 24), 0, "bread on credit bore interest");
+    }
     assert_eq!(campaign.credit_books().0, campaign.household_debt(poor));
 }
 
@@ -626,8 +631,10 @@ fn a_bank_lends_its_deposits_above_the_reserve_and_pays_its_savers() {
     campaign.markets[0].firm -= 1_000_000;
     campaign.monthly_credit(&mut world);
     assert!(campaign.loans().is_empty());
-    assert!(campaign.household_deposit(saver) > 1_000_000);
-    assert!(campaign.credit_totals().deposit_interest > 0);
+    // Savers are credited only what the bank earned: nothing on bread lent without interest.
+    let earned = rules().bread_interest;
+    assert_eq!(campaign.household_deposit(saver) > 1_000_000, earned);
+    assert_eq!(campaign.credit_totals().deposit_interest > 0, earned);
     assert_eq!(campaign.credit_totals().bank_runs, 0);
     assert_eq!(campaign.total_coins(), total);
 }
@@ -733,4 +740,97 @@ fn savings_in_the_bank_still_count_as_the_household_s_wealth() {
         after, before,
         "a deposit made the household poorer on paper"
     );
+}
+
+#[test]
+fn the_levy_and_the_crowd_reach_savings_in_the_bank() {
+    let (_world, mut campaign) = settled();
+    assert!(rules().bank.deposits_seen);
+    let (saver, _) = pair(&campaign);
+    campaign.homes[saver].coins = 500_000;
+    let purse_only = campaign.means(saver);
+    banked(&mut campaign, saver, 400_000);
+    assert_eq!(
+        campaign.means(saver),
+        purse_only,
+        "the bank hid the savings"
+    );
+    // A charge larger than the purse draws on the deposit, and no coin is lost on the way.
+    let total = campaign.total_coins();
+    let taken = campaign.charge(saver, 250_000);
+    campaign.treasury[0] += taken;
+    assert_eq!(taken, 250_000);
+    assert_eq!(campaign.homes[saver].coins, 0);
+    assert_eq!(campaign.household_deposit(saver), 250_000);
+    assert_eq!(campaign.total_coins(), total);
+    // A chest that cannot pay hands over what it has, and the bank is marked for a run.
+    campaign.lending.bank_vault[0] -= 249_000;
+    campaign.markets[0].firm += 249_000;
+    let taken = campaign.charge(saver, 100_000);
+    campaign.treasury[0] += taken;
+    assert_eq!(taken, 1_000);
+    assert!(campaign.lending.bank_short[0]);
+    assert_eq!(campaign.total_coins(), total);
+}
+
+#[test]
+fn a_hidden_levy_found_out_is_fined_from_savings_too() {
+    let (_world, mut campaign) = settled();
+    let (saver, _) = pair(&campaign);
+    campaign.homes[saver].coins = 100_000;
+    let levy = moments::Levy {
+        home: saver,
+        town: 0,
+        due: 1_000,
+        street: false,
+        day: campaign.day,
+        noticed: true,
+    };
+    let fine = campaign.evasion_fine(&levy);
+    assert!(fine > 0);
+    banked(&mut campaign, saver, 100_000);
+    assert_eq!(
+        campaign.evasion_fine(&levy),
+        fine,
+        "the bank hid it from the fine"
+    );
+}
+
+#[test]
+fn a_loan_shared_by_five_fails_once() {
+    let (mut world, mut campaign) = settled();
+    pin(&mut campaign, "bank");
+    let (poor, _) = pair(&campaign);
+    campaign.homes[poor].coins = 0;
+    let lenders: Vec<usize> = campaign
+        .active_homes
+        .iter()
+        .copied()
+        .filter(|&home| home != poor && campaign.homes[home].town == 0)
+        .take(5)
+        .collect();
+    for &lender in &lenders {
+        lend(&mut campaign, poor, Lender::Home(lender), 1_000, 0);
+    }
+    let debtor = campaign.head(poor).unwrap();
+    let standing = campaign.standing(debtor)[1];
+    let told = |campaign: &Campaign| {
+        let defaults = campaign.events.iter();
+        defaults.filter(|e| e.kind == EventKind::Default).count()
+    };
+    let before = told(&campaign);
+    campaign.monthly_credit(&mut world);
+    assert_eq!(campaign.credit_totals().defaults, 1);
+    assert_eq!(told(&campaign), before + 1);
+    let shame = i32::from(standing) - i32::from(campaign.stage(0).standing_default);
+    assert_eq!(i32::from(campaign.standing(debtor)[1]), shame.max(-100));
+    // Every lender remembers, and the chronicle names them all.
+    let event = campaign
+        .events
+        .iter()
+        .rev()
+        .find(|e| e.kind == EventKind::Default);
+    let event = event.unwrap();
+    assert_eq!(event.actors.len(), 6);
+    assert!(event.text.contains("otros 4 acreedores"), "{}", event.text);
 }

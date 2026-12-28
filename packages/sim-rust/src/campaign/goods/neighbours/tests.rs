@@ -136,6 +136,56 @@ fn the_poor_do_not_order_and_eat_the_same() {
     assert_eq!(order(&world, poor), Order::None);
 }
 
+/// A levy that waits for an answer is no longer that home's coin, as a resident has paid it.
+#[test]
+fn a_levy_that_waits_does_not_pay_for_bread() {
+    let (mut world, ..) = bakery_street();
+    let client = family(&world, 1);
+    let campaign = change(&mut world);
+    (campaign.choices_on, campaign.surprises_on) = (true, true);
+    let head = campaign.homes[client].members[0];
+    world.follow(head).unwrap();
+    let due = (0..60).find_map(|_| {
+        change(&mut world).homes[client].coins = 100_000;
+        let mut campaign = world.campaign.take().unwrap();
+        campaign.day += DAYS_PER_MONTH;
+        campaign.monthly_state(&mut world);
+        let due = campaign.homes[client].coins - campaign.purse(client);
+        world.campaign = Some(campaign);
+        (due > 0).then_some(due)
+    });
+    let due = due.expect("a chance to hide it");
+    let campaign = world.campaign().unwrap();
+    let people = campaign.homes[client].members.len() as u64;
+    let bread = u64::from(campaign.markets[0].price) * people;
+    let least = campaign.hand_price(0) * people + bread * rules().good_hand.keep_bread_days;
+    for (coins, ordered) in [(least + due - 1, Order::None), (least + due, Order::Bread)] {
+        let mut world = world.clone();
+        for home in &mut change(&mut world).homes {
+            home.coins = 0;
+        }
+        change(&mut world).homes[client].coins = coins;
+        month(&mut world);
+        assert_eq!(order(&world, client), ordered);
+    }
+}
+
+/// Homes that leave at the end of the day do so after the month's orders.
+#[test]
+fn an_order_ends_when_the_home_emigrates() {
+    let (mut world, ..) = bakery_street();
+    let client = family(&world, 1);
+    rich(&mut world, client);
+    give_oven(&mut world, client);
+    month(&mut world);
+    assert_eq!(order(&world, client), Order::Bread);
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.migrate(&mut world, client, 1, 1);
+    assert_eq!(campaign.order(client), Order::None);
+    assert_eq!(campaign.home_table(client), (0, 0));
+    assert!(campaign.owned(client).is_empty());
+}
+
 #[test]
 fn an_order_ends_with_the_home() {
     let (mut world, ..) = bakery_street();

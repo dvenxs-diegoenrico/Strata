@@ -7,7 +7,6 @@ use strata_sim::demo_world::World;
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
-use crate::text::wrap;
 
 pub fn sheet(world: &World, card: &Card) -> Sheet {
     let mut sheet = face(world, card, |option| Command::Card(card.person, option));
@@ -22,9 +21,11 @@ pub(crate) fn face(world: &World, card: &Card, order: impl Fn(usize) -> Command)
         world.person(card.person).name(card.person)
     ));
     sheet.subtitle = "La partida espera tu elección".into();
-    for line in wrap(&card.situation, 44) {
-        sheet.left.push(Item::Line(line, Tone::Plain));
-    }
+    // Whole paragraphs, which take the width there is: cut into lines, the spouse's word fell below
+    // the edge of the panel.
+    sheet
+        .left
+        .push(Item::Line(card.situation.clone(), Tone::Plain));
     sheet.left.push(Item::Gap);
     for (index, option) in card.options.iter().enumerate() {
         match option.blocked {
@@ -55,24 +56,22 @@ pub(crate) fn face(world: &World, card: &Card, order: impl Fn(usize) -> Command)
         };
         sheet.right.push(Item::Line(
             format!(
-                "{} · riesgo {} · sirve a {}",
+                "{} · riesgo {} · sirve {}",
                 option.label,
                 option.risk.name(),
-                option.value
+                option.serves()
             ),
             tone,
         ));
     }
     sheet.right.push(Item::Gap);
     sheet.right.push(Item::Heading("Intuición".into()));
-    for line in wrap(&format!("«{}»", card.gut), 44) {
-        sheet.right.push(Item::Line(line, Tone::Muted));
-    }
+    sheet
+        .right
+        .push(Item::Line(format!("«{}»", card.gut), Tone::Muted));
     if let Some(advice) = &card.advice {
         sheet.right.push(Item::Gap);
-        for line in wrap(advice, 44) {
-            sheet.right.push(Item::Line(line, Tone::Muted));
-        }
+        sheet.right.push(Item::Line(advice.clone(), Tone::Muted));
     }
     sheet
 }

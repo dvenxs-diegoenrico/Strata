@@ -1,13 +1,27 @@
 //! The same lives lived under simple plans, to see whether what the player picks each year matters
 //! and whether one answer beats the rest (`strata-report --choices --live N`). Read-only from the
 //! simulation's side: it plays as a player would, with the same orders.
-use crate::campaign::{CampaignOptions, Difficulty};
+use crate::campaign::{CampaignOptions, Difficulty, MomentKind};
 use crate::demo_world::World;
 
 const FOUNDERS: u32 = 1_100;
 const START_AGE: u32 = 16;
 /// What the chronicle calls a friendship: someone who thinks this well of the person.
 const FRIEND: i8 = 50;
+/// Moments a year are counted up to this age.
+const GROWN_UNTIL: u32 = 60;
+const KINDS: usize = MomentKind::ALL.len();
+/// The kinds of moment in the order of [`MomentKind::ALL`].
+const KIND_NAMES: [&str; KINDS] = [
+    "tentación",
+    "boda",
+    "ascenso",
+    "acusación",
+    "gravamen",
+    "vecino",
+    "marcharse",
+    "alzamiento",
+];
 
 /// What a program picks at every birthday, in order, while the days last.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +88,8 @@ pub struct Day {
     /// Average mood since sixteen, in percent.
     pub mood: u32,
     pub moments: u32,
+    /// The same by `MomentKind`.
+    pub kinds: [u32; KINDS],
     pub lost_weeks: u32,
 }
 
@@ -117,8 +133,9 @@ fn live(seed: u32, person: usize, plan: Plan, years: u32, options: CampaignOptio
         if days == 0 {
             world.follow(person).expect("alive");
         }
-        while world.moment(person).is_some() {
+        while let Some(kind) = world.moment_kind(person) {
             lived.last.moments += 1;
+            lived.last.kinds[kind as usize] += 1;
             world.answer(person, None).expect("it waits");
         }
         days += 1;
@@ -197,12 +214,61 @@ pub fn table(lives: &[Lived]) -> String {
     let mut out = format!("{} vidas\n", lives.len() / plans);
     out += &averages("Al final", &ends);
     out += &averages("A la misma edad", &same);
+    out += &moments(lives, &ends);
     for (index, plan) in Plan::ALL.into_iter().enumerate() {
         let of = lives.iter().skip(index).step_by(plans);
         let planned: u32 = of.map(|life| life.planned_weeks).sum();
         out += &format!("{}: {planned} semanas planeadas\n", plan.name());
     }
     out
+}
+
+/// What the lives were asked about: how many of each kind in a life and what part of them all, and
+/// how many in a year of a grown-up.
+fn moments(lives: &[Lived], ends: &[Day]) -> String {
+    let plans = Plan::ALL.len();
+    let people = (ends.len() / plans).max(1) as u64;
+    let mut out = format!("{:<20}", "Momentos por vida");
+    for name in KIND_NAMES {
+        out += &format!("{name:>14}");
+    }
+    out.push('\n');
+    for (index, plan) in Plan::ALL.into_iter().enumerate() {
+        out += &format!("{:<20}", plan.name());
+        let of = || ends.iter().skip(index).step_by(plans);
+        let all: u64 = of().map(|day| u64::from(day.moments)).sum();
+        for kind in 0..KINDS {
+            let total: u64 = of().map(|day| u64::from(day.kinds[kind])).sum();
+            let tenths = total * 10 / people;
+            let share = total * 100 / all.max(1);
+            let text = format!("{}.{} ({share} %)", tenths / 10, tenths % 10);
+            out += &format!("{text:>14}");
+        }
+        out.push('\n');
+    }
+    let mut years: Vec<u32> = lives.iter().flat_map(moments_a_year).collect();
+    years.sort_unstable();
+    let at = |percent: usize| {
+        let last = years.len().saturating_sub(1);
+        years.get(last * percent / 100).copied().unwrap_or(0)
+    };
+    out += &format!(
+        "Momentos al año hasta los {GROWN_UNTIL}: mediana {}, la mitad de los años de {} a {}, el que más {} ({} años)\n",
+        at(50),
+        at(25),
+        at(75),
+        at(100),
+        years.len()
+    );
+    out
+}
+
+/// The moments between each two birthdays of a grown-up.
+fn moments_a_year(life: &Lived) -> impl Iterator<Item = u32> + '_ {
+    let years = life.birthdays.windows(2);
+    years
+        .filter(|year| year[1].age <= GROWN_UNTIL)
+        .map(|year| year[1].moments - year[0].moments)
 }
 
 fn averages(title: &str, days: &[Day]) -> String {

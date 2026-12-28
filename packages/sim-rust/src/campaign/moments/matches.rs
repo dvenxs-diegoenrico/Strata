@@ -46,6 +46,7 @@ impl Campaign {
         let seat = [person, other].into_iter().find(|&id| self.has_seat(id));
         if let Some(seat) = seat.filter(|&seat| usual == MARRY || seat == person) {
             self.moments.totals.matches += 1;
+            self.moments.totals.asked[MomentKind::Match as usize] += 1;
             if self.is_asked(seat, MomentKind::Match) {
                 let other = if seat == person { other } else { person };
                 self.moments.waiting.push(Moment {
@@ -96,7 +97,16 @@ impl Campaign {
                 } else {
                     (person, other)
                 };
+                let left = [groom, bride].map(|id| self.lives[id].household);
                 self.marry(world, groom, bride, cause);
+                // The month's guardians were found before this answer, and a child may be alone
+                // since. With `choices` alone it waits a month for them, as its saves replay.
+                // Whoever has a parent in a home that can take them goes there, as after a
+                // resident's wedding; the others take turns, and theirs starts again here, so they
+                // can go to another home, and so can those placed after them that month.
+                if self.surprises_on {
+                    self.guardians(world, Some(left));
+                }
             }
             WAIT => {
                 let until = self.day + rules().matches.wait_days;
@@ -118,17 +128,14 @@ impl Campaign {
     }
 
     /// A wedding that cannot be any more is told; a dead life's is not.
-    pub(super) fn withdraw(&mut self, world: &World, moment: &Moment) {
-        let person = moment.person;
-        if let About::Match { other } = moment.about {
-            if world.people[person].died.is_none() {
-                let text = format!(
-                    "La boda de {} y {} ya no puede ser.",
-                    world.people[person].name(person),
-                    world.people[other].name(other)
-                );
-                self.told(world, &[person], None, text);
-            }
+    pub(super) fn withdraw_match(&mut self, world: &World, person: usize, other: usize) {
+        if world.people[person].died.is_none() {
+            let text = format!(
+                "La boda de {} y {} ya no puede ser.",
+                world.people[person].name(person),
+                world.people[other].name(other)
+            );
+            self.told(world, &[person], None, text);
         }
     }
 
@@ -142,18 +149,7 @@ impl Campaign {
             || texts.no_trade.clone(),
             |job| rank_title(usize::from(job.track), usize::from(job.rank)).to_lowercase(),
         );
-        let opinion = self.lives[other]
-            .opinions
-            .iter()
-            .find(|(peer, _)| *peer == person)
-            .map_or(0, |(_, opinion)| *opinion);
-        let regard = &texts.regard;
-        let regard = match opinion {
-            50.. => &regard.friend,
-            1.. => &regard.liked,
-            0 => &regard.stranger,
-            _ => &regard.wary,
-        };
+        let regard = texts.regard.of(self.opinion_of(other, person));
         let names = |text: &str| {
             text.replace("{name}", &world.people[person].name(person))
                 .replace("{other}", &world.people[other].name(other))
@@ -166,9 +162,9 @@ impl Campaign {
         Face {
             choices: &texts.options,
             situation: names(&texts.situation),
-            costs: texts.options.iter().map(|one| names(&one.cost)).collect(),
-            risk: Risk::Low,
-            blocked: None,
+            costs: texts.options.iter().map(|o| names(&o.cost)).collect(),
+            blocked: vec![None; texts.options.len()],
+            risk: vec![],
         }
     }
 }

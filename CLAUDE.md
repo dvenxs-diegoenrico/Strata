@@ -52,6 +52,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
   living, houses, trades and graves. `rule.rs` does it for a town (panel Gobierno, `--panel gobierno --escena sala`): hall, street,
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
+  Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
+  picks who from the game in play or from a small sample island. `Cover::on` is None between two, so one gives the camera back before
+  the next takes it. `--modo vida:3` previews one.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -185,7 +188,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   bread, and agriculture techniques and electricity lay more on it. No dice, no grain or coin moved. On in the game and `all`.
 - Credit and debt (`campaign/credit.rs` + `credit/{book,lend,collect,estate,stages,bank}.rs`, `data/world/credit.json`,
   option `credit`, layout-2 extra flag 29, events `Credit`, `Default` and `BankRun`): a hungry household that cannot pay its
-  bread and gets no alms borrows a week of it against its wages. How a town lends follows its techniques (`stages` in the
+  bread and gets no alms borrows a week of it against its wages, free of interest since 2026-12-28 (`breadInterest`). How a town lends follows its techniques (`stages` in the
   data; the last stage whose techniques the town holds, and back again if it loses them): `favor` (kin and neighbours, no
   interest, nothing seized), `tally` (`letters.tally` or `trade.weights`: interest, seizure), `contract`
   (`letters.written_law` + `trade.bookkeeping`: garnished wages, the treasury lends and with `mint` the vault, whose coin
@@ -198,9 +201,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `money_supply` is coin outside the chests plus deposits. Without the discovery layer a game lends as `contract`. Lenders
   withhold a share of wages above the day's bread. Each loan is one record, claim and debt; `credit_books` adds up both
   sides. Debts before heirs, claims and deposits to heirs; riots burn what the poor owe; defaults cost opinion and standing
-  and push unrest (`UnrestParts::debt`). No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27).
+  and push unrest (`UnrestParts::debt`). A household fails once a month however many lenders it owes (`tell_failures`); the island's chronicle
+  leaves `Default` to each life's history. No dice. **On in the game and in `all`** since 2026-12-28, by the user's decision (PROGRESS): from
+  then on a change to its rules or to `credit.json` needs its own flag or version, or saved games replay differently.
   `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
-  household's debts and claims. Not yet: loans for study (it costs no coin today), deposits seen by the wealth levy or riots.
+  household's debts, claims and savings. The wealth levy, riots and the wealth figures count deposits (`depositsSeen`,
+  `Campaign::means`). Not yet: loans for study (it costs no coin today).
 - Shared decisions (`campaign/years.rs` + `years/`, `campaign/moments.rs` + `moments/`, `data/people/{years,moments}.json`, option
   `choices`, layout-2 extra flag 30, command tags 209-212, streams `campaign.choices` and `campaign.seat`): following someone is
   holding their seat. Each birthday opens a page (`World::year_page`, `lean`, `begin_year`) whose leanings fill free weeks with
@@ -214,7 +220,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin
   moved. **On in the game and in `all`** since 2026-12-27, by the user's decision (PROGRESS: it cuts hunger deaths by a quarter).
-- Drive (`campaign/drive.rs`, `data/world/drive.json`, option `drive`, second flag word, bit 9): comfort lifts the mood and decides nothing. How many days
+- Drive (`campaign/drive.rs`, `data/world/drive.json`, option `drive`, second flag word, bit 9): comfort lifts the mood and no longer weighs by itself in what people do (mood still does, a little). How many days
   of bread the home's coin buys (`Campaign::ease`) takes its place in the week's choice: little sends people to work, much sends them to market. The rich
   going to market is what brings their coin back to the town, so nothing that gives comfort may keep them from it. No dice, no coin moved. **On in the game
   and in `all`** since 2026-12-28, by the user's decision.
@@ -242,11 +248,22 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   off its till, closes when it cannot, and the till goes to the treasury (tills count in `total_coins`). Doing without never costs food.
   Orders: `order_workshop`, `ban_brewing`. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-28); the game starts with it under
   `--talleres`. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
+- Surprises (`campaign/moments/{accusation,levy,plea,leaving,rising}.rs`, `data/people/surprises.json`, option `surprises`, second flag
+  word, bit 7, needs `choices`; streams `campaign.surprises` for what residents do and `campaign.seat` for what only a card needs): five more
+  kinds of moment. Suspected of a theft nobody saw; a chance to hide the levy (one answer lasts a year); a hungry neighbour at the door; a
+  home about to leave a town in crisis; a rising. Residents do at once what character says, the followed life is asked, and the same act has
+  the same effect for both. Pleas and departures are the last things of a month's last day; a home that a waiting moment needs leaves at dawn.
+  Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
+  kind is left to character and questions when it is not: they differ for the levy. Rules that read a home's coins on a month's last day use
+  `Campaign::purse`, which leaves out a levy that waits for its answer (unrest and choosing a ruler by wealth do not yet). A new kind goes at the end of `MomentKind`, with its own file named in
+  `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
+  (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
+  acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 6 `promotions` and 9 `drive`; 3 `holdings`, 5 `psyche`, 7 `surprises` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 6 `promotions`, 7 `surprises` and 9 `drive`; 3 `holdings`, 5 `psyche` and 8 `childhood` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -333,8 +350,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--choices` (with `--live N`: N lives under five simple plans), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
