@@ -1252,6 +1252,49 @@ fn each_tab_of_a_life_keeps_its_own_place() {
     );
 }
 
+/// An event of a life is read from its top, and the way back leads to where the page was left, also
+/// from the cause of the event.
+#[test]
+fn an_event_starts_at_its_top_and_the_way_back_keeps_the_place() {
+    let mut app = app_with(StrataPlugin {
+        mind: true,
+        ..default()
+    });
+    app.update();
+    let mut sim = app.world_mut().resource_mut::<Sim>();
+    let id = strata_bevy::sim::first_adult(sim.world()).unwrap();
+    sim.world_mut().follow(id).unwrap();
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    let mut view = View::new(Kind::Life, 0);
+    view.tab = strata_panels::mind::TAB;
+    app.world_mut().resource_mut::<Panels>().view = Some(view);
+    app.update();
+    fn place(app: &mut App) -> Mut<'_, ScrollPosition> {
+        let world = app.world_mut();
+        let mut bodies = world.query_filtered::<&mut ScrollPosition, With<Scrolls>>();
+        bodies.single_mut(world).unwrap()
+    }
+    let at = |app: &mut App, action, read_to: f32| {
+        press(app, action);
+        app.update();
+        let found = place(app).0.y;
+        place(app).0.y = read_to;
+        found
+    };
+    place(&mut app).0.y = 90.0;
+    let founding = Action::Open(0);
+    assert_eq!(at(&mut app, founding, 25.0), 0.0);
+    assert_eq!(at(&mut app, Action::Open(1), 15.0), 0.0);
+    assert_eq!(at(&mut app, Action::Back, 70.0), 90.0);
+    assert_eq!(at(&mut app, founding, 25.0), 0.0);
+    // Leaving for the life forgets it: the page is then opened anew.
+    assert_eq!(at(&mut app, Action::Tab(0), 30.0), 0.0);
+    assert_eq!(
+        at(&mut app, Action::Tab(strata_panels::mind::TAB), 0.0),
+        0.0
+    );
+}
+
 /// Presses a button of the lab where it is drawn: the lab hears the press, not the pixel.
 fn press_lab(app: &mut App, press: strata_panels::lab::Press) {
     app.world_mut()

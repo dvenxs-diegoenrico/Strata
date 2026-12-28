@@ -176,13 +176,17 @@ impl Campaign {
                 )
             };
             let actors: Vec<usize> = debtor.into_iter().chain(failure.creditors).collect();
-            self.event_add(
+            let told = self.event_add(
                 EventKind::Default,
                 Some(town),
                 &actors,
                 Some(failure.cause),
                 text,
             );
+            // With nobody left in the debtor's home, the first it names is a creditor.
+            if debtor.is_some() {
+                self.psyche_tone(told, -1);
+            }
         }
     }
 
