@@ -36,10 +36,10 @@ fn the_same_blow_lands_differently() {
 #[test]
 fn god_is_accepted_by_the_devout_and_held_at_fault_by_the_doubting() {
     for (doubt, feeling, devotion_after, doubt_after) in [
-        // At once 1 of devotion or 3 of doubt; and the memory of 160, at thirty, 1 more of
-        // devotion, or 6 of doubt and 19 less of devotion.
-        (200, Feeling::Grief, 202, 200),
-        (201, Feeling::Anger, 181, 210),
+        // Accepting moves nothing at once, and doubting 3; the memory of 160, at thirty, 4 more of
+        // devotion, or 6 of doubt and 4 less of devotion.
+        (200, Feeling::Grief, 204, 200),
+        (201, Feeling::Anger, 196, 210),
     ] {
         let mut world = island(1_100);
         let dead = neighbours(&world, 0, 1)[0];
@@ -52,6 +52,28 @@ fn god_is_accepted_by_the_devout_and_held_at_fault_by_the_doubting() {
         assert_eq!(feels(&world, widow, feeling), 160);
         assert_eq!(is(&world, widow, Disposition::Devotion), devotion_after);
         assert_eq!(is(&world, widow, Disposition::Doubt), doubt_after);
+    }
+}
+
+/// The data sets the step of acceptance to nothing; the rule still follows what the data says.
+#[test]
+fn faith_moves_at_once_by_what_the_data_says() {
+    let mut tuning = rules::rules().appraisal.clone();
+    assert_eq!(tuning.god_accepted, 0);
+    (tuning.god_accepted, tuning.god_doubted) = (2, 3);
+    let world = island(1_100);
+    for (doubt, thanks, after) in [
+        (200, false, [202, 200]),
+        (201, false, [200, 204]),
+        (201, true, [202, 201]),
+        (255, false, [200, 255]),
+    ] {
+        let mut mind = mind(&world, 0).clone();
+        mind.character[Disposition::Devotion as usize] = 200;
+        mind.character[Disposition::Doubt as usize] = doubt;
+        mind.touch_faith(thanks, &tuning);
+        let faith = [Disposition::Devotion, Disposition::Doubt];
+        assert_eq!(faith.map(|side| mind.character[side as usize]), after);
     }
 }
 

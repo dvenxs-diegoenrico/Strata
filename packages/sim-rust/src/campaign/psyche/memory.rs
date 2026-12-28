@@ -18,9 +18,8 @@ impl Psyche {
     /// with it on unless they still remember something they lay at that person's door.
     pub(in super::super) fn opinion_fades(&self, person: usize, peer: usize) -> bool {
         self.minds.get(person).is_none_or(|mind| {
-            mind.memories
-                .iter()
-                .all(|memory| memory.blame != Blame::Person(peer))
+            let about = |memory: &Memory| memory.blame == Blame::Person(peer);
+            mind.names == 0 || !mind.memories.iter().any(about)
         })
     }
 }
@@ -35,14 +34,10 @@ impl Campaign {
         Some(reason.event)
     }
 
-    /// The weekly turn of whoever has it today: what they remember fades, and so do the reasons of
+    /// The weekly turn of `turn`: what they remember fades, and so do the reasons of
     /// opinions they no longer have (`change_opinion` forgets the weakest to make room).
-    pub(super) fn fade_memories(&mut self, world: &World) {
-        let weekday = self.day % DAYS_PER_WEEK;
-        for &person in &world.living {
-            if self.lives[person].offset != weekday {
-                continue;
-            }
+    pub(super) fn fade_memories(&mut self, turn: &[usize]) {
+        for &person in turn {
             let mind = &mut self.psyche.minds[person];
             mind.fade(self.day);
             mind.keep_reasons(&self.lives[person].opinions);
@@ -50,17 +45,22 @@ impl Campaign {
     }
 
     /// Someone who carries a wound hears that the same has happened in their town: part of what
-    /// they felt comes back. Not on the day of the blow itself, which is still being felt.
+    /// they felt comes back. Once a day, however often the town is struck, and not on the day of the
+    /// blow itself, which is still being felt.
     pub(super) fn reopen_wounds(&mut self, person: usize, event: usize) {
-        let tuning = &rules().memory;
         let mind = &mut self.psyche.minds[person];
-        for memory in &mind.memories {
-            // Whoever can feel no more of it is passed over before the look at what it was.
+        let struck = &self.events[event];
+        if mind.wounds & bit(struck.kind) == 0 {
+            return;
+        }
+        let tuning = &rules().memory;
+        for memory in &mut mind.memories {
             if memory.weight >= tuning.wound_from
-                && mind.feelings[memory.feeling as usize] < u8::MAX
-                && memory.day < self.events[event].day
-                && self.events[memory.event].kind == self.events[event].kind
+                && memory.kind == struck.kind
+                && memory.day < struck.day
+                && memory.reopened != Some(self.day)
             {
+                memory.reopened = Some(self.day);
                 let back = u32::from(memory.weight) * tuning.wound_percent / 100;
                 let felt = &mut mind.feelings[memory.feeling as usize];
                 *felt = felt.saturating_add(back as u8);
@@ -69,22 +69,27 @@ impl Campaign {
     }
 
     /// Keeps a judgement strong enough to be remembered, and says how heavy the memory is when it
-    /// is a new one. Another of the same kind and feeling renews the memory there is.
-    pub(super) fn remember(&mut self, judgement: &Appraised, age: u32) -> Option<u8> {
+    /// is a new one. Another of the same kind and feeling renews the memory there is, unless one of
+    /// them is laid at someone's door and the other is not, or at someone else's.
+    pub(super) fn remember(&mut self, judgement: &Appraised, age: impl Fn() -> u32) -> Option<u8> {
         let tuning = &rules().memory;
         let more = u32::from(judgement.amount) * tuning.again_percent / 100;
         if more == 0 && judgement.amount < tuning.keep_from {
             // Most of a town's news: too little to renew a memory or to be one.
             return None;
         }
-        let memories = &mut self.psyche.minds[judgement.person].memories;
+        let mind = &mut self.psyche.minds[judgement.person];
+        let memories = &mut mind.memories;
         let kind = self.events[judgement.event].kind;
         if let Some(memory) = memories.iter_mut().find(|memory| {
-            memory.feeling == judgement.feeling && self.events[memory.event].kind == kind
+            memory.kind == kind
+                && memory.feeling == judgement.feeling
+                && named(memory.blame) == named(judgement.blame)
         }) {
             memory.weight = memory.weight.saturating_add(more as u8);
             memory.formative |=
-                age < tuning.formative_before && memory.weight >= tuning.formative_from;
+                age() < tuning.formative_before && memory.weight >= tuning.formative_from;
+            mind.tally();
             return None;
         }
         let weight = judgement.amount;
@@ -106,8 +111,11 @@ impl Campaign {
             feeling: judgement.feeling,
             weight,
             blame: judgement.blame,
-            formative: age < tuning.formative_before && weight >= tuning.formative_from,
+            formative: age() < tuning.formative_before && weight >= tuning.formative_from,
+            kind,
+            reopened: None,
         });
+        mind.tally();
         Some(weight)
     }
 
@@ -157,10 +165,39 @@ impl Mind {
             }
             memory.weight > 0
         });
+        self.tally();
+    }
+
+    /// Notes anew what `wounds` and `names` say of the memories. After every change to them.
+    pub(super) fn tally(&mut self) {
+        let from = rules().memory.wound_from;
+        let (mut wounds, mut names) = (0, 0);
+        for memory in &self.memories {
+            if memory.weight >= from {
+                wounds |= bit(memory.kind);
+            }
+            names += u8::from(named(memory.blame).is_some());
+        }
+        (self.wounds, self.names) = (wounds, names);
     }
 
     fn keep_reasons(&mut self, opinions: &[(usize, i8)]) {
         self.reasons
             .retain(|reason| opinions.iter().any(|&(peer, _)| peer == reason.peer));
+    }
+}
+
+/// The place of a kind of event in `Mind::wounds`.
+pub(super) fn bit(kind: EventKind) -> u128 {
+    // `Feeling` is the last kind.
+    const { assert!((EventKind::Feeling as u32) < u128::BITS) };
+    1 << kind as u32
+}
+
+/// The person someone holds answerable, if it is one.
+fn named(blame: Blame) -> Option<usize> {
+    match blame {
+        Blame::Person(peer) => Some(peer),
+        _ => None,
     }
 }

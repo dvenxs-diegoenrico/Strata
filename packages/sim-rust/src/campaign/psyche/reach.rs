@@ -57,6 +57,8 @@ pub(super) struct Reached {
     pub person: usize,
     pub role: Role,
     pub subject: Option<usize>,
+    /// Their neuroticism.
+    pub nerves: u8,
 }
 
 /// What someone is to a subject.
@@ -67,25 +69,50 @@ pub(super) struct Link {
     subject: usize,
 }
 
+/// What the end of a day asks about everyone, looked up once.
+#[derive(Default)]
+pub(super) struct Neighbourhood {
+    /// By subject.
+    acquaintances: Vec<Link>,
+    /// Those whose weekly turn is today.
+    pub(super) turn: Vec<usize>,
+    /// The living of each town, by ascending id, and the nerves of each.
+    towns: [Vec<(usize, u8)>; MAX_TOWNS],
+    /// Those born on the day of the first event or later, by ascending id: whoever of them hears of
+    /// something may have been born too late for it.
+    newborn: Vec<usize>,
+}
+
 impl Campaign {
-    /// The friends and rivals of whoever these events happened to, by subject. Opinions are held
-    /// by those who have them, so one look at everyone serves a whole day.
-    pub(super) fn acquaintances(&self, world: &World, events: Range<usize>) -> Vec<Link> {
+    /// One look at everyone serves a whole day: opinions are held by those who have them, so the
+    /// friends and rivals of whoever these events happened to are found by asking all.
+    pub(super) fn neighbourhood(&self, world: &World, events: Range<usize>) -> Neighbourhood {
+        let first = self.events.get(events.start);
+        let since = first.map_or(i32::MAX, |event| event.day as i32);
         let mut subjects: Vec<usize> = events
             .filter_map(|event| Some((self.entry(event)?, event)))
             .filter(|(entry, _)| entry.reaches(Role::Friend) || entry.reaches(Role::Rival))
             .flat_map(|(entry, event)| subjects(entry, &self.events[event]))
             .copied()
             .collect();
-        if subjects.is_empty() {
-            return Vec::new();
-        }
         subjects.sort_unstable();
         subjects.dedup();
+        let weekday = self.day % DAYS_PER_WEEK;
         let tuning = &rules().appraisal;
-        let mut links = Vec::new();
+        let mut around = Neighbourhood::default();
         for &person in &world.living {
-            for &(subject, opinion) in &self.lives[person].opinions {
+            let life = &self.lives[person];
+            around.towns[world.people[person].town].push((person, life.traits[4]));
+            if life.born_day >= since {
+                around.newborn.push(person);
+            }
+            if life.offset == weekday {
+                around.turn.push(person);
+            }
+            if subjects.is_empty() {
+                continue;
+            }
+            for &(subject, opinion) in &life.opinions {
                 let role = if opinion >= tuning.friend {
                     Role::Friend
                 } else if opinion <= tuning.rival {
@@ -94,7 +121,7 @@ impl Campaign {
                     continue;
                 };
                 if subjects.binary_search(&subject).is_ok() {
-                    links.push(Link {
+                    around.acquaintances.push(Link {
                         person,
                         role,
                         subject,
@@ -102,8 +129,8 @@ impl Campaign {
                 }
             }
         }
-        links.sort_by_key(|link| link.subject);
-        links
+        around.acquaintances.sort_by_key(|link| link.subject);
+        around
     }
 
     /// The living an event reaches, each once and by ascending id.
@@ -112,39 +139,44 @@ impl Campaign {
         world: &World,
         entry: &Entry,
         event: usize,
-        acquaintances: &[Link],
+        around: &Neighbourhood,
     ) -> Vec<Reached> {
         let event = &self.events[event];
-        let mut near = self.near(world, event, subjects(entry, event), acquaintances);
+        let subjects = subjects(entry, event);
+        let mut near = self.near(world, event, subjects, &around.acquaintances);
         near.retain(|link| entry.reaches(link.role) && world.people[link.person].died.is_none());
         // A stable sort: of two subjects a person is as close to, the first named counts.
         near.sort_by_key(|link| (link.person, link.role as usize));
         near.dedup_by_key(|link| link.person);
-        let mut reached: Vec<Reached> = near
-            .iter()
-            .map(|link| Reached {
-                person: link.person,
-                role: link.role,
-                subject: Some(link.subject),
-            })
-            .collect();
-        if entry.reaches(Role::Town) {
-            let strangers = world.living.iter().copied().filter(|&person| {
-                event.town == Some(world.people[person].town)
-                    && near
-                        .binary_search_by_key(&person, |link| link.person)
-                        .is_err()
-            });
-            reached.extend(strangers.map(|person| Reached {
-                person,
-                role: Role::Town,
-                subject: None,
-            }));
-            reached.sort_unstable_by_key(|reached| reached.person);
-        }
+        let town = event.town.filter(|_| entry.reaches(Role::Town));
+        let strangers = town.map_or(&[][..], |town| &around.towns[town]);
+        let mut reached = Vec::with_capacity(near.len() + strangers.len());
         // A newborn has nobody's news to judge, its own birth's included. Nor what came before it:
         // an answered moment (`moments.rs`) acts between two days and is judged with the next.
-        reached.retain(|reached| self.lives[reached.person].born_day < event.day as i32);
+        let mut tell = |person: usize, nerves: u8, role: Role, subject: Option<usize>| {
+            let may_be_late = around.newborn.binary_search(&person).is_ok();
+            if !may_be_late || self.lives[person].born_day < event.day as i32 {
+                reached.push(Reached {
+                    person,
+                    role,
+                    subject,
+                    nerves,
+                });
+            }
+        };
+        // Both lists rise by id: the town, with those near taking their own place in it.
+        let mut strangers = strangers.iter().copied().peekable();
+        for link in &near {
+            while let Some((person, nerves)) = strangers.next_if(|&(id, _)| id < link.person) {
+                tell(person, nerves, Role::Town, None);
+            }
+            strangers.next_if(|&(id, _)| id == link.person);
+            let nerves = self.lives[link.person].traits[4];
+            tell(link.person, nerves, link.role, Some(link.subject));
+        }
+        for (person, nerves) in strangers {
+            tell(person, nerves, Role::Town, None);
+        }
         reached
     }
 

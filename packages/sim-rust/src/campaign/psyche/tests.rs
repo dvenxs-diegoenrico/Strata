@@ -306,7 +306,7 @@ fn a_plague_day_saturates_and_ends() {
     for &person in dead {
         campaign(&mut world).lives[person].household = home;
     }
-    make(&mut world, widow, Disposition::Devotion, 250);
+    make(&mut world, widow, Disposition::Devotion, 254);
     day_ends(&mut world);
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.psyche.seen, campaign.events.len());

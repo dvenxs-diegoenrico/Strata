@@ -13,16 +13,19 @@
 
 Con la capa encendida la isla ya no es la misma: cambian las opiniones, y con ellas las visitas. Apagada, todo sigue igual.
 
-**Valores ajustados.** Con los del plan nadie se alejaba 40 puntos hacia los dos lados en ninguna de las 12 disposiciones, y cinco
-no tenían nada que las bajara. Por 100 de peso, antes → ahora: entereza por duelo 3 → 16; devoción por aceptar a Dios 3 → 1 y por
-enfado con él −3 → −15; amor propio por vergüenza −5 → −8, por culpa −2 → −3 y por mérito 4 → 20; orgullo por enfado con alguien 1 → 10; valor
-por miedo −2 → −8 y desde la tercera vez 3 → 45; confianza por gratitud al gobernante 3 → 30. Paso fijo de devoción al
-aceptar a Dios (`godAccepted`): 2 → 1. Añadidos: la pertenencia baja con el enfado al gobernante (−6) y sube con bodas y nacimientos (11); el orgullo baja con la
-culpa (−6) y la vergüenza (−9) y sube con el mérito (8); la enfermedad quita entereza (−20) y sanar da valor (20); dar gracias a
-Dios quita duda (−10).
+**Valores ajustados.** Con los del plan nadie se alejaba 40 puntos hacia los dos lados en ninguna de las 12 disposiciones, y siete
+no tenían filas en los dos sentidos. Por 100 de peso, antes → ahora: entereza por duelo 3 → 16; amor propio por vergüenza −5 → −8, por
+culpa −2 → −3 y por mérito 4 → 20; orgullo por enfado con alguien 1 → 7; valor por miedo −2 → −8 y desde la tercera vez 3 → 45;
+confianza por gratitud al gobernante 3 → 30. Añadidos: la pertenencia baja con el enfado al gobernante (−6) y sube con bodas y
+nacimientos (11); el orgullo baja con la culpa (−6) y la vergüenza (−9) y sube con el mérito (8); la empatía baja con el enfado con
+alguien (−7) y sube con los nacimientos (14); la enfermedad quita entereza (−20) y sanar da valor (20); dar gracias a Dios quita duda (−10), que
+sin eso no bajaba con nada. Ahora pasan 8 de 12 en la semilla 42; en el año 60, 7 en la semilla 1 y 6 en la 7.
 
-**Abierto.** La devoción sigue subiendo con los años (semilla 42: media 127 al nacer, 147 en el año 100; 9,6 % al máximo). Casi todo
-viene del paso fijo, no de los recuerdos: sin él la media queda en 129 y nadie llega al máximo.
+**La fe** solo se mueve con los recuerdos: el paso fijo al aceptar a Dios (`godAccepted`) queda en 0, porque llenaba la isla de
+devotos. Semilla 42, año 100: devoción media 130 (127 al empezar), duda 123 (127).
+
+**Abierto: la velocidad.** Un siglo con la capa cuesta un 70 % más que sin ella (semilla 42), y se pedía un 25 % como mucho. Lo que gasta la capa es
+alrededor de un 35 %; el resto lo gastan las demás reglas, porque la isla que sale vive otra historia, con un 10 % más de gente en total.
 
 ## El año lo planeas tú y la vida te pregunta (capa `choices`, apagada) (2026-12-27)
 

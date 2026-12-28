@@ -5,6 +5,8 @@ use crate::campaign::EventKind;
 use serde::{de::value::StrDeserializer, Deserialize};
 use std::collections::BTreeMap;
 
+/// How many kinds of event the data may judge: each person counts them all (`Mind::habits`).
+pub(in super::super) const MOST_KINDS: usize = 24;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 
@@ -52,7 +54,7 @@ struct RawEase {
     amount: u32,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(in super::super) struct Tuning {
     /// What each repetition takes from a blow, and what it can never go under, in percent.
     pub(in super::super) step: u32,
@@ -190,6 +192,9 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
             reach,
             habit,
         });
+    }
+    if kinds.len() > MOST_KINDS {
+        return Err(format!("appraisals: more than {MOST_KINDS} kinds"));
     }
     Ok(entries)
 }

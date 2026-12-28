@@ -129,7 +129,7 @@ fn a_marked_change_is_told_once_on_each_side() {
         let again = |world: &mut World, level: u8, tone: i8| {
             make(world, person, Disposition::SelfEsteem, level);
             campaign(world).psyche.minds[person].memories.clear();
-            campaign(world).psyche.minds[person].habits.clear();
+            campaign(world).psyche.minds[person].habits.fill(0);
             let event = tell(world, EventKind::Career, 0, &[person]);
             campaign(world).psyche_tone(event, tone);
             day_ends(world);

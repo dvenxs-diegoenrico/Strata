@@ -146,6 +146,10 @@ pub struct Memory {
     pub weight: u8,
     pub blame: Blame,
     pub formative: bool,
+    /// The kind of `event`.
+    kind: EventKind,
+    /// The last day it hurt again, if it is a wound that has.
+    reopened: Option<u32>,
 }
 
 /// One person's inner life.
@@ -159,13 +163,17 @@ pub struct Mind {
     /// From 0 to 1000.
     pub stress: u16,
     pub memories: Vec<Memory>,
+    /// The kinds of the memories that are wounds, a bit for each `EventKind`, and how many memories
+    /// name someone: most people are passed over by these without a look at the rest
+    /// (`Mind::tally`).
+    wounds: u128,
+    names: u8,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
     told: u32,
     /// How often they have judged each (kind of event, role), in the order of `appraise::slot`.
-    /// Empty until the first time.
-    habits: Vec<u8>,
+    habits: [u8; appraise::SLOTS],
 }
 
 impl Mind {
@@ -177,9 +185,11 @@ impl Mind {
             feelings: [0; 10],
             stress: 0,
             memories: Vec::new(),
+            wounds: 0,
+            names: 0,
             reasons: Vec::new(),
             told: 0,
-            habits: Vec::new(),
+            habits: [0; appraise::SLOTS],
         }
     }
 }

@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 mod appraisals;
 mod memories;
-pub(super) use appraisals::{Blow, Candidate, Entry, Subject};
+pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
 
 const GENES: usize = 7;
 /// Weights are percents. The limit keeps every sum far from overflowing.

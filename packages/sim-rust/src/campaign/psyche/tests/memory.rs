@@ -28,6 +28,8 @@ fn memory(event: usize, weight: u8, formative: bool) -> Memory {
         weight,
         blame: Blame::Nobody,
         formative,
+        kind: EventKind::Weather,
+        reopened: None,
     }
 }
 
@@ -137,7 +139,7 @@ fn twelve_memories_and_the_lightest_goes() {
     assert_eq!(weights(&world, other), [200; 12], "all for life");
     // And what is no heavier than the lightest finds no room.
     campaign(&mut world).psyche.minds[person].memories = vec![memory(old, 60, false); 12];
-    campaign(&mut world).psyche.minds[person].habits.clear();
+    campaign(&mut world).psyche.minds[person].habits.fill(0);
     tell(&mut world, EventKind::Illness, 0, &[person]);
     day_ends(&mut world);
     assert!(mind(&world, person)
@@ -170,8 +172,10 @@ fn a_wound_opens_when_its_kind_strikes_the_town() {
     for (person, weight) in [(burnt, 151), (singed, 149)] {
         campaign(&mut world).psyche.minds[person].memories = vec![Memory {
             feeling: Feeling::Grief,
+            kind: EventKind::Fire,
             ..memory(old, weight, false)
         }];
+        campaign(&mut world).psyche.minds[person].tally();
     }
     // The blow itself is not its own wound, nor what else comes that day.
     let same_day = tell(&mut world, EventKind::Fire, 0, &[]);
@@ -183,8 +187,11 @@ fn a_wound_opens_when_its_kind_strikes_the_town() {
     campaign(&mut world).psyche_tone(flood, -1);
     day_ends(&mut world);
     assert_eq!(feels(&world, burnt, Feeling::Grief), 0, "another kind");
-    let fire = tell(&mut world, EventKind::Fire, 0, &[]);
-    campaign(&mut world).psyche_tone(fire, -1);
+    // Twice in a day hurts as once.
+    for _ in 0..2 {
+        let fire = tell(&mut world, EventKind::Fire, 0, &[]);
+        campaign(&mut world).psyche_tone(fire, -1);
+    }
     day_ends(&mut world);
     let grief = [burnt, singed, stranger].map(|person| feels(&world, person, Feeling::Grief));
     assert_eq!(grief, [75, 0, 0]);
@@ -192,6 +199,70 @@ fn a_wound_opens_when_its_kind_strikes_the_town() {
     let kept = |person| mind(&world, person).memories.len();
     assert_eq!(kept(burnt), kept(stranger) + 1);
     assert_eq!(weights(&world, burnt)[0], 151);
+    // And the next day it hurts again.
+    campaign(&mut world).day += 1;
+    let fire = tell(&mut world, EventKind::Fire, 0, &[]);
+    campaign(&mut world).psyche_tone(fire, -1);
+    day_ends(&mut world);
+    assert_eq!(feels(&world, burnt, Feeling::Grief), 150);
+}
+
+/// What lets most people be passed over agrees, at any time, with a count of their memories.
+#[test]
+fn the_counts_of_a_mind_agree_with_its_memories() {
+    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, ON);
+    let (mut wounded, mut naming) = (0, 0);
+    for _ in 0..10 {
+        for _ in 0..DAYS_PER_YEAR / 2 {
+            world.advance_day();
+        }
+        for mind in &world.campaign().unwrap().psyche.minds {
+            let count = |of: &dyn Fn(&&Memory) -> bool| mind.memories.iter().filter(of).count();
+            let wounds = mind.memories.iter().filter(|memory| memory.weight >= 150);
+            let kinds = wounds.fold(0, |kinds, memory| {
+                kinds | super::super::memory::bit(memory.kind)
+            });
+            let names = count(&|memory| matches!(memory.blame, Blame::Person(_)));
+            assert_eq!(mind.wounds, kinds);
+            assert_eq!(usize::from(mind.names), names);
+            wounded += kinds.count_ones();
+            naming += names;
+        }
+        let campaign = world.campaign().unwrap();
+        for memory in campaign.psyche.minds.iter().flat_map(|mind| &mind.memories) {
+            assert_eq!(memory.kind, campaign.events[memory.event].kind);
+        }
+    }
+    assert!(wounded > 0 && naming > 0);
+}
+
+/// Two thieves are two grudges, each with its own reason; the same one again is the same grudge.
+#[test]
+fn each_thief_is_remembered_apart() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 3);
+    let [first, second, victim] = people[..] else {
+        unreachable!()
+    };
+    make(&mut world, victim, Disposition::Pride, 255);
+    // Nerves enough for the third to be worth remembering.
+    campaign(&mut world).lives[victim].traits[4] = 100;
+    let sentences = [first, second, first].map(|thief| caught(&mut world, thief, victim));
+    day_ends(&mut world);
+    let grudges: Vec<(usize, Blame, u8)> = mind(&world, victim)
+        .memories
+        .iter()
+        .filter(|memory| memory.kind == EventKind::Justice)
+        .map(|memory| (memory.event, memory.blame, memory.weight))
+        .collect();
+    // 60, 48, and half of 36.
+    let expected = [
+        (sentences[0], Blame::Person(first), 78),
+        (sentences[1], Blame::Person(second), 48),
+    ];
+    assert_eq!(grudges, expected);
+    assert_eq!(reason(&world, victim, first), Some(sentences[0]));
+    assert_eq!(reason(&world, victim, second), Some(sentences[1]));
 }
 
 #[test]

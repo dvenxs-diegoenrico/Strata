@@ -123,8 +123,11 @@ pub(in super::super) struct Marked {
 }
 
 pub(super) fn keeping(raw: &RawMemory) -> Result<Keeping, String> {
-    if raw.most == 0 || raw.fade_weeks == 0 || raw.opinion_per == 0 {
-        return Err("memory.most, memory.fadeWeeks, memory.opinionPer: at least 1".into());
+    if !(1..=255).contains(&raw.most) {
+        return Err("memory.most: from 1 to 255".into());
+    }
+    if raw.fade_weeks == 0 || raw.opinion_per == 0 {
+        return Err("memory.fadeWeeks, memory.opinionPer: at least 1".into());
     }
     if raw.again_percent > 100 || raw.wound_percent > 100 {
         return Err("memory.againPercent, memory.woundPercent: percents up to 100".into());
