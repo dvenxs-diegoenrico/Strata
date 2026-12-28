@@ -153,8 +153,7 @@ impl Campaign {
             }
         };
         // Both lists rise by id: the town, with those near taking their own place in it.
-        let living = world.living.iter().copied();
-        let mut strangers = living
+        let mut strangers = (town.iter().flat_map(|_| &world.living).copied())
             .filter(|&person| town == Some(world.people[person].town))
             .peekable();
         for link in &near {

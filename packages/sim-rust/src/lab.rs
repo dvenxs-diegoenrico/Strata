@@ -524,8 +524,9 @@ impl CampaignOptions {
     }
 }
 
-/// Parse a rule set: `all`, `none`, `game` (what a new game starts with) or comma-separated layers; `-name` removes one (and whatever
-/// needs it), `+name` or a bare name adds one (and whatever it needs). Items apply left to right.
+/// Parse a rule set: `all`, `none`, `game` (what a new game starts with) or comma-separated layers;
+/// `-name` removes one (and whatever needs it), `+name` or a bare name adds one (and whatever it
+/// needs). Items apply left to right.
 pub fn parse_rules(spec: &str) -> Result<CampaignOptions, String> {
     let mut options = CampaignOptions::NONE;
     for item in spec.split(',').map(str::trim).filter(|s| !s.is_empty()) {

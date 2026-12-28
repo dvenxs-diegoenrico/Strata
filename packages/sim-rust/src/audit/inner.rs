@@ -1,6 +1,7 @@
 //! What people do with their weeks and what goes on inside them, over a whole run: how far adults
 //! differ in what they give their time to, the friendships and enmities made and, with the `psyche`
 //! layer, their feelings, their load and how their character moves. Read-only.
+use crate::campaign::MADE_FRIENDS;
 use crate::campaign::{Activity, Campaign, Crisis, Disposition, EventKind};
 use crate::demo_world::World;
 use serde::Serialize;
@@ -41,7 +42,8 @@ pub struct Inner {
 /// With the `psyche` layer.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Minds {
-    /// Of `adult_years`, those with each feeling the strongest, by `Feeling`: up to year 60, and all.
+    /// Of `adult_years`, those with each feeling the strongest, by `Feeling`: up to year 60, and
+    /// all.
     pub strongest: [[u32; 10]; 2],
     /// By `Disposition`, how far from birth the most fallen and the most risen of all who had lived
     /// by year 60, and by the end.
@@ -129,7 +131,7 @@ impl Watch {
         };
         let bonds = |friends: bool| {
             let of = campaign.events().filter(|event| {
-                event.kind == EventKind::Bond && event.text.contains("amistad") == friends
+                event.kind == EventKind::Bond && event.text.contains(MADE_FRIENDS) == friends
             });
             of.count() as u32
         };

@@ -1,9 +1,9 @@
 //! Appraisal, on situations built by hand: who an event reaches and what it stirs in them. Whom
 //! they blame is in `tests/blame.rs`, what they keep of it in `tests/memory.rs`, how it changes
 //! them in `tests/bends.rs`, what it does to their weeks in `tests/stress.rs` and what breaks them
-//! in `tests/crises.rs`, what debts do to them in `tests/debts.rs`, which events are good or bad news in `tests/tones.rs`, and what a
-//! page says of all of it in `tests/view.rs`, `tests/page.rs`,
-//! `tests/about.rs` and `tests/again.rs`.
+//! in `tests/crises.rs`, what debts do to them in `tests/debts.rs`, which events are good or bad
+//! news in `tests/tones.rs`, and what a page says of all of it in `tests/view.rs`,
+//! `tests/page.rs`, `tests/about.rs` and `tests/again.rs`.
 use super::appraise::Appraised;
 use super::*;
 

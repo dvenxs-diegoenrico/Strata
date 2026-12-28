@@ -4,6 +4,9 @@ use super::{
 };
 use crate::rng::Rng;
 
+/// What the chronicle says of two people who become friends; the audit counts them by it.
+pub(crate) const MADE_FRIENDS: &str = "hicieron amistad";
+
 /// Where comfort stands among a person's needs.
 const COMFORT: usize = 3;
 
@@ -336,7 +339,7 @@ impl Campaign {
                 let (old, now) = self.move_opinion(peer, id, verb.opinion);
                 self.move_opinion(id, peer, verb.opinion / 2);
                 let bond = if old < 50 && now >= 50 {
-                    Some(("hicieron amistad", 1))
+                    Some((MADE_FRIENDS, 1))
                 } else if old > -50 && now <= -50 {
                     Some(("se volvieron rivales", -1))
                 } else {
