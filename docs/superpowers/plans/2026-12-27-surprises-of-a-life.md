@@ -19,14 +19,14 @@ conversations (Life part 2), childhood moments (part 3), switching anything on i
 - All of `CLAUDE.md`: old saves replay identically; coin conserved; named streams; no unordered iteration; integers; content in
   `data/`; files under 400 lines; Spanish UI; no `unwrap` on player input.
 - `surprises` is **off** in `CampaignOptions::GAME` and `ALL`. `--decisiones` turns on `choices` and `surprises`.
-- Save: second flag word, **bit 7**. Bits 1-4 are spoken for by approved plans, 5 by `psyche` and 6 by `promotions`; saves with any of them stay
+- Save: second flag word, **bit 7**. Bits 1, 2 and 6 are main's (`hands`, `posts`, `promotions`), 3-4 spoken for by approved plans and 5 by `psyche`; saves with 3, 4 or 5 stay
   refused until they land. Check `replay/format2.rs` on main before starting.
 - Command tags: 217 for the kinds from the third on (`person << 4 | kind << 1 | on`), shared with the promotions branch
   (`claude/hopeful-bell-mecdvz`), which built it first. Tag 212 stays as it is for the first two. 213-216 belong to Govern.
 - What residents do rolls a new stream, `campaign.surprises`; what only a card needs, `campaign.seat`. Existing streams take exactly
   the rolls they take today, so temptation and matches do not move.
-- `MomentKind` is saved by position: `Temptation, Match, Promotion, Accusation, Levy, Plea, Leaving, Rising`. Promotion keeps the
-  place its branch gave it; here it never arises and cannot be left to character.
+- `MomentKind` is saved by position: `Temptation, Match, Promotion, Accusation, Levy, Plea, Leaving, Rising`. Promotion is
+  main's since 2026-12-28 and can be left to character in any game with `choices`, as main allows.
 - A card never says how it would end, or anything its person could not know.
 - Other sessions edit `justice.rs`, `rumors.rs` and `rebellion.rs`: keep hooks to a few lines and the logic in `moments/`.
 - `git fetch` and merge main before starting and before pushing; never force-push.
@@ -97,8 +97,8 @@ and a blocked one, with its reason. Names in the panel: acusaciones, gravamen, v
 
 - [ ] **Step 1: Failing tests** in `tests/surprises.rs`: `the_layer_is_off_in_the_game` (`GAME` and `ALL`);
   `a_save_remembers_the_layer` (encode, restore, same flag and digest); `it_needs_choices` (`surprises` without `choices` gives
-  `surprises_enabled() == false`); `leaving_each_kind_to_character_replays` (delegate every kind but promotion on and one off, restore, the same
-  `delegated` for each); `a_save_with_a_kind_it_lacks_is_refused` (promotion, and a surprise without the layer);
+  `surprises_enabled() == false`); `leaving_each_kind_to_character_replays` (delegate every kind on and one off, restore, the same
+  `delegated` for each); `a_save_with_a_kind_it_lacks_is_refused` (a surprise without the layer);
   `a_save_with_choices_alone_keeps_its_digest` (record a digest before touching code, compare after).
 - [ ] **Step 2:** `cargo test --release -p strata-sim --test surprises` → does not compile.
 - [ ] **Step 3: Implement.** No moment of a new kind arises yet.
