@@ -156,7 +156,8 @@ called for each tale born of a theft that was not noticed, when the suspect is 1
 
 ### Task 4: A hungry neighbour
 
-**Files:** Create `moments/plea.rs`. Modify `mod.rs` (after `monthly_state`: `self.monthly_pleas(world)`), `cards.rs` (the loan's
+**Files:** Create `moments/plea.rs`. Modify `mod.rs` (at the end of a month's last day: `self.monthly_pleas(world)`; all ask before any is answered, so an answer
+given the next day does the same as a resident's), `cards.rs` (the loan's
 constructor becomes `pub(super) fn owe(&mut self, debtor, creditor, amount, event)`, used by both).
 
 **Interfaces:** `About::Plea { asker: usize, amount: u64 }`; `asked_until: BTreeMap<usize, u32>` by home. Options: `GIVE`, `LEND`, `REFUSE`.
@@ -166,7 +167,7 @@ constructor becomes `pub(super) fn owe(&mut self, debtor, creditor, amount, even
 - Who is asked: the living adult of the same town, another home, with the highest positive opinion of the asker; ties to the lowest id;
   their home holds at least `2 × amount` and was not asked in the last `seasonDays: 84`. Nobody: no plea. `amount` is 7 × the asker's `day_cost`.
 - Give: coins move; the asker's opinion +20, the giver's standing [2, 2]. Lend: coins move; the obligation of today's neighbour loan
-  (term, interest and consequences from `cards.json`); blocked when the asker already owes: "Ya debe a otra persona.". Refuse: opinion −8.
+  (term, interest and consequences from `cards.json`); blocked when anyone in the asker's home already owes: "Ya tiene una deuda.". Refuse: opinion −8.
 - Residents: one roll; give under `200 × traits[3] / 255` permille, lend in the next `200`, otherwise refuse. If lending is blocked, refuse.
 - Card: who, how many at home, how many days without bread, and what they think of you.
 - Every outcome is an event caused by the asker's hunger.
