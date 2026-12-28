@@ -158,3 +158,68 @@ fn without_the_layer_houses_are_as_before() {
             .any(|h| h.state(campaign.day()) == DwellingState::Standing));
     }
 }
+
+/// Sales, deaths, weddings, moves and fires for a century: no coin is lost, everything has an
+/// owner, parts make a whole and land does change hands.
+fn a_century(seed: u32) {
+    let mut world = start(seed, ON);
+    let coins = world.campaign().unwrap().total_coins();
+    let fields = |world: &World| {
+        let all = world.campaign().unwrap().holdings().iter();
+        all.filter(|h| h.kind == HoldingKind::Field).count()
+    };
+    let land = fields(&world);
+    for month in 1..=1_200 {
+        for _ in 0..28 {
+            world.advance_day();
+        }
+        let campaign = world.campaign().unwrap();
+        assert_eq!(campaign.total_coins(), coins, "seed {seed} month {month}");
+        for (id, holding) in campaign.holdings().iter().enumerate() {
+            let parts = &holding.parts;
+            assert!(
+                (1..=4).contains(&parts.len()),
+                "seed {seed} month {month}: {id}"
+            );
+            let whole: u32 = parts.iter().map(|part| u32::from(part.permille)).sum();
+            assert_eq!(whole, 1_000, "seed {seed} month {month}: {id}");
+            assert!(parts
+                .windows(2)
+                .all(|two| two[0].permille >= two[1].permille));
+            for part in parts.iter().filter(|_| !holding.gone) {
+                if let Owner::Person(owner) = part.owner {
+                    let alive = campaign.life(owner).unwrap().death.is_none();
+                    assert!(alive, "seed {seed} month {month}: {id} is a dead person's");
+                }
+            }
+        }
+        if month % 12 == 0 {
+            check_roofs(&world, seed);
+            check_view(&world, seed);
+        }
+    }
+    assert_eq!(fields(&world), land);
+    let campaign = world.campaign().unwrap();
+    let told = |words: &str| campaign.events().filter(|e| e.text.contains(words)).count();
+    let [sold, inherited] = ["vende un campo", "heredan"].map(told);
+    println!("seed {seed}: {sold} fields sold, {inherited} estates");
+    assert!(
+        sold > 10 && inherited > 10,
+        "seed {seed}: {sold} {inherited}"
+    );
+}
+
+#[test]
+fn a_century_of_property_loses_nothing_1() {
+    a_century(1);
+}
+
+#[test]
+fn a_century_of_property_loses_nothing_2() {
+    a_century(2);
+}
+
+#[test]
+fn a_century_of_property_loses_nothing_3() {
+    a_century(3);
+}

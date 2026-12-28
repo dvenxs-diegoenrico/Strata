@@ -36,13 +36,15 @@ pub(super) struct HouseCare {
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct Arrears {
     coins: u64,
-    months: u32,
+    pub months: u32,
     event: Option<usize>,
+    /// What the owner has said they will do.
+    told: Option<Mercy>,
 }
 
 /// What an owner does about it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Mercy {
+pub enum Mercy {
     Wait,
     Forgive,
     PutOut,
@@ -79,6 +81,7 @@ impl Campaign {
         for income in &mut self.holdings.income {
             *income = [0, income[0]];
         }
+        self.count_months();
         let new_year = (self.day / DAYS_PER_MONTH).is_multiple_of(12);
         for town in 0..self.town_count {
             let homes: Vec<usize> = (self.active_homes.iter().copied())
@@ -91,11 +94,11 @@ impl Campaign {
                     _ => None,
                 })
                 .collect();
-            let custom = self.customary_rent(&homes);
-            for (id, house) in self.holdings.all.iter_mut().enumerate() {
+            for id in 0..self.holdings.all.len() {
+                let house = &self.holdings.all[id];
                 let here = house.town == town && house.kind == HoldingKind::House && !house.gone;
                 if here && (new_year || !lived.contains(&id)) {
-                    house.rent = custom;
+                    self.rent_house(id);
                 }
             }
             for &home in &homes {
@@ -108,13 +111,14 @@ impl Campaign {
             self.care_for_houses(town, &lived);
             self.build_to_let(world, town, &homes, &lived);
         }
+        self.monthly_choices(world);
     }
 
-    fn customary_rent(&self, homes: &[usize]) -> u64 {
-        let mut months: Vec<u64> = homes.iter().map(|&home| self.income(home)).collect();
-        months.sort_unstable();
-        let median = months.get(months.len() / 2).copied().unwrap_or(0);
-        median / rules().rents.custom_divisor
+    /// Writes down a house's rent: what the custom is, as its owner asks more or less than it.
+    pub(super) fn rent_house(&mut self, house: usize) {
+        if self.holdings.all[house].kind == HoldingKind::House {
+            self.holdings.all[house].rent = self.customary(house);
+        }
     }
 
     pub(super) fn pay_rent(&mut self, world: &World, home: usize, house: usize) {
@@ -140,39 +144,47 @@ impl Campaign {
         }
         self.holdings.arrears.insert(home, arrears);
         if arrears.months >= patience {
-            match self.mercy(world, home, house) {
-                Mercy::Wait => {}
-                Mercy::Forgive => {
-                    self.holdings.arrears.remove(&home);
-                    let line = &rules().rents.forgives;
-                    self.tell_rent(world, home, house, line, arrears.event);
-                }
-                Mercy::PutOut => self.put_out(world, home, house, arrears.event),
-            }
+            let mercy = arrears
+                .told
+                .unwrap_or_else(|| self.mercy(world, home, house));
+            self.settle_arrears(world, home, house, mercy);
         }
     }
 
-    /// Coin from a purse to each owner of a holding, by their parts. Nobody gets what does not
-    /// divide: it stays where it was.
+    /// The owner keeps to an answer while the debt lasts.
+    pub(super) fn answered(&mut self, home: usize, mercy: Mercy) {
+        if let Some(arrears) = self.holdings.arrears.get_mut(&home) {
+            arrears.told = Some(mercy);
+        }
+    }
+
+    pub(super) fn settle_arrears(
+        &mut self,
+        world: &World,
+        home: usize,
+        house: usize,
+        mercy: Mercy,
+    ) {
+        let Some(arrears) = self.holdings.arrears.get(&home) else {
+            return;
+        };
+        let event = arrears.event;
+        match mercy {
+            Mercy::Wait => {}
+            Mercy::Forgive => {
+                self.holdings.arrears.remove(&home);
+                self.tell_rent(world, home, house, &rules().rents.forgives, event);
+            }
+            Mercy::PutOut => self.put_out(world, home, house, event),
+        }
+    }
+
+    /// Rent, from a purse to each owner.
     fn give_owners(&mut self, home: usize, house: usize, coins: u64) {
         let month = (self.day / DAYS_PER_MONTH % 12) as usize;
         let holding = &mut self.holdings.all[house];
         holding.earned[month] = holding.earned[month].saturating_add(coins as u32);
-        let (parts, town) = (holding.parts.clone(), holding.town);
-        let mut left = coins;
-        for (n, part) in parts.iter().enumerate() {
-            let share = if n + 1 == parts.len() {
-                left
-            } else {
-                coins * u64::from(part.permille) / 1_000
-            };
-            left -= share;
-            self.homes[home].coins -= share;
-            match self.payee(part.owner) {
-                Some(owner) => self.homes[owner].coins += share,
-                None => self.treasury[town] += share,
-            }
-        }
+        self.pay_parts(home, house, coins);
     }
 
     /// The person who decides for a house, if it is somebody alive.
@@ -217,6 +229,7 @@ impl Campaign {
         self.holdings.arrears.remove(&home);
         self.holdings.set_roof(home, Roof::Rough);
         self.holdings.barred.insert(home, house);
+        self.holdings.put_out.insert(owner, self.day);
         let grown = |&id: &usize| world.people[id].age(world.month) >= 16;
         let adults: Vec<usize> = self.homes[home]
             .members

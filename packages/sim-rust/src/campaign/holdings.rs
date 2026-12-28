@@ -11,14 +11,18 @@ use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
+mod choices;
+mod estate;
 mod fields;
 mod homes;
 mod rent;
 #[cfg(test)]
 mod tests;
+mod trade;
 
 pub use fields::Standing;
 pub use homes::Roof;
+pub use rent::Mercy;
 
 /// Events a holding remembers.
 const HISTORY: usize = 12;
@@ -55,7 +59,7 @@ pub struct Holding {
     pub parts: Vec<Part>,
     /// How well kept it is, in permille.
     pub condition: u16,
-    /// Fields: the owner's part of what the workers earn.
+    /// Fields: the owner's part of what the workers earn. Houses: the rent against the custom.
     pub rent_permille: u16,
     /// Houses: coins a month.
     pub rent: u64,
@@ -93,6 +97,9 @@ struct Rules {
     homes: homes::Homes,
     rents: rent::Rents,
     house_care: rent::HouseCare,
+    prices: trade::Prices,
+    estates: estate::Estates,
+    choices: choices::Choices,
     ground: Vec<Ground>,
     founding: FoundingLines,
 }
@@ -108,6 +115,12 @@ fn parse(text: &str) -> Result<Rules, String> {
     }
     if rules.homes.households == 0 || rules.rents.custom_divisor == 0 || rules.rents.patience == 0 {
         return Err("a house holds somebody, and a rent is asked in time".into());
+    }
+    if rules.prices.founding_divisor == 0
+        || rules.prices.field_months == 0
+        || rules.estates.owners == 0
+    {
+        return Err("things have a price and an owner".into());
     }
     if rules.owner_permille > 1_000 {
         return Err("an owner cannot take more than everything".into());
@@ -149,6 +162,20 @@ pub(super) struct Holdings {
     arrears: BTreeMap<usize, rent::Arrears>,
     /// The house each household was last put out of: they are not let in again.
     barred: BTreeMap<usize, usize>,
+    /// When each owner last put somebody out.
+    put_out: BTreeMap<usize, u32>,
+    /// A common household's month in each town.
+    month: [u64; MAX_TOWNS],
+    /// Buyers and sellers lately, in each town.
+    wanted: [[u32; 2]; MAX_TOWNS],
+    /// What each household owns, at the month's prices.
+    worth: Vec<u64>,
+    offers: choices::Offers,
+    /// What households owe their town for what they inherited, and since when.
+    dues: BTreeMap<usize, (u64, u32)>,
+    /// Households that look after their own things, since the day of their last order.
+    minded: BTreeMap<usize, u32>,
+    pub(super) sales: u32,
 }
 
 impl Holdings {
@@ -173,7 +200,10 @@ impl Holding {
                 HoldingKind::Field => rules().fields.care.start,
                 HoldingKind::House => 1_000,
             },
-            rent_permille: rules().owner_permille,
+            rent_permille: match kind {
+                HoldingKind::Field => rules().owner_permille,
+                HoldingKind::House => 1_000,
+            },
             rent: 0,
             earned: [0; 12],
             history: Vec::new(),
@@ -217,11 +247,6 @@ impl Campaign {
             |h: &Holding| !h.gone && h.parts.iter().any(|p| p.owner == Owner::Person(person));
         let all = self.holdings.all.iter().enumerate();
         all.filter(|(_, h)| theirs(h)).map(|(id, _)| id).collect()
-    }
-
-    /// What a person's parts are worth. Nothing has a price yet.
-    pub fn holding_value(&self, _person: usize) -> u64 {
-        0
     }
 
     /// Who a founding household's things belong to: its couple by halves, or its eldest member.
@@ -270,6 +295,11 @@ impl Campaign {
             self.roofs_found(town, &homes, &houses);
             self.place_workers(world, town);
         }
+        self.count_months();
+        for id in 0..self.holdings.all.len() {
+            self.rent_house(id);
+        }
+        self.count_worth();
     }
 
     /// The plots nearest a town's centre, a few more than its families, in the order they are drawn.

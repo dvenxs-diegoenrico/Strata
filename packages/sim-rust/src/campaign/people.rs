@@ -595,7 +595,8 @@ impl Campaign {
         let home = &mut self.homes[household];
         let estate = home.coins / home.members.len() as u64;
         home.members.retain(|&member| member != id);
-        let estate = estate - self.levy_estate(household, town, estate);
+        let owned = (estate, id, inheriting);
+        let estate = estate - self.levy_estate(household, town, owned);
         let mut distributed = 0;
         if let Some(peer) = partner {
             let share = if heirs.is_empty() {
@@ -613,7 +614,7 @@ impl Campaign {
         }
         if !heirs.is_empty() {
             let count = heirs.len() as u64;
-            for (index, heir) in heirs.into_iter().enumerate() {
+            for (index, &heir) in heirs.iter().enumerate() {
                 let share = (estate - distributed) / count
                     + u64::from((index as u64) < (estate - distributed) % count);
                 transfer(
@@ -657,6 +658,7 @@ impl Campaign {
             event,
             format!("{} falleció por {}.", person.name(id), cause.name()),
         );
+        self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);
@@ -868,6 +870,7 @@ impl Campaign {
         }
         if emptied {
             self.credit_moved(home, destination);
+            self.holdings_moved(home, destination);
             self.home_ended(home, Some(destination));
         }
     }

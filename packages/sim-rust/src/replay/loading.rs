@@ -184,6 +184,15 @@ impl Orders {
             NAME_TAG => world.name_to_post(target >> 3 & 15, post(target)?, target >> 7)?,
             DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
+            SELL_TAG => world.sell_holding(target >> 16, target & 0xffff)?,
+            BUY_TAG => world.buy_holding(target >> 16, target & 0xffff)?,
+            RENT_TAG => world.set_rent(target >> 16, (target & 0xffff) as u16)?,
+            ARREARS_TAG => {
+                use crate::campaign::Mercy;
+                let answer = [Mercy::Wait, Mercy::Forgive, Mercy::PutOut];
+                let answer = *answer.get(target & 3).ok_or("Orden desconocida.")?;
+                world.answer_arrears(target >> 2, answer)?;
+            }
             EXPECT_TAG => world.expect(target)?,
             CARRY_ON_TAG => world.carry_on()?,
             BEGIN_TAG => world.begin_year(target)?,

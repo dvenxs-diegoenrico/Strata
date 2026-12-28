@@ -152,6 +152,12 @@ const BAN_TAG: u8 = 219;
 /// Waiting to be born to this mother, and going on after this person died small (`childhood.rs`).
 const EXPECT_TAG: u8 = 220;
 const CARRY_ON_TAG: u8 = 221;
+/// Property (`holdings/trade.rs`): `holding << 16 | buyer` to sell and to buy, `holding << 16 |
+/// rent` for a rent, and `holding << 2 | answer` to a tenant who owes.
+const SELL_TAG: u8 = 222;
+const BUY_TAG: u8 = 223;
+const RENT_TAG: u8 = 224;
+const ARREARS_TAG: u8 = 225;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -465,6 +471,26 @@ fn parts(world: &World) -> Parts {
                     version = version.max(RELOCATION_RULESET);
                     (*tick, 9, (resident * pair_base + destination) as u32)
                 }
+                Input::Sell {
+                    tick,
+                    holding,
+                    buyer,
+                } => (*tick, SELL_TAG, (holding << 16 | buyer) as u32),
+                Input::Buy {
+                    tick,
+                    holding,
+                    buyer,
+                } => (*tick, BUY_TAG, (holding << 16 | buyer) as u32),
+                Input::Rent {
+                    tick,
+                    holding,
+                    rent,
+                } => (*tick, RENT_TAG, (*holding as u32) << 16 | u32::from(*rent)),
+                Input::Arrears {
+                    tick,
+                    holding,
+                    answer,
+                } => (*tick, ARREARS_TAG, (*holding as u32) << 2 | *answer as u32),
                 Input::Expect { tick, mother } => (*tick, EXPECT_TAG, *mother as u32),
                 Input::CarryOn { tick, person } => (*tick, CARRY_ON_TAG, *person as u32),
                 Input::Follow { tick, person } => {

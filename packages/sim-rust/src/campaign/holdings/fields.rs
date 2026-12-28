@@ -346,7 +346,7 @@ impl Campaign {
     }
 
     /// What a day on a field leaves whoever has no part in it, in the measure of `field_weight`.
-    fn left_to_a_stranger(&self, field: usize) -> u32 {
+    pub(super) fn left_to_a_stranger(&self, field: usize) -> u32 {
         let (weight, holding) = (self.field_weight(field), &self.holdings.all[field]);
         match holding.parts[0].owner {
             Owner::Common => weight,

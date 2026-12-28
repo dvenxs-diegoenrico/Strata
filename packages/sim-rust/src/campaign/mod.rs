@@ -124,7 +124,7 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
-pub use holdings::{Holding, HoldingKind, Owner, Part, Roof, Standing};
+pub use holdings::{Holding, HoldingKind, Mercy, Owner, Part, Roof, Standing};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -365,6 +365,28 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
         on: bool,
+    },
+    /// The followed household sells something it owns, buys something, sets a rent, or answers a
+    /// tenant who owes it.
+    Sell {
+        tick: u32,
+        holding: usize,
+        buyer: usize,
+    },
+    Buy {
+        tick: u32,
+        holding: usize,
+        buyer: usize,
+    },
+    Rent {
+        tick: u32,
+        holding: usize,
+        rent: u16,
+    },
+    Arrears {
+        tick: u32,
+        holding: usize,
+        answer: Mercy,
     },
     /// A person put at the head of a post, or a post taken back.
     Name {

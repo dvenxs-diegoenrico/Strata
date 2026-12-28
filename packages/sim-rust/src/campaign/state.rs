@@ -303,13 +303,27 @@ impl Campaign {
         tariff
     }
 
-    /// Levy on a dead person's share of the household, taken before it is divided.
-    pub(super) fn levy_estate(&mut self, household: usize, town: usize, estate: u64) -> u64 {
+    /// Levy on a dead person's share of the household, taken before it is divided. What they owned
+    /// counts too (holdings), and what the coin cannot pay the first heir owes.
+    pub(super) fn levy_estate(
+        &mut self,
+        household: usize,
+        town: usize,
+        (estate, dead, heir): (u64, usize, Option<usize>),
+    ) -> u64 {
         if !self.state {
             return 0;
         }
         let rule = &rules().estate_levy;
-        let levy = estate.saturating_sub(self.indexed(rule.exempt)) * rule.permille / 1_000;
+        let exempt = self.indexed(rule.exempt);
+        let levy = estate.saturating_sub(exempt) * rule.permille / 1_000;
+        let left = exempt.saturating_sub(estate);
+        let owned = self.holdings_levy(dead, left, rule.permille);
+        let now = owned.min(estate - levy);
+        if let Some(heir) = heir {
+            self.owe_town(heir, owned - now);
+        }
+        let levy = levy + now;
         self.homes[household].coins -= levy;
         self.treasury[town] += levy;
         self.state_totals.estate_levy += levy;
@@ -340,7 +354,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&h| self.homes[h].town == town)
-                .map(|&h| self.means(h))
+                .map(|&h| self.wealth_of_home(h))
                 .collect();
             coins.sort_unstable();
             coins.get(coins.len() * 4 / 5).copied().unwrap_or(u64::MAX)
@@ -350,11 +364,13 @@ impl Campaign {
         for id in homes {
             let home = &self.homes[id];
             // Savings in the bank are wealth too, where the rules see them (credit).
-            let means = self.means(id);
+            let means = self.wealth_of_home(id);
             let due = means.saturating_sub(exempt_per_home)
                 * levy.monthly_basis_points
                 * self.levy_law(home.town)
                 / 10_000_000;
+            // Land pays no levy by itself: what is owed for it comes out of the purse.
+            let due = due.min(self.means(id));
             // A new ruler's remission: the street pays nothing for a season.
             let (town, street) = (home.town, means < rich_line[home.town]);
             let due = if street && self.levy_remitted(town) {
@@ -604,8 +620,8 @@ mod tests {
         campaign.homes[home].coins = 1_000_000;
         let (coins, held) = (campaign.total_coins(), campaign.treasury(0));
         let exempt = rules().estate_levy.exempt;
-        assert_eq!(campaign.levy_estate(home, 0, exempt), 0);
-        let levy = campaign.levy_estate(home, 0, exempt + 10_000);
+        assert_eq!(campaign.levy_estate(home, 0, (exempt, 0, None)), 0);
+        let levy = campaign.levy_estate(home, 0, (exempt + 10_000, 0, None));
         assert_eq!(levy, 10_000 * rules().estate_levy.permille / 1_000);
         assert_eq!(campaign.treasury(0), held + levy);
         assert_eq!(campaign.homes[home].coins, 1_000_000 - levy);
