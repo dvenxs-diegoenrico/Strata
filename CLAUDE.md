@@ -258,11 +258,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   kinds of moment. Suspected of a theft nobody saw; a chance to hide the levy (one answer lasts a year); a hungry neighbour at the door; a
   home about to leave a town in crisis; a rising. Residents do at once what character says, the followed life is asked, and the same act has
   the same effect for both. Pleas and departures are the last things of a month's last day; a home that a waiting moment needs leaves at dawn.
+  The rules have levels (`SURPRISE_LEVEL` in `moments/rules.rs`, no flag: second byte of the balance revision's word): level 0 plays by
+  `data/people/archive/surprises.v1.json`, so changing a number means a new level and archiving the old file (leaving and rising read the current
+  file at every level). Level 1: the followed life is asked about the levy only when it and its fine are worth a day of the home's bread, homes in debt plead
+  too and for two to seven days of bread, and the fifth who believes a tale of an unseen theft asks about it as well. The dice are the same whoever is followed.
   Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
   kind is left to character and questions when it is not: they differ for the levy. Rules that read a home's coins on a month's last day use
   `Campaign::purse`, which leaves out a levy that waits for its answer (unrest and choosing a ruler by wealth do not yet). A new kind goes at the end of `MomentKind`, with its own file named in
   `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
-  (rates measured in PROGRESS, 2026-12-28, and waiting for the user's answer); on with `--decisiones`, whose captures take `--panel
+  (`strata-report --live N --islands M` measures how often each kind comes, PROGRESS, 2026-12-28); on with `--decisiones`, whose captures take `--panel
   acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
 - Inner life (`campaign/psyche.rs` + `psyche/`, `data/people/psyche.json`, option `psyche`, second flag word, bit 5, plus a level word;
   event `Feeling`; design `docs/superpowers/specs/2026-12-27-psyche-design.md`, piece 1 of 8): everyone has a `Mind`: twelve dispositions
@@ -365,7 +369,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
