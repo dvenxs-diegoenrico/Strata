@@ -67,7 +67,7 @@ fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
     for seed in 1..=4 {
         let (mut seat, mut none) = (game(seed), game(seed));
         let id = follow_young(&mut seat);
-        for kind in KINDS {
+        for kind in KINDS.into_iter().chain([MomentKind::Visit]) {
             seat.delegate(id, kind, true).unwrap();
         }
         for _ in 0..10 * DAYS {

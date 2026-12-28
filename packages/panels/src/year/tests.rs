@@ -223,14 +223,12 @@ fn the_life_panel_is_unchanged_without_the_layer() {
     let view = View::new(Kind::Life, 0);
     let (with, without) = (view.sheet(&with), view.sheet(&without));
     assert!(with.buttons.contains(&("Este año".into(), Action::Year)));
-    assert!(!without
-        .buttons
-        .iter()
-        .any(|(_, action)| *action == Action::Year));
+    let planned = |action: &Action| matches!(action, Action::Year | Action::People);
+    assert!(!without.buttons.iter().any(|(_, action)| planned(action)));
     let kept: Vec<_> = with
         .buttons
         .iter()
-        .filter(|(_, action)| *action != Action::Year)
+        .filter(|(_, action)| !planned(action))
         .collect();
     assert_eq!(kept, without.buttons.iter().collect::<Vec<_>>());
     assert_eq!((with.left, with.right), (without.left, without.right));

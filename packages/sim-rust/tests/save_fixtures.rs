@@ -444,6 +444,7 @@ fn write_save_fixtures() {
         // has climbed the seven eras one at a time.
         let options = CampaignOptions {
             era_steps: true,
+            ties: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(8, 1_100, Difficulty::Gentle, options);
@@ -491,7 +492,7 @@ fn write_save_fixtures() {
         // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
         // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 7 that
         // meets them all, visits included.
-        let (mut world, asked) = every_kind::play(7, 40);
+        let (mut world, asked) = every_kind::play(4, 64);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();

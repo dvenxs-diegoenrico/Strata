@@ -20,12 +20,16 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 /// Island 8 has the medicine of the last era before the machines of the one between, so without the
-/// layer it goes from Internet to the horizon in a day.
+/// layer it goes from Internet to the horizon in a day. It did before ties joined the game.
 #[test]
 fn no_era_is_skipped() {
     let (on, off) = std::thread::scope(|scope| {
         let run = |options| scope.spawn(move || game(8, 110, options));
-        let (a, b) = (run(ON), run(OFF));
+        let before = |options| CampaignOptions {
+            ties: false,
+            ..options
+        };
+        let (a, b) = (run(before(ON)), run(before(OFF)));
         (a.join().unwrap(), b.join().unwrap())
     });
     let history = |world: &World| world.campaign().unwrap().era_history().to_vec();

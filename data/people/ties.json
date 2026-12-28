@@ -37,7 +37,7 @@
       "id": "confide",
       "label": "Confiarle algo",
       "activity": "socialize",
-      "needs": [0, 0, 20, 0, 0],
+      "needs": [0, 0, 0, 0, 0],
       "theirs": 9,
       "own": 6,
       "minAge": 13,

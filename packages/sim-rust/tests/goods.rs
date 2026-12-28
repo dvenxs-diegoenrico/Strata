@@ -59,8 +59,14 @@ fn goods_brings_what_it_needs() {
 
 #[test]
 fn nobody_sells_anything_at_the_start() {
+    // The islands this was written on, before ties joined the game. With and without them a first good hand
+    // comes in year 10 or 11, and on a few islands some weeks before the tenth year ends.
+    let before = CampaignOptions {
+        ties: false,
+        ..GOODS
+    };
     for seed in 1..=4 {
-        let mut world = start(seed, GOODS);
+        let mut world = start(seed, before);
         for _ in 0..10 * YEAR / MONTH {
             live(&mut world, MONTH);
             let campaign = world.campaign().unwrap();

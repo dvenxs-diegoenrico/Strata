@@ -10,13 +10,14 @@ const OFF: CampaignOptions = CampaignOptions {
     necessity: false,
     ..CampaignOptions::GAME
 };
-/// What a save holds of this layer alone: drive, hands and goods, also in the game, have flags beside
+/// What a save holds of this layer alone: drive, ties, hands and goods, also in the game, have flags beside
 /// its own.
 const ALONE: CampaignOptions = CampaignOptions {
     drive: false,
     era_steps: false,
     goods: false,
     hands: false,
+    ties: false,
     ..ON
 };
 const NEITHER: CampaignOptions = CampaignOptions {

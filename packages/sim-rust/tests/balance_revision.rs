@@ -35,6 +35,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     choices: false,
     necessity: false,
     drive: false,
+    ties: false,
     ..CampaignOptions::ALL
 };
 
