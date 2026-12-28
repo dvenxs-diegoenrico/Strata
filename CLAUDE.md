@@ -294,7 +294,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`):
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 225 leaves them to character. `strata-report --ties --live N` counts
-  friends and rivals under each plan. The player's side comes with `--decisiones`.
+  friends and rivals under each plan. **Off in the game and out of `all`** (it does no harm in the audit but pushes the harvest past the limit of `tests/economy.rs` on one island: PROGRESS, 2026-12-28, waiting for the user's answer); on with `--decisiones`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the

@@ -2,9 +2,9 @@
 
 ## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 11) (2026-12-28, rama `claude/relaxed-volta-qg0ad0`)
 
-Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. El lado de los vecinos
-queda **encendido en el juego y en `all`**; el del jugador sigue detrás de `--decisiones`, que ahora enciende también `psyche` (sin ella no hay
-porqués).
+Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. Todo queda detrás de
+`--decisiones`, que ahora enciende también `psyche` (sin ella no hay porqués). El lado de los vecinos está listo para el juego normal y para `all`, pero **espera la
+respuesta de Diego**: ver «Lo que falta decidir».
 
 **El arreglo.** Casi nadie tenía amigos: cada visita iba a la primera cara conocida y el aprecio se olvidaba un punto por semana. Ahora se
 visita a quien mejor te quiere hasta ganárselo (80) y luego al siguiente, el cariño se enfría a la mitad de ritmo que el rencor y nadie va
@@ -36,6 +36,17 @@ Finales a los 100 años: continuidad 47 islas (antes 40), hambruna 0 (antes 5), 
 Por mil personas y año (12 islas, 100 años, antes del último ajuste del hambre): bodas 12,6 → 12,4, nacimientos 35,1 → 33,0, hurtos 39,9 → 37,5, sucesos de oficio 40,6 → 39,4.
 Con unas cuarenta magnitudes comparadas, dos o tres saldrían «seguras» por azar: lo firme es que nada empeora con claridad. A vigilar: menos pactos, y las bodas entre
 amigos, que siguen siendo raras (una de cada cien).
+
+**Lo que falta decidir.** Encendida en `GAME` y `ALL`, tres pruebas de límites fallan, y no se han tocado. Medido en 24 islas de un siglo, sin → con:
+
+| Límite | Sin | Con | Diferencia | Islas fuera |
+|---|---|---|---|---|
+| Cosecha sobre lo comido, tope 112 % (`economy.rs`, semilla 2: 113) | 111,5 | 112,1 | +0,6 ± 0,5 | 7 → 12 |
+| Meses con el pan sobre el suelo, mínimo 30 % (semilla 2: 28) | 41,5 | 40,1 | −1,4 ± 2,6 | 1 → 4 |
+| Rasgos que se mueven en los dos sentidos, mínimo 9 de 12 (`psyche_seeds.rs`, semilla 7: 8) | 10,0 | 9,8 | −0,2 ± 0,3 | 1 → 1 |
+
+El del pan ya lo pasaban siete islas de 24 sin la capa; las semillas 1-3 de la prueba no. La capa añade un empujón pequeño y real a la cosecha. El tope de 112 lo aprobó Diego el 2026-12-25
+(antes 110), así que subirlo, recalibrar la cosecha o dejar la capa apagada es decisión suya. Lo demás que cambia al encenderla son marcas de partidas viejas en las pruebas.
 
 **Medido en una vida** (48 vidas, semillas 9-16, no usadas para ajustar; `--live 6`):
 
