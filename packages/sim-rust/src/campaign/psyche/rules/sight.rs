@@ -18,6 +18,7 @@ pub(super) struct RawSight {
     change_from: u8,
     pull_from: u8,
     remember_from: u32,
+    character_from: u32,
     pulls: Vec<[String; 2]>,
     strengths: Vec<(u8, String)>,
     loads: [String; 3],
@@ -62,7 +63,8 @@ pub(in super::super) struct Foiled {
     pub(in super::super) fault: String,
 }
 
-/// The lines of the page, with their gaps.
+/// The lines of the page, with their gaps, and the words that go in them. What a line says before
+/// its gap is the name of that part of the page (`MindPart::name`).
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(in super::super) struct Lines {
@@ -72,15 +74,24 @@ pub(in super::super) struct Lines {
     pub(in super::super) coping: String,
     pub(in super::super) character: String,
     pub(in super::super) plain: String,
+    /// The character of whoever is too young to have one.
+    pub(in super::super) young: String,
     pub(in super::super) change: String,
+    /// What brought a change.
     pub(in super::super) since: String,
     pub(in super::super) pull: String,
+    pub(in super::super) sides: String,
     pub(in super::super) memory: String,
-    pub(in super::super) for_life: String,
+    /// For what marked them before they could remember.
     pub(in super::super) early: String,
-    /// The year of a memory that came back, for the gap `{año}` of its line.
+    /// What is remembered, and with its year.
+    pub(in super::super) event: String,
+    pub(in super::super) recalled: String,
+    /// The year of a memory; of one that came back; of one that stays for life.
+    pub(in super::super) when: String,
     pub(in super::super) again: String,
-    /// A feeling towards someone, and the reason.
+    pub(in super::super) for_life: String,
+    /// A feeling towards someone, or a change, and the reason.
     pub(in super::super) why: String,
 }
 
@@ -98,6 +109,8 @@ pub(in super::super) struct Sight {
     pub(in super::super) pull_from: u8,
     /// The age from which people remember.
     pub(in super::super) remember_from: u32,
+    /// The age from which there is a character to speak of.
+    pub(in super::super) character_from: u32,
     pub(in super::super) pulls: Vec<[Level; 2]>,
     /// (from this level, the word), rising from 0.
     pub(in super::super) strengths: Vec<(u8, String)>,
@@ -163,6 +176,7 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         change_from: raw.change_from,
         pull_from: raw.pull_from,
         remember_from: raw.remember_from,
+        character_from: raw.character_from,
         pulls: pulls.collect::<Result<_, String>>()?,
         strengths: raw.strengths,
         loads: raw.loads,
@@ -192,12 +206,16 @@ impl Lines {
             ("coping", &self.coping, &["{carga}", "{texto}"]),
             ("character", &self.character, &["{texto}"]),
             ("change", &self.change, &["{texto}"]),
-            ("since", &self.since, &["{texto}", "{suceso}", "{año}"]),
-            ("pull", &self.pull, &["{uno}", "{otro}", "{gana}"]),
-            ("memory", &self.memory, &["{suceso}", "{año}"]),
-            ("forLife", &self.for_life, &["{suceso}", "{año}"]),
-            ("early", &self.early, &["{suceso}", "{año}"]),
-            ("again", &self.again, &["{año}", "{luego}"]),
+            ("since", &self.since, &["{texto}"]),
+            ("pull", &self.pull, &["{texto}"]),
+            ("sides", &self.sides, &["{uno}", "{otro}", "{gana}"]),
+            ("memory", &self.memory, &["{texto}"]),
+            ("early", &self.early, &["{texto}"]),
+            ("event", &self.event, &["{suceso}"]),
+            ("recalled", &self.recalled, &["{texto}", "{cuando}"]),
+            ("when", &self.when, &["{año}"]),
+            ("again", &self.again, &["{cuando}", "{luego}"]),
+            ("forLife", &self.for_life, &["{cuando}"]),
             ("why", &self.why, &["{texto}", "{motivo}"]),
         ] {
             has(&format!("view.lines.{field}"), words, gaps)?;

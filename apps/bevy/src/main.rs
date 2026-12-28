@@ -19,6 +19,9 @@
 //! post (off by default); with it a capture's `--panel` also takes `brazos`.
 //! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
 //! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
+//! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
+//! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
+//! `mente:duelo`, `mente:carga`, `mente:calma` or `mente:recuerdos`.
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
 //! `alzamiento` and turns the view there; `--luego` then lives some days more.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
@@ -27,7 +30,7 @@ use std::path::PathBuf;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCaptured};
-use strata_bevy::asked::{self, Ask};
+use strata_bevy::asked::{self, Ask, Whose};
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::chunks;
@@ -44,7 +47,7 @@ use strata_bevy::names::NamesPlugin;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
-use strata_bevy::sim::{first_adult, Sim};
+use strata_bevy::sim::Sim;
 use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
 use strata_bevy::until::Until;
@@ -87,6 +90,8 @@ struct Capture {
     hands: bool,
     /// Open the government on the way from the field to the table (`--panel talleres`).
     goods: bool,
+    /// Open the life on its mind, and whose (`--panel mente`).
+    mind: Option<Whose>,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
     found: bool,
     /// Show the start menu, or the guide's welcome, in the frame.
@@ -158,7 +163,7 @@ fn main() -> AppExit {
         args.len() < before
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
-    let goods = given("--talleres");
+    let (goods, mind) = (given("--talleres"), given("--mente"));
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.ask.is_some() && !choices => {
             eprintln!(
@@ -172,6 +177,10 @@ fn main() -> AppExit {
         }
         Ok(Some(capture)) if capture.goods && !goods => {
             eprintln!("Strata: --panel talleres va con --talleres");
+            std::process::exit(2);
+        }
+        Ok(Some(capture)) if capture.mind.is_some() && !mind => {
+            eprintln!("Strata: --panel mente va con --mente");
             std::process::exit(2);
         }
         Ok(capture) => capture,
@@ -199,6 +208,7 @@ fn main() -> AppExit {
             choices,
             govern,
             goods,
+            mind,
             ..default()
         },
         LookPlugin,
@@ -277,6 +287,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     ask: None,
                     hands: false,
                     goods: false,
+                    mind: None,
                     menu: false,
                     picture: None,
                     found: false,
@@ -300,6 +311,11 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.ask = Ask::from_key(&value);
                 if target.ask.is_some() {
+                    continue;
+                }
+                target.mind = Whose::from_key(&value);
+                if target.mind.is_some() {
+                    target.panel = Some(Kind::Life);
                     continue;
                 }
                 target.panel = Some(match value.as_str() {
@@ -331,7 +347,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos), anio, momento, ascenso, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });
@@ -498,7 +514,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--talleres] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--talleres] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -628,7 +644,8 @@ fn capture_frame(
     }
     if let Some(kind) = capture.panel.take() {
         if kind == Kind::Life {
-            if let Some(person) = first_adult(sim.world()) {
+            let whose = capture.mind.unwrap_or(Whose::First);
+            if let Some(person) = whose.of(sim.world()) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
                 let _ = Command::Follow(person).run(sim.world_mut());
             }
@@ -651,6 +668,9 @@ fn capture_frame(
             view.open = site;
             view.rule = capture.hands.then(Default::default);
             view.goods = capture.goods;
+            if capture.mind.is_some() {
+                view.tab = strata_panels::mind::TAB;
+            }
         }
     }
     // Founding rebuilds the island, which the first frames can't take yet, so `obras` founds

@@ -10,17 +10,21 @@ use strata_bevy::camera::Orbit;
 use strata_bevy::chunks::{Island, Piece};
 use strata_bevy::game::Game;
 use strata_bevy::hud::TimeButton;
-use strata_bevy::panels::Panels;
+use strata_bevy::panels::{Panels, Scrolls};
 use strata_bevy::preview::Preview;
 use strata_bevy::sim::{Extras, Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
 use strata_panels::menu::Order;
 use strata_panels::tutorial::Stage;
-use strata_panels::{Action, Command, Kind};
+use strata_panels::{Action, Command, Kind, View};
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::World;
 
 fn app(seed: u32) -> App {
+    app_with(StrataPlugin { seed, ..default() })
+}
+
+fn app_with(plugin: StrataPlugin) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, AssetPlugin::default(), InputPlugin))
         .init_asset::<Mesh>()
@@ -30,7 +34,7 @@ fn app(seed: u32) -> App {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,
         )))
-        .add_plugins(StrataPlugin { seed, ..default() });
+        .add_plugins(plugin);
     app
 }
 
@@ -1168,6 +1172,67 @@ fn gobierno_turns_on_both_layers() {
     assert_eq!(on(&sim), (false, false), "a loaded game keeps its own");
     sim.start(8, Difficulty::Gentle);
     assert_eq!(on(&sim), (true, true), "a new one has them again");
+}
+
+#[test]
+fn mente_joins_the_other_flags_and_a_loaded_game_keeps_its_own() {
+    let on = |sim: &Sim| {
+        let campaign = sim.world().campaign().unwrap();
+        (campaign.psyche_enabled(), campaign.choices_enabled())
+    };
+    let extras = |mind, choices| Extras {
+        mind,
+        choices,
+        ..default()
+    };
+    assert_eq!(on(&Sim::new(3)), (false, false));
+    assert_eq!(on(&Sim::with(3, extras(true, false))), (true, false));
+    // As the game itself is started, with both flags.
+    let mut app = app_with(StrataPlugin {
+        mind: true,
+        choices: true,
+        ..default()
+    });
+    let mut sim = app.world_mut().resource_mut::<Sim>();
+    assert_eq!(on(&sim), (true, true));
+    let saved = strata_sim::replay::encode(Sim::with(3, extras(true, false)).world());
+    sim.replace(strata_sim::replay::restore(&saved).unwrap());
+    assert_eq!(on(&sim), (true, false), "a loaded game keeps its own");
+    sim.start(8, Difficulty::Gentle);
+    assert_eq!(on(&sim), (true, true), "a new one has both again");
+}
+
+/// Another tab is read from its top, and one drawn again stays where it was being read.
+#[test]
+fn each_tab_of_a_life_keeps_its_own_place() {
+    let mut app = app_with(StrataPlugin {
+        mind: true,
+        ..default()
+    });
+    app.update();
+    let mut sim = app.world_mut().resource_mut::<Sim>();
+    let id = strata_bevy::sim::first_adult(sim.world()).unwrap();
+    sim.world_mut().follow(id).unwrap();
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    app.world_mut().resource_mut::<Panels>().view = Some(View::new(Kind::Life, 0));
+    app.update();
+    fn place(app: &mut App) -> Mut<'_, ScrollPosition> {
+        let world = app.world_mut();
+        let mut bodies = world.query_filtered::<&mut ScrollPosition, With<Scrolls>>();
+        bodies.single_mut(world).unwrap()
+    }
+    place(&mut app).0.y = 90.0;
+    press(&mut app, Action::Tab(strata_panels::mind::TAB));
+    app.update();
+    assert_eq!(place(&mut app).0, Vec2::ZERO);
+    place(&mut app).0.y = 60.0;
+    app.world_mut().resource_mut::<Sim>().skip_days(1);
+    app.update();
+    assert_eq!(
+        place(&mut app).0,
+        Vec2::Y * 60.0,
+        "a new day leaves it there"
+    );
 }
 
 /// Presses a button of the lab where it is drawn: the lab hears the press, not the pixel.
