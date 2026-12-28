@@ -141,8 +141,9 @@ fn ten_years(seed: u32, mut each_day: impl FnMut(&mut World, usize)) -> World {
 
 #[test]
 fn promotions_and_surprises_live_together() {
-    // Accusations are rare: the search starts at an island whose followed life meets both.
-    for seed in 15..=60 {
+    // Accusations are rare: the search starts at an island whose followed life meets both (with
+    // credit in the game, none between 15 and 60 does).
+    for seed in 79..=125 {
         let mut coins = None;
         let mut answered = [0; MomentKind::ALL.len()];
         let mut answers = 0;
