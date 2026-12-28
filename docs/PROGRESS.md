@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## El crédito cambia de hambre, no la quita; y no son los mercaderes (2026-12-28)
+
+**Pregunta.** Con crédito, a 200 años, parecía morir más gente por falta de grano. Con 24 semillas no se podía decir. Medidas 48
+islas nuevas (semillas 25-72) con y sin crédito; juntas con las primeras 24 son 72. Diferencia media por isla ± error típico:
+
+| 200 años, 72 islas, reglas del juego | Sin crédito | Con | Diferencia |
+|---|---|---|---|
+| Islas que acaban en continuidad | 59 | 71 | |
+| Motines | 34 | 17 | −17,0 ± 3,4 |
+| Muertes sin poder pagar | 420 | 381 | −39,6 ± 12,2 |
+| Muertes sin grano | 315 | 372 | +56,6 ± 30,9 |
+| Muertes, todas | 8 162 | 8 196 | +34 ± 60 |
+| Gini (‰) | 616 | 660 | +44,4 ± 5,4 |
+
+**Respuesta.** El crédito sí salva a quien no podía pagar el pan (esto ya no es azar), pero un número parecido o mayor muere por
+falta de grano: +57, casi el doble de su error típico, probable y no seguro. En total no mueren ni más ni menos.
+
+**No son los cargamentos a crédito.** Las mismas 48 islas sin `cargoLoans`: las muertes sin grano no bajan (+106 ± 48 frente a no
+tener crédito; con cargamentos, +62 ± 40). Lo que cuadra, sin haberlo probado, es lo sencillo: quien toma fiado compra pan
+que antes se quedaba en el granero, y el año malo llega con menos reserva.
+
+**Siguiente.** Si se quiere actuar: que el pósito guarde más donde se fía, o que no se fíe pan cuando al granero le quedan pocos
+días. Cualquiera de las dos cambia reglas del juego y necesita bandera o versión. `docs/audit/*seeds25-72_2026-12-28.txt`.
+
 ## El crédito entra en las partidas nuevas (2026-12-28)
 
 **Decisión de Diego** (2026-12-28): `credit` pasa a estar activo en el juego (`CampaignOptions::GAME`) y en `all`, con el pan
