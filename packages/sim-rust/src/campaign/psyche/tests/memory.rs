@@ -15,12 +15,12 @@ fn on_the_day_of(world: &mut World, person: usize) {
     campaign.day = campaign.lives[person].offset;
 }
 
-fn weights(world: &World, person: usize) -> Vec<u8> {
+pub(super) fn weights(world: &World, person: usize) -> Vec<u8> {
     let memories = mind(world, person).memories.iter();
     memories.map(|memory| memory.weight).collect()
 }
 
-fn memory(event: usize, weight: u8, formative: bool) -> Memory {
+pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
     Memory {
         event,
         day: 0,
@@ -161,52 +161,6 @@ fn the_same_again_renews_the_memory_there_is() {
     assert_eq!(mind(&world, person).memories[0].event, first);
 }
 
-#[test]
-fn a_wound_opens_when_its_kind_strikes_the_town() {
-    let mut world = island(1_100);
-    let people = neighbours(&world, 0, 3);
-    let [burnt, singed, stranger] = people[..] else {
-        unreachable!()
-    };
-    let old = tell(&mut world, EventKind::Fire, 0, &[]);
-    for (person, weight) in [(burnt, 151), (singed, 149)] {
-        campaign(&mut world).psyche.minds[person].memories = vec![Memory {
-            feeling: Feeling::Grief,
-            kind: EventKind::Fire,
-            ..memory(old, weight, false)
-        }];
-        campaign(&mut world).psyche.minds[person].tally();
-    }
-    // The blow itself is not its own wound, nor what else comes that day.
-    let same_day = tell(&mut world, EventKind::Fire, 0, &[]);
-    campaign(&mut world).psyche_tone(same_day, -1);
-    day_ends(&mut world);
-    assert_eq!(feels(&world, burnt, Feeling::Grief), 0);
-    campaign(&mut world).day += 1;
-    let flood = tell(&mut world, EventKind::Flood, 0, &[]);
-    campaign(&mut world).psyche_tone(flood, -1);
-    day_ends(&mut world);
-    assert_eq!(feels(&world, burnt, Feeling::Grief), 0, "another kind");
-    // Twice in a day hurts as once.
-    for _ in 0..2 {
-        let fire = tell(&mut world, EventKind::Fire, 0, &[]);
-        campaign(&mut world).psyche_tone(fire, -1);
-    }
-    day_ends(&mut world);
-    let grief = [burnt, singed, stranger].map(|person| feels(&world, person, Feeling::Grief));
-    assert_eq!(grief, [75, 0, 0]);
-    // The strike is remembered as for anyone, and the wound itself weighs what it did.
-    let kept = |person| mind(&world, person).memories.len();
-    assert_eq!(kept(burnt), kept(stranger) + 1);
-    assert_eq!(weights(&world, burnt)[0], 151);
-    // And the next day it hurts again.
-    campaign(&mut world).day += 1;
-    let fire = tell(&mut world, EventKind::Fire, 0, &[]);
-    campaign(&mut world).psyche_tone(fire, -1);
-    day_ends(&mut world);
-    assert_eq!(feels(&world, burnt, Feeling::Grief), 150);
-}
-
 /// What lets most people be passed over agrees, at any time, with a count of their memories.
 #[test]
 fn the_counts_of_a_mind_agree_with_its_memories() {
@@ -321,15 +275,19 @@ fn a_forgotten_opinion_takes_its_reason_along() {
     assert_eq!(thinks(&world, victim, thief), None);
     assert_eq!(reason(&world, victim, thief), None);
     assert!(reason(&world, victim, second).is_some());
-    // Pushed out by another rule and met again: the old reason does not come back.
-    campaign(&mut world).lives[victim]
-        .opinions
-        .retain(|&(peer, _)| peer != second);
-    weeks_pass(&mut world, 1);
-    campaign(&mut world).lives[victim]
-        .opinions
-        .push((second, 6));
-    assert_eq!(reason(&world, victim, second), None);
+    // Pushed out by another rule and met again within the week: the old reason does not come back.
+    let campaign = campaign(&mut world);
+    for (peer, _) in campaign.lives[victim].opinions.clone() {
+        if peer != second {
+            campaign.move_opinion(victim, peer, 90);
+        }
+    }
+    let stranger = people[10];
+    campaign.move_opinion(victim, stranger, 6);
+    assert_eq!(campaign.opinion(victim, second), None);
+    campaign.move_opinion(victim, second, 7);
+    assert_eq!(campaign.opinion(victim, second), Some(7));
+    assert_eq!(campaign.opinion_reason(victim, second), None);
 }
 
 #[test]

@@ -4,8 +4,10 @@
 //! Everyone is born with a character built from their temperament (`character.rs`), and at the end
 //! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings.
 //! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
-//! bends the character, and a marked change is told in the chronicle (`EventKind::Feeling`). The
-//! weights are in `data/people/psyche.json`. No dice are rolled.
+//! bends the character. On each person's weekly turn what they feel fades, weighs on them and tilts
+//! what they choose to do, and whoever carries too much breaks (`stress.rs`). A marked change and a
+//! crisis are told in the chronicle (`EventKind::Feeling`). The weights are in
+//! `data/people/psyche.json`. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
 //! saves replay as they did.
 use super::*;
@@ -15,10 +17,13 @@ mod character;
 mod memory;
 mod reach;
 mod rules;
+mod stress;
 #[cfg(test)]
 mod tests;
 use character::birth_character;
 use rules::rules;
+pub(super) use stress::BARRED;
+pub use stress::{Coping, Crisis};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -162,6 +167,12 @@ pub struct Mind {
     pub feelings: [u8; 10],
     /// From 0 to 1000.
     pub stress: u16,
+    /// How they are carrying it, while it is more than they can shrug off.
+    pub coping: Option<Coping>,
+    /// The last time it broke them, and the event that told it.
+    pub crisis: Option<(Crisis, usize)>,
+    /// Weeks of rest a collapse still asks for.
+    resting: u8,
     pub memories: Vec<Memory>,
     /// The kinds of the memories that are wounds, a bit for each `EventKind`, and how many memories
     /// name someone: most people are passed over by these without a look at the rest
@@ -184,6 +195,9 @@ impl Mind {
             character: born,
             feelings: [0; 10],
             stress: 0,
+            coping: None,
+            crisis: None,
+            resting: 0,
             memories: Vec::new(),
             wounds: 0,
             names: 0,

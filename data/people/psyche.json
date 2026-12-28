@@ -1,5 +1,5 @@
 {
-  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry. memory: an amount of keepFrom or more is remembered with that weight, up to most memories, the lightest giving way to a heavier one; fadeWeeks take one of weight; under the age formativeBefore a weight of formativeFrom is for life; another event of the same kind and feeling, laid at the door of the same person if at anyone's, adds againPercent of its amount to the memory there is; a memory of woundFrom or more brings back woundPercent of itself when its kind strikes the town, once a day; whoever is blamed or thanked by name is thought the worse or better of by one for each opinionPer of the amount. bends: what forming a memory does to the character, per 100 of its weight and times the plasticity of the age, adding up every row whose feel, blame, kind and before (an age) all fit; one left out fits anything. For whoever has a pride of proudFrom, proud says which share of the bend is left and what comes besides; hardened replaces the bend from the third of the kind on (hardenedAfter). marked: how far from birth a disposition goes before the chronicle tells it, and the words, of a man and of a woman.",
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone. subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry. memory: an amount of keepFrom or more is remembered with that weight, up to most memories, the lightest giving way to a heavier one; fadeWeeks take one of weight; under the age formativeBefore a weight of formativeFrom is for life; another event of the same kind and feeling, laid at the door of the same person if at anyone's, adds againPercent of its amount to the memory there is; a memory of woundFrom or more brings its feeling back up to woundPercent of itself when its kind strikes the town, once a day; whoever is blamed or thanked by name is thought the worse or better of by one for each opinionPer of the amount. bends: what forming a memory does to the character, per 100 of its weight and times the plasticity of the age, adding up every row whose feel, blame, kind and before (an age) all fit; one left out fits anything. For whoever has a pride of proudFrom, proud says which share of the bend is left and what comes besides; hardened replaces the bend from the third of the kind on (hardenedAfter). marked: how far from birth a disposition goes before the chronicle tells it, and the words, of a man and of a woman. stress: once a week, on the person's own day. fadePerWeek is what each feeling loses, times (resilience - 28) percent and never less than one; comfort is what is added for whoever has that devotion. An adult (fromAge) alone at home and with no opinion of friend or more of anyone alive gains perWeek of loneliness. Stress, from 0 to 1000, gains the sum of the burdens / per, loses always and the sum of the reliefs / per, and loses amount more after a week spent in one of the activities of rest, or praying with a devotion of prayFrom. tilts: what each feeling adds to the score of an activity (ids of verbs.lineage.json) when a week is chosen, weight x level / tiltPer. coping: from copeFrom of stress, the way with the most of base + the sum of percent x level / 100 (character and feelings), the first listed in the code when several tie; its tilt counts with that sum as the level, up to 255. crises: what happens to whoever carries base + perResilience x resilience of stress or more, has had none for quietDays and remembers something heavy that hurts: the first that fits of lossOfFaith, turnToGod, vow, secondWind and collapse, where from is the least character it asks for. Besides, lossOfFaith needs that memory to blame God, turnToGod someone who copes by praying, and vow someone alive to blame; collapse is for the rest and asks for collapseWeeks of rest. bend is added to the character as it is.",
   "names": {
     "dispositions": {
       "ambition": "ambición",
@@ -267,6 +267,46 @@
       "resilience": { "more": ["más entero ante los golpes", "más entera ante los golpes"], "less": ["más frágil", "más frágil"] },
       "belonging": { "more": ["más apegado a los suyos", "más apegada a los suyos"], "less": ["más despegado de los suyos", "más despegada de los suyos"] },
       "honour": { "more": ["más honrado", "más honrada"], "less": ["menos honrado", "menos honrada"] }
+    }
+  },
+  "stress": {
+    "fadePerWeek": { "joy": 12, "grief": 3, "fear": 8, "anger": 5, "shame": 4, "guilt": 4, "envy": 3, "hope": 6, "gratitude": 5, "loneliness": 4 },
+    "comfort": { "devotion": 160, "fade": { "grief": 2, "fear": 2 } },
+    "lonely": { "fromAge": 18, "friend": 30, "perWeek": 6 },
+    "burdens": { "feel": ["grief", "fear", "anger", "shame", "guilt", "loneliness"], "per": 24 },
+    "reliefs": { "feel": ["joy", "hope", "gratitude"], "per": 16, "always": 8 },
+    "rest": { "activities": ["rest", "socialize"], "prayFrom": 128, "amount": 12 },
+    "copeFrom": 300,
+    "tiltPer": 64,
+    "tilts": {
+      "joy": { "socialize": 4, "spend": 3 },
+      "grief": { "rest": 6, "pray": 4, "work": -4, "socialize": -3 },
+      "fear": { "thrift": 6, "spend": -5 },
+      "anger": { "quarrel": 8, "help": -4 },
+      "shame": { "socialize": -6, "work": 2 },
+      "guilt": { "help": 6, "pray": 4 },
+      "envy": { "work": 3, "quarrel": 3, "help": -3 },
+      "hope": { "work": 4, "study": 4 },
+      "gratitude": { "help": 6 },
+      "loneliness": { "socialize": 8 }
+    },
+    "coping": {
+      "pray": { "pull": { "devotion": 100 }, "tilt": { "pray": 10 } },
+      "work": { "pull": { "discipline": 100 }, "tilt": { "work": 10 } },
+      "idle": { "base": 255, "pull": { "discipline": -100 }, "tilt": { "loaf": 10 } },
+      "withdraw": { "base": 255, "pull": { "belonging": -100 }, "tilt": { "rest": 6, "socialize": -8 } },
+      "quarrel": { "pull": { "pride": 100, "anger": 50, "empathy": -50 }, "tilt": { "quarrel": 10 } },
+      "lean": { "pull": { "belonging": 100, "trust": 50, "pride": -50 }, "tilt": { "socialize": 10 } }
+    }
+  },
+  "crises": {
+    "base": 500, "perResilience": 2, "quietDays": 672, "collapseWeeks": 12,
+    "kinds": {
+      "lossOfFaith": { "from": { "devotion": 150, "doubt": 150 }, "bend": { "devotion": -60, "doubt": 40 }, "text": "{nombre} perdió la fe." },
+      "turnToGod": { "from": { "devotion": 110 }, "bend": { "devotion": 50, "doubt": -20 }, "text": "{nombre} se volvió hacia Dios." },
+      "vow": { "from": { "pride": 150 }, "bend": {}, "text": "{nombre} juró no perdonar a {otro}." },
+      "secondWind": { "from": { "resilience": 170 }, "bend": { "resilience": 15, "courage": 10 }, "text": "{nombre} salió más fuerte." },
+      "collapse": { "from": {}, "bend": { "selfEsteem": -15 }, "text": "{nombre} se vino abajo." }
     }
   }
 }

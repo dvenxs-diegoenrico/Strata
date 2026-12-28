@@ -110,7 +110,7 @@ impl Campaign {
                 let couple = [person.min(other), person.max(other)];
                 self.moments.refused.insert(couple);
                 let points = rules().matches.refuse_opinion;
-                change_opinion(&mut self.lives[other].opinions, person, points);
+                self.move_opinion(other, person, points);
                 let text = format!("{name} no quiso casarse con {peer}.");
                 self.told(world, &[person, other], None, text);
             }

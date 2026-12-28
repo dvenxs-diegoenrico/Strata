@@ -6,7 +6,6 @@
 //!
 //! What residents do needs the dice of `campaign.choices`; what only a card needs (whose house it
 //! was that nobody robbed) those of `campaign.seat`, so holding a seat moves no other stream.
-use super::people::change_opinion;
 use super::rumors::Offence;
 use super::*;
 use std::collections::BTreeSet;

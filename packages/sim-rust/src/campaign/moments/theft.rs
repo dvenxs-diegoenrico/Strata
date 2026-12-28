@@ -59,8 +59,8 @@ impl Campaign {
     fn warn(&mut self, world: &World, person: usize, victim: usize) {
         let owner = self.homes[victim].members[0];
         let points = &rules().warn_opinion;
-        change_opinion(&mut self.lives[owner].opinions, person, points.owner);
-        change_opinion(&mut self.lives[person].opinions, owner, points.own);
+        self.move_opinion(owner, person, points.owner);
+        self.move_opinion(person, owner, points.own);
         self.moments.totals.warned += 1;
         let text = format!(
             "{} avisó a {} de que su casa estaba sin guardar.",

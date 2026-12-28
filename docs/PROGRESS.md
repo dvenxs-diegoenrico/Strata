@@ -1,5 +1,30 @@
 # STRATA — progress log
 
+## Lo que se siente pesa en la semana (capa `psyche`, apagada; pieza 1, tarea 5) (2026-12-28)
+
+**Construido** (`campaign/psyche/stress.rs`, datos en `data/people/psyche.json`: `stress` y `crises`). Una vez por semana, antes de elegir
+qué hacer, a cada persona:
+- **se le pasa** parte de lo que siente, más rápido si tiene entereza o mucha fe;
+- **le pesa** lo que queda (estrés, de 0 a 1000), que baja con las alegrías y el descanso. Un adulto que vive solo y no aprecia a nadie se
+  siente solo;
+- **le inclina** la semana: el duelo lleva a descansar y rezar, la rabia a pelear, la culpa a ayudar. Con 300 o más de estrés, además, cada
+  uno lo lleva a su manera (`Coping`: rezar, trabajar, holgazanear, encerrarse, pelear o apoyarse en los suyos);
+- **le rompe** si carga más de lo que aguanta: se viene abajo doce semanas, se vuelve a Dios, pierde la fe, jura no perdonar a alguien o
+  sale más fuerte (`Crisis`). Sale en la crónica con el recuerdo que lo causó, y no más de una vez cada dos años.
+
+**Una herida ya no se amontona.** Antes, cada muerte en el pueblo sumaba la mitad de la herida al duelo que quedaba. Con el ritmo al que
+se pasa el duelo, había viudas a más de 200 durante años, y casi todo el mundo acababa en crisis (8 630 en un siglo). Ahora la herida
+devuelve el sentimiento hasta la mitad de su peso, no más: 278 crisis en el mismo siglo.
+
+**Medido** (semilla 42, 100 años, con la capa y sin ella): 2 934 personas contra 2 791; 474 muertes de hambre contra 786; 6 368 robos
+contra 5 896. Es una sola semilla. Lo que siente la gente cambia la elección en el 16 % de las semanas.
+
+**También**: el motivo de una opinión se olvida en cuanto se olvida la opinión, y no a la semana siguiente. La capa cuesta ahora un 43 %
+más que sin ella en esa semilla (antes, un 90 % en la misma medición): sigue por encima del 20 % pedido.
+
+**Abierto.** Casi todas las crisis son derrumbes. En las semillas 1, 7 y 42 nadie perdió la fe ni juró no perdonar: la fe y la duda altas
+apenas se dan juntas, y el peor recuerdo casi siempre es un duelo. Menos del 1 % de las semanas se viven con 300 o más de estrés.
+
 ## La mente recuerda (capa `psyche`, apagada; pieza 1, tarea 4) (2026-12-27)
 
 **Construido** (`campaign/psyche/memory.rs`, `character.rs`; datos en `data/people/psyche.json`: `memory`, `bends`, `marked`).

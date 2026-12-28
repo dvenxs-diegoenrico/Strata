@@ -1,5 +1,4 @@
 //! Collecting: instalments out of wages, the month's payments, defaults and write-offs.
-use super::super::people::change_opinion;
 use super::super::*;
 use super::{rules, Lender, Loan};
 
@@ -86,11 +85,7 @@ impl Campaign {
             return;
         };
         if let (Some(debtor), Some(creditor)) = (self.head(loan.borrower), self.head(lender)) {
-            change_opinion(
-                &mut self.lives[creditor].opinions,
-                debtor,
-                rules().opinion_repaid,
-            );
+            self.move_opinion(creditor, debtor, rules().opinion_repaid);
         }
     }
 
@@ -112,11 +107,7 @@ impl Campaign {
             Lender::Treasury(_) | Lender::Bank(_) => None,
         };
         if let (Some(debtor), Some(creditor)) = (debtor, creditor) {
-            change_opinion(
-                &mut self.lives[creditor].opinions,
-                debtor,
-                -stage.opinion_default,
-            );
+            self.move_opinion(creditor, debtor, -stage.opinion_default);
         }
         if let Some(debtor) = debtor {
             self.shift_standing(debtor, [0, -stage.standing_default]);

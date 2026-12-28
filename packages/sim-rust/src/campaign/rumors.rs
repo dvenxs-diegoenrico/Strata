@@ -7,7 +7,6 @@
 //!
 //! No money moves here. Its own stream (`campaign.rumor`) is drawn only when the rule set is on,
 //! so games created before it replay exactly as they did.
-use super::people::change_opinion;
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -214,8 +213,8 @@ impl Campaign {
             let tale = &self.tales[told.tale];
             self.rumor_totals.false_believed += u32::from(tale.is_false());
             let (origin, believers, event) = (tale.origin, tale.believers, tale.event);
-            change_opinion(
-                &mut self.lives[peer].opinions,
+            self.move_opinion(
+                peer,
                 subject,
                 -((told.strength / rule.opinion_divisor) as i8),
             );

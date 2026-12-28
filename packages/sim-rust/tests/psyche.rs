@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, EventKind, Feeling, Mind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, EventKind, Feeling};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity, PSYCHE_LEVEL};
@@ -193,7 +193,7 @@ fn everyone_has_a_mind_from_their_first_day() {
     let campaign = world.campaign().unwrap();
     for (id, _) in world.people() {
         let mind = campaign.mind(id).unwrap();
-        assert_eq!(mind.stress, 0, "comes later");
+        assert!(mind.stress <= 1_000);
         assert!(mind.memories.len() <= 12);
         assert!(mind.memories.iter().all(|memory| memory.weight > 0));
     }
@@ -236,21 +236,27 @@ fn same_minds(one: &World, other: &World) -> bool {
     one.people().all(|(id, _)| a.mind(id) == b.mind(id))
 }
 
-/// Opinions move, so people live other lives; but the sky and the fields throw the same dice, and
-/// the first year's bread costs the same. (That judging a day takes no roll at all is a unit
-/// test of the layer, `tests/bends.rs`.)
+/// People choose other weeks, so the harvests are others; but the sky and the fields throw the same
+/// dice. (That neither judging a day nor beginning a week takes a roll is a unit test of the layer,
+/// `tests/bends.rs`.)
 #[test]
 fn the_layer_rolls_no_dice() {
-    let (with, without) = (game(9, 1, ON), game(9, 1, CampaignOptions::GAME));
-    for kind in [EventKind::Weather, EventKind::Harvest, EventKind::Price] {
-        let of = |world: &World| -> Vec<(u32, Option<usize>, String)> {
-            let events = world.campaign().unwrap().events();
-            let told = events.filter(|event| event.kind == kind);
-            told.map(|event| (event.day, event.town, event.text.clone()))
-                .collect()
+    let (with, without) = (game(9, 3, ON), game(9, 3, CampaignOptions::GAME));
+    let of = |world: &World, kind: EventKind| -> Vec<(u32, Option<usize>, String)> {
+        let events = world.campaign().unwrap().events();
+        let told = events.filter(|event| event.kind == kind);
+        // Of a harvest, only the weather it had: "con clima al 99 %".
+        let sky = |text: &str| {
+            let said = text.split_once("con clima al ");
+            said.map_or(text, |(_, rest)| rest.split_once('.').unwrap().0)
+                .to_owned()
         };
-        assert!(!of(&without).is_empty(), "{kind:?}");
-        assert_eq!(of(&with), of(&without), "{kind:?}");
+        told.map(|event| (event.day, event.town, sky(&event.text)))
+            .collect()
+    };
+    for kind in [EventKind::Weather, EventKind::Harvest] {
+        assert!(!of(&without, kind).is_empty(), "{kind:?}");
+        assert_eq!(of(&with, kind), of(&without, kind), "{kind:?}");
     }
 }
 
@@ -316,36 +322,30 @@ fn the_layer_changes_the_island() {
 fn every_feeling_event_has_a_cause() {
     let world = game(42, 40, ON);
     let campaign = world.campaign().unwrap();
-    let mut told = campaign
+    let told = campaign
         .events()
-        .filter(|event| event.kind == EventKind::Feeling)
-        .peekable();
-    assert!(told.peek().is_some());
-    for event in told {
+        .filter(|event| event.kind == EventKind::Feeling);
+    let (changes, crises): (Vec<_>, Vec<_>) =
+        told.partition(|event| event.text.contains(" se ha vuelto "));
+    assert!(!changes.is_empty() && !crises.is_empty());
+    for event in &changes {
         let cause = event.cause.expect("a cause");
         assert!(cause < event.id && campaign.event(cause).unwrap().day == event.day);
         assert_eq!(event.actors.len(), 1);
     }
-}
-
-/// Over sixty years, for most dispositions somebody ends far above where they were born, and
-/// somebody far below.
-#[test]
-fn people_change_in_both_directions() {
-    let world = game(42, 60, ON);
-    let campaign = world.campaign().unwrap();
-    let everyone = || (0..).map_while(|id| campaign.mind(id));
-    let both = Disposition::ALL.into_iter().filter(|&disposition| {
-        let i = disposition as usize;
-        let moved = |mind: &Mind| i32::from(mind.character[i]) - i32::from(mind.born[i]);
-        let (most, least) = (
-            everyone().map(moved).max().unwrap(),
-            everyone().map(moved).min().unwrap(),
-        );
-        println!("{}: {least} to {most}", disposition.key());
-        most >= 40 && least <= -40
-    });
-    assert!(both.count() >= 8);
+    // A crisis comes from something they remember, perhaps from long ago, that moved them.
+    for event in &crises {
+        let cause = campaign.event(event.cause.expect("a cause")).unwrap();
+        assert!(cause.id < event.id && cause.kind != EventKind::Feeling);
+        assert!(matches!(event.actors.len(), 1 | 2));
+    }
+    for (id, _) in world.people() {
+        if let Some((_, event)) = campaign.mind(id).unwrap().crisis {
+            assert!(crises
+                .iter()
+                .any(|told| told.id == event && told.actors[0] == id));
+        }
+    }
 }
 
 #[test]

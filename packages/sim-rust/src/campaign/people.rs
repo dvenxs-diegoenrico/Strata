@@ -180,6 +180,15 @@ impl Life {
 }
 
 impl Campaign {
+    /// Moves what someone thinks of another; says what they thought before and what they do now.
+    /// Whoever is forgotten to make room takes the reason for that opinion along.
+    pub(super) fn move_opinion(&mut self, person: usize, peer: usize, change: i8) -> (i8, i8) {
+        let opinions = &mut self.lives[person].opinions;
+        let moved = change_opinion(opinions, peer, change);
+        self.psyche.keep_reasons(person, opinions);
+        moved
+    }
+
     pub(super) fn make_decisions(&mut self, world: &mut World) {
         let mut by_town: [Vec<usize>; MAX_TOWNS] = Default::default();
         for &id in &world.living {
@@ -193,6 +202,7 @@ impl Campaign {
             }
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
+            let tilt = self.psyche_week(world, id);
             let resident = &mut self.lives[id];
             let age = person.age(self.day / DAYS_PER_MONTH);
             let stage = life().stage(age);
@@ -216,6 +226,7 @@ impl Campaign {
                         resident,
                         stage,
                         self.homes[resident.household].coins,
+                        &tilt,
                         decision_rng,
                     )
                 },
@@ -306,8 +317,8 @@ impl Campaign {
                 news.push(text);
             }
             if let Some(peer) = target.filter(|_| effect_applied) {
-                let (old, now) = change_opinion(&mut self.lives[peer].opinions, id, verb.opinion);
-                change_opinion(&mut self.lives[id].opinions, peer, verb.opinion / 2);
+                let (old, now) = self.move_opinion(peer, id, verb.opinion);
+                self.move_opinion(id, peer, verb.opinion / 2);
                 let bond = if old < 50 && now >= 50 {
                     Some(("hicieron amistad", 1))
                 } else if old > -50 && now <= -50 {
@@ -859,12 +870,21 @@ pub(super) fn is_neighbour(
     people[peer].died.is_none() && people[peer].town == town && lives[peer].household != home
 }
 
-fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity {
+/// What a person does with their week: what suits their needs and temperament best, with what weighs
+/// on their mind (`tilt`, by activity) and some chance.
+pub(super) fn choose(
+    resident: &Life,
+    stage: usize,
+    coins: u64,
+    tilt: &[i32],
+    rng: &mut Rng,
+) -> Activity {
     let mut first = (i32::MIN, Activity::Rest);
     let mut second = first;
     for action in Activity::ALL {
         let verb = &verbs()[action as usize];
-        if !verb.allows(stage) || verb.unaffordable(coins) {
+        let barred = tilt[action as usize] == psyche::BARRED;
+        if !verb.allows(stage) || verb.unaffordable(coins) || barred {
             continue;
         }
         let urgency = verb
@@ -896,6 +916,7 @@ fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity 
             + values
             + traits
             + quirks
+            + tilt[action as usize]
             + verb.mood * (255 - i32::from(resident.mood)) / 32
             - verb.risk * (100 - i32::from(resident.traits[5])) / 10
             + i32::from(resident.activity == action) * 6
@@ -920,7 +941,7 @@ fn choose(resident: &Life, stage: usize, coins: u64, rng: &mut Rng) -> Activity 
     }
 }
 
-pub(super) fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (i8, i8) {
+fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (i8, i8) {
     if let Some((_, value)) = opinions.iter_mut().find(|(id, _)| *id == peer) {
         let old = *value;
         *value = value.saturating_add(change).clamp(-100, 100);

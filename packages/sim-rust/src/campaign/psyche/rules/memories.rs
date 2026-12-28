@@ -88,7 +88,7 @@ pub(in super::super) struct Keeping {
 }
 
 /// Per 100 of weight, by disposition.
-type Pull = Vec<(Disposition, i32)>;
+pub(in super::super) type Pull = Vec<(Disposition, i32)>;
 
 /// What a memory does to the character of whoever forms it, when all it asks for is so.
 #[derive(Debug)]
@@ -178,7 +178,7 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
     })
 }
 
-fn pull(field: &str, raw: BTreeMap<String, i32>) -> Result<Pull, String> {
+pub(super) fn pull(field: &str, raw: BTreeMap<String, i32>) -> Result<Pull, String> {
     raw.into_iter()
         .map(|(name, per_100)| {
             let disposition = Disposition::ALL

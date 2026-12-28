@@ -3,7 +3,6 @@
 use super::appraise::Appraised;
 use super::rules::rules;
 use super::*;
-use crate::campaign::people::change_opinion;
 
 /// Why a person thinks what they do of another: what moved their opinion the most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +21,15 @@ impl Psyche {
             mind.names == 0 || !mind.memories.iter().any(about)
         })
     }
+
+    /// Forgets the reasons of the opinions a person no longer has. After every change to them, for
+    /// a peer forgotten and met again starts anew.
+    pub(in super::super) fn keep_reasons(&mut self, person: usize, opinions: &[(usize, i8)]) {
+        if let Some(mind) = self.minds.get_mut(person) {
+            mind.reasons
+                .retain(|reason| opinions.iter().any(|&(peer, _)| peer == reason.peer));
+        }
+    }
 }
 
 impl Campaign {
@@ -34,19 +42,17 @@ impl Campaign {
         Some(reason.event)
     }
 
-    /// The weekly turn of `turn`: what they remember fades, and so do the reasons of
-    /// opinions they no longer have (`change_opinion` forgets the weakest to make room).
+    /// The weekly turn of `turn`: what they remember fades.
     pub(super) fn fade_memories(&mut self, turn: &[usize]) {
         for &person in turn {
-            let mind = &mut self.psyche.minds[person];
-            mind.fade(self.day);
-            mind.keep_reasons(&self.lives[person].opinions);
+            self.psyche.minds[person].fade(self.day);
         }
     }
 
     /// Someone who carries a wound hears that the same has happened in their town: part of what
-    /// they felt comes back. Once a day, however often the town is struck, and not on the day of the
-    /// blow itself, which is still being felt.
+    /// they felt comes back. Not on top of what they still feel, or a town where somebody dies
+    /// every month would keep its widows at the worst of their grief for years. Once a day, however
+    /// often the town is struck, and not on the day of the blow itself, which is still being felt.
     pub(super) fn reopen_wounds(&mut self, person: usize, event: usize) {
         let mind = &mut self.psyche.minds[person];
         let struck = &self.events[event];
@@ -63,7 +69,7 @@ impl Campaign {
                 memory.reopened = Some(self.day);
                 let back = u32::from(memory.weight) * tuning.wound_percent / 100;
                 let felt = &mut mind.feelings[memory.feeling as usize];
-                *felt = felt.saturating_add(back as u8);
+                *felt = (*felt).max(back as u8);
             }
         }
     }
@@ -129,27 +135,37 @@ impl Campaign {
         if change == 0 {
             return;
         }
-        let opinions = &mut self.lives[judgement.person].opinions;
         let signed = if thanks {
             change as i8
         } else {
             -(change as i8)
         };
-        let mind = &mut self.psyche.minds[judgement.person];
-        // Before the change: a peer forgotten since starts again without the old reason.
-        mind.keep_reasons(opinions);
-        change_opinion(opinions, peer, signed);
-        mind.keep_reasons(opinions);
+        self.move_opinion(judgement.person, peer, signed);
+        self.give_reason(judgement.person, peer, judgement.event, change);
+    }
+
+    /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
+    /// something moved it more.
+    fn give_reason(&mut self, person: usize, peer: usize, event: usize, change: u8) {
+        let reasons = &mut self.psyche.minds[person].reasons;
         let reason = Reason {
             peer,
-            event: judgement.event,
+            event,
             change,
         };
-        match mind.reasons.iter_mut().find(|known| known.peer == peer) {
+        match reasons.iter_mut().find(|known| known.peer == peer) {
             Some(known) if known.change < change => *known = reason,
             Some(_) => {}
-            None => mind.reasons.push(reason),
+            None => reasons.push(reason),
         }
+    }
+
+    /// The worst opinion there can be, for this and nothing else.
+    pub(super) fn never_forgive(&mut self, person: usize, peer: usize, event: usize) {
+        // From the best opinion, one step only gets half the way.
+        self.move_opinion(person, peer, -100);
+        self.move_opinion(person, peer, -100);
+        self.give_reason(person, peer, event, u8::MAX);
     }
 }
 
@@ -179,11 +195,6 @@ impl Mind {
             names += u8::from(named(memory.blame).is_some());
         }
         (self.wounds, self.names) = (wounds, names);
-    }
-
-    fn keep_reasons(&mut self, opinions: &[(usize, i8)]) {
-        self.reasons
-            .retain(|reason| opinions.iter().any(|&(peer, _)| peer == reason.peer));
     }
 }
 

@@ -150,7 +150,7 @@ fn a_marked_change_is_told_once_on_each_side() {
     }
 }
 
-/// Judging a day, with all it moves, takes no roll from any stream.
+/// Judging a day and beginning a week, with all they move, take no roll from any stream.
 #[test]
 fn a_day_of_judgements_rolls_no_dice() {
     let mut world = island(1_100);
@@ -164,5 +164,8 @@ fn a_day_of_judgements_rolls_no_dice() {
     assert!(!before.is_empty());
     day_ends(&mut world);
     assert!(!mind(&world, people[0]).memories.is_empty());
+    super::stress::carry(&mut world, people[0], 1_000);
+    super::stress::week(&mut world, people[0]);
+    assert!(mind(&world, people[0]).crisis.is_some());
     assert_eq!(world.rng.export_states(), before);
 }

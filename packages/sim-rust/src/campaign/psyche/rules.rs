@@ -8,7 +8,9 @@ use std::sync::OnceLock;
 
 mod appraisals;
 mod memories;
+mod strain;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
+pub(super) use strain::{Level, Tilts};
 
 const GENES: usize = 7;
 /// Weights are percents. The limit keeps every sum far from overflowing.
@@ -26,6 +28,8 @@ struct Raw {
     memory: memories::RawMemory,
     bends: memories::RawBends,
     marked: memories::RawMarked,
+    stress: strain::RawStress,
+    crises: strain::RawCrises,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +67,8 @@ pub(super) struct Rules {
     pub(super) memory: memories::Keeping,
     pub(super) bends: memories::Bends,
     pub(super) marked: memories::Marked,
+    pub(super) stress: strain::Strain,
+    pub(super) crises: strain::Crises,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -110,6 +116,8 @@ fn parse(text: &str) -> Result<Rules, String> {
         memory: memories::keeping(&raw.memory)?,
         bends: memories::bends(raw.bends)?,
         marked: memories::marked(raw.marked)?,
+        stress: strain::strain(raw.stress)?,
+        crises: strain::crises(raw.crises)?,
     })
 }
 
@@ -243,6 +251,36 @@ mod tests {
                 "\"ambition\": { \"more\"",
                 "\"drive\": { \"more\"",
                 "marked.words.ambition",
+            ),
+            ("\"grief\": 3,", "\"grief\": 0,", "stress.fadePerWeek.grief"),
+            ("\"tiltPer\": 64", "\"tiltPer\": 0", "stress.tiltPer"),
+            ("\"copeFrom\": 300", "\"copeFrom\": 3000", "stress.copeFrom"),
+            ("\"base\": 500", "\"base\": 5000", "crises.base"),
+            (
+                "\"envy\": { \"work\": 3",
+                "\"envy\": { \"toil\": 3",
+                "stress.tilts.envy.toil",
+            ),
+            (
+                "\"pull\": { \"devotion\": 100 }",
+                "\"pull\": { \"piety\": 100 }",
+                "stress.coping.pray.pull.piety",
+            ),
+            ("\"withdraw\": {", "\"hide\": {", "stress.coping.withdraw"),
+            (
+                "{nombre} juró no perdonar a {otro}.",
+                "{nombre} juró no perdonar.",
+                "crises.kinds.vow.text",
+            ),
+            (
+                "{nombre} se vino abajo.",
+                "Alguien se vino abajo.",
+                "crises.kinds.collapse.text",
+            ),
+            (
+                "\"secondWind\": {",
+                "\"newLife\": {",
+                "crises.kinds.secondWind",
             ),
         ] {
             assert!(TEXT.contains(from), "{from}");

@@ -1,13 +1,17 @@
 //! Appraisal, on situations built by hand: who an event reaches and what it stirs in them. Whom
 //! they blame is in `tests/blame.rs`, what they keep of it in `tests/memory.rs`, how it changes
-//! them in `tests/bends.rs`, and which events are good or bad news in `tests/tones.rs`.
+//! them in `tests/bends.rs`, what it does to their weeks in `tests/stress.rs` and what breaks them
+//! in `tests/crises.rs`, and which events are good or bad news in `tests/tones.rs`.
 use super::appraise::Appraised;
 use super::*;
 
 mod bends;
 mod blame;
+mod crises;
 mod memory;
+mod stress;
 mod tones;
+mod wounds;
 
 const ON: CampaignOptions = CampaignOptions {
     psyche: true,
@@ -313,11 +317,20 @@ fn a_plague_day_saturates_and_ends() {
     assert_eq!(feels(&world, last, Feeling::Fear), 255);
     assert_eq!(feels(&world, widow, Feeling::Grief), 255);
     assert_eq!(is(&world, widow, Disposition::Devotion), 255);
-    assert!(campaign
-        .psyche
-        .minds
-        .iter()
-        .all(|mind| mind.stress <= 1_000));
+    // And the week after: a load that has no more room stops at the top. Neither of them breaks.
+    for (person, before, after) in [(widow, 995, 1_000), (last, 1_000, 1_000)] {
+        make(&mut world, person, Disposition::Resilience, 255);
+        make(&mut world, person, Disposition::Devotion, 0);
+        let mind = &mut world.campaign.as_mut().unwrap().psyche.minds[person];
+        mind.stress = before;
+        mind.feelings[Feeling::Anger as usize] = 255;
+        mind.feelings[Feeling::Guilt as usize] = 255;
+        with(&mut world, |campaign, world| {
+            campaign.psyche_week(world, person)
+        });
+        let stress = world.campaign().unwrap().mind(person).unwrap().stress;
+        assert_eq!(stress, after, "{person}");
+    }
 }
 
 #[test]
