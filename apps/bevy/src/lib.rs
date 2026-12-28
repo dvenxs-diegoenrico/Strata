@@ -106,6 +106,8 @@ impl Plugin for StrataPlugin {
         let palette = Palette::load().expect("the palette in data/art is valid");
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
+        let mut game = game::Game::new(self.seed, self.title);
+        game.title.births = self.choices;
         app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
             .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
@@ -126,7 +128,7 @@ impl Plugin for StrataPlugin {
             .insert_resource(SimClock::default())
             .insert_resource(folk)
             .insert_resource(panels::Panels::default())
-            .insert_resource(game::Game::new(self.seed, self.title))
+            .insert_resource(game)
             .insert_resource(Paints(palette))
             .insert_resource(preview::Preview::default())
             .init_resource::<cover::Cover>()
@@ -155,6 +157,7 @@ impl Plugin for StrataPlugin {
                         ending::show_ending.run_if(game::running),
                         sim::advance_sim.run_if(game::running),
                         panels::farewell.run_if(game::title_closed),
+                        panels::birth.run_if(game::title_closed),
                         panels::ask.run_if(game::title_closed),
                         panels::offer_card.run_if(game::title_closed),
                     )

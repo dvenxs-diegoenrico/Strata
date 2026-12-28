@@ -86,6 +86,7 @@ pub use careers::{
     all_track_count, locked_titles, rank_title, track_count, track_name, Job, RANKS,
 };
 pub use charters::{Charter, CharterTotals};
+pub use childhood::Expecting;
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
@@ -389,6 +390,10 @@ pub(crate) enum Input {
     CarryOn {
         tick: u32,
         person: usize,
+    },
+    ExpectNext {
+        tick: u32,
+        town: usize,
     },
     Follow {
         tick: u32,

@@ -185,6 +185,7 @@ impl Orders {
             DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
             EXPECT_TAG => world.expect(target)?,
+            EXPECT_NEXT_TAG => world.expect_next(target)?,
             CARRY_ON_TAG => world.carry_on()?,
             BEGIN_TAG => world.begin_year(target)?,
             ANSWER_TAG => {

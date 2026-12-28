@@ -152,6 +152,8 @@ const EXPECT_TAG: u8 = 220;
 const CARRY_ON_TAG: u8 = 221;
 /// Leaving to character a kind that only comes to children, counted from the first of them.
 const DELEGATE_YOUNG_TAG: u8 = 222;
+/// Waiting for the next birth of a town, whoever the mother (`childhood.rs`).
+const EXPECT_NEXT_TAG: u8 = 223;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -471,6 +473,7 @@ fn parts(world: &World) -> Parts {
                     (*tick, 9, (resident * pair_base + destination) as u32)
                 }
                 Input::Expect { tick, mother } => (*tick, EXPECT_TAG, *mother as u32),
+                Input::ExpectNext { tick, town } => (*tick, EXPECT_NEXT_TAG, *town as u32),
                 Input::CarryOn { tick, person } => (*tick, CARRY_ON_TAG, *person as u32),
                 Input::Follow { tick, person } => {
                     version = version.max(LINEAGE_RULESET);

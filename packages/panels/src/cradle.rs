@@ -21,14 +21,20 @@ pub fn sheet(world: &World) -> Sheet {
     let mut sheet = Sheet::new("Nacer");
     sheet.subtitle = "Elige la casa donde empezará tu vida".into();
     let today = world.campaign().map_or(0, |campaign| campaign.day());
-    let mut found = 0;
     for (town, place) in TOWN_NAMES.iter().enumerate().take(world.towns().len()) {
         let cradles = world.cradles(town);
-        if cradles.is_empty() {
+        if world.residents(town).next().is_none() {
             continue;
         }
-        found += 1;
         sheet.left.push(Item::Heading((*place).into()));
+        if cradles.is_empty() {
+            sheet.left.push(Item::Row {
+                lead: "La próxima vida que nazca".into(),
+                text: "ninguna casa espera un hijo todavía".into(),
+                action: Action::Run(Command::ExpectNext(town)),
+                selected: false,
+            });
+        }
         for cradle in cradles.iter().take((HOMES / world.towns().len()).max(1)) {
             let name = |id: usize| world.person(id).name(id);
             let siblings = match cradle.siblings {
@@ -49,10 +55,6 @@ pub fn sheet(world: &World) -> Sheet {
         }
     }
     sheet.buttons.push(("Volver".into(), Action::Cradles));
-    if found == 0 {
-        sheet.line("Ahora mismo ninguna casa espera un hijo.", Tone::Plain);
-        sheet.line("Deja pasar unas semanas y vuelve a mirar.", Tone::Muted);
-    }
     sheet
 }
 
@@ -91,6 +93,41 @@ pub fn waiting(world: &World) -> Option<Sheet> {
     sheet.line("Deja correr los días.", Tone::Muted);
     sheet.buttons.extend(button(world));
     Some(sheet)
+}
+
+/// Until this age the page of a life says who looks after them.
+const CARED_UNTIL: u32 = 5;
+
+/// Who looks after someone small: their living parents, or else the grown people of their home.
+pub fn cared_by(world: &World, id: usize) -> Option<String> {
+    let campaign = world.campaign()?;
+    let person = world.person(id);
+    if !campaign.childhood_enabled() || person.age(world.month()) >= CARED_UNTIL {
+        return None;
+    }
+    let home = |id: usize| campaign.life(id).map(|life| life.household);
+    let near = |peer: usize| world.alive(peer) && home(peer) == home(id);
+    let named = |peer: usize, who: &str| format!("{who}, {}", world.person(peer).name(peer));
+    let mut carers: Vec<String> = person
+        .parents
+        .into_iter()
+        .flat_map(|[mother, father]| [(mother, "su madre"), (father, "su padre")])
+        .filter(|&(peer, _)| near(peer))
+        .map(|(peer, who)| named(peer, who))
+        .collect();
+    if carers.is_empty() {
+        let grown = |&peer: &usize| near(peer) && world.person(peer).age(world.month()) >= 16;
+        carers = world
+            .residents(person.town)
+            .find(grown)
+            .map(|peer| format!("{}, de su casa", world.person(peer).name(peer)))
+            .into_iter()
+            .collect();
+    }
+    Some(match carers.as_slice() {
+        [] => "Nadie mayor vive en su casa".into(),
+        all => format!("A su lado: {}", all.join(" y ")),
+    })
 }
 
 /// The way on after someone small died, for their farewell.
@@ -157,6 +194,52 @@ mod tests {
         }
         let baby = world.campaign().unwrap().followed().unwrap();
         assert_eq!(view.sheet(&world).title, world.person(baby).name(baby));
+    }
+
+    #[test]
+    fn a_town_that_expects_nobody_offers_its_next_birth() {
+        let options = CampaignOptions {
+            choices: true,
+            childhood: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
+        let homes = sheet(&world);
+        let next: Vec<_> = homes
+            .left
+            .iter()
+            .filter_map(|item| match item {
+                Item::Row {
+                    action: Action::Run(command),
+                    ..
+                } => Some(*command),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(next, [0, 1, 2, 3, 4].map(Command::ExpectNext));
+        let mut view = View::new(Kind::Life, 0);
+        view.draft.cradles = true;
+        assert!(view.run(&mut world, Command::ExpectNext(1)));
+        let waiting = view.sheet(&world);
+        assert_eq!(waiting.title, "Esperando a nacer");
+        assert_eq!(waiting.subtitle, TOWN_NAMES[1]);
+    }
+
+    #[test]
+    fn the_page_of_someone_small_says_who_looks_after_them() {
+        let mut world = island(true);
+        let born = |world: &World| {
+            let mut lives = world.people().map(|(id, _)| id);
+            lives.find(|&id| world.alive(id) && world.person(id).parents.is_some())
+        };
+        while born(&world).is_none() {
+            world.advance_day();
+        }
+        let small = born(&world).unwrap();
+        let [mother, _] = world.person(small).parents.unwrap();
+        let told = cared_by(&world, small).unwrap();
+        assert!(told.contains(&world.person(mother).name(mother)), "{told}");
+        assert_eq!(cared_by(&world, mother), None, "a grown woman");
     }
 
     #[test]

@@ -1,5 +1,18 @@
 # STRATA — progress log
 
+## Infancia: empezar al nacer, las pantallas (2026-12-28)
+
+Tarea 6 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Todo solo con `--decisiones`; el juego normal no cambia.
+
+- **Menú de inicio.** «Tu vida empieza»: con una persona adulta (como siempre), con alguien joven (11-14 años, cerca de su primer oficio) o al
+  nacer. Al nacer, tras fundar Puerto se abre la página de las casas en vez de la bienvenida.
+- **La próxima vida que nazca.** En los primeros meses ninguna casa espera un hijo, así que empezar al nacer no tenía dónde elegir. Orden nueva
+  `World::expect_next(town)` (223): espera el siguiente nacimiento de ese pueblo, sea de quien sea. Quien no la usa repite su partida igual.
+- **La espera.** La línea de estado dice «Esperando a nacer en …». Al nacer, los días paran y se abre la vida; si ese hijo ya no puede llegar, se
+  vuelve a ofrecer casa.
+- **Los más pequeños.** Hasta los 5 años la página de la vida dice quién está a su lado: sus padres o, si faltan, alguien mayor de su casa.
+- Capturas: `--panel cuna|espera|nacido`.
+
 ## Infancia: cinco sorpresas (2026-12-28)
 
 Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 10 de la segunda palabra, orden
@@ -29,8 +42,8 @@ padres conocidos, así que en los primeros años faltan las dos primeras.
 Entre retos y peleas con quien se burla hay dos heridas cada tres infancias. Con la capa la población final cambia +52 ± 88, los lectores
 +13 ± 48 por mil y las muertes de 5 a 15 años +0,4 ± 1,2 por mil y año (sin ella, 16,5): con nueve islas, nada claro en ninguna.
 
-**Pendiente de Diego:** culpas y retos se repiten demasiado; la despedida casi nunca llega, porque casi ninguna familia se marcha (ya se pregunta
-siempre que pasa). No se ha tocado ningún número después de medir.
+**Decidido por Diego (2026-12-28):** los números se quedan como están, aunque culpas y retos se repitan. La despedida casi nunca llega porque
+casi ninguna familia se marcha (se pregunta siempre que pasa).
 
 ## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
 

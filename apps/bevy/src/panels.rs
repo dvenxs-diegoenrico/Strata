@@ -12,6 +12,7 @@ use bevy::window::PrimaryWindow;
 use strata_panels::menu::Order;
 use strata_panels::tutorial::{self, Step};
 use strata_panels::{Action, Command, Item, Kind, Sheet, Tone, View};
+use strata_sim::campaign::Expecting;
 use strata_sim::demo_world::{World, MAX_TOWNS};
 
 use crate::camera::Orbit;
@@ -119,9 +120,9 @@ impl Panels {
                     // Puerto moved: the island is built again, a life is followed, and the
                     // guide greets the game once the player closes the planner.
                     view.open = None;
-                    sim.founded();
-                    game.founding = false;
-                    game.tour = Some(tutorial::Stage::Welcome);
+                    if let Some(next) = game.begin(sim) {
+                        *view = next;
+                    }
                 }
                 if let Command::Year(..) | Command::Answer(..) | Command::Delegate(_, _, true) =
                     command
@@ -167,6 +168,54 @@ pub fn farewell(
     *shown = Some(id);
     clock.set_speed(0);
     panels.view = Some(View::new(Kind::Life, person.town));
+}
+
+/// The life panel open on the homes where a life can begin.
+pub(crate) fn cradles() -> View {
+    let mut view = View::new(Kind::Life, 0);
+    view.draft.cradles = true;
+    view
+}
+
+/// When the life waited for is born, stop the days and show it; when it no longer can be, offer the
+/// homes again.
+pub fn birth(
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut panels: ResMut<Panels>,
+    mut waited: Local<Option<(u32, Expecting)>>,
+) {
+    let world = sim.world();
+    let now = world.expecting().map(|life| (sim.generation(), life));
+    let Some((island, life)) = std::mem::replace(&mut *waited, now) else {
+        return;
+    };
+    if now.is_some() || island != sim.generation() {
+        return;
+    }
+    let seated = world.campaign().and_then(|campaign| campaign.followed());
+    let (mut view, text) = match seated {
+        Some(id) => {
+            let person = world.person(id);
+            let name = person.name(id);
+            let text = if person.age(world.month()) == 0 {
+                format!("Ha nacido {name}. Esta vida es la tuya.")
+            } else if life.after.is_some() {
+                format!("La familia sigue con {name}.")
+            } else {
+                // The player went to follow someone else.
+                return;
+            };
+            (View::new(Kind::Life, person.town), text)
+        }
+        None => (
+            cradles(),
+            "Ese hijo ya no nacerá. Elige otra casa.".to_string(),
+        ),
+    };
+    view.notice = Some((text, false));
+    clock.set_speed(0);
+    panels.view = Some(view);
 }
 
 /// Shows what the followed life has to decide when the days stop for it, and lets them go on once

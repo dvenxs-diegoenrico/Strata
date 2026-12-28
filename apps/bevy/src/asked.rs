@@ -17,6 +17,10 @@ pub enum Ask {
     /// Whatever comes first.
     Moment,
     Kind(MomentKind),
+    /// The seat waits for a birth, or the birth has come.
+    Cradle {
+        born: bool,
+    },
 }
 
 impl Ask {
@@ -24,6 +28,8 @@ impl Ask {
         Some(match key {
             "anio" => Self::Year,
             "momento" => Self::Moment,
+            "espera" => Self::Cradle { born: false },
+            "nacido" => Self::Cradle { born: true },
             "ascenso" => Self::Kind(MomentKind::Promotion),
             "oficio" => Self::Kind(MomentKind::FirstTrade),
             "enfermo" => Self::Kind(MomentKind::SickParent),
@@ -54,6 +60,9 @@ pub fn live_until(sim: &mut Sim, ask: Ask) -> bool {
 }
 
 fn live_here(sim: &mut Sim, ask: Ask) -> bool {
+    if let Ask::Cradle { born } = ask {
+        return wait_for_birth(sim, born);
+    }
     if ask == Ask::Kind(MomentKind::FirstTrade) {
         return live_childhood(sim);
     }
@@ -105,6 +114,27 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         sim.skip_days(1);
     }
     false
+}
+
+/// Picks a home that expects a child and, for `born`, lives until the eve of the birth: the days of
+/// the capture then bring it, as a player sees it.
+fn wait_for_birth(sim: &mut Sim, born: bool) -> bool {
+    while sim.world().cradles(0).is_empty() {
+        sim.skip_days(MONTH);
+    }
+    let cradle = sim.world().cradles(0)[0];
+    if Command::Expect(cradle.mother).run(sim.world_mut()).is_err() {
+        return false;
+    }
+    while born && sim.world().expecting().is_some() {
+        let mut tomorrow = sim.world().clone();
+        tomorrow.advance_day();
+        if tomorrow.expecting().is_none() {
+            break;
+        }
+        sim.skip_days(1);
+    }
+    sim.world().expecting().is_some()
 }
 
 /// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
