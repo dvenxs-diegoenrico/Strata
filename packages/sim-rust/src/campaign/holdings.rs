@@ -10,8 +10,11 @@ use crate::terrain::hex_distance;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+mod fields;
 #[cfg(test)]
 mod tests;
+
+pub use fields::Standing;
 
 /// What can be owned, in a stable order: new kinds go at the end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -77,6 +80,7 @@ struct Rules {
     plots_per_tile: usize,
     founding_permille: usize,
     owner_permille: u16,
+    fields: fields::Fields,
     ground: Vec<Ground>,
     founding: FoundingLines,
 }
@@ -86,6 +90,9 @@ fn parse(text: &str) -> Result<Rules, String> {
     let _ = &rules.note;
     if rules.plots_per_tile == 0 || rules.founding_permille < 1_000 {
         return Err("every founding family has a plot to draw".into());
+    }
+    if !rules.fields.valid() {
+        return Err("a field has places and never quite dies".into());
     }
     if rules.owner_permille > 1_000 {
         return Err("an owner cannot take more than everything".into());
@@ -112,6 +119,10 @@ fn rules() -> &'static Rules {
 pub(super) struct Holdings {
     pub(super) on: bool,
     all: Vec<Holding>,
+    /// Where each person works, by id.
+    toil: Vec<fields::Toil>,
+    /// The state of each town's worked fields.
+    state: [u32; MAX_TOWNS],
 }
 
 impl Holding {
@@ -208,6 +219,7 @@ impl Campaign {
             for (n, &home) in homes.iter().enumerate() {
                 self.settle_family(world, town, home, plots.get(n).copied());
             }
+            self.place_workers(world, town);
         }
     }
 

@@ -645,6 +645,7 @@ impl Campaign {
         self.pending.remove(&id);
         self.strained.remove(&id);
         self.drop_job_on_death(id);
+        self.leave_field(id);
         self.end_childhood(id);
         let death = self.event_add(
             EventKind::Death,

@@ -65,3 +65,236 @@ fn bad_data_is_refused() {
     }
     assert!(ON.holdings);
 }
+
+fn start(seed: u32) -> World {
+    World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON)
+}
+
+fn live(world: &mut World, days: u32) {
+    for _ in 0..days {
+        world.advance_day();
+    }
+}
+
+fn state(world: &World) -> &Campaign {
+    world.campaign().unwrap()
+}
+
+/// Gives every common field of a town to somebody of another, so that its workers must rent.
+fn enclose(world: &mut World, town: usize, owner: usize) {
+    let campaign = world.campaign.as_mut().unwrap();
+    for holding in &mut campaign.holdings.all {
+        if holding.town == town && holding.parts[0].owner == Owner::Common {
+            holding.parts = shared(&[owner]);
+        }
+    }
+}
+
+fn standings(campaign: &Campaign, world: &World, town: usize, standing: Standing) -> Vec<usize> {
+    let living = world.residents(town);
+    living
+        .filter(|&id| campaign.standing_of(id) == Some(standing))
+        .collect()
+}
+
+#[test]
+fn the_pool_is_the_same_and_only_its_split_changes() {
+    let mut with = start(3);
+    let mut without =
+        World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    live(&mut with, 1);
+    live(&mut without, 1);
+    let (a, b) = (state(&with), state(&without));
+    for town in 0..5 {
+        assert_eq!(a.markets[town].month.wages, b.markets[town].month.wages);
+        assert_eq!(a.markets[town].firm, b.markets[town].firm);
+        assert_eq!(a.markets[town].daily, b.markets[town].daily);
+    }
+    assert_eq!(a.total_coins(), b.total_coins());
+    let purses = |c: &Campaign| c.homes.iter().map(|h| h.coins).collect::<Vec<_>>();
+    assert_ne!(purses(a), purses(b));
+}
+
+#[test]
+fn the_first_month_harvests_as_without_the_layer() {
+    let mut with = start(3);
+    let mut without =
+        World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    // People choose their weeks by their purse, so the same hands work only the first days.
+    for _ in 0..27 {
+        live(&mut with, 1);
+        live(&mut without, 1);
+        for town in 0..5 {
+            assert_eq!(state(&with).field_rest(town), 1_000);
+        }
+    }
+    let grown = |w: &World| {
+        (0..5)
+            .map(|t| state(w).markets[t].month.produced)
+            .sum::<u32>()
+    };
+    let (a, b) = (grown(&with), grown(&without));
+    assert!(a.abs_diff(b) * 50 < b, "{a} against {b}");
+}
+
+#[test]
+fn good_ground_pays_better() {
+    let world = start(6);
+    let campaign = state(&world);
+    let tiles = &campaign.terrain.tiles;
+    let mut fields: Vec<(u32, u32)> = (0..campaign.holdings().len())
+        .filter(|&id| campaign.holdings()[id].kind == HoldingKind::Field)
+        .map(|id| {
+            let food = tiles[campaign.holdings()[id].tile].yields().food;
+            (food, campaign.field_weight(id))
+        })
+        .collect();
+    fields.sort_unstable();
+    assert!(fields.windows(2).all(|p| p[0].1 <= p[1].1));
+    assert_eq!(fields[0], (1, 756));
+    assert!(fields.last().unwrap().1 > 900);
+}
+
+#[test]
+fn an_owner_gets_a_quarter_and_coin_is_conserved() {
+    let mut world = start(3);
+    let owner = world.residents(1).next().unwrap();
+    enclose(&mut world, 0, owner);
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.place_workers(&world, 0);
+    let tenant = standings(&campaign, &world, 0, Standing::Tenant)[0];
+    let (theirs, mine) = (
+        campaign.lives[owner].household,
+        campaign.lives[tenant].household,
+    );
+    let (coins, before) = (campaign.total_coins(), campaign.homes[theirs].coins);
+    campaign.day = 5;
+    let purse = campaign.homes[mine].coins;
+    assert_eq!(campaign.pay_owners(tenant, 400), 300);
+    // Paid out of the town where the field is, to wherever its owner lives.
+    assert_eq!(campaign.homes[theirs].coins, before + 100);
+    assert_eq!(campaign.homes[mine].coins, purse - 100);
+    assert_eq!(campaign.total_coins(), coins);
+    let field = campaign.field_of(tenant).unwrap();
+    assert_eq!(campaign.holdings()[field].earned[0], 100);
+}
+
+#[test]
+fn a_town_is_paid_for_its_fields() {
+    let mut world = start(3);
+    let owner = world.residents(1).next().unwrap();
+    enclose(&mut world, 0, owner);
+    let mut campaign = world.campaign.take().unwrap();
+    for holding in &mut campaign.holdings.all {
+        if holding.parts[0].owner == Owner::Person(owner) {
+            holding.parts[0].owner = Owner::Town(0);
+        }
+    }
+    campaign.place_workers(&world, 0);
+    campaign.day = 1;
+    let tenants = standings(&campaign, &world, 0, Standing::Tenant);
+    let public = |&&id: &&usize| {
+        let field = campaign.field_of(id).unwrap();
+        campaign.holdings()[field].parts[0].owner == Owner::Town(0)
+    };
+    let tenant = *tenants.iter().find(public).unwrap();
+    let before = campaign.treasury[0];
+    assert_eq!(campaign.pay_owners(tenant, 400), 300);
+    assert_eq!(campaign.treasury[0], before + 100);
+}
+
+#[test]
+fn nobody_rents_rock() {
+    // Town 4 of island 1 stands on rock.
+    let mut world = start(1);
+    let owner = world.residents(1).next().unwrap();
+    enclose(&mut world, 4, owner);
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.place_workers(&world, 4);
+    assert!(standings(&campaign, &world, 4, Standing::Tenant).is_empty());
+    assert!(standings(&campaign, &world, 4, Standing::Labourer).len() > 5);
+    assert!(!standings(&campaign, &world, 4, Standing::Own).is_empty());
+}
+
+#[test]
+fn a_tenant_stays_for_years() {
+    let mut world = start(3);
+    let owner = world.residents(1).next().unwrap();
+    enclose(&mut world, 0, owner);
+    live(&mut world, 28);
+    let field = |w: &World, id| state(w).field_of(id);
+    let tenants: Vec<(usize, Option<usize>)> =
+        standings(state(&world), &world, 0, Standing::Tenant)
+            .into_iter()
+            .map(|id| (id, field(&world, id)))
+            .collect();
+    assert!(tenants.len() > 10, "{}", tenants.len());
+    live(&mut world, 336 * 2);
+    let here = |id: usize| world.alive(id) && world.person(id).town == 0;
+    let left: Vec<_> = tenants.iter().filter(|(id, _)| here(*id)).collect();
+    let same = left
+        .iter()
+        .filter(|(id, f)| field(&world, *id) == *f)
+        .count();
+    assert!(same * 10 >= left.len() * 8, "{same} of {}", left.len());
+}
+
+#[test]
+fn common_land_tires_first() {
+    let mut world = start(3);
+    live(&mut world, 336 * 3);
+    let campaign = state(&world);
+    let mean = |common: bool| {
+        let (mut sum, mut count) = (0, 0);
+        for (id, holding) in campaign.holdings().iter().enumerate() {
+            let same = (holding.parts[0].owner == Owner::Common) == common;
+            if same && holding.kind == HoldingKind::Field && !campaign.workers_of(id).is_empty() {
+                sum += u32::from(holding.condition);
+                count += 1;
+            }
+        }
+        sum / count
+    };
+    assert!(
+        mean(true) + 20 < mean(false),
+        "{} {}",
+        mean(true),
+        mean(false)
+    );
+}
+
+#[test]
+fn moving_hands_away_sends_labourers_first() {
+    let mut world = start(1);
+    let owner = world.residents(1).next().unwrap();
+    enclose(&mut world, 4, owner);
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.place_workers(&world, 4);
+    let count = |c: &Campaign, s| standings(c, &world, 4, s).len();
+    let (labourers, own) = (
+        count(&campaign, Standing::Labourer),
+        count(&campaign, Standing::Own),
+    );
+    let mut shares = campaign.shares(4);
+    shares[0] -= 100;
+    shares[3] += 100;
+    campaign.hands.shares[4] = Some(shares);
+    campaign.place_workers(&world, 4);
+    assert!(count(&campaign, Standing::Labourer) < labourers);
+    assert_eq!(count(&campaign, Standing::Own), own);
+}
+
+#[test]
+fn whoever_dies_or_goes_leaves_the_field_that_day() {
+    let mut world = start(3);
+    live(&mut world, 336 * 6);
+    let campaign = state(&world);
+    for id in 0..campaign.lives.len() {
+        if let Some(field) = campaign.field_of(id) {
+            assert!(world.alive(id));
+            assert_eq!(world.person(id).town, campaign.holdings()[field].town);
+        }
+    }
+    let crowded = (0..campaign.holdings().len()).any(|id| campaign.workers_of(id).len() > 3);
+    assert!(!crowded);
+}

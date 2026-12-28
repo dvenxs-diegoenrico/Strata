@@ -1,0 +1,366 @@
+//! Working the land: who works which field, what that ground pays, the owner's part and how the
+//! ground bears it. A field never makes coin: it weighs its workers' part of the day's wages, and
+//! its owners take theirs out of that.
+use super::*;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Fields {
+    pub places: usize,
+    pub labourer_weight: u32,
+    pub food_weight: u32,
+    pub upkeep: u64,
+    pub care: Care,
+}
+
+/// What a month does to a field, in permille of its condition.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Care {
+    pub floor: u16,
+    pub worker: u16,
+    pub let_out: u16,
+    pub common: u16,
+    pub kept: u16,
+    pub own_hands: u16,
+    pub idle: u16,
+}
+
+impl Fields {
+    pub fn valid(&self) -> bool {
+        self.places > 0 && self.labourer_weight > 0 && (1..1_000).contains(&self.care.floor)
+    }
+}
+
+/// How somebody who works in the fields stands on them, from the first to be moved to the last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Standing {
+    /// No land of their own nor let to them: they work where there is room.
+    Labourer,
+    Common,
+    Tenant,
+    /// Their household has a part in the field.
+    Own,
+}
+
+/// Where a person works.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum Toil {
+    /// Not in the fields: at sea, in the woods, on the works, or too young or old.
+    #[default]
+    Elsewhere,
+    Labourer,
+    On {
+        field: usize,
+        since: u32,
+    },
+}
+
+impl Campaign {
+    fn toil(&self, person: usize) -> Toil {
+        self.holdings.toil.get(person).copied().unwrap_or_default()
+    }
+
+    /// The field a person works, if any.
+    pub fn field_of(&self, person: usize) -> Option<usize> {
+        match self.toil(person) {
+            Toil::On { field, .. } => Some(field),
+            _ => None,
+        }
+    }
+
+    /// Who works a field, ascending.
+    pub fn workers_of(&self, holding: usize) -> Vec<usize> {
+        let everyone = 0..self.holdings.toil.len();
+        everyone
+            .filter(|&id| self.field_of(id) == Some(holding))
+            .collect()
+    }
+
+    /// How a person stands on the land; `None` for whoever does not work the fields.
+    pub fn standing_of(&self, person: usize) -> Option<Standing> {
+        match self.toil(person) {
+            Toil::Elsewhere => None,
+            Toil::Labourer => Some(Standing::Labourer),
+            Toil::On { field, .. } => Some(self.standing_on(self.lives[person].household, field)),
+        }
+    }
+
+    fn standing_on(&self, home: usize, field: usize) -> Standing {
+        let holding = &self.holdings.all[field];
+        if holding.parts[0].owner == Owner::Common {
+            Standing::Common
+        } else if self.own_permille(home, holding) > 0 {
+            Standing::Own
+        } else {
+            Standing::Tenant
+        }
+    }
+
+    /// How much of a holding belongs to people of a household, in permille.
+    pub(super) fn own_permille(&self, home: usize, holding: &Holding) -> u32 {
+        let ours = |part: &&Part| match part.owner {
+            Owner::Person(id) => self.lives[id].death.is_none() && self.lives[id].household == home,
+            Owner::Town(_) | Owner::Common => false,
+        };
+        let parts = holding.parts.iter().filter(ours);
+        parts.map(|part| u32::from(part.permille)).sum()
+    }
+
+    /// What a day's work on a field weighs in its town's wages, in permille of any other trade's.
+    pub(super) fn field_weight(&self, field: usize) -> u32 {
+        let rule = &rules().fields;
+        let holding = &self.holdings.all[field];
+        let food = self.terrain.tiles[holding.tile].yields().food;
+        rule.labourer_weight + rule.food_weight * food * u32::from(holding.condition) / 1_000
+    }
+
+    /// What a day's work weighs where a person works, in permille; 1 000 without the layer.
+    pub fn land_weight(&self, person: usize) -> u32 {
+        match self.toil(person) {
+            Toil::Elsewhere => 1_000,
+            Toil::Labourer => rules().fields.labourer_weight,
+            Toil::On { field, .. } => self.field_weight(field),
+        }
+    }
+
+    /// Whoever dies or leaves a town leaves its fields that day.
+    pub(in super::super) fn leave_field(&mut self, person: usize) {
+        if let Some(toil) = self.holdings.toil.get_mut(person) {
+            *toil = Toil::default();
+        }
+    }
+
+    /// How soon a person is called away from the fields to other work: whoever has no field first,
+    /// then the newest on common land, then tenants, then owners. All alike without the layer.
+    pub(in super::super) fn rooted(&self, person: usize) -> (u8, u32) {
+        match (self.standing_of(person), self.toil(person)) {
+            (Some(standing), Toil::On { since, .. }) => (standing as u8, u32::MAX - since),
+            _ => (0, 0),
+        }
+    }
+
+    /// The owners take their part of a day's wage out of their tenant's purse. Returns what is
+    /// left to the worker.
+    pub(in super::super) fn pay_owners(&mut self, person: usize, wage: u64) -> u64 {
+        let Toil::On { field, .. } = self.toil(person) else {
+            return wage;
+        };
+        if self.holdings.all[field].parts[0].owner == Owner::Common {
+            return wage;
+        }
+        let home = self.lives[person].household;
+        let holding = &mut self.holdings.all[field];
+        let due = wage * u64::from(holding.rent_permille) / 1_000;
+        // What it gives counts the same whether the owner or a tenant works it.
+        holding.earned[((self.day - 1) / DAYS_PER_MONTH % 12) as usize] += due as u32;
+        let town = holding.town;
+        let mut left = wage;
+        for part in holding.parts.clone() {
+            let share = due * u64::from(part.permille) / 1_000;
+            let payee = self.payee(part.owner);
+            if payee == Some(home) {
+                continue;
+            }
+            self.homes[home].coins -= share;
+            match payee {
+                Some(owner) => self.homes[owner].coins += share,
+                None => self.treasury[town] += share,
+            }
+            left -= share;
+        }
+        left
+    }
+
+    /// The household whose purse an owner's coin goes to; `None` when it is a town's.
+    pub(super) fn payee(&self, owner: Owner) -> Option<usize> {
+        match owner {
+            Owner::Person(id) if self.lives[id].death.is_none() => Some(self.lives[id].household),
+            _ => None,
+        }
+    }
+
+    /// The state of a town's worked fields, by worker, in permille.
+    pub(in super::super) fn ground_state(&self, town: usize) -> u32 {
+        self.holdings.state[town]
+    }
+
+    /// The month's look at the land: it wears or rests, and then everyone finds their place on it.
+    /// `overwork` is what each worked field loses to more hands than a town's usual, by town.
+    pub(in super::super) fn monthly_fields(&mut self, world: &World, overwork: [u32; MAX_TOWNS]) {
+        self.wear_fields(overwork);
+        for town in 0..self.town_count {
+            self.place_workers(world, town);
+        }
+        let month = (self.day / DAYS_PER_MONTH % 12) as usize;
+        for holding in &mut self.holdings.all {
+            holding.earned[month] = 0;
+        }
+    }
+
+    fn wear_fields(&mut self, overwork: [u32; MAX_TOWNS]) {
+        let rule = &rules().fields;
+        let care = &rule.care;
+        let cost = self.indexed(rule.upkeep);
+        let mut hands = vec![(0u16, false); self.holdings.all.len()];
+        for id in 0..self.holdings.toil.len() {
+            if let Toil::On { field, .. } = self.toil(id) {
+                hands[field].0 += 1;
+                hands[field].1 |= self.standing_of(id) == Some(Standing::Own);
+            }
+        }
+        for (field, (workers, own)) in hands.into_iter().enumerate() {
+            let holding = &self.holdings.all[field];
+            if holding.kind != HoldingKind::Field {
+                continue;
+            }
+            let (owner, town) = (holding.parts[0].owner, holding.town);
+            let (mut gain, mut loss) = (care.idle, 0);
+            if workers > 0 {
+                loss = care.worker * workers + overwork[town] as u16;
+                loss += match owner {
+                    Owner::Common => care.common,
+                    _ if own => 0,
+                    _ => care.let_out,
+                };
+                gain = care.kept + if own { care.own_hands } else { 0 };
+                if owner != Owner::Common && !self.keep_up(owner, town, cost) {
+                    gain = 0;
+                }
+            }
+            let holding = &mut self.holdings.all[field];
+            holding.condition = (holding.condition + gain)
+                .saturating_sub(loss)
+                .clamp(care.floor, 1_000);
+        }
+    }
+
+    /// The first owner pays a month's care to the town's firm. False when they cannot.
+    fn keep_up(&mut self, owner: Owner, town: usize, cost: u64) -> bool {
+        let purse = match self.payee(owner) {
+            Some(home) if self.purse(home) >= cost => &mut self.homes[home].coins,
+            None if self.treasury[town] >= cost => &mut self.treasury[town],
+            _ => return false,
+        };
+        *purse -= cost;
+        self.markets[town].firm += cost;
+        true
+    }
+
+    /// Everyone who works a town's fields finds their place: they stay where they were, or take one
+    /// of their own household's, or the one that leaves them most, or go without.
+    pub(super) fn place_workers(&mut self, world: &World, town: usize) {
+        let rule = &rules().fields;
+        self.holdings.toil.resize(self.lives.len(), Toil::default());
+        let roster = self.area_roster(world, town);
+        let mut old = Vec::new();
+        for id in 0..self.holdings.toil.len() {
+            let theirs = match self.toil(id) {
+                Toil::Elsewhere => false,
+                Toil::Labourer => world.people[id].town == town,
+                Toil::On { field, .. } => self.holdings.all[field].town == town,
+            };
+            if theirs {
+                old.push((id, self.toil(id)));
+                self.holdings.toil[id] = Toil::Elsewhere;
+            }
+        }
+        let was = |id: usize| old.binary_search_by_key(&id, |&(id, _)| id).ok();
+        let mut free: BTreeMap<usize, usize> = (0..self.holdings.all.len())
+            .filter(|&id| self.holdings.all[id].town == town)
+            .filter(|&id| self.holdings.all[id].kind == HoldingKind::Field)
+            .map(|id| (id, rule.places))
+            .collect();
+        let mut looking = Vec::new();
+        for (id, area) in roster {
+            if area != Area::Fields {
+                continue;
+            }
+            self.holdings.toil[id] = Toil::Labourer;
+            let before = was(id).map(|at| old[at].1);
+            let stays = match before {
+                Some(Toil::On { field, since }) if self.takes_home(id, field) => {
+                    take(&mut free, field).then_some(Toil::On { field, since })
+                }
+                _ => None,
+            };
+            match stays {
+                Some(toil) => self.holdings.toil[id] = toil,
+                None => looking.push(id),
+            }
+        }
+        let mut own: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for &field in free.keys() {
+            for part in &self.holdings.all[field].parts {
+                if let Some(home) = self.payee(part.owner) {
+                    own.entry(home).or_default().push(field);
+                }
+            }
+        }
+        let since = self.day;
+        looking.retain(|&id| {
+            let fields = own.get(&self.lives[id].household);
+            let field = fields.and_then(|f| f.iter().copied().find(|&f| take(&mut free, f)));
+            if let Some(field) = field {
+                self.holdings.toil[id] = Toil::On { field, since };
+            }
+            field.is_none()
+        });
+        // The rest find the same everywhere, so they take the places from the best down.
+        let mut places: Vec<(u32, usize)> = free
+            .iter()
+            .filter(|&(_, &places)| places > 0)
+            .map(|(&field, _)| (self.left_to_a_stranger(field), field))
+            .filter(|&(leaves, _)| leaves > rule.labourer_weight)
+            .collect();
+        places.sort_by_key(|&(leaves, field)| (std::cmp::Reverse(leaves), field));
+        let mut places = places
+            .into_iter()
+            .flat_map(|(_, field)| std::iter::repeat_n(field, free[&field]));
+        for id in looking {
+            let Some(field) = places.next() else { break };
+            self.holdings.toil[id] = Toil::On { field, since };
+        }
+        self.holdings.state[town] = self.worked_state(town);
+    }
+
+    /// Whether a field still leaves a person more than a day labourer has. One's own always does.
+    fn takes_home(&self, person: usize, field: usize) -> bool {
+        self.standing_on(self.lives[person].household, field) == Standing::Own
+            || self.left_to_a_stranger(field) > rules().fields.labourer_weight
+    }
+
+    /// What a day on a field leaves whoever has no part in it, in the measure of `field_weight`.
+    fn left_to_a_stranger(&self, field: usize) -> u32 {
+        let (weight, holding) = (self.field_weight(field), &self.holdings.all[field]);
+        match holding.parts[0].owner {
+            Owner::Common => weight,
+            _ => weight - weight * u32::from(holding.rent_permille) / 1_000,
+        }
+    }
+
+    fn worked_state(&self, town: usize) -> u32 {
+        let (mut sum, mut workers) = (0, 0);
+        for id in 0..self.holdings.toil.len() {
+            if let Toil::On { field, .. } = self.toil(id) {
+                let holding = &self.holdings.all[field];
+                if holding.town == town {
+                    sum += u32::from(holding.condition);
+                    workers += 1;
+                }
+            }
+        }
+        sum.checked_div(workers).unwrap_or(1_000)
+    }
+}
+
+/// Takes one of a field's free places.
+fn take(free: &mut BTreeMap<usize, usize>, field: usize) -> bool {
+    match free.get_mut(&field) {
+        Some(places) if *places > 0 => {
+            *places -= 1;
+            true
+        }
+        _ => false,
+    }
+}

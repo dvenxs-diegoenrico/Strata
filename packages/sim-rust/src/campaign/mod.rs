@@ -124,7 +124,7 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
-pub use holdings::{Holding, HoldingKind, Owner, Part};
+pub use holdings::{Holding, HoldingKind, Owner, Part, Standing};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -1503,6 +1503,12 @@ impl Campaign {
             // Rank moves a worker's share of the wage pool, never the pool or the harvest.
             // So does the body a childhood left (diet rules).
             let share = self.diet.strength(id, age, weight * wages[id] / 1_000);
+            // And so does the ground they work (property rules).
+            let share = if self.holdings.on {
+                share * self.land_weight(id) / 1_000
+            } else {
+                share
+            };
             pay_workers[person.town] += share;
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
@@ -1637,7 +1643,11 @@ impl Campaign {
                     &mut self.homes,
                     &mut self.markets,
                 );
-                self.credit_earned(self.lives[id].household, total - paid[j]);
+                let mut wage = total - paid[j];
+                if self.holdings.on {
+                    wage = self.pay_owners(id, wage);
+                }
+                self.credit_earned(self.lives[id].household, wage);
                 paid[j] = total;
             }
         }

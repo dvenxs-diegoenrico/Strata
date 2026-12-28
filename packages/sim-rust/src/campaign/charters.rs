@@ -140,6 +140,7 @@ impl Campaign {
         world.towns[destination].population += members.len() as u32;
         for &id in &members {
             world.people[id].town = destination;
+            self.leave_field(id);
             if self.lives[id].practitioner {
                 self.practitioners[origin] -= 1;
                 self.practitioners[destination] += 1;

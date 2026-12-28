@@ -198,6 +198,9 @@ impl Campaign {
 
     /// The fields' strength, in permille; 1000 when rested.
     pub fn field_rest(&self, town: usize) -> u32 {
+        if self.holdings.on {
+            return self.ground_state(town);
+        }
         1_000 - self.hands.tired.get(town).copied().unwrap_or(0)
     }
 
@@ -257,21 +260,33 @@ impl Campaign {
         if !self.hands_on {
             return;
         }
+        // Each field bears its own work (property rules); without them, the town's land as one.
+        let overwork = std::array::from_fn(|town| self.monthly_soil(town));
+        if self.holdings.on {
+            self.monthly_fields(world, overwork);
+        }
         for town in 0..self.town_count {
-            self.monthly_soil(town);
+            self.tell_soil(town);
             self.open_month(world, town);
         }
     }
 
-    fn monthly_soil(&mut self, town: usize) {
+    /// The fields of a town tire or rest. Returns what overwork cost them this month.
+    fn monthly_soil(&mut self, town: usize) -> u32 {
         let rule = &rules().soil;
         let effort = self.effort(town, Area::Fields) as u32;
         let tired = self.hands.tired[town];
-        self.hands.tired[town] = if effort > 1_000 {
-            (tired + (effort - 1_000).div_ceil(rule.tire_divisor)).min(1_000 - rule.floor_permille)
+        let overwork = effort.saturating_sub(1_000).div_ceil(rule.tire_divisor);
+        self.hands.tired[town] = if overwork > 0 {
+            (tired + overwork).min(1_000 - rule.floor_permille)
         } else {
             tired.saturating_sub(rule.rest_permille)
         };
+        overwork
+    }
+
+    fn tell_soil(&mut self, town: usize) {
+        let rule = &rules().soil;
         let soil = self.field_rest(town);
         let name = TOWN_NAMES[town];
         if self.hands.tired_event[town].is_none() && soil < rule.tired_permille {
@@ -329,7 +344,11 @@ impl Campaign {
             let mut free: Vec<usize> = (0..people)
                 .filter(|&i| roster[i].1 == Area::Fields)
                 .collect();
-            free.sort_by_key(|&i| std::cmp::Reverse(self.fits(roster[i].0)[area as usize]));
+            free.sort_by_key(|&i| {
+                let id = roster[i].0;
+                let fit = std::cmp::Reverse(self.fits(id)[area as usize]);
+                (self.rooted(id), fit)
+            });
             for i in free.into_iter().take(places) {
                 roster[i].1 = area;
             }
