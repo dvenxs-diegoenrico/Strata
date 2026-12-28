@@ -1375,6 +1375,9 @@ fn the_map_by_owner_adds_no_meshes() {
     settle(&mut app);
     let owned = land(&mut app);
     assert!(owned != plain, "the land shows its owners");
+    let world = app.world_mut();
+    let mut legend = world.query_filtered::<&Text, With<strata_bevy::hud::Legend>>();
+    assert!(legend.single(world).unwrap().0.contains("oro, tuyo"));
     assert_eq!(app.world().resource::<Assets<Mesh>>().len(), count);
     assert_eq!(count_of::<Relief>(&mut app), entities);
     tap(&mut app, KeyCode::KeyN);

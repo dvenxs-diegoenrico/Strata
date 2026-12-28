@@ -10,6 +10,10 @@ use crate::sim::{Sim, SimClock};
 #[derive(Component)]
 pub struct StatusLine;
 
+/// Which color is whose, under the time button, while the map colors the land.
+#[derive(Component)]
+pub struct Legend;
+
 /// The interface font, shared by the status line and the panels.
 #[derive(Resource, Clone)]
 pub struct UiFont(pub Handle<Font>);
@@ -45,28 +49,47 @@ const FONT: &[u8] = include_bytes!("../../../assets/fonts/AtkinsonHyperlegible-R
 pub fn spawn_status(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
     let font = fonts.add(Font::from_bytes(FONT.to_vec()));
     commands.insert_resource(UiFont(font.clone()));
-    commands.spawn((
-        StatusLine,
-        Text::new(""),
-        TextFont {
-            font: font.into(),
-            font_size: FontSize::Px(19.0),
-            ..default()
-        },
-        Node {
-            position_type: PositionType::Absolute,
-            top: px(14),
-            left: px(16),
-            ..default()
-        },
-    ));
+    let line = |top| {
+        (
+            Text::new(""),
+            TextFont {
+                font: font.clone().into(),
+                font_size: FontSize::Px(19.0),
+                ..default()
+            },
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(top),
+                left: px(16),
+                ..default()
+            },
+        )
+    };
+    commands.spawn((StatusLine, line(14)));
+    commands.spawn((Legend, line(104)));
+}
+
+/// The legend shows where the time button does: with the island in sight.
+pub fn update_legend(
+    game: Res<Game>,
+    panels: Res<Panels>,
+    clock: Res<SimClock>,
+    map: Res<crate::deeds::MapBy>,
+    mut lines: Query<&mut Text, With<Legend>>,
+) {
+    let seen = time_label(&game, &panels, &clock).is_some();
+    let text = if seen { map.legend() } else { "" };
+    for mut line in &mut lines {
+        if line.0 != text {
+            line.0 = text.to_string();
+        }
+    }
 }
 
 pub fn update_status(
     sim: Res<Sim>,
     clock: Res<SimClock>,
     game: Res<crate::game::Game>,
-    map: Res<crate::deeds::MapBy>,
     cameras: Query<&Orbit>,
     mut lines: Query<&mut Text, With<StatusLine>>,
 ) {
@@ -78,7 +101,7 @@ pub fn update_status(
     let text = if game.lab || game.title.open {
         String::new()
     } else {
-        status(&sim, &clock, scale) + map.legend()
+        status(&sim, &clock, scale)
     };
     for mut line in &mut lines {
         if line.0 != text {

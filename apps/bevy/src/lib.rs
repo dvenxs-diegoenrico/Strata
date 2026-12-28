@@ -180,7 +180,7 @@ impl Plugin for StrataPlugin {
                         keep_focus_on_ground,
                         woods::show_woods,
                         people::show_people,
-                        hud::update_status,
+                        (hud::update_status, hud::update_legend),
                         hud::draw_time,
                         panels::draw_panels,
                         plan::mark_tiles,

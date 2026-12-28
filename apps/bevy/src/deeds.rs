@@ -27,12 +27,12 @@ pub enum MapBy {
 }
 
 impl MapBy {
-    /// What the status line says of it: which color is whose.
+    /// What the legend says of it: which color is whose.
     pub fn legend(self) -> &'static str {
         match self {
             Self::Nothing => "",
             Self::Owner => {
-                " · N dueños: oro, tuyo · azul, del pueblo · verde, de todos · rojo, de otros"
+                "N dueños: oro, tuyo · azul, del pueblo · verde, de todos · rojo, de otros"
             }
         }
     }
