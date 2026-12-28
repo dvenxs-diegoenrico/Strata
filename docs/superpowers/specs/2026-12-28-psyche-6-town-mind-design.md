@@ -36,7 +36,10 @@ Two rules follow, and every part below obeys them:
 
 Many rules read `unrest[town]` (0-1000): legitimacy, council, diplomacy, rebellion, migration, warnings, panels. With this level on, the
 number stays but is **worked out from the residents**: how near the adults of the town are, all together, to going out. Its scale and its
-two marks (350 and 650) keep their meaning, so its readers do not change. With the level off everything is as today, to the byte.
+two marks (350 and 650) keep their meaning for its readers. It is **only a reading**: nothing writes it. What writes it today (riots, the ends
+of a rebellion, bank runs, era events) becomes a change in the grievance of the residents it touched. In stage A it is made from
+grievance alone and still sets off today's protests and riots; from stage B only crowds do, so a town at 700 with nobody bold may stay
+quiet and one at 250 may rise. With the level off everything is as today, to the byte.
 
 ## The parts
 
@@ -54,8 +57,9 @@ The weights are set so that a town of ordinary people under today's average pres
 ### 2. Feelings pass between people
 
 - **Weekly, on each person's own day:** they take on a little of what those at home feel most, less of what friends feel, and the reverse
-  of a rival's joy. The empathic take more, the resilient less. What is passed is always less than what the other feels, so a feeling
-  cannot grow by going round, and it carries whom it is about: anger at the ruler spreads as anger at the ruler.
+  of a rival's joy. The empathic take more, the resilient less. Feelings are copied, with a ceiling: contagion lifts a feeling only
+  towards a fixed share of the strongest source around, never above it, and without news fading always wins. Anger at the ruler spreads
+  as such: each person keeps, beside the ten feelings, how much of their anger is for whoever governs and the event it began with.
 - **The climate** of a town is the mean of its residents for fear, mourning, anger, fervour (devotion with hope), hope and envy. It is a
   reading, for the panels and for the rules below; it never pushes back by itself.
 - **Hope and envy get causes**, since today almost nothing brings them: envy from the richer among those one knows, a rival's rise, a post
@@ -84,9 +88,12 @@ At the month's end, in each town:
 4. The **leader** is the one among the first whom most others followed. They have a name in the chronicle, with their reason. Followers
    think more of them; a leader who falls leaves grief or rage behind.
 5. **Risings.** When people have gone out several months running and trust in the ruler is low, the leader raises the town (this replaces
-   the organizer chosen by values). Sides are taken person by person: for, against or out, by trust, grievance, kin and fear. The fight's
-   power counts who is really there, and its dead are among them. The end keeps today's rules.
-6. Afterwards each remembers it as it was for them: relief, pride, shame, fear, a grudge; and who came, who stayed in and who barred the door.
+   the organizer chosen by values). Sides are taken person by person: for, against or out, by trust, grievance, kin and fear, in place of
+   the dice of `surprises`; the followed person keeps their card. Each side's power is its share of the town's adults, plus legitimacy for
+   the government, and its dead are among them. Momentum, rounds and endings keep today's rules.
+6. **Going out spends anger.** A riot takes away part of the grievance of those who went, more if they came home with coins or bread; a
+   protest a little; muttering none. Protests and riots both count as going out for a rising.
+7. Afterwards each remembers it as it was for them: relief, pride, shame, fear, a grudge; and who came, who stayed in and who barred the door.
 
 Two towns with equal grievance can therefore end differently, and losing or satisfying the few who go first can stop it.
 
@@ -95,7 +102,12 @@ Two towns with equal grievance can therefore end differently, and losing or sati
 A ruler's own mind bends what they do, within what the rules already allow: pride to war and against conceding, fear to a larger watch,
 empathy to relief and an open granary, ambition to works, love of kin to giving them posts. Power changes them: pride grows with years in
 the seat, trust falls with each protest or plot, and in mourning or in a crisis they decide less and worse. The decision's event says so
-("mandó más guardia, por miedo"). A town the player rules, or gave orders to, is never decided for.
+("mandó más guardia, por miedo").
+
+In a new game a resident ruler can only propose one law a year and declare war, which leaves kindness nothing to do. So they gain one act
+players already have: **opening the pósito**, under the same limits (once a year). Watch, works and posts bend only where `hands` and `posts`
+are on. While the player holds the seat nothing is decided for them; after an order in Free play the ruler's mind stays out for a year, as
+`govern_ai` does, and the yearly proposals that exist go on without its bend.
 
 ### 6. Orders, laws and votes, judged by each
 
@@ -108,15 +120,17 @@ the seat, trust falls with each protest or plot, and in mourning or in a crisis 
 
 A town that has been angry or afraid for months with nobody to blame may settle on someone: whom the tales name, or else a newcomer, a
 moneylender, or a neighbour of poor standing. It spreads by the same rule as crowds, from those who trust little and are most afraid. The
-accused lose friends and standing and may leave with their home. Some defend them, and that costs the defender and is remembered. If the
-tale proves false, those who joined feel guilt, or, if proud, hold to it. Nobody is ever chosen for being poor in health, a child, or of a
+accused lose friends and standing and may leave with their home. Some defend them, and that costs the defender and is remembered. Each
+such blame is a tale with the misfortune as its origin, and falls when the true culprit is caught, when a trusted defender convinces
+enough of those who believe it, or when the trouble goes on after the accused has left. If the tale proves false, those who joined feel guilt, or, if proud, hold to it. Nobody is ever chosen for being poor in health, a child, or of a
 faith (persecution belongs to piece 7).
 
 ### 8. What else the climate of lives changes
 
 Each through the person: whether a couple has a child (hope, fear), whether a home leaves in a crisis (fear, trust, friends it would leave),
 how willingly someone musters for a war and how the town's morale holds, and in fires, floods and risings who runs in, who flees and who
-freezes, told by name for those who mattered.
+freezes, told by name for those who mattered. This changes **who, not how many**: those who run in are likelier to be hurt and to save
+somebody; soldiers are named, the willing first, up to the number that serve today, and the war's dead are among them. No extra dice.
 
 ### 9. What the player sees
 
@@ -125,7 +139,8 @@ freezes, told by name for those who mattered.
 - **«Mente» page:** what someone thinks of who governs and why; whether they would go out, and what holds them back. Self-knowledge applies.
 - **Chronicle:** leader, reason, how many, who followed; the ruler's reason; who broke ranks; who was blamed and who defended them.
 - **Life:** the person followed is asked before joining, blaming or defending, with cards like those that exist, and never forced. Left to
-  character, they do what anyone would. A rising in the followed person's town uses the card that exists.
+  character, they do what anyone would. If their joining is in play, that town's crowd waits for the answer and is settled before the
+  next day; their answer can tip it. A rising in the followed person's town uses the card that exists.
 - **On the map:** the risings drawn today show as many people as went, starting from the leader's door.
 
 ## Constraints
@@ -139,7 +154,8 @@ nobody's place in the list decides. Works with `surprises`, `choices`, `posts`, 
 Piece 1 costs +62 % on an equal history against a budget of +20 % (measured 2026-12-28), mostly waiting for memory. Minds for everybody are
 the point, so they must become cheaper before they do more. **Stage 0** rearranges piece 1 without changing one result, aiming at +20 %.
 With this whole piece the layer may cost at most +35 %, the parent spec's final budget. If it does not fit, Diego is told and chooses;
-nobody is given a lesser mind to make it fit.
+nobody is given a lesser mind to make it fit. **Stage 0 is a gate:** above +25 %, stop and show Diego before stage A. The room left is
+reported after every stage, since five more pieces come after this one.
 
 ## Stages
 
@@ -161,7 +177,7 @@ After each of B, C and D: 50 islands × 100 years, and the numbers go to Diego.
 2. **Everybody counts:** the town's number equals what is worked out from its adults, and changing one bold person's life can change
    whether a town rises (a test does exactly that).
 3. **Every riot has a leader, a reason and a list of who went**, and each of them was over their own point.
-4. Contagion never raises the total of a feeling by itself, and feelings still fade to calm in a year without news.
+4. Contagion never lifts anybody above the strongest source around them, and feelings still fade to calm in a year without news.
 5. Riots within half and twice what the game has without the inner life (13 a century), **unevenly**: some towns none, some many. This
    is a range to look at, not a number to tune to. Population, births and deaths within luck, or shown to Diego.
 6. Riots by cause: no single cause behind more than 60 %.
@@ -179,3 +195,6 @@ under `campaign/psyche/`; Spanish wording; how each stage splits into tasks.
 Speed first; five stages in this order, right after self-knowledge; the unrest number kept as a reading of the residents; month's end for
 crowds; 16 as the age to go out; looted coins to those who went out and are poor; no new player orders; who is never made a scapegoat;
 the riot range; 13 a century as the reference.
+After an independent reader's questions: the number as a pure reading; going out spends anger; copying with a ceiling; minds in place of dice
+for the sides of a rising; resident rulers may open the pósito; a year's silence after a player's order; how a false blame falls; the gate at
++25 %; danger changes who and not how many; a crowd waits for the followed person.
