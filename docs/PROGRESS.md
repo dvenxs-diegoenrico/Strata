@@ -21,7 +21,7 @@ despedida 0,009.
 
 **Vidas leídas** (islas 1-9, nacimiento en el año 15, todo al carácter): cinco de las nueve no llegan a los 8 años (dos por mortalidad infantil
 antes de los 3, una a los 4, una por enfermedad a los 5, una por hambre a los 7). Las tres primeras que crecen: Osric (isla 3) tiene 17 preguntas de niño
-y dos de mayor, y muere a los 75; Torin (isla 6) cuida a su padre, que muere, comercia por mar, se arruina al enviudar y muere de hambre a los 45; Knut
+y dos de mayor, y muere a los 75; Torin (isla 6) cuida a Arne, uno de sus padres, que muere; comercia por mar, se arruina al enviudar y muere de hambre a los 45; Knut
 (isla 8) acaba de prestamista y muere a los 76. Entre el primer oficio y la muerte apenas se pregunta nada: la infancia es ahora la parte más viva.
 
 ## Infancia: empezar al nacer, las pantallas (2026-12-28)

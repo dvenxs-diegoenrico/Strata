@@ -170,7 +170,7 @@ fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
     // Bits 3, 10 and 11 wait for their layers, and from 13 on nobody has asked for one.
-    let known = |bit| 1 << bit <= CHILDHOOD_SURPRISES && ![3, 10, 11].contains(&bit);
+    let known = |bit: u32| 1u32 << bit <= CHILDHOOD_SURPRISES && ![3, 10, 11].contains(&bit);
     assert!(!known(HOLDINGS.trailing_zeros()));
     for bit in (0..32).filter(|&bit| !known(bit)) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
