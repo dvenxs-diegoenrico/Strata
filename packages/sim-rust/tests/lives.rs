@@ -241,7 +241,7 @@ fn the_table_of_rates_adds_up() {
         years: vec![year(&[]); 2],
         ..rates::Asked::default()
     };
-    let mut residents = [[0; 4]; KINDS];
+    let mut residents = [[0; 4]; MomentKind::COUNT];
     residents[Plea as usize] = [1, 2, 5, 0];
     let islands = [
         rates::Island {
@@ -250,7 +250,7 @@ fn the_table_of_rates_adds_up() {
         },
         rates::Island {
             lives: vec![short],
-            residents: [[0; 4]; KINDS],
+            residents: [[0; 4]; MomentKind::COUNT],
         },
     ];
     let table = rates::table(&islands);
