@@ -182,6 +182,9 @@ pub struct CampaignOptions {
     /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
     /// comfort only lifts their mood.
     pub drive: bool,
+    /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
+    /// warmth fades slowly, and a visit is something done together.
+    pub ties: bool,
 }
 
 impl CampaignOptions {
@@ -527,6 +530,7 @@ impl World {
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
             campaign.drive_on = options.drive;
+            campaign.ties.on = options.ties;
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();

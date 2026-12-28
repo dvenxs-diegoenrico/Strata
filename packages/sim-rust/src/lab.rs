@@ -378,6 +378,12 @@ pub const LAYERS: &[Layer] = &[
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
         []
     ),
+    layer!(
+        "ties",
+        ties,
+        "Lazos: a quién se visita, qué se hace con esa persona y cuánto dura una amistad",
+        []
+    ),
 ];
 
 impl CampaignOptions {
@@ -438,6 +444,7 @@ impl CampaignOptions {
         surprises: false,
         psyche: false,
         drive: false,
+        ties: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

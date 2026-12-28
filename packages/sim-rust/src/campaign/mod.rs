@@ -70,6 +70,7 @@ mod settlement;
 mod shipping;
 mod spoilage;
 mod state;
+mod ties;
 mod trade;
 mod traits;
 mod unrest;
@@ -697,6 +698,8 @@ pub struct Campaign {
     necessity_on: bool,
     /// Drive (`drive.rs`): the purse, not comfort, says what people do.
     drive_on: bool,
+    /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
+    ties: ties::Ties,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -923,6 +926,7 @@ impl Campaign {
             moments: moments::Moments::default(),
             necessity_on: false,
             drive_on: false,
+            ties: ties::Ties::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             psyche: psyche::Psyche::default(),

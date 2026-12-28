@@ -1,0 +1,8 @@
+{
+  "note": "Lazos (capa ties, bit 11 de la segunda palabra de banderas). A quien va de visita o echa una mano le toca, familiarPercent de cada 100 veces, una cara conocida: la de quien mejor le quiere mientras no llegue a enough (de -100 a 100); si todos llegan, la de quien menos. Nadie va a ver a quien está en rivalOpinion o peor con él. El cariño se enfría un punto cada warmFadeWeeks semanas y el rencor uno cada semana, como siempre. Medido en 32 vidas (PROGRESS, 2026-12-28).",
+  "enough": 80,
+  "familiarPercent": 70,
+  "warmFadeWeeks": 2,
+  "friendOpinion": 50,
+  "rivalOpinion": -50
+}
