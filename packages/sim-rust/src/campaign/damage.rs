@@ -165,6 +165,7 @@ impl Campaign {
         let capacity = world.towns[town].capacity;
         let destroyed = (capacity * homes / 100).min(capacity);
         world.towns[town].capacity -= destroyed;
+        self.burn_ovens(town, homes);
         let d = &mut self.damage[town];
         d.fields_lost = d.fields_lost.max(fields);
         d.fields_until = d.fields_until.max(self.day + days);

@@ -306,7 +306,7 @@ impl Campaign {
             .living
             .iter()
             .copied()
-            .filter(|&id| world.people[id].town == town)
+            .filter(|&id| world.people[id].town == town && !self.lives_off_shop(id))
             .filter(|&id| {
                 let stage = life().stage(world.people[id].age(world.month));
                 life().stages[stage].work_permille > 0

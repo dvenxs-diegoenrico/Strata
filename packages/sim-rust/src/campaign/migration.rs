@@ -151,6 +151,7 @@ impl Campaign {
         let origin = self.homes[home].town;
         let members = self.homes[home].members.clone();
         self.homes[home].town = destination;
+        self.home_moved(home, origin);
         world.towns[origin].population -= members.len() as u32;
         world.towns[destination].population += members.len() as u32;
         for &id in &members {

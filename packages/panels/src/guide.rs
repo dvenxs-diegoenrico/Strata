@@ -2,7 +2,7 @@
 use crate::sheet::{Item, Sheet, Tone};
 
 /// Keys and what they do, in the order the guide lists them.
-pub const CONTROLS: [(&str, &str); 18] = [
+pub const CONTROLS: [(&str, &str); 19] = [
     ("W A S D o flechas", "mover la cámara sobre el terreno"),
     ("Q y E, o arrastrar", "girar alrededor del centro"),
     (
@@ -23,6 +23,7 @@ pub const CONTROLS: [(&str, &str); 18] = [
     ("P", "censo"),
     ("O", "gobierno y sus órdenes"),
     ("G", "esta guía"),
+    ("M", "quitar o poner el sonido"),
     ("F5", "guardar la partida"),
     ("F9", "cargar la partida guardada"),
     ("Esc", "cerrar el panel, o volver al menú"),
