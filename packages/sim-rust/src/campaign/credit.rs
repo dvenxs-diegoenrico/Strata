@@ -41,12 +41,14 @@ mod collect;
 mod estate;
 mod lend;
 mod stages;
+mod temper;
 #[cfg(test)]
 mod tests;
 pub use bank::BankView;
 pub(super) use book::Book;
 pub use book::{Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
 use stages::Stage;
+pub use temper::Manner;
 
 #[derive(Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

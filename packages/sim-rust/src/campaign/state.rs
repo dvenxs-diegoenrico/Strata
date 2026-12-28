@@ -176,6 +176,9 @@ pub struct CampaignOptions {
     /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
     /// neighbours, leaving town and risings are decided person by person.
     pub surprises: bool,
+    /// Greed and prudence (`data/world/temper.json`, needs `credit`): bread is not lent when the
+    /// granary is low, and people lend and ask by their character.
+    pub temper: bool,
 }
 
 impl CampaignOptions {
@@ -508,6 +511,9 @@ impl World {
             }
             if options.credit {
                 campaign.credit_turn_on();
+                if options.temper {
+                    campaign.temper_turn_on();
+                }
             }
             campaign.choices_on = options.choices;
             if options.surprises && options.choices {

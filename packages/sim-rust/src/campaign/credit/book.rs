@@ -80,6 +80,12 @@ pub struct CreditTotals {
     pub deposits_lost: u64,
     pub barred_days: u64,
     pub no_wage_days: u64,
+    /// With `temper`: days a loan was not made to spare a low granary, days a hungry household
+    /// was too proud to ask, and bread lent at interest by the greedy, in loans and coins.
+    pub guarded_days: u64,
+    pub proud_days: u64,
+    pub usury_loans: u32,
+    pub usury_lent: u64,
     pub at_limit_days: u64,
     pub no_lender_days: u64,
 }
@@ -112,6 +118,8 @@ pub struct Claims {
 #[derive(Debug, Clone, Default)]
 pub(in super::super) struct Book {
     pub on: bool,
+    /// People lend and ask by their character (`temper.rs`).
+    pub temper: bool,
     pub loans: Vec<Loan>,
     /// What each household owes: the liabilities side, kept apart from the loans.
     pub debt: Vec<u64>,

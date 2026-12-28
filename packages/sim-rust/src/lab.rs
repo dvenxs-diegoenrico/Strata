@@ -366,6 +366,12 @@ pub const LAYERS: &[Layer] = &[
         "Sorpresas: sospechas, gravamen, vecinos con hambre, marcharse y alzamientos se deciden persona a persona",
         ["choices"]
     ),
+    layer!(
+        "temper",
+        temper,
+        "Codicia y prudencia: no se fía pan si el granero está bajo, el codicioso cobra usura, el justo no, y el orgulloso tarda en pedir",
+        ["credit"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -424,6 +430,7 @@ impl CampaignOptions {
         goods: false,
         promotions: false,
         surprises: false,
+        temper: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

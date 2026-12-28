@@ -1,5 +1,39 @@
 # STRATA — progress log
 
+## Codicia y prudencia al fiar el pan (capa `temper`, apagada) (2026-12-28)
+
+**Por qué.** Con crédito, a 200 años, se morían menos por no poder pagar y probablemente más por falta de grano. Diego pidió
+proteger el granero y que contaran la avaricia y la psicología de la gente.
+
+**Construido** (`campaign/credit/temper.rs`, `data/world/temper.json`; bit 9 de la segunda palabra de banderas; sin dados):
+- **Granero:** no se fía pan si el grano en venta cubre menos de 20 días del pueblo.
+- **Quien presta:** la cabeza de cada casa. El codicioso (riqueza, poca justicia, poca amabilidad) cobra por el pan hasta un 30 %
+  al año donde las deudas se apuntan, y donde se fía de palabra solo presta a su parentela. El justo no cobra. Nadie presta a
+  quien aborrece.
+- **Quien pide:** el orgulloso aguanta más hambre antes de pedir, salvo que la pase un niño; el previsor pide menos días.
+- **Lo que queda:** el deudor agradece el pan sin interés y guarda rencor por la usura.
+`greed`, `shame` y `patience` son los únicos sitios que leen el carácter: ahí se enchufará la vida interior (`psyche`), que está en
+otra rama. La ficha de una persona dice cómo presta su casa; `strata-report --temper` cuenta lo demás.
+
+**Actúa:** en tres islas, un 23-32 % de los hogares es codicioso y entre un 21 y un 44 % de los préstamos lleva usura.
+
+**Medido** (diferencia media por isla ± error típico frente a las reglas del juego):
+
+| | Todo, 100 años (24) | Solo granero (24) | Solo carácter (24) | Todo, 200 años (24) | Carácter y pósito doble, 200 (24) |
+|---|---|---|---|---|---|
+| Muertes sin grano | −25 ± 26 | −12 ± 21 | +13 ± 17 | −41 ± 60 | −18 ± 43 |
+| Muertes sin poder pagar | +1 ± 12 | +10 ± 11 | +4 ± 10 | +7 ± 22 | −2 ± 26 |
+| Motines | +3,4 ± 1,6 | +1,4 ± 1,1 | +0,2 ± 1,2 | +2,7 ± 2,3 | +4,4 ± 2,6 |
+| Gini (‰) | −8 ± 10 | +13 ± 10 | +8 ± 10 | −8 ± 9 | −4 ± 11 |
+| Acaban en continuidad (de 24; sin la capa, 24) | 20 | 18 | 22 | 22 | 22 |
+
+**Lo que dice.** Ni negar el pan ni guardar el doble en el pósito salva vidas que se puedan medir, y menos islas acaban en paz
+(parte puede ser azar: se partía de 24 de 24). Negar préstamos con el granero bajo reparte el mismo grano de otra manera. La
+codicia y el orgullo, en cambio, dan carácter sin mover los totales: es lo que tiene sentido conservar.
+
+**Queda apagada** en el juego y fuera de «all». **Pregunta para Diego:** ¿encender solo el carácter? Habría que medirlo con 50
+semillas. Contra el hambre de grano queda traer grano de fuera (comprar con la tesorería al pueblo que le sobra) o pudrir menos.
+
 ## El crédito cambia de hambre, no la quita; y no son los mercaderes (2026-12-28)
 
 **Pregunta.** Con crédito, a 200 años, parecía morir más gente por falta de grano. Con 24 semillas no se podía decir. Medidas 48

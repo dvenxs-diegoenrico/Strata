@@ -85,7 +85,7 @@ pub use careers::{
 pub use charters::{Charter, CharterTotals};
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
-pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
+pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Manner, Purpose, TownCredit};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{

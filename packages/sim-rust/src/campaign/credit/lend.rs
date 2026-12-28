@@ -50,10 +50,14 @@ impl Campaign {
         if day_cost == 0 || household.coins >= day_cost {
             return;
         }
-        let hungry = |&id: &usize| self.lives[id].hunger >= rule.hunger_at;
-        if !household.members.iter().any(hungry) {
+        let hungrier = |than: u8| {
+            let mut members = household.members.iter();
+            members.any(|&id| self.lives[id].hunger >= than)
+        };
+        if !hungrier(rule.hunger_at) {
             return;
         }
+        let proud = !hungrier(self.asks_at(home, rule.hunger_at));
         // No loan buys bread the market does not have, or that the town already hands out.
         let grain = self.markets[town].grain;
         let reserve = if self.posito_on {
@@ -74,6 +78,14 @@ impl Campaign {
         if self.withdraw_savings(home, day_cost * rule.loan_days) >= day_cost {
             return;
         }
+        if self.granary_guarded(town, grain - reserve) {
+            self.lending.totals.guarded_days += 1;
+            return;
+        }
+        if proud {
+            self.lending.totals.proud_days += 1;
+            return;
+        }
         if self.barred(home) {
             self.lending.totals.barred_days += 1;
             return;
@@ -81,7 +93,7 @@ impl Campaign {
         self.rank_lenders();
         let stage = self.stage(town);
         let (limit, room) = self.room(home, stage.limit_wage_permille);
-        let wanted = (day_cost * rule.loan_days).min(room);
+        let wanted = (day_cost * self.asks_days(home, rule.loan_days)).min(room);
         if wanted < day_cost {
             if limit < day_cost {
                 self.lending.totals.no_wage_days += 1;
@@ -123,7 +135,7 @@ impl Campaign {
         }
         let cap =
             (own * rules().cargo.leverage_permille / 1_000).saturating_sub(self.lending.debt[home]);
-        self.lenders_for(home, cap, 1)
+        self.lenders_for(home, cap, 1, Purpose::Cargo)
             .iter()
             .map(|part| part.1)
             .sum()
@@ -157,7 +169,13 @@ impl Campaign {
 
     /// Who would lend `home` up to `wanted` coins, and at least `least` in all: (lender, coins,
     /// coins of them struck from the vault). Empty when nobody can.
-    fn lenders_for(&self, home: usize, wanted: u64, least: u64) -> Vec<(Lender, u64, u64)> {
+    fn lenders_for(
+        &self,
+        home: usize,
+        wanted: u64,
+        least: u64,
+        purpose: Purpose,
+    ) -> Vec<(Lender, u64, u64)> {
         let rule = rules();
         let town = self.homes[home].town;
         let stage = self.stage(town);
@@ -197,7 +215,10 @@ impl Campaign {
                     1 => self.moneylender(lender),
                     _ => true,
                 };
-                if wants && !lenders.contains(&lender) && spare(self, lender) > 0 {
+                // Who lends bread also looks at who asks (`temper.rs`).
+                let willing =
+                    || purpose != Purpose::Bread || self.would_lend(lender, home, !stage.seizes);
+                if wants && !lenders.contains(&lender) && spare(self, lender) > 0 && willing() {
                     lenders.push(lender);
                 }
             }
@@ -234,7 +255,7 @@ impl Campaign {
     fn lend(&mut self, home: usize, wanted: u64, least: u64, term: u32, purpose: Purpose) -> u64 {
         let town = self.homes[home].town;
         let stage = self.stage(town);
-        let parts = self.lenders_for(home, wanted, least);
+        let parts = self.lenders_for(home, wanted, least, purpose);
         if parts.is_empty() {
             return 0;
         }
@@ -265,13 +286,19 @@ impl Campaign {
                     self.homes[home].coins += amount;
                 }
             }
-            let rate = if purpose == Purpose::Bread && !rules().bread_interest {
-                0
-            } else {
-                stage.rate_permille
+            let bread = purpose == Purpose::Bread;
+            let rate = match lender {
+                _ if !bread || rules().bread_interest => stage.rate_permille,
+                Lender::Home(rich) => self.usury(rich, !stage.seizes),
+                _ => 0,
             };
             let interest = amount * rate * u64::from(term) / (12 * 1_000);
             let owed = amount + interest;
+            if let Lender::Home(rich) = lender {
+                if bread {
+                    self.remember_lender(home, rich, interest);
+                }
+            }
             self.lending.loans.push(Loan {
                 borrower: home,
                 lender,
@@ -292,7 +319,10 @@ impl Campaign {
             totals.interest += interest;
             totals.from_vault += vault;
             match purpose {
-                Purpose::Bread => {}
+                Purpose::Bread => {
+                    totals.usury_loans += u32::from(interest > 0);
+                    totals.usury_lent += if interest > 0 { amount } else { 0 };
+                }
                 Purpose::House => {
                     totals.house_loans += 1;
                     totals.house_lent += amount;

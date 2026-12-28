@@ -1,6 +1,8 @@
 //! La ficha de la vida seguida: quién es, cómo está, su oficio y la actividad de su próxima
 //! jornada. Es el modo Vida del juego de macroquad, con las mismas palabras.
-use strata_sim::campaign::{rank_title, track_name, Activity, Campaign, EventKind, Life, Relation};
+use strata_sim::campaign::{
+    rank_title, track_name, Activity, Campaign, EventKind, Life, Manner, Relation,
+};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
@@ -92,6 +94,15 @@ fn ledger(campaign: &Campaign, id: usize) -> Option<String> {
     let mut parts = Vec::new();
     if campaign.moneylender(home) {
         parts.push("casa de prestamistas".to_string());
+    }
+    if owed > 0 {
+        parts.extend(campaign.lending_manner(home).map(|manner| {
+            match manner {
+                Manner::Fair => "fía el pan sin interés",
+                Manner::Greedy => "saca provecho de quien pide",
+            }
+            .to_string()
+        }));
     }
     if owes > 0 {
         parts.push(format!("debe {owes} monedas"));

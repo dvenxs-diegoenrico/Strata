@@ -1,0 +1,17 @@
+{
+  "note": "Codicia y prudencia al fiar pan (capa temper, necesita credit; bit 9 de la segunda palabra de banderas). Granero: no se fía pan si el grano en venta del pueblo cubre menos de guardDays días de todos sus vecinos. Quien decide por cada hogar es su cabeza. Codicia de quien presta (0-100): media de cuánto valora la riqueza, cuánto le falta de justicia y cuánto le falta de amabilidad. Desde greedyFrom, donde las deudas se apuntan o se firman cobra por el pan usuryPerPoint por mil al año por cada punto de más, hasta usuryMax; donde se fía de palabra solo presta a su parentela. Nadie presta pan a quien le merece una opinión de grudgeAt o menos. Vergüenza de quien pide: media de cuánto valora su posición y su nerviosismo; cada punto por encima de prideFrom le hace esperar shamePerPoint centésimas más de hambre antes de pedir, hasta shameMax, salvo que en casa pase hambre un menor de childAge años. Previsión: quien piensa en mañana pide menos días de pan (loanDays menos o más un día por cada patienceStep puntos de paciencia, entre minDays y maxDays). Lo que queda: quien pide recuerda a quien le prestó, thanks si fue sin interés y -resentment si fue con usura. Sin dados.",
+  "guardDays": 20,
+  "greedyFrom": 55,
+  "usuryPerPoint": 20,
+  "usuryMax": 300,
+  "grudgeAt": -20,
+  "prideFrom": 50,
+  "shamePerPoint": 50,
+  "shameMax": 15,
+  "childAge": 13,
+  "patienceStep": 10,
+  "minDays": 4,
+  "maxDays": 10,
+  "thanks": 6,
+  "resentment": 6
+}

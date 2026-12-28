@@ -93,6 +93,7 @@ fn tool(rule: &str) -> &'static str {
         "husbandry" => "animal_sheep",
         "largesse" | "diet" | "necessity" => "prop_sacks",
         "credit" => "tool_scale",
+        "temper" => "tool_scale",
         "goods" => "building_bakery",
         _ => RULE_BOOK,
     }
