@@ -31,7 +31,7 @@ pub enum Roof {
 
 impl Roof {
     /// The house, for whoever has one of their own or rents it.
-    fn house(self) -> Option<usize> {
+    pub(super) fn house(self) -> Option<usize> {
         match self {
             Self::Own(house) | Self::Rented(house) => Some(house),
             Self::Lodging(_) | Self::Rough => None,
@@ -218,8 +218,21 @@ impl Campaign {
             }
         }
         for &home in &homes {
-            if self.roof(home).house().is_none() {
-                self.find_roof(world, home, &mut street);
+            match self.roof(home) {
+                Roof::Own(_) => {}
+                // Whoever rents moves to a house of their own as soon as one stands empty.
+                Roof::Rented(house) => {
+                    let own = self.own_roof(home, &street);
+                    if let Some(Roof::Own(own)) = own.filter(|roof| {
+                        roof.house()
+                            .is_some_and(|house| street.households(house) == 0)
+                    }) {
+                        *street.lived.entry(house).or_default() -= 1;
+                        *street.lived.entry(own).or_default() += 1;
+                        self.holdings.set_roof(home, Roof::Own(own));
+                    }
+                }
+                Roof::Lodging(_) | Roof::Rough => self.find_roof(world, home, &mut street),
             }
         }
         let homes = homes.iter().filter_map(|&home| match self.roof(home) {
@@ -249,7 +262,7 @@ impl Campaign {
             .own_roof(home, street)
             .or_else(|| self.roof_to_let(home, street))
             .or_else(|| {
-                self.raise_house(world, home, town, street);
+                street.crews -= usize::from(self.raise_house(world, home, town, street.crews));
                 None
             })
             .or_else(|| (before != Roof::Rough).then_some(before))
@@ -324,23 +337,29 @@ impl Campaign {
     }
 
     /// Whoever can pay for it starts a house, unless one of theirs is already on its way.
-    fn raise_house(&mut self, world: &World, home: usize, town: usize, street: &mut Street) {
+    pub(super) fn raise_house(
+        &mut self,
+        world: &World,
+        home: usize,
+        town: usize,
+        crews: usize,
+    ) -> bool {
         let coming = |dwelling: &Dwelling| {
             let house = dwelling.holding.map(|id| &self.holdings.all[id as usize]);
             !matches!(dwelling.fallen, Some(Fall::Abandoned(_)))
                 && house.is_some_and(|house| self.own_permille(home, house) > 0)
         };
-        if street.crews == 0
+        if crews == 0
             || !self.wood_for_houses(town)
             || self.scene.houses[town].iter().any(coming)
             || !self.pay_works(home, town, false)
         {
-            return;
+            return false;
         }
-        street.crews -= 1;
         let heads = self.heads(world, home);
         let dwelling = self.start_house(town);
         self.new_house(town, dwelling, &heads);
+        true
     }
 }
 

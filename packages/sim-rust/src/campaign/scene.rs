@@ -424,7 +424,7 @@ impl Campaign {
     }
 
     /// Crews of a town with no house on their hands.
-    fn free_crews(&self, world: &World, town: usize) -> usize {
+    pub(super) fn free_crews(&self, world: &World, town: usize) -> usize {
         let people = world.towns[town].population;
         let crews = 1 + (people / rules().housing.people_per_crew) as usize;
         let works = self.scene.houses[town].iter();

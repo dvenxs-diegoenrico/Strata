@@ -244,14 +244,8 @@ impl Campaign {
 
     /// Whether whoever lives or works there would rather keep it than have its price.
     fn would_keep(&self, home: usize, holding: usize) -> bool {
-        let used = match self.holdings.all[holding].kind {
-            HoldingKind::House => self.roof(home) == Roof::Own(holding),
-            HoldingKind::Field => {
-                let mut members = self.homes[home].members.iter();
-                members.any(|&id| self.field_of(id) == Some(holding))
-            }
-        };
-        used && self.purse(home) >= self.bread_cost(home) * rules().choices.need_days
+        self.uses(home, holding)
+            && self.purse(home) >= self.bread_cost(home) * rules().choices.need_days
     }
 }
 
