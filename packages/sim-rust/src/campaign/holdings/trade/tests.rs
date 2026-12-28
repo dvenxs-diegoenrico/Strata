@@ -397,3 +397,27 @@ fn an_order_pays_what_is_asked_like_everybody_else() {
     world.buy_holding(field, head).unwrap();
     assert_eq!(state(&world).homes[buyer].coins, 100_000 - ask);
 }
+
+#[test]
+fn a_replayed_game_is_told_from_one_with_other_roofs_debts_or_rents() {
+    let mut world = start(1);
+    let mut seen = vec![replay::state_digest(&world)];
+    let home = family(state(&world), 0, 0);
+    let changes: [fn(&mut Campaign, usize); 5] = [
+        |campaign, home| campaign.holdings.roofs[home] = Roof::Rough,
+        |campaign, home| campaign.owe_town(home, 7),
+        |campaign, home| {
+            let mut arrears = rent::Arrears::default();
+            arrears.coins = 3;
+            campaign.holdings.arrears.insert(home, arrears);
+        },
+        |campaign, _| campaign.holdings.all[0].rent_permille += 1,
+        |campaign, _| campaign.holdings.all[0].gone = true,
+    ];
+    for change in changes {
+        with(&mut world, |campaign, _| change(campaign, home));
+        let now = replay::state_digest(&world);
+        assert!(!seen.contains(&now));
+        seen.push(now);
+    }
+}

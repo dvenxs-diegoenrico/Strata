@@ -1165,7 +1165,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         for holding in campaign.holdings() {
             hasher
                 .u32(u32::from(holding.condition))
-                .u32(holding.rent as u32);
+                .u32(holding.rent as u32)
+                .u32(u32::from(holding.rent_permille))
+                .u32(u32::from(holding.gone));
             for part in &holding.parts {
                 let owner = match part.owner {
                     Owner::Person(id) => id as u32,
@@ -1174,6 +1176,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
                 };
                 hasher.u32(owner).u32(u32::from(part.permille));
             }
+        }
+        for told in campaign.roofs_and_debts() {
+            hasher.u32(told);
         }
     } else {
         for entry in world.entries() {

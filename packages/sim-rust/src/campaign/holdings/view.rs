@@ -74,6 +74,27 @@ impl Campaign {
         due.map_or(0, |&(coins, _)| coins)
     }
 
+    /// Every household's roof and what it owes for it and to its town, as numbers in a fixed order:
+    /// what tells one state of the property rules from another (`replay::state_digest`).
+    pub(crate) fn roofs_and_debts(&self) -> Vec<u32> {
+        let mut out = Vec::new();
+        for roof in &self.holdings.roofs {
+            out.extend(match *roof {
+                Roof::Own(house) => [0, house as u32],
+                Roof::Rented(house) => [1, house as u32],
+                Roof::Lodging(host) => [2, host as u32],
+                Roof::Rough => [3, 0],
+            });
+        }
+        for (&home, owed) in &self.holdings.arrears {
+            out.extend([home as u32, owed.coins as u32, owed.months]);
+        }
+        for (&home, &(coins, since)) in &self.holdings.dues {
+            out.extend([home as u32, coins as u32, since]);
+        }
+        out
+    }
+
     /// Things sold and families put out so far.
     pub fn holding_sales(&self) -> u32 {
         self.holdings.sales
