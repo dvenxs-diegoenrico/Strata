@@ -85,7 +85,7 @@ impl Eras {
     }
 
     /// The look the island builds in on a day.
-    fn asked(&self, day: u32) -> u8 {
+    pub fn asked(&self, day: u32) -> u8 {
         self.changes
             .iter()
             .rev()

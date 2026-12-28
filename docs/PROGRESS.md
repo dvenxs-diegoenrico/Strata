@@ -44,6 +44,33 @@ Partida congelada: `game_era_steps.save`. Las partidas guardadas sin la opción 
 
 **Siguiente.** Decidir si `posts` entra también. Luego, las partes 1 y 4 de Propiedad.
 
+## Las historias y el final, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El panel de historias y la página de cierre eran solo texto. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena por cada clase de historia** (`apps/bevy/src/seats/tale.rs`, 26). Se ve el día en que pasó: la gente con la edad, el pelo y la ropa de
+  entonces (`people::Kit::on`), la era y la estación de aquel año, y solo quien ya había nacido y no había muerto. Cambian con lo que cuentan los
+  sucesos: el cofre de una guerra lleva lo que se pagó (vacío si fueron 0 monedas), el desastre es crecida, incendio, ceniza, brote o mala cosecha, la casa
+  vuelve a levantarse solo si el pueblo la rehízo, la mesa está vacía si murieron de hambre, hay una tumba por cada hijo y un libro quemado de más por cada saber
+  olvidado. Las historias de una vida ponen a la misma persona dos veces, en el día de abajo y en el de arriba, con la edad de cada uno.
+- **La página de cierre** (`seats/farewell.rs`): «El último día» (la plaza del pueblo mayor: la isla creció, sigue igual, encogió o quedó vacía), «Las
+  épocas» (una casa y un vecino de cada era que la isla vivió) y «Tu gente» (las vidas seguidas: tumba o persona, con los suyos detrás), y después las
+  historias que la página cuenta. «Las épocas» falta si solo hubo una, y «Tu gente» si no se siguió a nadie.
+- **El panel de historias se pulsa**: la fecha de cada historia la pone en escena y se queda en ella. Los botones bajo la escena hacen lo mismo. La
+  puntuación de drama ya no se escribe: no cabía junto al escenario, y el orden de la lista ya la dice.
+- Muebles nuevos: el montón de libros ardiendo (`Thing::Books`, tablillas y rollos en la primera era) y la marea (`Thing::Tide`).
+- Capturas: `--panel historias --escena libros` vive hasta que una isla cuente esa historia; `--panel fin --escena epocas` vive la partida entera
+  (`telling.rs`).
+
+**Decisiones.** Ninguna escena enseña un motivo. Los vecinos de fondo son gente que vivía allí ese día, no testigos que la crónica nombre. La casa y el oficio
+de alguien en un día pasado son los últimos que se le conocen: la simulación no guarda los de antes.
+
+**Visto al hacerlo.** «Rivalidad» no salió en ninguna de cuatro islas de 200 años (semillas 2, 5, 7 y 8): pide que dos personas vivas se tengan las dos por
+debajo de -60. Su escena está hecha y probada con dos vecinos puestos a mano. «Una sangre, varios tronos» salió en una de las cuatro.
+
+**Medido.** Buscar las historias de una isla de 200 años cuesta de 55 a 75 ms, así que el escenario las busca una vez por semana y no cada día.
+
 ## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
 
 Tareas 3 y 4 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobadas por Diego junto con subir a 25 lo que quita una

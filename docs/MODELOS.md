@@ -559,6 +559,15 @@ verlas: `--captura sala.png --panel gobierno --escena sala --pueblo 2 --dias 135
 pueblos obras saber nadie` y las que apremian: `rebelion guerra volcan fuego crecida brote mando ley`; pedidas sin que pase nada, el pie
 sale vacío.
 
+## Las escenas de las historias y del final
+
+`seats/tale/` tiene una función por cada clase de historia de `strata_sim::stories::PATTERNS`; una clase nueva necesita su línea en `scenes!` (hay
+una prueba que lo pide). `Told` es la historia con su día: la gente, la era y la estación de entonces. `seats/farewell.rs` son las tres
+escenas de la página de cierre. Para verlas: `--captura libros.png --panel historias --escena libros --cuadros 90` (vive hasta que una isla
+cuente esa historia, a veces dos o tres minutos) y `--captura fin.png --panel fin --escena ultimo-dia --cuadros 90`. Claves de historia: `dinastia
+trono caida huerfano rivales magnate quiebra funeral victoria diques desastre cumbre desgracia aguante empezar juntos enemigos apagada hijos
+tronco traicion robos inocente ladron tronos libros`; del final: `ultimo-dia epocas gente`.
+
 ## Las imágenes del menú
 
 Junto al menú de inicio se turnan la isla y una escena de cada modo, hechas con las piezas de los asientos y del taller (`cover.rs`,
