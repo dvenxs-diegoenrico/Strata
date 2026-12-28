@@ -19,10 +19,13 @@ mod rent;
 #[cfg(test)]
 mod tests;
 mod trade;
+mod view;
 
 pub use fields::Standing;
 pub use homes::Roof;
 pub use rent::Mercy;
+pub use trade::rent_limits;
+pub use view::Owing;
 
 /// Events a holding remembers.
 const HISTORY: usize = 12;

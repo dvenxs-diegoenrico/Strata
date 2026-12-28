@@ -30,6 +30,14 @@ pub(super) struct Prices {
 const NOT_HERE: &str = "Esa propiedad no existe.";
 const NOT_YOURS: &str = "No es tuyo.";
 
+/// The least and the most an owner may ask, in permille (`World::set_rent`).
+pub fn rent_limits(kind: HoldingKind) -> [u16; 2] {
+    match kind {
+        HoldingKind::Field => rules().prices.field_rent,
+        HoldingKind::House => rules().prices.house_rent,
+    }
+}
+
 impl Campaign {
     /// What a household of a town earns in a common month.
     fn common_month(&self, town: usize) -> u64 {
@@ -277,7 +285,7 @@ impl World {
         Ok((campaign, home))
     }
 
-    fn check_buyer(&self, holding: usize, buyer: usize) -> Result<usize, &'static str> {
+    fn check_buyer(&self, holding: usize, buyer: usize, coins: u64) -> Result<usize, &'static str> {
         let campaign = self.campaign().ok_or(NOT_HERE)?;
         let person = self.people.get(buyer).ok_or("Esa persona no existe.")?;
         if person.died.is_some() || buyer > usize::from(u16::MAX) {
@@ -290,7 +298,7 @@ impl World {
         if campaign.own_permille(home, &campaign.holdings.all[holding]) > 0 {
             return Err("Ya es de su casa.");
         }
-        if !campaign.can_pay(home, campaign.price(holding)) {
+        if !campaign.can_pay(home, coins) {
             return Err("No puede pagarlo y seguir comiendo.");
         }
         Ok(home)
@@ -299,7 +307,7 @@ impl World {
     /// Whether the followed household can sell something to somebody now.
     pub fn can_sell(&self, holding: usize, buyer: usize) -> Result<(), &'static str> {
         let (campaign, _) = self.own_property(holding)?;
-        self.check_buyer(holding, buyer)?;
+        self.check_buyer(holding, buyer, campaign.price(holding))?;
         let owner = campaign.landlord(holding).ok_or(NOT_YOURS)?;
         if campaign.thinks_of(buyer, owner) <= rules().prices.least_opinion {
             return Err("No quiere tratos contigo.");
@@ -309,7 +317,8 @@ impl World {
 
     pub fn sell_holding(&mut self, holding: usize, buyer: usize) -> Result<(), &'static str> {
         self.can_sell(holding, buyer)?;
-        self.trade(holding, buyer);
+        let price = self.campaign().map_or(0, |c| c.price(holding));
+        self.trade(holding, buyer, price);
         self.property_order(|tick| Input::Sell {
             tick,
             holding,
@@ -321,7 +330,7 @@ impl World {
     /// Whether somebody of the followed household can buy something now.
     pub fn can_buy(&self, holding: usize, buyer: usize) -> Result<(), &'static str> {
         let (campaign, home) = self.property(holding)?;
-        if self.check_buyer(holding, buyer)? != home {
+        if self.check_buyer(holding, buyer, campaign.cost_of(holding))? != home {
             return Err("No es de tu casa.");
         }
         match campaign.holdings.all[holding].parts[0].owner {
@@ -342,7 +351,8 @@ impl World {
 
     pub fn buy_holding(&mut self, holding: usize, buyer: usize) -> Result<(), &'static str> {
         self.can_buy(holding, buyer)?;
-        self.trade(holding, buyer);
+        let price = self.campaign().map_or(0, |c| c.cost_of(holding));
+        self.trade(holding, buyer, price);
         self.property_order(|tick| Input::Buy {
             tick,
             holding,
@@ -351,10 +361,9 @@ impl World {
         Ok(())
     }
 
-    fn trade(&mut self, holding: usize, buyer: usize) {
+    fn trade(&mut self, holding: usize, buyer: usize, price: u64) {
         let mut campaign = self.campaign.take().expect("validated property");
         let home = campaign.lives[buyer].household;
-        let price = campaign.price(holding);
         campaign.change_hands(self, holding, home, price, None);
         self.campaign = Some(campaign);
     }
@@ -363,11 +372,7 @@ impl World {
     /// it, or a house's rent against the custom, both in permille.
     pub fn set_rent(&mut self, holding: usize, rent: u16) -> Result<(), &'static str> {
         let (campaign, _) = self.own_property(holding)?;
-        let rule = &rules().prices;
-        let [least, most] = match campaign.holdings.all[holding].kind {
-            HoldingKind::Field => rule.field_rent,
-            HoldingKind::House => rule.house_rent,
-        };
+        let [least, most] = rent_limits(campaign.holdings.all[holding].kind);
         if !(least..=most).contains(&rent) {
             return Err("Nadie aceptaría ese alquiler.");
         }

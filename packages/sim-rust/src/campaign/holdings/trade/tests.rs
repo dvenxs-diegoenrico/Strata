@@ -327,3 +327,25 @@ fn orders_replay_to_the_same_world() {
     assert_eq!(state(&back).holdings.all, state(&world).holdings.all);
     assert_eq!(replay::encode(&back), save);
 }
+
+#[test]
+fn an_order_pays_what_is_asked_like_everybody_else() {
+    let mut world = start(1);
+    let (seller, buyer) = (family(state(&world), 0, 0), family(state(&world), 0, 1));
+    let field = owned_field(state(&world));
+    let ask = with(&mut world, |campaign, world| {
+        let owner = campaign.heads(world, seller)[0];
+        campaign.holdings.all[field].parts = shared(&[owner]);
+        campaign.homes[buyer].coins = 100_000;
+        campaign.homes[seller].coins = 0;
+        // Two months on sale without a buyer.
+        campaign.day += 56;
+        campaign.holdings.offers.insert(field, campaign.day - 56);
+        campaign.asked(field).unwrap()
+    });
+    assert!(ask < state(&world).price(field));
+    let head = state(&world).heads(&world, buyer)[0];
+    world.follow(head).unwrap();
+    world.buy_holding(field, head).unwrap();
+    assert_eq!(state(&world).homes[buyer].coins, 100_000 - ask);
+}

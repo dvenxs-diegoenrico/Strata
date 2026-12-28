@@ -124,7 +124,7 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
-pub use holdings::{Holding, HoldingKind, Mercy, Owner, Part, Roof, Standing};
+pub use holdings::{rent_limits, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};

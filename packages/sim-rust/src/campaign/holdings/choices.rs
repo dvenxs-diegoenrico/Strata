@@ -32,24 +32,32 @@ impl Campaign {
     /// What is on sale in a town and what is asked for it: what its people offer, and all that
     /// came to the town for want of heirs.
     pub fn on_sale(&self, town: usize) -> Vec<(usize, u64)> {
-        let rule = &rules().choices;
         let all = self.holdings.all.iter().enumerate();
         all.filter(|(_, h)| h.town == town && !h.gone)
-            .filter_map(|(id, h)| {
-                let ask = match h.parts[0].owner {
-                    Owner::Common => return None,
-                    Owner::Town(_) => 1_000,
-                    Owner::Person(_) => {
-                        let since = *self.holdings.offers.get(&id)?;
-                        let months = u64::from((self.day - since) / DAYS_PER_MONTH);
-                        1_000u64
-                            .saturating_sub(months * rule.down_permille)
-                            .max(rule.least_ask_permille)
-                    }
-                };
-                Some((id, (self.price(id) * ask / 1_000).max(1)))
-            })
+            .filter_map(|(id, _)| Some((id, self.asked(id)?)))
             .collect()
+    }
+
+    /// What is asked for a thing that is on sale: less each month that nobody takes it.
+    pub fn asked(&self, holding: usize) -> Option<u64> {
+        let rule = &rules().choices;
+        let ask = match self.holdings.all[holding].parts[0].owner {
+            Owner::Common => return None,
+            Owner::Town(_) => 1_000,
+            Owner::Person(_) => {
+                let since = *self.holdings.offers.get(&holding)?;
+                let months = u64::from((self.day - since) / DAYS_PER_MONTH);
+                1_000u64
+                    .saturating_sub(months * rule.down_permille)
+                    .max(rule.least_ask_permille)
+            }
+        };
+        Some((self.price(holding) * ask / 1_000).max(1))
+    }
+
+    /// What somebody would pay for a thing: what is asked, or its price if it is not on sale.
+    pub fn cost_of(&self, holding: usize) -> u64 {
+        self.asked(holding).unwrap_or_else(|| self.price(holding))
     }
 
     /// A month of property, after rents: dues, offers, purchases and new rents.

@@ -35,7 +35,7 @@ pub(super) struct HouseCare {
 /// What a household owes for its roof.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct Arrears {
-    coins: u64,
+    pub coins: u64,
     pub months: u32,
     event: Option<usize>,
     /// What the owner has said they will do.
