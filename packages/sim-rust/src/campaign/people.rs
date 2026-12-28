@@ -223,11 +223,7 @@ impl Campaign {
                 resident.needs[1] = resident.needs[1].saturating_add(ease);
             }
             resident.needs[0] = 255 - felt * 2;
-            for (peer, opinion) in &mut resident.opinions {
-                if self.psyche.opinion_fades(id, *peer) {
-                    *opinion -= opinion.signum();
-                }
-            }
+            self.psyche.fade_opinions(id, &mut resident.opinions);
             let pending = self.pending.remove(&id);
             let decision_rng = world
                 .rng

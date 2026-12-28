@@ -13,13 +13,16 @@ pub(super) struct Reason {
 }
 
 impl Psyche {
-    /// Whether a person's opinion of another wears away this week: always with the layer off, and
-    /// with it on unless they still remember something they lay at that person's door.
-    pub(in super::super) fn opinion_fades(&self, person: usize, peer: usize) -> bool {
-        self.minds.get(person).is_none_or(|mind| {
-            let about = |memory: &Memory| memory.blame == Blame::Person(peer);
-            mind.names == 0 || !mind.memories.iter().any(about)
-        })
+    /// A person's opinions wear away with the week: all of them with the layer off, and with it on
+    /// those of anyone they do not still remember something they lay at the door of.
+    pub(in super::super) fn fade_opinions(&self, person: usize, opinions: &mut [(usize, i8)]) {
+        let mind = self.minds.get(person).filter(|mind| mind.names > 0);
+        for (peer, opinion) in opinions {
+            let about = |memory: &Memory| memory.blame == Blame::Person(*peer);
+            if !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
+                *opinion -= opinion.signum();
+            }
+        }
     }
 
     /// Forgets the reasons of the opinions a person no longer has. After every change to them, for
@@ -190,14 +193,18 @@ impl Mind {
     /// week it has lasted.
     fn fade(&mut self, day: u32) {
         let every = rules().memory.fade_weeks;
-        self.memories.retain_mut(|memory| {
+        let mut faded = false;
+        for memory in self.memories.iter_mut().filter(|memory| !memory.formative) {
             let weeks = (day - memory.day) / DAYS_PER_WEEK;
-            if !memory.formative && weeks > 0 && weeks.is_multiple_of(every) {
+            if weeks > 0 && weeks.is_multiple_of(every) {
                 memory.weight = memory.weight.saturating_sub(1);
+                faded = true;
             }
-            memory.weight > 0
-        });
-        self.tally();
+        }
+        if faded {
+            self.memories.retain(|memory| memory.weight > 0);
+            self.tally();
+        }
     }
 
     /// Notes anew what `wounds` and `names` say of the memories. After every change to them.

@@ -375,6 +375,8 @@ fn with_the_layer_off_nothing_is_kept() {
     day_ends(&mut world);
     let psyche = &world.campaign().unwrap().psyche;
     assert!(psyche.tones.is_empty() && psyche.minds.is_empty() && psyche.seen == 0);
-    assert!(psyche.opinion_fades(0, 1), "opinions wear away as ever");
+    let mut opinions = [(1, 60), (2, -60)];
+    psyche.fade_opinions(0, &mut opinions);
+    assert_eq!(opinions, [(1, 59), (2, -59)], "opinions wear away as ever");
     assert_eq!(world.campaign().unwrap().opinion_reason(0, 1), None);
 }

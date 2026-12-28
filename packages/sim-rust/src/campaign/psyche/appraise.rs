@@ -154,7 +154,7 @@ impl Campaign {
                 .max(tuning.floor),
         );
         // 50 is an ordinary temperament (`character.rs`).
-        let nerves = 100 + i64::from(reached.nerves) - 50;
+        let nerves = 100 + i64::from(self.lives[person].traits[4]) - 50;
         let amount = i64::from(blow.amount) * bond * news * nerves / 1_000_000;
         amount.min(255) as u8
     }
