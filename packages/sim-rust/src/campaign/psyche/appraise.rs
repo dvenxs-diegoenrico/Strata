@@ -27,6 +27,18 @@ impl Campaign {
         }
     }
 
+    /// Says whom an event befell when it names nobody. Nothing with the layer off.
+    pub(in super::super) fn psyche_befell(&mut self, event: usize, people: Vec<usize>) {
+        if self.psyche.on {
+            self.psyche.unnamed.insert(event, people);
+        }
+    }
+
+    #[cfg(test)]
+    pub(in super::super) fn psyche_unnamed(&self, event: usize) -> &[usize] {
+        &self.psyche.unnamed[&event]
+    }
+
     /// The end of the day: everyone judges what has happened since the last one.
     pub(in super::super) fn psyche_day(&mut self, world: &World) {
         if !self.psyche.on {
@@ -63,6 +75,7 @@ impl Campaign {
             }
         }
         self.psyche.tones.clear();
+        self.psyche.unnamed.clear();
         for turn in turns {
             self.tell_turn(world, &turn);
         }

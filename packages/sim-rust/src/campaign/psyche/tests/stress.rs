@@ -271,6 +271,8 @@ fn mourning_changes_the_week() {
         (quiet, work)
     };
     let ((calm_quiet, calm_work), (quiet, work)) = (lived(0), lived(220));
-    println!("rest and prayer {calm_quiet} to {quiet}, work {calm_work} to {work}");
-    assert!(quiet > calm_quiet && work < calm_work);
+    assert!(
+        quiet > calm_quiet && work < calm_work,
+        "rest and prayer {calm_quiet} to {quiet}, work {calm_work} to {work}"
+    );
 }

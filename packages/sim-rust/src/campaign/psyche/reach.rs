@@ -141,9 +141,13 @@ impl Campaign {
         event: usize,
         around: &Neighbourhood,
     ) -> Vec<Reached> {
+        let unnamed = self.psyche.unnamed.get(&event);
         let event = &self.events[event];
-        let subjects = subjects(entry, event);
-        let mut near = self.near(world, event, subjects, &around.acquaintances);
+        let (named, subjects) = match unnamed {
+            Some(people) => (&people[..], &people[..]),
+            None => (&event.actors[..], subjects(entry, event)),
+        };
+        let mut near = self.near(world, named, subjects, &around.acquaintances);
         near.retain(|link| entry.reaches(link.role) && world.people[link.person].died.is_none());
         // A stable sort: of two subjects a person is as close to, the first named counts.
         near.sort_by_key(|link| (link.person, link.role as usize));
@@ -184,12 +188,12 @@ impl Campaign {
     fn near(
         &self,
         world: &World,
-        event: &Event,
+        named: &[usize],
         subjects: &[usize],
         acquaintances: &[Link],
     ) -> Vec<Link> {
         let mut near = Vec::new();
-        for &person in &event.actors {
+        for &person in named {
             let (role, subject) = match subjects.first() {
                 _ if subjects.contains(&person) => (Role::Subject, person),
                 Some(&subject) => (Role::Other, subject),
@@ -211,8 +215,9 @@ impl Campaign {
                     });
                 }
             };
-            // As it stands at the end of the day, after its weddings and guardians: a wedding is
-            // judged from the new home, and an orphan's day from the one that took them in.
+            // As it stands at the end of the day, after its weddings and guardians, and after what
+            // the player ordered since the day before: a wedding is judged from the new home, and an
+            // orphan's day from the one that took them in.
             for &member in &self.homes[self.lives[subject].household].members {
                 tie(member, Role::Household);
             }

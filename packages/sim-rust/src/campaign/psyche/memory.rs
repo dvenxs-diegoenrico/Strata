@@ -214,11 +214,10 @@ impl Mind {
     }
 }
 
-/// The place of a kind of event in `Mind::wounds`.
+/// The place of a kind of event in `Mind::wounds`. Past the last place there is, every one of them:
+/// whoever carries a wound of such a kind is asked about all, and nobody is passed over by mistake.
 pub(super) fn bit(kind: EventKind) -> u128 {
-    // `Feeling` is the last kind.
-    const { assert!((EventKind::Feeling as u32) < u128::BITS) };
-    1 << kind as u32
+    1_u128.checked_shl(kind as u32).unwrap_or(u128::MAX)
 }
 
 /// The person someone holds answerable, if it is one.

@@ -235,6 +235,8 @@ pub(super) struct Psyche {
     /// By event: whether it was good or bad news for its subject, for the kinds that can be both.
     /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
+    /// By event: those it befell though it names nobody. Only for events not judged yet, too.
+    unnamed: BTreeMap<usize, Vec<usize>>,
     /// Every tone ever given, for the test of the places that give them.
     #[cfg(test)]
     given: Vec<(usize, i8)>,

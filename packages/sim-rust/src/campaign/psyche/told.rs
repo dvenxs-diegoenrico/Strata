@@ -2,7 +2,7 @@
 //! remembers of an event, no more than they know, and the page a line at a time. They are in the
 //! data (`rules/sight.rs`).
 use super::character::names;
-use super::rules::{rules, About};
+use super::rules::{rules, About, Lines};
 use super::view::sight;
 use super::*;
 
@@ -20,8 +20,7 @@ pub enum MindPart {
 }
 
 impl MindPart {
-    fn line(self) -> &'static str {
-        let lines = &sight().lines;
+    fn line(self, lines: &Lines) -> &str {
         match self {
             Self::Now => &lines.now,
             Self::Load => &lines.load,
@@ -33,9 +32,10 @@ impl MindPart {
         }
     }
 
-    /// What its line says before anything else: «Ahora», «Recuerda».
-    pub fn name(self) -> &'static str {
-        let line = self.line();
+    /// What its line says before anything else: «Ahora», «Recuerda», and «Al morir», «Recordaba» of
+    /// the dead.
+    pub fn name(self, alive: bool) -> &'static str {
+        let line = self.line(sight().lines(alive));
         line.split('{')
             .next()
             .unwrap_or(line)
@@ -64,8 +64,7 @@ impl Told {
         }
     }
 
-    fn whole(&self) -> String {
-        let lines = &sight().lines;
+    fn whole(&self, lines: &Lines) -> String {
         match self.part {
             _ if self.note.is_empty() => self.text.clone(),
             MindPart::Memory | MindPart::Early => with(&lines.recalled, &self.text, &self.note),
@@ -79,7 +78,8 @@ impl Campaign {
     pub fn mind_lines(&self, world: &World, person: usize) -> Option<Vec<String>> {
         let page = self.mind_view(world, person)?;
         let told = self.mind_told(world, person, &page);
-        let line = |part: MindPart, text: &str| part.line().replace("{texto}", text);
+        let words = sight().lines(world.alive(person));
+        let line = |part: MindPart, text: &str| part.line(words).replace("{texto}", text);
         let strength = |level: u8| {
             let mut words = sight().strengths.iter().rev();
             let word = words.find(|(from, _)| *from <= level);
@@ -93,11 +93,13 @@ impl Campaign {
         });
         let feelings: Vec<String> = feelings.collect();
         let now = match feelings.is_empty() {
-            true => now.iter().map(|said| said.whole()).collect(),
+            true => now.iter().map(|said| said.whole(words)).collect(),
             false => feelings.join("; "),
         };
         let first = std::iter::once(line(MindPart::Now, &now));
-        let rest = rest.into_iter().map(|said| line(said.part, &said.whole()));
+        let rest = rest
+            .into_iter()
+            .map(|said| line(said.part, &said.whole(words)));
         Some(first.chain(rest).collect())
     }
 
@@ -108,7 +110,7 @@ impl Campaign {
             return Vec::new();
         };
         let (sight, female) = (sight(), usize::from(who.female));
-        let words = &sight.lines;
+        let words = sight.lines(who.died.is_none());
         let of = |line: &str, text: &str| line.replace("{texto}", text);
         let mut told: Vec<Told> = page
             .feelings
