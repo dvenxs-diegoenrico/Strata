@@ -80,8 +80,8 @@ fn baking_is_paid_from_home_to_home() {
     rich(&mut world, client);
     let campaign = world.campaign().unwrap();
     let people = campaign.homes[client].members.len() as u64;
-    assert_eq!(campaign.making_price(0, Order::Bread), 3, "a quarter of 10");
-    let paid = 3 * people;
+    assert_eq!(campaign.making_price(0, Order::Bread), 4, "a third of 10");
+    let paid = 4 * people;
     let (total, purse, till) = (
         campaign.total_coins(),
         campaign.homes[client].coins,

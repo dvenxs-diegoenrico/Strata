@@ -226,6 +226,8 @@ impl Campaign {
         let count = here.len();
         let start = (self.day / DAYS_PER_MONTH) as usize;
         let price = self.hand_price(town);
+        // Whoever can pay the cheaper of the two asks for bread.
+        let least = self.making_price(town, Order::Bread).min(price);
         let keep = rules().good_hand.keep_bread_days;
         let mut makers: Vec<(usize, usize)> = self
             .good_hands(town)
@@ -241,7 +243,7 @@ impl Campaign {
         };
         let clients: Vec<usize> = (0..count)
             .map(|i| here[(i + start) % count])
-            .filter(|&home| !bakes(home) && self.can_order(town, home, price, keep))
+            .filter(|&home| !bakes(home) && self.can_order(town, home, least, keep))
             .collect();
         for &home in &clients {
             self.goods.neighbours.asked[town] += self.homes[home].members.len() as u32;
@@ -266,11 +268,15 @@ impl Campaign {
                     self.place_order(town, home, Order::Bread, coins);
                     continue;
                 }
+                let can_pay = self.can_order(town, home, price, keep);
                 let found = makers.iter().position(|&(maker, room)| {
                     let feels = self.feeling(home, maker);
                     let near = kin.contains(&self.lives[maker].household)
                         || feels.1 >= rules().good_hand.friend_from;
-                    room >= people && feels.0 > rules().good_hand.enemy_from && (near || !close)
+                    room >= people
+                        && can_pay
+                        && feels.0 > rules().good_hand.enemy_from
+                        && (near || !close)
                 });
                 if let Some(found) = found {
                     makers[found].1 -= people;

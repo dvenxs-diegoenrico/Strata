@@ -12,6 +12,7 @@ pub(super) struct BeerRule {
     keep_days: u32,
     pub brewer_serves: u32,
     first_weeks: u32,
+    asked_from: u32,
     growth_percent: u32,
     stop_grain_days: u32,
     most_percent: u64,
@@ -45,6 +46,9 @@ pub(super) struct Cellar {
     /// (day it was ready, weeks), oldest first.
     barrels: Vec<(u32, u32)>,
     sold: u32,
+    /// Treats that could have paid for a beer, this month and the last.
+    thirst: u32,
+    asked: u32,
     /// What it means to have ready each week.
     aim: u32,
     price: u64,
@@ -70,6 +74,31 @@ impl Campaign {
     /// Weeks of beer the town asks for, to know how many people should make it.
     pub(super) fn beer_wanted(&self, town: usize) -> u32 {
         self.goods.shops.beer[town].aim
+    }
+
+    /// A new month of treats, for a town that wonders whether to brew.
+    pub(super) fn count_thirst(&mut self, town: usize) {
+        let cellar = &mut self.goods.shops.beer[town];
+        cellar.asked = std::mem::take(&mut cellar.thirst);
+    }
+
+    pub(super) fn few_drinkers(&self, town: usize) -> bool {
+        self.goods.shops.beer[town].asked < rules().workshops.beer.asked_from
+    }
+
+    /// What a week of beer would cost in a town that has none: its grain, and a day's wage for each
+    /// small batch.
+    fn beer_guess(&self, town: usize) -> u64 {
+        let rule = &rules().workshops;
+        let weeks = rule.beer.first_weeks;
+        let batch = self.beer_grain_cost(town, weeks) + self.goods.homes.day_wage[town];
+        (batch * rule.margin_percent).div_ceil(u64::from(weeks) * 100)
+    }
+
+    fn beer_grain_cost(&self, town: usize, weeks: u32) -> u64 {
+        let grain = u64::from(weeks * rules().workshops.beer.grain_week);
+        let day = u64::from(intervention::GRAIN_PER_DAY);
+        (grain * u64::from(self.markets[town].price)).div_ceil(day)
     }
 
     /// A new week in every brewery.
@@ -118,37 +147,34 @@ impl Campaign {
         let rule = &rules().workshops.beer;
         let stock = self.beer(town);
         let shop = &self.goods.shops.open[town][index];
-        let hands = shop.workers.len() as u32 * rule.brewer_serves;
+        let hands = shop.workers.len() as u32 * shop.days * rule.brewer_serves / DAYS_PER_WEEK;
         let average = self.goods.homes.day_wage[town];
         let wages: u64 = shop
             .workers
             .iter()
             .map(|&id| average * u64::from(self.wage_permille(id)) / 1_000)
             .sum::<u64>()
-            * u64::from(DAYS_PER_WEEK);
+            * u64::from(shop.days);
         let till = shop.till;
-        let bread = u64::from(self.markets[town].price);
         let cellar = &mut self.goods.shops.beer[town];
         let sold = std::mem::take(&mut cellar.sold);
         cellar.aim = (sold * rule.growth_percent)
             .div_ceil(100)
             .max(rule.first_weeks);
         let aim = cellar.aim.min(hands);
-        let cost = |weeks: u32| {
-            let day = u64::from(intervention::GRAIN_PER_DAY);
-            (u64::from(weeks * rule.grain_week) * bread).div_ceil(day)
-        };
         let mut weeks = aim.saturating_sub(stock.saturating_sub(aim));
-        while weeks > 0 && cost(weeks) > till {
+        while weeks > 0 && self.beer_grain_cost(town, weeks) > till {
             weeks -= 1;
         }
-        let each = cost(aim) + wages;
+        let paid = self.beer_grain_cost(town, weeks);
+        let each = self.beer_grain_cost(town, aim) + wages;
+        let cellar = &mut self.goods.shops.beer[town];
         cellar.price = (each * rules().workshops.margin_percent)
             .div_ceil(u64::from(aim.max(1)) * 100)
             .max(1);
         cellar.vat = weeks;
-        cellar.vat_paid = cost(weeks);
-        let (grain, paid) = (weeks * rule.grain_week, cellar.vat_paid);
+        cellar.vat_paid = paid;
+        let grain = weeks * rule.grain_week;
         let shops = &mut self.goods.shops;
         shops.beer_totals.grain += u64::from(grain);
         let shop = &mut shops.open[town][index];
@@ -201,16 +227,19 @@ impl Campaign {
         cost: u64,
     ) -> u64 {
         let rule = &rules().workshops.beer;
+        if !self.goods.on || age < rule.from_age {
+            return 0;
+        }
         let Some(index) = self.working(town, WorkshopKind::Brewery) else {
+            if self.beer_guess(town) * 100 <= cost * rule.most_percent {
+                self.goods.shops.beer[town].thirst += 1;
+            }
             return 0;
         };
         let shops = &mut self.goods.shops;
         let cellar = &mut shops.beer[town];
         let price = cellar.price;
-        if age < rule.from_age
-            || cellar.barrels.is_empty()
-            || price * 100 > cost * rule.most_percent
-        {
+        if cellar.barrels.is_empty() || price * 100 > cost * rule.most_percent {
             return 0;
         }
         cellar.barrels[0].1 -= 1;

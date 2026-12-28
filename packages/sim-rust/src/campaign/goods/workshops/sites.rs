@@ -16,6 +16,46 @@ pub(in super::super) struct Site {
     began: u32,
 }
 
+/// What a town may still need to start a workshop, in the order it is looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Missing {
+    Knowledge,
+    /// It has one already, or is building it.
+    Room,
+    /// One closed not long ago.
+    Time,
+    Oven,
+    Hands,
+    Customers,
+    Grain,
+    Builder,
+    Baker,
+    Coin,
+}
+
+impl Missing {
+    pub const ALL: [Self; 10] = [
+        Self::Knowledge,
+        Self::Room,
+        Self::Time,
+        Self::Oven,
+        Self::Hands,
+        Self::Customers,
+        Self::Grain,
+        Self::Builder,
+        Self::Baker,
+        Self::Coin,
+    ];
+}
+
+/// Who pays for a workshop.
+#[derive(Debug, Default)]
+struct Bill {
+    public: u64,
+    each: u64,
+    homes: Vec<usize>,
+}
+
 /// Days of the week a site is worked on.
 const SITE_DAYS: [u32; 2] = [1, 4];
 
@@ -37,29 +77,56 @@ impl Campaign {
                 .any(|site| site.town == town && site.kind == kind)
     }
 
+    /// The first thing a town still needs before a workshop of a kind can be started, if any.
+    pub fn shop_missing(&self, world: &World, town: usize, kind: WorkshopKind) -> Option<Missing> {
+        let mut all = Missing::ALL.into_iter();
+        all.find(|&what| self.lacks(world, town, kind, what))
+    }
+
+    pub(super) fn lacks(
+        &self,
+        world: &World,
+        town: usize,
+        kind: WorkshopKind,
+        what: Missing,
+    ) -> bool {
+        let rule = &rules().workshops;
+        match what {
+            Missing::Knowledge => self.goods.places[town].step < GoodsStep::Workshops,
+            Missing::Room => self.has_shop(town, kind),
+            Missing::Time => self.goods.shops.rest_until[town][kind as usize] > self.day,
+            Missing::Oven => {
+                kind != WorkshopKind::Bakery && self.working(town, WorkshopKind::Bakery).is_none()
+            }
+            Missing::Hands => self.shop_room(world, town) <= self.shop_hands(town),
+            Missing::Customers if kind == WorkshopKind::Brewery => self.few_drinkers(town),
+            Missing::Customers => self.goods.neighbours.asked[town] < rule.asked_from,
+            Missing::Grain => self.grain_days(world, town) < rule.of(kind).grain_days,
+            Missing::Builder => self.site_leader(world, town).is_none(),
+            Missing::Baker => {
+                kind == WorkshopKind::Bakery && self.first_baker(world, town).is_none()
+            }
+            Missing::Coin => {
+                let cost = self.site_cost(town, kind);
+                self.who_pays(world, town, cost).is_none()
+            }
+        }
+    }
+
     /// Starts at most one workshop: the oven, then the mill that grinds for it, then the brewery.
     pub(super) fn open_site(&mut self, world: &World, town: usize) {
         if self.goods.places[town].step < GoodsStep::Workshops {
             return;
         }
-        let rule = &rules().workshops;
-        let bread = self.grain_days(world, town);
-        let oven = self.working(town, WorkshopKind::Bakery).is_some();
-        let hands = self.shop_room(world, town) > self.shop_hands(town);
-        let asked = self.goods.neighbours.asked[town] >= rule.asked_from;
-        let wanted = [
-            (WorkshopKind::Bakery, asked),
-            (WorkshopKind::Mill, asked && oven),
-            (WorkshopKind::Brewery, oven),
+        let kinds = [
+            WorkshopKind::Bakery,
+            WorkshopKind::Mill,
+            WorkshopKind::Brewery,
         ];
-        let next = wanted.into_iter().find(|&(kind, wanted)| {
-            wanted
-                && hands
-                && bread >= rule.of(kind).grain_days
-                && self.goods.shops.rest_until[town][kind as usize] <= self.day
-                && !self.has_shop(town, kind)
-        });
-        if let Some((kind, _)) = next {
+        let next = kinds
+            .into_iter()
+            .find(|&kind| self.shop_missing(world, town, kind).is_none());
+        if let Some(kind) = next {
             self.begin_site(world, town, kind);
         }
     }
@@ -67,20 +134,21 @@ impl Campaign {
     /// Puts the coin together and calls the crew. False, and nothing paid, if either is missing.
     pub(super) fn begin_site(&mut self, world: &World, town: usize, kind: WorkshopKind) -> bool {
         let rule = rules().workshops.of(kind);
-        let Some(leader) = self.site_leader(world, town) else {
-            return false;
-        };
-        if kind == WorkshopKind::Bakery && self.first_baker(world, town).is_none() {
-            return false;
-        }
         let cost = self.site_cost(town, kind);
-        let Some(chest) = self.raise(world, town, cost) else {
+        let (Some(leader), Some(bill)) = (
+            self.site_leader(world, town),
+            self.who_pays(world, town, cost),
+        ) else {
             return false;
         };
+        for &home in &bill.homes {
+            self.homes[home].coins -= bill.each;
+        }
+        self.treasury[town] -= bill.public;
         self.goods.shops.sites.push(Site {
             town,
             kind,
-            chest,
+            chest: bill.public + bill.each * bill.homes.len() as u64,
             leader,
             crew: Vec::new(),
             days: rule.gather_days + rule.build_days,
@@ -99,13 +167,15 @@ impl Campaign {
 
     /// The treasury gives what it has above its works reserve, and the richest fifth of homes the
     /// rest in equal parts, none of them more than a small share of what it has. All or nothing.
-    fn raise(&mut self, world: &World, town: usize, cost: u64) -> Option<u64> {
+    fn who_pays(&self, world: &World, town: usize, cost: u64) -> Option<Bill> {
         let spare = self.treasury[town].saturating_sub(self.works_reserve(world, town));
         let public = spare.min(cost);
-        let rest = cost - public;
-        if rest == 0 {
-            self.treasury[town] -= public;
-            return Some(public);
+        let mut bill = Bill {
+            public,
+            ..Bill::default()
+        };
+        if public == cost {
+            return Some(bill);
         }
         let mut homes: Vec<usize> = self
             .active_homes
@@ -115,17 +185,12 @@ impl Campaign {
             .collect();
         homes.sort_by_key(|&home| (std::cmp::Reverse(self.homes[home].coins), home));
         homes.truncate(homes.len().div_ceil(5));
-        let each = rest.div_ceil(homes.len().max(1) as u64);
-        let most =
-            |home: usize| self.homes[home].coins * rules().workshops.rich_ask_permille / 1_000;
-        if homes.is_empty() || homes.iter().any(|&home| most(home) < each) {
-            return None;
-        }
-        for &home in &homes {
-            self.homes[home].coins -= each;
-        }
-        self.treasury[town] -= public;
-        Some(public + each * homes.len() as u64)
+        bill.each = (cost - public).div_ceil(homes.len().max(1) as u64);
+        // The poorest of them is the last.
+        let least = self.homes[*homes.last()?].coins;
+        let most = least * rules().workshops.rich_ask_permille / 1_000;
+        bill.homes = homes;
+        (bill.each <= most).then_some(bill)
     }
 
     /// The day's work on every site.

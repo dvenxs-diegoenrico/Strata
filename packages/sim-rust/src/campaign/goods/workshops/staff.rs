@@ -21,19 +21,27 @@ impl Campaign {
         held.into_iter().any(|holder| holder.person == person)
     }
 
-    fn best_for(&self, world: &World, town: usize, kind: WorkshopKind) -> Option<usize> {
+    fn best_for(
+        &self,
+        world: &World,
+        town: usize,
+        kind: WorkshopKind,
+        taken: &[usize],
+    ) -> Option<usize> {
         let skill = match kind {
             WorkshopKind::Mill => Skill::Building,
             WorkshopKind::Bakery | WorkshopKind::Brewery => Skill::Baking,
         };
         let here = world.living.iter().copied();
-        here.filter(|&id| self.workplace(id).is_none() && self.hireable(world, town, id))
-            .min_by_key(|&id| (std::cmp::Reverse(self.skill_in(id, skill)), id))
+        here.filter(|&id| {
+            !taken.contains(&id) && self.workplace(id).is_none() && self.hireable(world, town, id)
+        })
+        .min_by_key(|&id| (std::cmp::Reverse(self.skill_in(id, skill)), id))
     }
 
     /// Who would run a new oven: somebody who already bakes as well as a good hand.
     pub(super) fn first_baker(&self, world: &World, town: usize) -> Option<usize> {
-        self.best_for(world, town, WorkshopKind::Bakery)
+        self.best_for(world, town, WorkshopKind::Bakery, &[])
             .filter(|&id| self.skill_in(id, Skill::Baking) >= rules().good_hand.knows())
     }
 
@@ -80,32 +88,40 @@ impl Campaign {
             )
         });
         for shop in &mut shops {
-            let need = if shop.closed_until > self.day {
-                0
-            } else {
-                match shop.kind {
-                    WorkshopKind::Mill => rule.millers(asked, water),
-                    WorkshopKind::Bakery => rule.bakers(asked, miller),
-                    WorkshopKind::Brewery => beer.div_ceil(rule.beer.brewer_serves),
+            // Those who came last month and a few more; whoever asks, in a new one.
+            let more = shop.served * 11 / 10;
+            let week = match shop.kind {
+                WorkshopKind::Mill => rule.miller_days(if more > 0 { more } else { asked }, water),
+                WorkshopKind::Bakery => {
+                    rule.baker_days(if more > 0 { more.min(asked) } else { asked }, miller)
                 }
-                .max(1) as usize
+                // Half as much again, to grow into.
+                WorkshopKind::Brewery => days_a_week(beer * 3 / 2, rule.beer.brewer_serves),
             };
             // A place is kept for the miller, or everybody would grind by hand.
             let kept = usize::from(shop.kind == WorkshopKind::Bakery && miller);
-            let need = need.min(room.saturating_sub(kept));
+            let need = if shop.closed_until > self.day {
+                0
+            } else {
+                (week.div_ceil(DAYS_PER_WEEK) as usize).min(room.saturating_sub(kept))
+            };
             for id in shop.workers.drain(need.min(shop.workers.len())..) {
                 self.goods.shops.staff.remove(&id);
             }
             while shop.workers.len() < need {
-                let Some(id) = self.best_for(world, town, shop.kind) else {
+                let Some(id) = self.best_for(world, town, shop.kind, &shop.workers) else {
                     break;
                 };
                 shop.workers.push(id);
-                self.goods.shops.staff.insert(id, shop.kind);
                 // Whoever baked for the street does it here from now on.
                 self.leave_the_street(town, id);
             }
             room -= shop.workers.len();
+            let workers = shop.workers.len().max(1) as u32;
+            shop.days = week.div_ceil(workers).min(DAYS_PER_WEEK);
+            for &id in &shop.workers {
+                self.goods.shops.staff.insert(id, (shop.kind, shop.days));
+            }
         }
         shops.sort_by_key(|shop| shop.kind);
         self.goods.shops.open[town] = shops;
@@ -126,28 +142,38 @@ impl Campaign {
         let rule = &rules().workshops;
         let mill = self.working(town, WorkshopKind::Mill).is_some();
         let percent = if mill { 100 } else { rule.by_hand_percent };
-        let bakers = self.goods.shops.open[town][index].workers.len() as u32;
-        let room =
-            (bakers * rule.baker_serves * 100 / percent).min(self.goods.neighbours.asked[town]);
+        let bakery = &self.goods.shops.open[town][index];
+        let week = bakery.workers.len() as u32 * bakery.days;
+        let room = (week * rule.baker_serves * 100 / (percent * DAYS_PER_WEEK))
+            .min(self.goods.neighbours.asked[town]);
         // On bare hills there is wood for half of them.
         let bare = self.forest_state[town] == StockState::Spent;
         room as usize / (1 + usize::from(bare))
     }
 
     /// Sets what each workshop asks of a person for the month: its wages and a little more, shared
-    /// among those it can serve; never more than the neighbour asks for baking at home.
+    /// among those who came last month (in a new one, among most of those it can serve); never more than the neighbour asks for baking at home.
     pub(super) fn price_shops(&mut self, town: usize) {
         let rule = &rules().workshops;
-        let people = (self.oven_room(town) as u64).max(1);
+        let room = self.oven_room(town) as u64;
         let most = self.hand_price(town);
         let average = self.goods.homes.day_wage[town];
         let share = |campaign: &Self, kind: WorkshopKind| {
             let index = campaign.working(town, kind)?;
-            let workers = campaign.goods.shops.open[town][index].workers.iter();
-            let day: u64 = workers
+            let shop = &campaign.goods.shops.open[town][index];
+            let day: u64 = shop
+                .workers
+                .iter()
                 .map(|&id| average * u64::from(campaign.wage_permille(id)) / 1_000)
                 .sum();
-            let month = day * u64::from(DAYS_PER_MONTH);
+            let month = day * u64::from(shop.days * DAYS_PER_MONTH / DAYS_PER_WEEK);
+            let came = match (shop.served, kind) {
+                // Some of those who asked will go to a relative's.
+                (0, _) => room * 4 / 5,
+                (served, WorkshopKind::Bakery) => u64::from(served).min(room),
+                (served, _) => u64::from(served),
+            };
+            let people = came.max(1);
             Some((month * rule.margin_percent).div_ceil(people * 100).max(1))
         };
         let mill = share(self, WorkshopKind::Mill).map(|price| price.min(most.div_ceil(2)));

@@ -10,6 +10,7 @@ pub(super) mod staff;
 mod tests;
 
 pub use beer::BeerTotals;
+pub use sites::Missing;
 use sites::Site;
 
 /// Stable order.
@@ -36,9 +37,11 @@ pub struct Workshop {
     pub since: u32,
     pub till: u64,
     pub workers: Vec<usize>,
+    /// Days of the week each of them works here; the rest, in the fields.
+    pub days: u32,
     /// Shut by a fire until this day.
     pub closed_until: u32,
-    /// Months in a row it has not paid its own wages.
+    /// Months in a row it has neither earned its wages nor had them in the till.
     pub bad_months: u8,
     /// People it serves this month, and what each pays.
     pub served: u32,
@@ -120,19 +123,25 @@ impl Workshops {
         }
     }
 
-    /// Bakers for so many people; without a mill they grind by hand too.
-    fn bakers(&self, people: u32, mill: bool) -> u32 {
+    /// Days of baking a week for so many people; without a mill they grind by hand too.
+    fn baker_days(&self, people: u32, mill: bool) -> u32 {
         let percent = if mill { 100 } else { self.by_hand_percent };
-        (people * percent).div_ceil(self.baker_serves * 100)
+        days_a_week(people * percent, self.baker_serves * 100)
     }
 
-    fn millers(&self, people: u32, water: bool) -> u32 {
-        people.div_ceil(if water {
+    fn miller_days(&self, people: u32, water: bool) -> u32 {
+        let serves = if water {
             self.water_miller_serves
         } else {
             self.miller_serves
-        })
+        };
+        days_a_week(people, serves)
     }
+}
+
+/// Days of work a week for so many people, when somebody who works all week serves `serves`.
+fn days_a_week(people: u32, serves: u32) -> u32 {
+    (people * DAYS_PER_WEEK).div_ceil(serves).max(1)
 }
 
 /// Totals over the game.
@@ -147,8 +156,8 @@ pub struct ShopTotals {
 pub(super) struct Shops {
     open: [Vec<Workshop>; MAX_TOWNS],
     sites: Vec<Site>,
-    /// Who works in one, away from the fields.
-    staff: BTreeMap<usize, WorkshopKind>,
+    /// Who works in one, and how many days a week.
+    staff: BTreeMap<usize, (WorkshopKind, u32)>,
     /// The day from which a kind that closed may open again.
     rest_until: [[u32; 3]; MAX_TOWNS],
     totals: ShopTotals,
@@ -163,6 +172,7 @@ impl Workshop {
             since,
             till,
             workers: Vec::new(),
+            days: DAYS_PER_WEEK,
             closed_until: 0,
             bad_months: 0,
             served: 0,
@@ -181,7 +191,19 @@ impl Campaign {
 
     /// The workshop a person works in.
     pub fn workplace(&self, person: usize) -> Option<WorkshopKind> {
-        self.goods.shops.staff.get(&person).copied()
+        self.goods.shops.staff.get(&person).map(|&(kind, _)| kind)
+    }
+
+    /// Whether a person spends today in the workshop instead of the fields.
+    pub fn at_shop_today(&self, person: usize) -> bool {
+        let staff = self.goods.shops.staff.get(&person);
+        staff.is_some_and(|&(_, days)| (self.day + person as u32) % DAYS_PER_WEEK < days)
+    }
+
+    /// Whether a workshop is most of a person's week: then the fields do not count on them.
+    pub(in super::super) fn lives_off_shop(&self, person: usize) -> bool {
+        let staff = self.goods.shops.staff.get(&person);
+        staff.is_some_and(|&(_, days)| days > DAYS_PER_WEEK / 2)
     }
 
     pub fn shop_totals(&self) -> ShopTotals {
@@ -221,6 +243,7 @@ impl Campaign {
     /// for their work, and a new one if the town wants it and can pay.
     pub(super) fn monthly_shops(&mut self, world: &mut World) {
         for town in 0..self.town_count {
+            self.count_thirst(town);
             self.settle_shops(world, town);
             self.staff_shops(world, town);
             self.price_shops(town);
@@ -245,7 +268,8 @@ impl Campaign {
                 continue;
             }
             let short = shop.wages.saturating_sub(shop.income);
-            if short > 0 {
+            // A lean month is lived off the till; only one that the till cannot carry is bad.
+            if short > 0 && shop.till < shop.wages / 2 {
                 shop.bad_months += 1;
                 let help = short.min(float).min(self.treasury[town]);
                 self.treasury[town] -= help;
@@ -253,11 +277,13 @@ impl Campaign {
             } else {
                 shop.bad_months = 0;
             }
+            // Each beer is one of a treat, not a month of somebody's bread.
+            let few = shop.kind != WorkshopKind::Brewery && shop.served < rule.fewest_served;
             let keep = float + shop.wages;
             let spare = shop.till.saturating_sub(keep);
             shop.till -= spare;
             self.treasury[town] += spare;
-            if shop.bad_months >= rule.bad_months || shop.served < rule.fewest_served {
+            if shop.bad_months >= rule.bad_months || few {
                 closing.push(shop.kind);
             }
             (shop.income, shop.wages) = (0, 0);
@@ -345,7 +371,7 @@ impl Campaign {
                 for i in 0..self.goods.shops.open[town][index].workers.len() {
                     let id = self.goods.shops.open[town][index].workers[i];
                     let person = &world.people[id];
-                    if person.died.is_some() || person.town != town {
+                    if person.died.is_some() || person.town != town || !self.at_shop_today(id) {
                         continue;
                     }
                     let wage = average * u64::from(self.wage_permille(id)) / 1_000;

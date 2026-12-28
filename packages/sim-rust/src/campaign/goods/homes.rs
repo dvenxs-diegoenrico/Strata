@@ -250,7 +250,7 @@ impl Campaign {
             let life = &self.lives[id];
             let works = life.activity.works() || life.practitioner;
             workers[world.people[id].town] +=
-                u64::from(works && !self.making_today(id) && self.workplace(id).is_none());
+                u64::from(works && !self.making_today(id) && !self.at_shop_today(id));
         }
         for (wage, (paid, workers)) in self
             .goods

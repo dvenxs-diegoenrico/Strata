@@ -162,16 +162,101 @@ fn the_oven_takes_the_good_hands_customers() {
 }
 
 #[test]
-fn a_water_mill_needs_fewer_millers() {
-    let (dry, water) = (
-        rules().workshops.millers(0, false),
-        rules().workshops.millers(0, true),
+fn a_small_oven_is_lit_some_days_and_its_baker_farms_the_rest() {
+    let (mut world, baker) = open();
+    let campaign = change(&mut world);
+    campaign.goods.neighbours.asked[0] = 60;
+    let index = campaign.working(0, WorkshopKind::Bakery).unwrap();
+    campaign.goods.shops.open[0][index].served = 0;
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.staff_shops(&world, 0);
+    campaign.price_shops(0);
+    // 60 people by hand are three tenths of a baker: three days a week.
+    let bakery = &campaign.workshops(0)[0];
+    assert_eq!((bakery.workers.as_slice(), bakery.days), (&[baker][..], 3));
+    let start = campaign.day;
+    let there = (0..7).filter(|day| {
+        campaign.day = start + day;
+        campaign.at_shop_today(baker)
+    });
+    assert_eq!(there.count(), 3);
+    campaign.day = start;
+    assert!(
+        campaign.area_of(&world, baker).is_some(),
+        "still a hand of the fields"
     );
-    assert_eq!((dry, water), (0, 0));
-    assert_eq!(rules().workshops.millers(1_200, false), 3);
-    assert_eq!(rules().workshops.millers(1_200, true), 1);
-    let by_hand = rules().workshops.bakers(1_200, false);
-    assert_eq!((rules().workshops.bakers(1_200, true), by_hand), (6, 9));
+    // What 60 people pay covers its wages.
+    let month = 10 * 3 * 4;
+    assert!(campaign.making_price(0, Order::Bread) * 60 >= month);
+}
+
+#[test]
+fn the_price_is_shared_by_those_who_came() {
+    let (mut world, _) = open();
+    let campaign = change(&mut world);
+    // As many ask as last month, but half of them went to a cousin's oven.
+    let index = campaign.working(0, WorkshopKind::Bakery).unwrap();
+    let room = campaign.oven_room(0) as u32;
+    campaign.goods.shops.open[0][index].served = room;
+    campaign.price_shops(0);
+    let all = campaign.making_price(0, Order::Bread);
+    campaign.goods.shops.open[0][index].served = room / 2;
+    campaign.price_shops(0);
+    let half = campaign.making_price(0, Order::Bread);
+    assert!(half > all, "{half} {all}");
+    assert!(half <= campaign.hand_price(0));
+}
+
+#[test]
+fn an_oven_with_coin_in_its_till_rides_out_lean_months() {
+    let (mut world, _) = open();
+    let mut campaign = world.campaign.take().unwrap();
+    let index = campaign.working(0, WorkshopKind::Bakery).unwrap();
+    for month in 0..12 {
+        // A little short every month: it lives off what it had, and nobody helps.
+        let treasury = campaign.treasury[0];
+        let shop = &mut campaign.goods.shops.open[0][index];
+        (shop.till, shop.income, shop.wages, shop.served) = (900, 950, 1_000, 60);
+        shop.fresh = false;
+        campaign.settle_shops(&mut world, 0);
+        assert_eq!(campaign.workshops(0)[index].bad_months, 0, "month {month}");
+        assert_eq!(campaign.treasury[0], treasury);
+    }
+    for left in [2, 1] {
+        let shop = &mut campaign.goods.shops.open[0][index];
+        (shop.till, shop.income, shop.wages) = (0, 500, 1_000);
+        campaign.settle_shops(&mut world, 0);
+        assert_eq!(campaign.workshops(0)[index].bad_months, 3 - left);
+    }
+    let shop = &mut campaign.goods.shops.open[0][index];
+    (shop.till, shop.income, shop.wages) = (0, 500, 1_000);
+    campaign.settle_shops(&mut world, 0);
+    assert!(campaign.working(0, WorkshopKind::Bakery).is_none());
+}
+
+#[test]
+fn a_baker_works_for_those_who_come_not_for_those_who_ask() {
+    let (mut world, _) = open();
+    let mut campaign = world.campaign.take().unwrap();
+    let index = campaign.working(0, WorkshopKind::Bakery).unwrap();
+    campaign.goods.neighbours.asked[0] = 150;
+    campaign.goods.shops.open[0][index].served = 110;
+    campaign.staff_shops(&world, 0);
+    // 110 and a tenth more, by hand: 4.2 days a week, not the 5.3 of 150.
+    assert_eq!(campaign.workshops(0)[index].days, 5);
+    campaign.goods.shops.open[0][index].served = 150;
+    campaign.staff_shops(&world, 0);
+    assert_eq!(campaign.workshops(0)[index].days, 6);
+}
+
+#[test]
+fn a_water_mill_needs_fewer_millers() {
+    let mill = |people, water| rules().workshops.miller_days(people, water);
+    // Days of work a week: 500 people take one miller all week, or a third with water.
+    assert_eq!((mill(500, false), mill(500, true)), (7, 3));
+    assert_eq!(mill(0, true), 1);
+    let oven = |people, mill| rules().workshops.baker_days(people, mill);
+    assert_eq!((oven(300, true), oven(300, false)), (7, 11));
 }
 
 #[test]

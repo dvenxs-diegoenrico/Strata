@@ -115,8 +115,8 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
-    BeerTotals, GoodsStep, GoodsTotals, HomeTotals, Order, Owned, Quote, ShopTotals, Skill, Thing,
-    Way, Workshop, WorkshopKind,
+    BeerTotals, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned, Quote, ShopTotals,
+    Skill, Thing, Way, Workshop, WorkshopKind,
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
@@ -1424,7 +1424,7 @@ impl Campaign {
             let life = &self.lives[id];
             let age = person.age(world.month);
             let stage = &rules::life().stages[rules::life().stage(age)];
-            let weight = if self.making_today(id) || self.workplace(id).is_some() {
+            let weight = if self.making_today(id) || self.at_shop_today(id) {
                 0
             } else if life.activity.works() || life.practitioner {
                 stage.work_permille

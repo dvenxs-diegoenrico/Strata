@@ -24,7 +24,7 @@ fn brewery() -> World {
         .goods
         .shops
         .staff
-        .insert(brewer, WorkshopKind::Brewery);
+        .insert(brewer, (WorkshopKind::Brewery, 7));
     campaign.goods.shops.open[0].push(shop);
     campaign.day = campaign.day.next_multiple_of(DAYS_PER_WEEK);
     world
@@ -178,6 +178,18 @@ fn brewing_stops_before_hunger() {
 }
 
 #[test]
+fn a_small_brewery_that_pays_its_way_stays_open() {
+    let mut world = brewery();
+    let mut campaign = world.campaign.take().unwrap();
+    for _ in 0..6 {
+        let shop = &mut campaign.goods.shops.open[0][0];
+        (shop.fresh, shop.served, shop.income, shop.wages) = (false, 20, 1_000, 900);
+        campaign.settle_shops(&mut world, 0);
+        assert!(campaign.working(0, WorkshopKind::Brewery).is_some());
+    }
+}
+
+#[test]
 fn beer_spoils() {
     let mut world = brewery();
     week(&mut world);
@@ -261,7 +273,25 @@ fn a_brewery_waits_for_the_oven_and_for_plenty() {
         shop.workers.push(baker);
         campaign.goods.shops.open[0].push(shop);
     }
+    assert!(started(&ready).is_empty(), "nobody has asked for a drink");
+    let campaign = change(&mut ready);
+    for _ in 0..40 {
+        // With no brewery, whoever could have paid for a beer is remembered.
+        assert_eq!(campaign.buy_beer(0, home, 30, 1_000), 0);
+        assert_eq!(campaign.buy_beer(0, home, 30, 2), 0);
+    }
+    assert!(
+        started(&ready).is_empty(),
+        "asked this month, looked at the next"
+    );
+    change(&mut ready).count_thirst(0);
     assert_eq!(started(&ready), [WorkshopKind::Brewery]);
+    let mut fewer = ready.clone();
+    for _ in 0..39 {
+        change(&mut fewer).buy_beer(0, home, 30, 1_000);
+    }
+    change(&mut fewer).count_thirst(0);
+    assert!(started(&fewer).is_empty());
     let day = ready.towns[0].population * intervention::GRAIN_PER_DAY;
     change(&mut ready).markets[0].grain = day * 179;
     assert!(started(&ready).is_empty());
