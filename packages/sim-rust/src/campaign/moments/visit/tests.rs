@@ -233,3 +233,16 @@ fn a_waiting_visit_survives_a_save() {
     }
     assert!(found, "nobody came");
 }
+
+#[test]
+fn whoever_was_comforted_that_same_day_no_longer_asks() {
+    let mut case = case().thinking(55);
+    let (id, visitor) = (case.id, case.visitor);
+    let mut campaign = case.world.campaign.take().unwrap();
+    assert!(campaign.comes_to(&case.world, visitor, id, Activity::Socialize));
+    // Their own week took the followed life to the visitor before the day was over.
+    campaign.after(&case.world, id, visitor, Act::Comfort, None);
+    campaign.daily_visits(&mut case.world);
+    case.world.campaign = Some(campaign);
+    assert!(case.world.moment(id).is_none());
+}

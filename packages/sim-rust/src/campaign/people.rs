@@ -271,7 +271,7 @@ impl Campaign {
                 }
                 activity = planned;
             }
-            if !paid && self.followed == Some(id) {
+            if ties && !paid && self.followed == Some(id) {
                 target = self.picked(world, id, activity).or(target);
                 self.ties.seat.saw(target, self.day);
             }

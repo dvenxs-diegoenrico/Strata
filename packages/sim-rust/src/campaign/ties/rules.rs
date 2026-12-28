@@ -67,6 +67,7 @@ pub(in super::super) struct Blocked {
     pub gone: String,
     pub dead: String,
     pub rival: String,
+    pub answer: String,
     pub soon: String,
     pub no_days: String,
     pub owed: String,

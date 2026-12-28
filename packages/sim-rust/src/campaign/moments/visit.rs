@@ -128,7 +128,8 @@ impl Campaign {
         }
     }
 
-    /// While both live in the same town, and not together. A friend, while the trouble lasts.
+    /// While both live in the same town, and not together. A friend, while the trouble lasts
+    /// and nothing else of this day has comforted them.
     pub(super) fn visit_stands(
         &self,
         world: &World,
@@ -140,7 +141,7 @@ impl Campaign {
         other.died.is_none()
             && other.town == world.people[person].town
             && self.lives[person].household != self.lives[visitor].household
-            && (quarrel || self.trouble(visitor).is_some())
+            && (quarrel || self.can_comfort(person, visitor))
     }
 
     fn gift_of(&self, person: usize) -> u64 {

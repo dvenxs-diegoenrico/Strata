@@ -392,3 +392,60 @@ fn without_the_layer_or_its_seat_no_order_is_taken() {
         assert_eq!(case.campaign().inputs.len(), orders);
     }
 }
+
+/// The game stands still while something waits, but its pages can still be opened.
+#[test]
+fn nothing_is_done_with_anyone_while_an_answer_waits() {
+    let mut case = seat();
+    let (friend, other) = (case.others[0], case.others[1]);
+    case.regard(friend, 60, 10);
+    case.regard(other, 10, 10);
+    case.edit().lives[friend].condition = Some(Condition::Fever);
+    case.edit().lives[friend].illness_until = 10_000;
+    let mut campaign = case.world.campaign.take().unwrap();
+    assert!(campaign.comes_to(&case.world, friend, case.id, Activity::Socialize));
+    campaign.daily_visits(&mut case.world);
+    case.world.campaign = Some(campaign);
+    assert!(case.world.moment(case.id).is_some());
+    let orders = case.campaign().inputs.len();
+    for peer in [friend, other] {
+        assert_eq!(
+            case.talk(peer, Act::Talk),
+            Err("Antes tienes algo que responder.")
+        );
+    }
+    assert!(case.talk(friend, Act::Comfort).is_err());
+    assert_eq!(case.campaign().inputs.len(), orders);
+    let known = case.world.people_known(case.id);
+    let shown = known.iter().flat_map(|known| &known.acts);
+    assert!(shown.clone().count() > 0 && shown.clone().all(|(_, why)| why.is_some()));
+    case.world.answer(case.id, Some(0)).unwrap();
+    case.talk(other, Act::Talk).unwrap();
+}
+
+#[test]
+fn one_coin_is_told_as_one() {
+    let mut case = seat();
+    let peer = case.others[0];
+    case.regard(peer, 10, 10);
+    case.set_coins(case.id, 101);
+    case.talk(peer, Act::Gift).unwrap();
+    let text = &case.campaign().events().last().unwrap().text;
+    assert!(
+        text.contains("1 moneda") && !text.contains("monedas"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_friendship_made_by_comforting_points_at_it() {
+    let mut case = seat();
+    let peer = case.others[0];
+    case.regard(peer, 45, 45);
+    case.edit().lives[peer].condition = Some(Condition::Fever);
+    case.talk(peer, Act::Comfort).unwrap();
+    let mut told = case.campaign().events();
+    let comfort = told.find(|event| event.kind == EventKind::Talk).unwrap().id;
+    let friends = told.find(|event| event.text.contains("amistad")).unwrap();
+    assert_eq!(friends.cause, Some(comfort));
+}

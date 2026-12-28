@@ -176,6 +176,7 @@ impl Campaign {
         act: Act,
         cause: Option<usize>,
     ) {
+        let mut cause = cause;
         if act == Act::Comfort {
             let until = self.day + rules().comfort_days;
             self.ties.comforted.insert([id, peer], until);
@@ -184,6 +185,7 @@ impl Campaign {
             let town = Some(world.people[id].town);
             let event = self.event_add(EventKind::Talk, town, &[id, peer], trouble, text);
             self.psyche_tone(event, 1);
+            cause = cause.or(Some(event));
         }
         let opinions = act.opinions();
         if opinions != [0, 0] {

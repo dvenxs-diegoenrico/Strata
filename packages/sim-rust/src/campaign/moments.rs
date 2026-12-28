@@ -21,6 +21,7 @@ mod about;
 mod accusation;
 mod asking;
 mod card;
+pub(super) use card::coins as amount;
 mod leaving;
 mod levy;
 mod matches;
@@ -252,6 +253,11 @@ impl Campaign {
             .iter()
             .position(|moment| moment.person == person && self.stands(world, moment))
             .filter(|_| self.has_seat(person))
+    }
+
+    /// Whether something waits for this person's answer.
+    pub(super) fn asked(&self, world: &World, person: usize) -> bool {
+        self.waiting_for(world, person).is_some()
     }
 
     /// The start of a day: what still waits is decided by character.

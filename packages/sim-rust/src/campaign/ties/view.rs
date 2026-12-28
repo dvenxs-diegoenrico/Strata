@@ -88,7 +88,7 @@ impl Campaign {
                 &texts.tale,
             ];
             let shown = why.is_none_or(|why| !absurd.iter().any(|text| *text == why));
-            shown.then(|| (act, why.or_else(|| self.no_time(person, id))))
+            shown.then(|| (act, why.or_else(|| self.no_time(world, person, id))))
         });
         let mine = |event: Option<usize>| {
             let event = event.and_then(|event| self.events.get(event));

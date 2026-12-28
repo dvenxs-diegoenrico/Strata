@@ -46,9 +46,13 @@ impl Campaign {
             if let Some(reason) = self.act_blocked(world, person, peer, Act::Talk) {
                 return Err(reason);
             }
-            if self.ties.seat.seeing.len() >= rules().most_seen {
+            let here = self.ties.seat.seeing.iter();
+            let here = here.filter(|&&id| self.in_reach(world, person, id));
+            if here.count() >= rules().most_seen {
                 return Err(&rules().blocked.crowd);
             }
+            // Only with an order taken: a refused one is not in the save, and must change nothing.
+            self.forget_the_gone(world, person);
             self.ties.seat.seeing.push(peer);
         } else {
             self.ties.seat.seeing.retain(|&id| id != peer);
@@ -62,9 +66,21 @@ impl Campaign {
         Ok(())
     }
 
+    /// Neither dead, nor gone, nor fallen out with them.
+    fn in_reach(&self, world: &World, id: usize, peer: usize) -> bool {
+        let other = &world.people[peer];
+        other.died.is_none() && other.town == world.people[id].town && !self.at_odds(id, peer)
+    }
+
+    /// The others leave the list, and the place to somebody else.
+    fn forget_the_gone(&mut self, world: &World, id: usize) {
+        let mut seeing = std::mem::take(&mut self.ties.seat.seeing);
+        seeing.retain(|&peer| self.in_reach(world, id, peer));
+        self.ties.seat.seeing = seeing;
+    }
+
     /// Who of them this week of the followed life goes to; `None` when none can be reached or
-    /// needs it. Whoever
-    /// died, left or fell out with them leaves the list.
+    /// needs it.
     pub(in super::super) fn picked(
         &mut self,
         world: &World,
@@ -76,12 +92,8 @@ impl Campaign {
         {
             return None;
         }
-        let mut seeing = std::mem::take(&mut self.ties.seat.seeing);
-        let town = world.people[id].town;
-        seeing.retain(|&peer| {
-            let other = &world.people[peer];
-            other.died.is_none() && other.town == town && !self.at_odds(id, peer)
-        });
+        self.forget_the_gone(world, id);
+        let seeing = &self.ties.seat.seeing;
         let own = self.lives[id].household;
         // Coin is not lent to one's own home.
         let near = |peer: usize| activity != Activity::Help || self.lives[peer].household != own;
@@ -93,10 +105,7 @@ impl Campaign {
             .iter()
             .rev()
             .filter(|(theirs, _)| *theirs < rules().enough);
-        let found = next
-            .max_by_key(|(theirs, _)| *theirs)
-            .map(|&(_, peer)| peer);
-        self.ties.seat.seeing = seeing;
-        found
+        next.max_by_key(|(theirs, _)| *theirs)
+            .map(|&(_, peer)| peer)
     }
 }

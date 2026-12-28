@@ -1,6 +1,7 @@
 //! What the player has the followed life do with someone it knows. It is done at once and takes the
 //! next free week of that life, as a visit takes a resident's.
 use super::{acts::told, rules::rules, *};
+use crate::demo_world::campaign::moments::amount;
 
 /// What the seat holds: it is lost when another life is taken up.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -48,7 +49,7 @@ impl Campaign {
         self.held_year(person)?;
         if let Some(reason) = self
             .act_blocked(world, person, peer, act)
-            .or_else(|| self.no_time(person, peer))
+            .or_else(|| self.no_time(world, person, peer))
         {
             return Err(reason);
         }
@@ -96,8 +97,7 @@ impl Campaign {
         let coins = self.gain(person, peer, act);
         let mut cause = None;
         if act != Act::Comfort {
-            let mut text =
-                told(world, person, peer, act).replace("{coins}", &format!("{coins} monedas"));
+            let mut text = told(world, person, peer, act).replace("{coins}", &amount(coins));
             if act == Act::Gossip {
                 let news = self.news_for(person, peer).expect("checked before");
                 let subject = self.tales[news.tale].subject;
@@ -127,11 +127,19 @@ impl Campaign {
     }
 
     /// Why there is no time for one more act with this person.
-    pub(super) fn no_time(&self, person: usize, peer: usize) -> Option<&'static str> {
+    pub(super) fn no_time(
+        &self,
+        world: &World,
+        person: usize,
+        peer: usize,
+    ) -> Option<&'static str> {
         let texts = &rules().blocked;
         let year = self.year.as_ref().filter(|year| year.person == person)?;
         let seen = self.ties.seat.met.get(&peer);
-        if !year.begun {
+        // A waiting card may be about this very person: whatever it says must still be true.
+        if self.asked(world, person) {
+            Some(&texts.answer)
+        } else if !year.begun {
             Some(&texts.year)
         } else if seen.is_some_and(|&day| self.day < day + rules().again_days) {
             Some(&texts.soon)

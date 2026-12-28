@@ -81,6 +81,48 @@ fn the_gone_leave_the_list() {
 }
 
 #[test]
+fn a_place_left_by_the_dead_is_free_at_once() {
+    let mut case = picked(3);
+    let (dead, fourth) = (case.others[0], case.others[3]);
+    case.world.people[dead].died = Some(0);
+    case.regard(fourth, 10, 10);
+    let before = case.campaign().seeing().to_vec();
+    assert!(case.see(dead, true).is_err() && case.see(case.id, true).is_err());
+    assert_eq!(
+        case.campaign().seeing(),
+        before,
+        "a refused order is not saved"
+    );
+    case.see(fourth, true).unwrap();
+    assert_eq!(
+        case.campaign().seeing(),
+        [case.others[1], case.others[2], fourth]
+    );
+}
+
+#[test]
+fn without_the_layer_the_year_names_nobody() {
+    let mut case = super::acts::seat_with(CampaignOptions {
+        choices: true,
+        ties: false,
+        ..CampaignOptions::GAME
+    });
+    case.world.lean(case.id, 3, true).unwrap_or(());
+    let mut pages = 0;
+    for _ in 0..3 * DAYS_PER_YEAR {
+        if case.world.year_due(case.id) {
+            let page = case.world.year_page(case.id).unwrap();
+            assert!(page.last_year.iter().all(|line| !line.contains("Viste")));
+            pages += 1;
+            case.world.lean(case.id, 3, true).unwrap();
+            case.world.begin_year(case.id).unwrap();
+        }
+        case.world.advance_day();
+    }
+    assert!(pages > 1);
+}
+
+#[test]
 fn a_planned_week_goes_to_who_was_picked() {
     let mut case = picked(1);
     let (id, peer) = (case.id, case.others[0]);

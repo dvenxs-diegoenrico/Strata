@@ -490,7 +490,7 @@ fn write_save_fixtures() {
     }));
     worlds.push(("game_surprises", {
         // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
-        // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 7 that
+        // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 4 that
         // meets them all, visits included.
         let (mut world, asked) = every_kind::play(4, 64);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");

@@ -127,6 +127,7 @@
     "gone": "Ya no vive en el pueblo.",
     "dead": "Ya falleció.",
     "rival": "No quiere verte.",
+    "answer": "Antes tienes algo que responder.",
     "soon": "Esta semana ya le diste un rato.",
     "noDays": "No te quedan días.",
     "owed": "Ya has prometido bastantes visitas.",
@@ -143,7 +144,7 @@
     "match": "No podéis casaros.",
     "courting": "Antes hay que cortejar más.",
     "refused": "Ya dijo que no.",
-    "waiting": "Prefirió esperar.",
+    "waiting": "Aún es pronto para hablar de boda.",
     "tale": "No has oído nada que contarle.",
     "crowd": "Ya ves a menudo a bastante gente."
   }
