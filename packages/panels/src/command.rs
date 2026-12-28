@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Activity, MomentKind, Post, WorkKind};
+use strata_sim::campaign::{Activity, MomentKind, Post, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,6 +23,10 @@ pub enum Command {
     /// Put a person at the head of a post, or take it back.
     Name(usize, Post, usize),
     Dismiss(usize, Post),
+    /// Have a town build a workshop, or close the one it has.
+    Workshop(usize, WorkshopKind, bool),
+    /// Forbid a town to brew, or allow it again.
+    BanBrewing(usize, bool),
     /// Lay a decree on a town.
     Decree(usize, Decree),
     /// Set a person's trade, while they are still at the first ranks.
@@ -102,6 +106,21 @@ impl Command {
             Self::Dismiss(town, post) => world
                 .dismiss(town, post)
                 .map(|()| format!("Nadie queda al frente de {}.", post.name())),
+            Self::Workshop(town, kind, open) => world.order_workshop(town, kind, open).map(|()| {
+                let name = kind.name();
+                if open {
+                    format!("Orden dada: se empieza a levantar · {name}.")
+                } else {
+                    format!("Orden dada: se cierra por un año · {name}.")
+                }
+            }),
+            Self::BanBrewing(town, on) => world.ban_brewing(town, on).map(|()| {
+                if on {
+                    "Prohibido hacer cerveza: el grano queda para el pan.".into()
+                } else {
+                    "Vuelve a poder hacerse cerveza.".into()
+                }
+            }),
             Self::Decree(town, decree) => world
                 .decree(town, decree)
                 .map(|()| format!("{} decretada.", decree.name())),

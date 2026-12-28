@@ -60,6 +60,8 @@ pub struct Table {
     pub(super) shown: Vec<(Entity, String)>,
     pub(super) standing: Cast,
     pub(super) moving: Cast,
+    /// The bench around the islands (`workshop`).
+    pub(super) workshop: Cast,
 }
 
 impl Table {

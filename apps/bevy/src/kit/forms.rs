@@ -12,6 +12,31 @@ pub const AGRARIAN: u8 = 1;
 /// A thing as the kit draws it and what stands in its place in each era, first to last. The
 /// second is always the thing itself. Repeating a model says on purpose that it stays.
 pub const FORMS: &[(&str, [&str; LOOKS as usize])] = &[
+    // The town's oven and its brewery: a trade house and a shop in every era but their own.
+    (
+        "building_bakery",
+        [
+            "era0_workshop",
+            "building_bakery",
+            "era2_workshop",
+            "era3_workshop",
+            "era4_workshop",
+            "era5_workshop",
+            "era6_workshop",
+        ],
+    ),
+    (
+        "building_inn",
+        [
+            "era0_market",
+            "building_inn",
+            "era2_market",
+            "era3_market",
+            "era4_market",
+            "era5_market",
+            "era6_market",
+        ],
+    ),
     // The plaza, and the well of a hamlet.
     (
         "prop_well",

@@ -1,7 +1,8 @@
 //! The lab on the screen: from the menu the player asks one to five questions, and an island for
 //! each lives beside one with the usual rules, until each question has its verdicts. Any island
 //! can then be lived on. Questions and words are `strata_panels::lab`; this module makes the
-//! islands live (`run`), shows them alive on the sea (`table`, `plots`, `pieces`, `folk`, `alive`)
+//! islands live (`run`), shows them alive on trays of water (`table`, `plots`, `pieces`, `folk`, `alive`)
+//! set on a workbench with the scales of the verdicts (`workshop`, `balance`)
 //! and draws the screen (`screen`). The camera goes by itself to the news (`Director`).
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -16,6 +17,7 @@ use crate::sim::{Sim, SimClock};
 
 pub mod alive;
 mod ask;
+mod balance;
 mod folk;
 #[cfg(not(target_arch = "wasm32"))]
 mod helpers;
@@ -32,6 +34,7 @@ pub mod sea;
 pub mod stage;
 pub mod table;
 mod verdicts;
+mod workshop;
 
 pub use run::Islands;
 pub use screen::{LabPick, LabRoot};
@@ -115,6 +118,7 @@ impl Plugin for LabPlugin {
                     live,
                     alive::lay,
                     alive::draw,
+                    workshop::set_out,
                     screen::draw,
                     hold_camera,
                     overlay::place_labels,
@@ -206,18 +210,23 @@ fn hold_camera(
         return;
     }
     let room = screen::Room::of(&windows);
-    let table = table.layout.as_ref().filter(|_| {
-        bench
-            .lab
-            .as_ref()
-            .is_some_and(|lab| lab.stage == Stage::Living)
-    });
-    let extent = table.map_or(Vec2::splat(36.0), |layout| {
-        table::extent(layout.grid, layout.frame.size())
-    });
-    let middle = table::PLACE;
-    let top = screen::BAR + screen::BANNER * f32::from(u8::from(bench.director.news().is_some()));
-    let (focus, distance) = room.view(middle, extent, top);
+    let living = bench
+        .lab
+        .as_ref()
+        .is_some_and(|lab| lab.stage == Stage::Living);
+    let (focus, distance) = match table.layout.as_ref().filter(|_| living) {
+        Some(layout) => {
+            let (grid, size) = (layout.grid, layout.frame.size());
+            // The scales lie in front: the middle of it all is nearer than that of the islands.
+            let front = workshop::front(table::islands(grid, size).y);
+            let middle = table::PLACE + Vec3::Z * front / 2.0;
+            let news = f32::from(u8::from(bench.director.news().is_some()));
+            let top = screen::BAR + screen::BANNER * news;
+            room.view(middle, table::extent(grid, size), top)
+        }
+        // The questions cover the middle of the bench.
+        None => (table::PLACE, room.across(workshop::WIDE)),
+    };
     for (mut orbit, mut transform) in &mut cameras {
         // What is on the table changes at once, so the camera does too.
         orbit.focus = focus;
@@ -232,6 +241,12 @@ fn hold_camera(
 const MARGIN: f32 = 1.09;
 
 impl screen::Room {
+    /// How far the camera has to be to see this much across the whole window.
+    fn across(&self, wide: f32) -> f32 {
+        let lens = (FIELD_OF_VIEW / 2.0).tan();
+        wide * self.window.y / self.window.x / (2.0 * lens)
+    }
+
     /// Where the camera looks, and from how far, to have `extent` of sea around `middle` in the
     /// free part of the window, under a strip of `top` pixels that the lab writes on.
     fn view(&self, middle: Vec3, extent: Vec2, top: f32) -> (Vec3, f32) {

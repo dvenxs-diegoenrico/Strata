@@ -175,6 +175,12 @@ impl Orders {
                 world.set_hands(target >> 28, [fields, sea, woods, works, watch])?;
             }
             FORCE_TAG => world.force_labour(target >> 1, target & 1 == 1)?,
+            WORKSHOP_TAG => {
+                let kind = crate::campaign::WorkshopKind::ALL.get(target >> 1 & 3);
+                let kind = *kind.ok_or("Archivo de partida inválido.")?;
+                world.order_workshop(target >> 3, kind, target & 1 == 1)?;
+            }
+            BAN_TAG => world.ban_brewing(target >> 1, target & 1 == 1)?,
             NAME_TAG => world.name_to_post(target >> 3 & 15, post(target)?, target >> 7)?,
             DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,

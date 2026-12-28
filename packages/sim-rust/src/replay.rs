@@ -145,9 +145,12 @@ const DISMISS_TAG: u8 = 216;
 /// The same for the kinds after the first two: `person << 4 | kind << 1 | on` (213-216 are taken
 /// by the government of towns).
 const DELEGATE_WIDE_TAG: u8 = 217;
+/// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
+const WORKSHOP_TAG: u8 = 218;
+const BAN_TAG: u8 = 219;
 /// Waiting to be born to this mother, and going on after this person died small (`childhood.rs`).
-const EXPECT_TAG: u8 = 218;
-const CARRY_ON_TAG: u8 = 219;
+const EXPECT_TAG: u8 = 220;
+const CARRY_ON_TAG: u8 = 221;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::HEADER_BYTES + 8 + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -354,6 +357,19 @@ fn parts(world: &World) -> Parts {
                 ),
                 Input::ForceLabour { tick, town, on } => {
                     (*tick, FORCE_TAG, (*town as u32) << 1 | u32::from(*on))
+                }
+                Input::Workshop {
+                    tick,
+                    town,
+                    kind,
+                    open,
+                } => (
+                    *tick,
+                    WORKSHOP_TAG,
+                    (*town as u32) << 3 | (*kind as u32) << 1 | u32::from(*open),
+                ),
+                Input::BanBrewing { tick, town, on } => {
+                    (*tick, BAN_TAG, (*town as u32) << 1 | u32::from(*on))
                 }
                 Input::Name {
                     tick,
@@ -658,6 +674,7 @@ struct Save<'a> {
     /// Hands and posts; only layout 2's second flag word can record them.
     hands: bool,
     posts: bool,
+    goods: bool,
     /// Promotions; only layout 2 can record it.
     promotions: bool,
     /// Childhood; only layout 2 can record it.
@@ -822,6 +839,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         necessity: false,
         hands: false,
         posts: false,
+        goods: false,
         promotions: false,
         childhood: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -874,6 +892,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         necessity,
         hands,
         posts,
+        goods,
         promotions,
         childhood,
         revision,
@@ -940,6 +959,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || empty_hamlets && !hamlets
         || hands && !(justice && polity && ecology)
         || posts && !hands
+        || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
     }
@@ -1015,6 +1035,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             necessity,
             hands,
             posts,
+            goods,
             promotions,
             childhood,
         };

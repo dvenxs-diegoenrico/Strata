@@ -2,12 +2,15 @@
 //! read from the simulation and laid out as a [`Sheet`] that any front end can draw, plus what both
 //! games share around them: the player's orders, the start menu, the first-game guide and the save
 //! file. The panels only read the world; an order changes it through [`View::run`].
+pub mod alerts;
 pub mod card;
 pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod cradle;
 pub mod decrees;
+pub mod ending;
+pub mod goods;
 pub mod government;
 pub mod guide;
 pub mod inspector;
@@ -53,9 +56,12 @@ pub enum Kind {
     Works,
     /// The developer's readings of a town or a tile.
     Inspector,
+    /// The last page of a game that reached its last year.
+    Ending,
 }
 
 impl Kind {
+    /// The panels a player opens. The closing page is not one: it opens by itself (`ending`).
     pub const ALL: [Kind; 11] = [
         Kind::Life,
         Kind::Decrees,
@@ -91,6 +97,8 @@ pub struct View {
     pub census: census::Filter,
     /// Who runs what, when the government shows that page.
     pub rule: Option<rule::Draft>,
+    /// Whether the government shows the way from the field to the table.
+    pub goods: bool,
 }
 
 impl View {
@@ -113,6 +121,7 @@ impl View {
             notice: None,
             census: census::Filter::default(),
             rule: None,
+            goods: false,
         }
     }
 
@@ -194,10 +203,12 @@ impl View {
                 .rule
                 .as_ref()
                 .and_then(|draft| rule::sheet(world, self.tab, draft))
+                .or_else(|| self.goods.then(|| goods::sheet(world, self.tab)).flatten())
                 .unwrap_or_else(|| government::sheet(world, self.tab)),
             Kind::Guide => guide::sheet(),
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
+            Kind::Ending => ending::sheet(world),
         }
     }
 
@@ -278,11 +289,12 @@ impl View {
                     None => Some(rule::Draft::default()),
                 };
             }
+            Action::Goods => self.goods = !self.goods,
             Action::Hands(shares) => {
                 self.rule.get_or_insert_default().shares = Some(shares);
             }
             Action::Pick(post) => self.rule.get_or_insert_default().post = post,
-            Action::Run(_) | Action::Tour(_) | Action::Watch(_) => {}
+            Action::Run(_) | Action::Tour(_) | Action::Watch(_) | Action::Menu => {}
         }
         true
     }

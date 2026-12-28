@@ -115,6 +115,19 @@ impl Campaign {
     pub fn followed(&self) -> Option<usize> {
         self.followed
     }
+
+    /// Every life the player has followed, in order, each once. Read from the orders of the game.
+    pub fn followed_lives(&self) -> Vec<usize> {
+        let mut lives = Vec::new();
+        for input in &self.inputs {
+            if let Input::Follow { person, .. } = input {
+                if !lives.contains(person) {
+                    lives.push(*person);
+                }
+            }
+        }
+        lives
+    }
 }
 
 /// The age from which a life counts as grown.

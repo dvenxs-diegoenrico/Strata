@@ -3,7 +3,7 @@
 ## Infancia: nacer y jugar (2026-12-28)
 
 Tareas 1 y 2 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobado por Diego. Capa `childhood` (bit 8 de la
-segunda palabra; órdenes 218 y 219; dados propios `campaign.childhood`), **apagada en el juego y fuera de `all`**; se prueba con
+segunda palabra; órdenes 220 y 221; dados propios `campaign.childhood`), **apagada en el juego y fuera de `all`**; se prueba con
 `--decisiones`.
 
 - **Nacer.** Se elige una casa que espera un hijo; el asiento queda vacío hasta el parto y pasa al recién nacido (con gemelos, al
@@ -48,6 +48,166 @@ juego sale igual que en main. `play_does_not_skip_a_waiting_moment` tomaba por e
 aplazar, y no contaba con que esa vida muriera antes: ahora distingue lo uno y sigue otra vida en lo otro.
 
 **Pendiente:** aprender y acompañar al trabajo, el primer oficio, las cinco sorpresas, y nacer desde el menú de inicio.
+
+## Harina, pan y cerveza: los primeros productos (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Por qué.** Primera parte de «productos y empresas» (`docs/superpowers/specs/2026-12-27-companies-design.md`). Hasta ahora nadie hacía el
+pan: el grano se comía y ya. Diego pidió que empiece con los tiempos (nadie tiene horno al fundar la isla) y que un horno en casa
+cueste lo que cuesta: saber hacerlo, materiales, brazos o dinero.
+
+**Construido** (capa `goods`, bit 4 de la segunda palabra de banderas, órdenes 218 y 219; `campaign/goods/`, `data/world/goods_rules.json`).
+- *En casa.* Cada hogar hierve su grano. Tiene horno o molino de mano solo si alguien sabe construirlo, hay leña y barro, brazos y con qué
+  pagar lo que no pone; o usa el de familia y amigos. Se gastan, se arreglan, se heredan y arden con la casa.
+- *El vecino que hornea.* Con la rotación de cultivos sobra grano, y quien tiene buena mano hace el pan de otros por monedas.
+- *Los talleres.* Con pesos y herramientas de hierro el pueblo puede levantar horno, molino y cervecería: caja propia, gente que trabaja
+  allí unos días por semana, precio según lo que cuesta. Cierran si no se pagan, si falta grano o si nadie sabe hornear.
+- *Órdenes* de quien gobierna: levantar o cerrar un taller y prohibir la cerveza. *Página* «Del campo a la mesa» en Gobierno; horno, molino
+  y cervecería se ven en el pueblo cuando existen y paran si nadie trabaja. `--talleres` en el juego, `strata-report --goods`.
+
+**Medido** (100 semillas de 100 años, `all,goods` frente a `all,hands`, misma semilla con y sin):
+
+| Media por isla | Sin `goods` | Primera medida | Ahora | Diferencia ahora (± 2 errores) |
+|---|---|---|---|---|
+| Población a los 100 años | 2 640 | 2 780 | 2 719 | +78 ± 57 |
+| Muertes sin poder pagar | 316 | 391 | 336 | +20 ± 13 |
+| Motines | 23 | 27 | 23 | −1 ± 4 |
+| Riqueza mediana del hogar | 1 974 | 819 | 1 675 | −299 ± 111 |
+| Gini (‰) | 538 | 698 | 592 | +55 ± 9 |
+| Muertos en epidemias | 708 | 786 | 800 | +92 ± 41 |
+| Migrantes | 132 | 25 | 67 | −65 ± 15 |
+| Alfabetización (‰) | 451 | 511 | 515 | +64 ± 32 |
+
+De 100 islas acaban en continuidad 73 (antes 74), hambruna 6 (6), guerra civil 11 (5), motines 8 (8), deposición 2 (7). No es neutro: más gente, más letrada y algo
+más desigual, con un hogar mediano un 15 % más pobre. La guerra civil sube de 5 a 11: con cien islas no se distingue de la suerte, pero hay que vigilarla.
+
+**Lo que enseñó la primera medida.** Con el consuelo que el pan daba al principio (3, 6 y 6 por semana) el hogar mediano acababa el siglo con un 58 %
+menos de monedas, el Gini subía 160 ‰ y morían de hambre sin poder pagar un 24 % más. Apagando las partes una a una, pagar pan y cerveza no
+explica casi nada: lo explica el consuelo. En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
+hasta quedarse sin nada. Ahora el pan consuela poco (1, 2 y 2). Se eligió entre cuatro valores con las semillas 1-24 y se comprobó con las 100.
+
+**Decisiones.** Los pasos y los precios salen de una medida, no del plan (sus números se contradecían: ningún horno podía pagarse).
+Un taller toma días de la semana, no personas enteras. Una orden de abrir se rechaza con menos de 60 días de grano: cerraría al abrir.
+El molino de agua solo ayuda a la cosecha si está en pie y con molinero. Prescindir de todo esto nunca cuesta comida.
+
+**Revisión.** Un revisor nuevo no encontró nada crítico. Arreglado, cada cosa con su prueba en rojo primero: quien se mudaba de pueblo perdía el
+jornal hasta fin de mes; un horno sin nadie que supiera hornear seguía abierto; causas falsas en la crónica; leña de la nada;
+arreglos de hornos ya quemados; órdenes que pagaban un horno que cerraba en el acto; cervecerías en obras con la cerveza prohibida.
+
+**Pendiente.** Una obra abandonada a los dos años no se cuenta en la crónica. La página no dice cuándo frenan el monte pelado o el poco grano. Quien
+hereda y solo tiene molino de mano no recibe el horno. `making.rs` pasa de 400 líneas. El tiempo por día y persona sube un 15 % (el plan pedía 10 %).
+
+**Preguntas abiertas.** Apagada en el juego y fuera de `all`. ¿Debe el trabajo depender de la comodidad? Cada producto nuevo que haga la vida
+mejor (abrigo, muebles) chocará con lo mismo. **Siguiente:** las partes 1 y 4 de Propiedad, que la segunda
+parte de este diseño (pescado salado, paño, muebles) necesita.
+
+## GitHub revisa también las ramas de las sesiones (2026-12-27, rama `claude/ci-ramas`)
+
+**Por qué.** Siete sesiones trabajan en ramas `claude/**` y GitHub solo miraba `main`, `strata/**` y `rust/**`: un fallo de una sesión
+aparecía cuando ya estaba en main.
+
+**Construido.** `.github/workflows/ci.yml` corre en cada subida a `claude/**`, solo en Linux: formato, clippy, simulación, reglas, la vista
+en Bevy, un cuadro dibujado y el paquete web. Windows y Mac se quedan para `main`, `strata/**`, `rust/**` y las propuestas (pull requests),
+porque hay pocas Mac y main tendría que esperarlas. Una subida nueva cancela las pruebas de la anterior en la misma rama; en main no se
+cancela ninguna.
+
+**Límites.** Una rama empieza a revisarse cuando ya trae este archivo, es decir, después de unir main. Lo que solo falla en Windows o en
+Mac se sigue viendo al llegar a main.
+## Los avisos se ven sobre la isla (2026-12-27, rama `strata/avisos-en-pantalla`)
+
+**Por qué.** Una crecida, un brote, una erupción o un incendio se anunciaban solo dentro del panel de Gobierno (O): quien no lo abría se
+enteraba cuando ya había muertos.
+
+**Construido** (la simulación no cambia; las reglas y los días de aviso son los de siempre):
+- Arriba a la derecha sale una línea por peligro: el pueblo, qué viene y en cuántos días. Borde rojo si es seguro o ya está ahí, dorado si
+  es un pronóstico. Primero lo urgente y, dentro de eso, el pueblo de la vida que sigues. Caben cuatro; el resto se cuenta.
+- Al pulsar un aviso se abre el Gobierno de ese pueblo, donde están las órdenes contra él (diques, cuarentena, evacuar, cortafuegos).
+- A toda velocidad un peligro llega y pasa en menos de un segundo: su línea se queda, apagada, hasta cumplir cinco segundos en pantalla.
+- Las palabras salen de un solo sitio, `government::dangers`: el panel da el día del año y la pantalla, los días que faltan
+  (`panels/src/alerts.rs`, `apps/bevy/src/warnings.rs`).
+
+**Comprobado.** Cada día de cuarenta años, la pantalla avisa de lo mismo que el panel, ni más ni menos, y salen los cuatro peligros.
+
+**Límites.** No paran ni frenan el tiempo. Se esconden mientras hay un panel abierto.
+## La partida tiene final (2026-12-27, rama `strata/final-de-partida`)
+
+**Por qué.** Al cumplirse los 200 años los días se paraban sin decir nada: parecía un fallo.
+
+**Construido** (la simulación no cambia: solo se lee):
+- Al pasar el último día se abre «Fin de la partida»: quién fundó la isla y cuántos viven, cómo creció, las vidas que seguiste
+  con su edad y su año, cuántos descienden de la primera y cuántos viven, y las cuatro mejores historias de la isla.
+- Botones a la crónica, las historias y el linaje, y «Otra isla», que lleva al menú (también en una tableta, sin tecla Esc).
+- Se abre una vez sola y espera si estás leyendo otra cosa. Al cerrarla la isla se puede seguir mirando; si pulsas seguir, vuelve.
+- `Campaign::followed_lives` lee de las órdenes de la partida a quién se siguió, así que vale también para una guardada
+  (`panels/src/ending.rs`, `apps/bevy/src/ending.rs`).
+
+**Comprobado.** Una partida entera de 100 años, pasando de heredero en heredero, cuenta a todos; la descendencia coincide con la del
+panel de Linaje.
+
+**Límites.** Es la misma página para una isla próspera que para una vacía: no juzga cómo te fue.
+## La isla suena (2026-12-27, rama `strata/sonido`)
+
+**Por qué.** El juego era mudo (PENDIENTE 14.4).
+
+**Construido** (la simulación no cambia):
+- *Lo que suena siempre*, más o menos fuerte según dónde está la cámara: el mar en la costa y desde lejos, el viento (más en invierno), los
+  pájaros de día, los grillos en las noches de verano y el murmullo de un pueblo de cerca, según su gente.
+- *Lo que suena una vez*, por la vida que sigues: una campana si muere, un tambor si a su pueblo le viene un desastre seguro, cuatro notas en
+  un nacimiento o una boda y dos cuando asciende.
+- *Todo se hace con cuentas* al abrir el juego (`sound/synth.rs`): no hay grabaciones que cargar ni licencias.
+- M lo quita y lo pone, y hay un botón abajo a la izquierda para quien juega con los dedos.
+- *Dónde suena* (`sound/speakers_*.rs`). En la web, con el mezclador del navegador, que va aparte y no se corta si un cuadro tarda; empieza
+  al primer toque, porque ningún navegador deja sonar antes, y calla al cambiar de pestaña. En Windows y Mac, con el audio de Bevy. En Linux
+  no suena salvo que se compile con `--features sonido-linux`, que pide `libasound2-dev`: así las sesiones y la CI no necesitan nada nuevo.
+
+**Límites.** No hay música ni voces, y quitar el sonido no se recuerda de una partida a otra. En un iPad con el interruptor en silencio,
+Safari calla también al juego.
+## Los años tardíos corren al doble (2026-12-27, rama `strata/anios-tardios`)
+
+**Por qué.** Una partida dura 200 años y cada década pesaba más que la anterior: en la semilla 42, los años 101 a 120 costaban casi
+dos tercios de lo que costaban los cien primeros.
+
+**Construido** (ninguna regla cambia; la historia es la misma, byte a byte):
+- Los mercaderes contaban a los tripulantes del pueblo, repasando todos los oficios de la isla, una vez por mercader. Ahora cada pueblo los
+  cuenta una vez al día (`trade.rs`, `merchant_voyages`): zarpar mueve grano y monedas, nunca oficios.
+- Los ascensos del mes repasaban todos los oficios por cada pueblo, oficio y rango, y otra vez por cada candidato. Ahora se reparten en una
+  sola pasada (`careers.rs`, `roster`).
+- La comida buscaba el sueldo de cada persona, una por una, cada día. Ahora los lee todos de una vez (`wages_permille`).
+
+| Semilla 42 | Antes | Después |
+|---|---|---|
+| Años 81 a 100 | 7,5 s | 4,0 s |
+| Años 101 a 120 | 10,4 s | 4,8 s |
+| Los 120 años | 26,4 s | 15,0 s |
+
+**Comprobado.** El guardado sale idéntico cada 20 años hasta el 120, en dos semillas. Dos pruebas nuevas vigilan lo que hace válido el
+atajo: que zarpar no cambia la tripulación de ningún pueblo, y que la pasada única dice lo mismo que las búsquedas.
+
+**Límites.** Lo que queda se reparte entre decidir, comer y las cuentas del mes, sin un culpable claro.
+
+## Laboratorio: el banco del taller y sus balanzas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuarto y último modo con gráficos propios. Las islas del experimento flotaban en mar abierto y nada decía que aquello era
+un experimento. Ahora están en el banco de un taller. El motor, las preguntas, las noticias y los veredictos son los de antes.
+
+**Construido** (`apps/bevy/src/lab/workshop.rs` y `balance.rs`; la simulación no cambia).
+- *El banco.* Tablas de madera. Cada isla está en su bandeja de agua con borde de latón; del cristal solo se ven los brillos, para no
+  tapar la isla. El nombre va en una placa de latón, más clara la de la pregunta que se mira.
+- *Las cosas de cada pregunta.* Junto a su isla hay hasta tres objetos del kit que dicen qué cambia: una barca si es el comercio, una casa ardiendo
+  si son los desastres, la vara de medir si es la economía. Al elegir preguntas, sus cosas van saliendo al borde del banco.
+- *Las balanzas.* Una por medida: a la izquierda una piedra (la isla de siempre), a la derecha una pesa dorada (la isla cambiada). Baja el
+  lado que tiene más. Mientras las islas viven se mecen; con el veredicto se inclinan mucho si es claro, poco si es un indicio y
+  quedan a nivel si pudo ser suerte.
+
+**Arreglado.** En invierno, de lejos, la nieve era un ruido de puntos blancos y marrones: su grano es más fino que un píxel a esa
+escala. Ahora se pinta en el suelo, en manchas enteras (de cerca sigue siendo la del juego).
+
+**Decisiones.** Las balanzas comparan las dos islas de la mesa mientras viven y, al acabar, la media de todas las repeticiones, que
+es lo que juzga el veredicto. Crecen con la mesa para que se lean con seis islas. Todo son formas hechas una vez que solo se mueven.
+
+**Pruebas.** Cada pregunta y cada regla tiene sus cosas, ninguna balanza se inclina por suerte, nada pisa una bandeja, solo hay nieve en
+invierno y todo usa la paleta. `--laboratorio 0:3` captura la página con tres preguntas elegidas.
+
+**Pendiente.** Las imágenes de cada modo en el menú. No se ha probado en una tarjeta gráfica real, ni la ventana en vertical a la vista.
 
 ## Los depósitos cuentan como riqueza, y lo que eso enseña del crédito (2026-12-28)
 
@@ -283,7 +443,7 @@ escenas los pinos ya no se ponen rojos en otoño (en la isla ya eran siempre ver
 **Pruebas.** `seats/rule/tests.rs` (8) y una en `tests/seats.rs`: siempre hay sala y lo que apremia va delante, nadie sale muerto ni dos
 veces, los sacos siguen al grano, la silla a la legitimidad, y todos caben junto al panel.
 
-**Pendiente.** Laboratorio y las imágenes de cada modo en el menú. Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
+**Pendiente.** Las imágenes de cada modo en el menú. Las órdenes del panel (abrir el pósito, acuñar, dar carta) aún no
 tienen escena propia. No se ha probado en una tarjeta gráfica real.
 
 ## Generaciones: la familia en su ladera (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
@@ -312,7 +472,7 @@ junto al panel y el mundo queda idéntico.
 **Arreglado.** De la era de la industria en adelante la farola no daba luz cálida de noche, tampoco en las escenas de la vida: solo se
 reconocía la más antigua.
 
-**Pendiente.** Laboratorio sobre el mismo escenario y las imágenes de cada modo en el menú. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
+**Pendiente.** Las imágenes de cada modo en el menú. No hay escena de herencia. No se ha probado en una tarjeta gráfica real.
 
 ## Una regla nueva ya no se escribe en cuarenta archivos (2026-12-27, rama `strata/reglas-sin-listas`)
 

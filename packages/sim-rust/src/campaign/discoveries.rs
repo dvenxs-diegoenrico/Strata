@@ -409,7 +409,7 @@ pub struct DiscoveryTotals {
 #[derive(Clone, Debug)]
 pub(super) struct DiscoveryState {
     knowledge: Vec<[u32; MAX_TOWNS]>,
-    held: Vec<[Option<usize>; MAX_TOWNS]>,
+    pub(super) held: Vec<[Option<usize>; MAX_TOWNS]>,
     era: usize,
     era_event: Option<usize>,
     /// The day each change of era came and the era it brought. No rule reads it.
@@ -608,7 +608,7 @@ impl Campaign {
     fn held_effects(&self, d: &DiscoveryState, town: usize) -> Effects {
         let mut sum = Effects::default();
         for (t, held) in d.rules().techniques.iter().zip(&d.held) {
-            if held[town].is_some() {
+            if held[town].is_some() && self.technique_acts(&t.id, town) {
                 sum.add(&t.effects);
             }
         }

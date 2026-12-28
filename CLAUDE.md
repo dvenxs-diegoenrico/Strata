@@ -22,9 +22,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
     `data/world/<layer>.json`, a header flag and a replay version (see `replay.rs`, versions 7-23).
 - `apps/lab-worker` the simulation alone as plain WebAssembly: the lab's web workers (`apps/bevy/web/taller.js`) live the repeats
   of an experiment with it. The lab itself is `panels/src/lab` (questions, verdicts, `news.rs`, speeds and camera in
-  `view.rs`), `apps/bevy/src/lab` (table, towns up close, screen) and
+  `view.rs`), `apps/bevy/src/lab` (table, towns up close, screen; `workshop.rs`: the bench, trays and each
+  rule's thing, so a new layer needs one in `tool`; `balance.rs`: the scales, which tip only as far as the verdict is sure) and
   `sim-rust/src/lab/trial.rs` (one island with its dice, and how far luck explains a difference). Its verdict measures are
   fixed before the islands live; never pick them after.
+- `packages/panels/src/alerts.rs` + `apps/bevy/src/warnings.rs` the disaster warnings over the island; their words, and the
+  government panel's, come from `government::dangers`: a new disaster is added there once.
+- `packages/panels/src/ending.rs` + `apps/bevy/src/ending.rs` the closing page of a game that reached its last year.
+- `apps/bevy/src/sound` the sound: `synth.rs` makes it, `mix.rs` says how loud from the world and the camera (both pure),
+  `speakers_*.rs` play it. Linux builds are silent without `--features sonido-linux`. It only reads the world.
 - `apps/bevy` the game (Bevy, default member since part 7 of `docs/BEVY_PORT.md`); it runs the same sim
   through `CampaignOptions::GAME`, its panels come from `packages/panels`. Its CI job is separate (tests,
   one software-GPU frame and the browser build); the rust job excludes it.
@@ -224,17 +230,26 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
   `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
 - Childhood (`campaign/childhood.rs` + `childhood/play.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
-  command tags 218-219, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
+  command tags 220-221, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
   expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
   `carry_on` goes on as the family's next child, here already or born within `waitDays`, else the youngest relative, else the town's
   next birth (`World::expecting` says whom it waits for). Children play with someone near their age: friends, and fights. The chronicle
   tells a friendship once. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
   under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, capture `--panel cuna`.
+- Flour, bread and beer (`campaign/goods.rs` + `goods/{making,homes,lending,houses,neighbours,workshops,orders,view}.rs`,
+  `data/world/goods_rules.json`, option `goods`, second flag word, bit 4, command tags 218-219, event `Goods`; turns on `hands`,
+  `careers`, `discoveries`, `letters`, `ecology` and `economy`): nobody has an oven at the founding and every home boils its grain, which
+  is what the game always gave. A home gets an oven or a hand mill only through somebody who knows how, materials, hands and pay
+  (`making.rs`: four ways), or bakes in the oven of kin and friends; each town goes from home to a good hand to workshops as its
+  techniques allow (`goods_step`), and back if it loses them. A `Workshop` is a till, workers for some days a week and a price; it lives
+  off its till, closes when it cannot, and the till goes to the treasury (tills count in `total_coins`). Doing without never costs food.
+  Orders: `order_workshop`, `ban_brewing`. No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-28); the game starts with it under
+  `--talleres`. The page is `packages/panels/src/goods.rs`; `strata-report --goods` prints it all (`reports/goods.rs`).
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 6 `promotions` and 8 `childhood`; 7 `surprises`, 3 `holdings`, 4 `goods` and 5 `psyche` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 6 `promotions` and 8 `childhood`; 7 `surprises`, 3 `holdings` and 5 `psyche` are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -304,6 +319,8 @@ change tick semantics.
   Small files (< 400 lines where practical). Pure functions where possible.
 - Validate at boundaries (saves, commands, CLI args, data files); trust types inside the sim.
 - Names follow DESIGN.md terms: agent, cohort, rank, gate, codex, mutator, story. UI text is Spanish.
+- GitHub checks every push: on Linux for `claude/**` branches, on Linux, Windows and Mac for `main`,
+  `strata/**`, `rust/**` and pull requests. Read the result before a branch goes to main.
 - `cargo fmt` and a clean `cargo clippy` are part of done: CI fails on any clippy warning. The Rust version is
   pinned in `rust-toolchain.toml`; raise it on purpose, in its own commit.
   Commit messages: imperative, explain why.
@@ -320,7 +337,7 @@ change tick semantics.
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
   `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--choices` (with `--live N`: N lives under five simple plans), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--promotions`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--necessity`, `--promotions`, `--goods`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

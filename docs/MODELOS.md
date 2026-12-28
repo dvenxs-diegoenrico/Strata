@@ -549,3 +549,10 @@ son la silla, las leyes y los sacos (`furniture/rule.rs`), y el mapa, los estant
 verlas: `--captura sala.png --panel gobierno --escena sala --pueblo 2 --dias 13524 --cuadros 110`. Claves: `sala calle granero tesoro
 pueblos obras saber nadie` y las que apremian: `rebelion guerra volcan fuego crecida brote mando ley`; pedidas sin que pase nada, el pie
 sale vacío.
+
+## El taller del laboratorio
+
+`apps/bevy/src/lab/workshop.rs` pone el banco, las bandejas y las cosas de cada pregunta alrededor de las islas; `balance.rs`, las
+balanzas. Las cosas son modelos del kit con el lado mayor puesto a 1: una regla nueva necesita la suya en `tool` (hay una prueba que lo
+pide). Para verlo: `--captura taller.png --laboratorio 1::3 --cuadros 90` (`0:3` es la página de preguntas con tres elegidas,
+`1:0:3` el primer pueblo de cerca). Con menos de unos 60 cuadros la captura puede salir negra: aún no están los materiales.
