@@ -201,7 +201,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `money_supply` is coin outside the chests plus deposits. Without the discovery layer a game lends as `contract`. Lenders
   withhold a share of wages above the day's bread. Each loan is one record, claim and debt; `credit_books` adds up both
   sides. Debts before heirs, claims and deposits to heirs; riots burn what the poor owe; defaults cost opinion and standing
-  and push unrest (`UnrestParts::debt`). No dice. **Off in the game and out of `all`** (PROGRESS, 2026-12-27).
+  and push unrest (`UnrestParts::debt`). A household fails once a month however many lenders it owes (`tell_failures`); the island's chronicle
+  leaves `Default` to each life's history. No dice. **On in the game and in `all`** since 2026-12-28, by the user's decision (PROGRESS).
   `strata-report --credit` prints each town's stage, debt, defaults, banks and who lends to whom; the life panel shows a
   household's debts, claims and savings. The wealth levy, riots and the wealth figures count deposits (`depositsSeen`,
   `Campaign::means`). Not yet: loans for study (it costs no coin today).

@@ -107,7 +107,7 @@
     },
     {
       "id": "bank",
-      "label": "los prestamistas se asocian en banca: el riesgo se reparte y el interés baja",
+      "label": "hay banca: se guardan ahorros, se presta con ellos a menos interés, y el banco puede quebrar",
       "needs": [
         "trade.banking"
       ],

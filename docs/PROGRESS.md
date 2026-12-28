@@ -1,5 +1,56 @@
 # STRATA — progress log
 
+## El crédito entra en las partidas nuevas (2026-12-28)
+
+**Decisión de Diego** (2026-12-28): `credit` pasa a estar activo en el juego (`CampaignOptions::GAME`) y en `all`, con el pan
+fiado sin interés y los depósitos a la vista del gravamen y del motín. Las partidas guardadas conservan sus reglas.
+
+**Un fallo corregido antes de encenderlo.** Donde cinco prestamistas comparten un préstamo (`bank`), un hogar que no pagaba
+contaba como cinco impagos: cinco entradas y cinco veces el coste para su nombre en el pueblo. A 200 años el impago era el
+segundo suceso más frecuente (unos 96 000 de 425 000). Ahora un hogar falla una vez al mes, deba a quien deba
+(`collect.rs`, `tell_failures`), y la entrada dice cuántos acreedores hay; cada uno lo recuerda. La crónica de la isla deja
+los impagos a la historia de cada vida, como la enfermedad.
+
+**Medido** (reglas del juego; `docs/audit/game_map_game_rules_with_credit_*`; es la línea base nueva):
+
+| | 100 años, sin crédito | con | 200 años, sin | con |
+|---|---|---|---|---|
+| Semillas | 50 | 50 | 24 | 24 |
+| Continuidad | 38 | 46 | 21 | 24 |
+| Ciclo de motines / hambruna / guerra civil / deposición | 4 / 5 / 3 / 0 | 0 / 2 / 0 / 2 | 0 / 0 / 2 / 1 | 0 / 0 / 0 / 0 |
+| Muertes sin poder pagar (suma) | 15 002 | 14 633 | 9 018 | 8 095 |
+| Muertes sin grano (mediana) | 115 | 117 | 154 | 224 |
+| Motines (suma) | 1 102 | 672 | 606 | 352 |
+| Población (mediana) | 2 813 | 2 843 | 2 852 | 2 869 |
+| Riqueza mediana del hogar | 1 766 | 1 614 | 1 350 | 1 131 |
+| Gini (‰) | 539 | 592 | 611 | 666 |
+| Alfabetización (‰) | 486 | 458 | 1000 | 999 |
+| Sucesos por partida (mediana) | 175 700 | 187 900 | 322 700 | 363 800 |
+
+Más islas en paz, un 39-42 % menos de motines y algo menos de hambre. Lo que cuesta: más desigualdad (+53 y +55 de Gini),
+el hogar mediano con un 9-16 % menos y, a 200 años, más muertes por falta de grano (sigue sin explicar).
+
+Semilla a semilla (media de la diferencia, error típico): motines −8,6 ± 2,3 a 100 años y −10,6 ± 4,9 a 200, claro; muertes sin
+poder pagar −7 ± 8 y −38 ± 23, no distinguible de cero; muertes sin grano +24 ± 18 y +46 ± 47, tampoco en la media, aunque a 200
+años suben en 17 islas y bajan en 5. Lo seguro es que hay menos motines y más desigualdad.
+
+**En pantalla.** Gobierno enseña «Crédito»: cómo se fía en el pueblo, cuántos hogares deben y cuánto, los embargados y el
+banco. La ficha de una persona ya enseñaba las cuentas de su casa.
+
+**Junto a las sorpresas de una vida** (`surprises`, llegadas a `main` a la vez): la multa por esconder el gravamen y el
+gravamen contestado tarde también cuentan los ahorros del banco. Quien debe al crédito no pide a un vecino (regla de esa capa):
+las súplicas siguen llegando (vistas en 25 de 72 islas de 30 años; no medí cuántas había sin crédito).
+
+**Pruebas que daban por fijo lo que ahora se mueve.** Partida congelada nueva, `game_credit.save` (año 99, con bancos). Las
+siete eras del juego pasan a la semilla 5 y la partida que lo pregunta todo (`every_kind`) a la 2. Las pruebas de `surprises` que
+comparan islas y huellas concretas siguen en las de antes (`credit: false`); con crédito encendido vi que las respuestas dan lo
+mismo que las de los vecinos (30 partidas de hogares, y las súplicas hasta que un alzamiento añade su línea, como debe), salvo un
+huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo, por el
+impago único. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. La prueba de la carta que
+se lleva al encargado elige ahora a la persona en una copia que ya ha vivido ese día: deja de depender de la isla y del
+`necessity: false` que le puse ayer. La de lo que sabe un pueblo con carta (`charters`, fuera del juego) sigue en su isla de antes
+(`credit: false`): con crédito un pueblo se queda en el 58 % de un oficio de su pueblo madre y la prueba pide el 60 %.
+
 ## El pan fiado ya no lleva interés; y la necesidad junto a las decisiones (2026-12-28)
 
 **El pan fiado, sin interés** (`breadInterest: false` en `credit.json`; casas y cargamentos lo siguen llevando). Era la
