@@ -3,7 +3,7 @@ use super::*;
 
 impl Campaign {
     /// Whether somebody could leave the fields for a workshop, or stay in one.
-    fn hireable(&self, world: &World, town: usize, id: usize) -> bool {
+    pub(super) fn hireable(&self, world: &World, town: usize, id: usize) -> bool {
         let rule = &rules().workshops;
         let person = &world.people[id];
         let age = person.age(self.day / DAYS_PER_MONTH);
@@ -42,7 +42,61 @@ impl Campaign {
     /// Who would run a new oven: somebody who already bakes as well as a good hand.
     pub(super) fn first_baker(&self, world: &World, town: usize) -> Option<usize> {
         self.best_for(world, town, WorkshopKind::Bakery, &[])
-            .filter(|&id| self.skill_in(id, Skill::Baking) >= rules().good_hand.knows())
+            .filter(|&id| self.knows_bread(id))
+    }
+
+    fn knows_bread(&self, id: usize) -> bool {
+        self.skill_in(id, Skill::Baking) >= rules().good_hand.knows()
+    }
+
+    /// Whether neither those at the town's oven nor anybody else could run it.
+    pub(super) fn nobody_bakes(&self, world: &World, town: usize) -> bool {
+        let shops = self.goods.shops.open[town].iter();
+        let mut bakers = shops
+            .filter(|shop| shop.kind == WorkshopKind::Bakery)
+            .flat_map(|shop| &shop.workers);
+        !bakers.any(|&id| self.knows_bread(id) && self.hireable(world, town, id))
+            && self.first_baker(world, town).is_none()
+    }
+
+    /// The news that took the oven's last baker, if one did.
+    pub(super) fn last_baker_gone(&self, town: usize) -> Option<usize> {
+        let shops = self.goods.shops.open[town].iter();
+        shops
+            .filter(|shop| shop.kind == WorkshopKind::Bakery)
+            .flat_map(|shop| &shop.workers)
+            .filter_map(|&id| self.just_gone(id))
+            .max()
+    }
+
+    /// Under this much grain every hand is needed in the fields.
+    pub(in super::super) fn too_hungry_for_shops(&self, world: &World, town: usize) -> bool {
+        self.grain_days(world, town) < rules().workshops.close_grain_days
+    }
+
+    /// The people of a home that moves town leave its workshops the same day.
+    pub(in super::super::super) fn leave_shops(&mut self, home: usize, town: usize) {
+        for id in &self.homes[home].members {
+            if self.goods.shops.staff.remove(id).is_some() {
+                for shop in &mut self.goods.shops.open[town] {
+                    shop.workers.retain(|worker| worker != id);
+                }
+            }
+        }
+    }
+
+    /// Somebody who bakes well enough for others runs the oven, and is the last to be sent home.
+    fn head_baker(&mut self, world: &World, town: usize, shop: &mut Workshop) -> bool {
+        if let Some(place) = shop.workers.iter().position(|&id| self.knows_bread(id)) {
+            shop.workers.swap(0, place);
+            return true;
+        }
+        let Some(id) = self.first_baker(world, town) else {
+            return false;
+        };
+        shop.workers.insert(0, id);
+        self.leave_the_street(town, id);
+        true
     }
 
     /// People at work in the town's workshops.
@@ -101,8 +155,12 @@ impl Campaign {
             };
             // A place is kept for the miller, or everybody would grind by hand.
             let kept = usize::from(shop.kind == WorkshopKind::Bakery && miller);
-            let shut =
-                shop.closed_until > self.day || (banned && shop.kind == WorkshopKind::Brewery);
+            let shut = shop.closed_until > self.day
+                || match shop.kind {
+                    WorkshopKind::Mill => false,
+                    WorkshopKind::Bakery => !self.head_baker(world, town, shop),
+                    WorkshopKind::Brewery => banned,
+                };
             let need = if shut {
                 0
             } else {
@@ -228,5 +286,31 @@ impl Campaign {
         shops[mill].till += coins;
         shops[mill].income += coins;
         shops[mill].served += served;
+    }
+
+    /// Each day the till pays whoever works there what an average worker of the town got the day
+    /// before, by their rank. What it does not have it does not owe.
+    pub(in super::super::super) fn pay_shops(&mut self, world: &World) {
+        for town in 0..self.town_count {
+            let average = self.goods.homes.day_wage[town];
+            for index in 0..self.goods.shops.open[town].len() {
+                for i in 0..self.goods.shops.open[town][index].workers.len() {
+                    let id = self.goods.shops.open[town][index].workers[i];
+                    let person = &world.people[id];
+                    if person.died.is_some() || person.town != town || !self.at_shop_today(id) {
+                        continue;
+                    }
+                    let wage = average * u64::from(self.wage_permille(id)) / 1_000;
+                    let shop = &mut self.goods.shops.open[town][index];
+                    // The month is short by all it should have paid, had it or not.
+                    shop.wages += wage;
+                    let paid = wage.min(shop.till);
+                    shop.till -= paid;
+                    let home = self.lives[id].household;
+                    self.homes[home].coins += paid;
+                    self.credit_earned(home, paid);
+                }
+            }
+        }
     }
 }

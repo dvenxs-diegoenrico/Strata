@@ -64,11 +64,14 @@ impl Campaign {
         town: usize,
         kind: WorkshopKind,
     ) -> Result<u64, &'static str> {
-        let mut needs = Missing::ALL
-            .into_iter()
-            .filter(|what| !matches!(what, Missing::Customers | Missing::Grain));
+        let mut needs = Missing::ALL.into_iter();
         needs
-            .find(|&what| self.lacks(world, town, kind, what))
+            .find(|&what| match what {
+                Missing::Customers => false,
+                // Plenty is not asked for, only what it takes to stay open.
+                Missing::Grain => self.too_hungry_for_shops(world, town),
+                _ => self.lacks(world, town, kind, what),
+            })
             .map_or_else(|| Ok(self.site_cost(town, kind)), |what| Err(refusal(what)))
     }
 
@@ -103,6 +106,7 @@ impl Campaign {
             return;
         }
         self.rest_brewers(town);
+        self.drop_site(town, WorkshopKind::Brewery);
         if days >= rule.ban_resented_days {
             self.goods.bans.resented[town] = true;
             if let Some(seat) = self.seats[town].as_mut() {

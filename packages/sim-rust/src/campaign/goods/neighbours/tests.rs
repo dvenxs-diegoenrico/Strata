@@ -224,3 +224,48 @@ fn a_good_hand_is_replaced_when_they_die() {
     let cause = campaign.events().nth(news[1].cause.unwrap()).unwrap();
     assert_eq!(cause.kind, EventKind::Death);
 }
+
+#[test]
+fn a_baker_who_grows_old_does_not_stop_for_an_old_move() {
+    let (mut world, _, baker) = bakery_street();
+    world.towns[0].population = 199;
+    month(&mut world);
+    let campaign = change(&mut world);
+    assert_eq!(campaign.good_hands(0), [baker]);
+    let moved = campaign.event_add(
+        EventKind::Relocation,
+        Some(0),
+        &[baker],
+        None,
+        "Se mudó.".to_owned(),
+    );
+    campaign.day += 5 * DAYS_PER_YEAR;
+    world.people[baker].born -= 65 * 12;
+    month(&mut world);
+    let campaign = world.campaign().unwrap();
+    assert!(!campaign.good_hands(0).contains(&baker));
+    let told = campaign.events().rfind(|e| e.actors.contains(&baker));
+    let told = told.unwrap();
+    assert_eq!((told.kind, told.cause), (EventKind::Goods, None), "{moved}");
+}
+
+#[test]
+fn a_town_that_forgets_is_why_its_baker_stops() {
+    let (mut world, _, baker) = bakery_street();
+    world.towns[0].population = 199;
+    month(&mut world);
+    let campaign = change(&mut world);
+    let fall = campaign.event_add(
+        EventKind::Goods,
+        Some(0),
+        &[],
+        None,
+        "Se olvida.".to_owned(),
+    );
+    campaign.goods.places[0].step = GoodsStep::Home;
+    campaign.goods.places[0].event = Some(fall);
+    month(&mut world);
+    let campaign = world.campaign().unwrap();
+    let told = campaign.events().rfind(|e| e.actors.contains(&baker));
+    assert_eq!(told.unwrap().cause, Some(fall));
+}

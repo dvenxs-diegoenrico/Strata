@@ -272,3 +272,32 @@ fn bad_orders_are_refused_and_not_recorded() {
     assert!(plain.order_workshop(TOWN, kind, true).is_err());
     assert!(plain.ban_brewing(TOWN, true).is_err());
 }
+
+#[test]
+fn an_order_is_refused_where_there_is_no_grain_to_stay_open() {
+    let mut world = ready();
+    let kind = WorkshopKind::Bakery;
+    grain(&mut world, 59);
+    let treasury = world.campaign().unwrap().treasury[TOWN];
+    assert_eq!(
+        world.order_workshop(TOWN, kind, true),
+        Err(refusal(Missing::Grain))
+    );
+    assert_eq!(world.campaign().unwrap().treasury[TOWN], treasury);
+    grain(&mut world, 60);
+    assert!(world.order_workshop(TOWN, kind, true).is_ok());
+}
+
+#[test]
+fn a_ban_calls_off_a_brewery_being_built() {
+    let mut world = open();
+    let kind = WorkshopKind::Brewery;
+    let campaign = world.campaign().unwrap();
+    let (coins, treasury) = (campaign.total_coins(), campaign.treasury[TOWN]);
+    world.order_workshop(TOWN, kind, true).unwrap();
+    world.ban_brewing(TOWN, true).unwrap();
+    let campaign = world.campaign().unwrap();
+    assert!(!campaign.has_shop(TOWN, kind));
+    assert_eq!(campaign.total_coins(), coins);
+    assert_eq!(campaign.treasury[TOWN], treasury);
+}

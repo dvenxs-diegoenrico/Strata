@@ -386,3 +386,84 @@ fn a_century_keeps_its_coin_and_one_hand_in_twenty() {
         }
     });
 }
+
+/// Moves a baker's whole home to town 1, as the player's order in a drought does.
+fn send_away(world: &mut World, person: usize, how: impl Fn(&mut Campaign, &mut World, usize)) {
+    let mut campaign = world.campaign.take().unwrap();
+    let home = campaign.lives[person].household;
+    how(&mut campaign, world, home);
+    world.campaign = Some(campaign);
+}
+
+#[test]
+fn a_baker_who_moves_town_is_in_its_fields_the_same_day() {
+    let (world, _) = open();
+    let baker = shop(&world, WorkshopKind::Bakery).unwrap().workers[0];
+    let migrated = |campaign: &mut Campaign, world: &mut World, home: usize| {
+        campaign.homes[home].town = 1;
+        for &id in &campaign.homes[home].members {
+            world.people[id].town = 1;
+        }
+        campaign.home_moved(home, 0);
+    };
+    let chartered = |campaign: &mut Campaign, world: &mut World, home: usize| {
+        campaign.rehome(world, home, 1);
+    };
+    let ways: [&dyn Fn(&mut Campaign, &mut World, usize); 2] = [&migrated, &chartered];
+    for way in ways {
+        let mut world = world.clone();
+        send_away(&mut world, baker, way);
+        let campaign = world.campaign().unwrap();
+        assert_eq!(campaign.workplace(baker), None);
+        assert!(!shop(&world, WorkshopKind::Bakery)
+            .unwrap()
+            .workers
+            .contains(&baker));
+        for day in 0..DAYS_PER_WEEK {
+            let mut campaign = campaign.clone();
+            campaign.day += day;
+            let elsewhere = campaign.elsewhere_today();
+            assert!(!elsewhere.get(baker).copied().unwrap_or(false), "day {day}");
+        }
+    }
+}
+
+#[test]
+fn an_oven_whose_bakers_all_die_closes_and_homes_bake_again() {
+    let (mut world, _) = open();
+    let bakers = shop(&world, WorkshopKind::Bakery).unwrap().workers.clone();
+    let mut campaign = world.campaign.take().unwrap();
+    for &id in &bakers {
+        campaign.die(&mut world, id, DeathCause::Illness, None);
+    }
+    // Nobody left in the town bakes well enough for others.
+    campaign.goods.homes.baking.fill(499);
+    let coins = campaign.total_coins();
+    world.campaign = Some(campaign);
+    month(&mut world);
+    let campaign = world.campaign().unwrap();
+    assert!(shop(&world, WorkshopKind::Bakery).is_none());
+    assert_eq!(campaign.total_coins(), coins, "the till is swept");
+    let closed = campaign.events().last().unwrap();
+    let cause = campaign.events().nth(closed.cause.unwrap()).unwrap();
+    assert_eq!(cause.kind, EventKind::Death);
+    assert!(bakers.contains(&cause.actors[0]));
+}
+
+#[test]
+fn whoever_bakes_best_takes_over_an_oven_left_to_helpers() {
+    let (mut world, _) = open();
+    let bakers = shop(&world, WorkshopKind::Bakery).unwrap().workers.clone();
+    let next = {
+        let campaign = world.campaign().unwrap();
+        let mut here = world.living.iter().copied();
+        here.find(|&id| !bakers.contains(&id) && campaign.hireable(&world, 0, id))
+            .unwrap()
+    };
+    let campaign = change(&mut world);
+    campaign.goods.homes.baking.fill(0);
+    campaign.goods.homes.baking[next] = 500;
+    month(&mut world);
+    let shop = shop(&world, WorkshopKind::Bakery).unwrap();
+    assert_eq!(shop.workers[0], next);
+}

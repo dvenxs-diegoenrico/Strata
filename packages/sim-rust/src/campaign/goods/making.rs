@@ -277,6 +277,8 @@ impl Campaign {
         for mut work in works {
             let gone = self.homes[work.home].members.is_empty()
                 || self.homes[work.home].town != work.town
+                // Nobody mends what has burnt or broken.
+                || (work.mend && !self.has(work.home, work.thing))
                 || self.day - work.began > rules().making.longest_days;
             if gone {
                 continue;

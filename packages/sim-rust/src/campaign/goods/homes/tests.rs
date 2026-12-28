@@ -231,14 +231,17 @@ fn without_wood_on_the_hills_nobody_builds_an_oven() {
     teach(&mut world, builder, 500);
     rich(&mut world, home);
     change(&mut world).forest_state[0] = StockState::Spent;
-    change(&mut world).forest[0] = 19;
+    // What always grows back in the steepest corners is out of reach.
+    let floor = world.campaign().unwrap().forest_floor(0);
+    assert!(floor > 0);
+    change(&mut world).forest[0] = floor + 19;
     let mut wooded = world.clone();
-    change(&mut wooded).forest[0] = 20;
+    change(&mut wooded).forest[0] = floor + 20;
     month(&mut world);
     month(&mut wooded);
     assert!(world.campaign().unwrap().goods.homes.works.is_empty());
     assert_eq!(wooded.campaign().unwrap().goods.homes.works.len(), 1);
-    assert_eq!(wooded.campaign().unwrap().forest(0).0, 0);
+    assert_eq!(wooded.campaign().unwrap().forest(0).0, floor);
 }
 
 #[test]
@@ -451,4 +454,30 @@ fn a_child_learns_to_bake_at_home() {
         month(&mut world);
     }
     assert_eq!(world.campaign().unwrap().skill_in(child, Skill::Baking), 24);
+}
+
+#[test]
+fn a_mending_ends_with_the_oven_it_was_for() {
+    let mut world = unskilled(1);
+    let home = family(&world, 0);
+    give_oven(&mut world, home);
+    rich(&mut world, home);
+    let builder = world.campaign().unwrap().own_worker(&world, home).unwrap();
+    teach(&mut world, builder, 400);
+    let owned = change(&mut world).goods.homes.owned.get_mut(&home).unwrap();
+    owned[0].wear = 700;
+    for _ in 0..12 {
+        month(&mut world);
+    }
+    let campaign = change(&mut world);
+    assert!(campaign.goods.homes.works.iter().any(|work| work.mend));
+    campaign.goods.homes.owned.remove(&home);
+    live(&mut world, 1);
+    let homes = &world.campaign().unwrap().goods.homes;
+    assert!(homes
+        .works
+        .iter()
+        .all(|work| work.home != home || !work.mend));
+    assert_eq!(homes.totals.mended, 0);
+    assert!(!homes.owned.contains_key(&home));
 }

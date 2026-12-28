@@ -259,12 +259,14 @@ impl Campaign {
     fn settle_shops(&mut self, world: &mut World, town: usize) {
         let rule = &rules().workshops;
         let float = self.indexed(rule.float_coins);
-        let bread = self.grain_days(world, town);
+        let hungry = self.too_hungry_for_shops(world, town);
+        let nobody_bakes = self.nobody_bakes(world, town);
         let mut shops = std::mem::take(&mut self.goods.shops.open[town]);
         let mut closing = Vec::new();
         for shop in &mut shops {
             let known = self.goods.places[town].step >= GoodsStep::Workshops;
-            if !known || bread < rule.close_grain_days {
+            let idle = nobody_bakes && shop.kind == WorkshopKind::Bakery;
+            if !known || hungry || idle {
                 closing.push(shop.kind);
                 continue;
             }
@@ -295,11 +297,16 @@ impl Campaign {
             (shop.income, shop.wages) = (0, 0);
         }
         self.goods.shops.open[town] = shops;
+        let lost = self.last_baker_gone(town);
         for kind in closing {
-            let cause = if self.goods.places[town].step < GoodsStep::Workshops {
-                self.goods.places[town].event
+            let place = &self.goods.places[town];
+            let forgot = place.step < GoodsStep::Workshops;
+            let cause = if forgot {
+                place.event
+            } else if kind == WorkshopKind::Bakery && nobody_bakes {
+                lost
             } else {
-                self.weather_causes[town].filter(|_| bread < rule.close_grain_days)
+                self.weather_causes[town].filter(|_| hungry)
             };
             self.close_shop(world, town, kind, cause);
         }
@@ -372,31 +379,5 @@ impl Campaign {
         }
         let text = rule.fire.replace("{town}", TOWN_NAMES[town]);
         self.event_add(EventKind::Goods, Some(town), &sent, Some(fire), text);
-    }
-
-    /// Each day the till pays whoever works there what an average worker of the town got the day
-    /// before, by their rank. What it does not have it does not owe.
-    pub(in super::super) fn pay_shops(&mut self, world: &World) {
-        for town in 0..self.town_count {
-            let average = self.goods.homes.day_wage[town];
-            for index in 0..self.goods.shops.open[town].len() {
-                for i in 0..self.goods.shops.open[town][index].workers.len() {
-                    let id = self.goods.shops.open[town][index].workers[i];
-                    let person = &world.people[id];
-                    if person.died.is_some() || person.town != town || !self.at_shop_today(id) {
-                        continue;
-                    }
-                    let wage = average * u64::from(self.wage_permille(id)) / 1_000;
-                    let shop = &mut self.goods.shops.open[town][index];
-                    // The month is short by all it should have paid, had it or not.
-                    shop.wages += wage;
-                    let paid = wage.min(shop.till);
-                    shop.till -= paid;
-                    let home = self.lives[id].household;
-                    self.homes[home].coins += paid;
-                    self.credit_earned(home, paid);
-                }
-            }
-        }
     }
 }

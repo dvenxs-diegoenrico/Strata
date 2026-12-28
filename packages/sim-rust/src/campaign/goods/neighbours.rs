@@ -197,21 +197,34 @@ impl Campaign {
         self.goods.neighbours.hands[town] = hands;
     }
 
+    /// The death or the move that took somebody from their work this last month.
+    pub(super) fn just_gone(&self, person: usize) -> Option<usize> {
+        let history = self.lives[person].history.iter().rev().copied();
+        history.into_iter().find(|&event| {
+            let event = &self.events[event];
+            event.day + DAYS_PER_MONTH >= self.day
+                && matches!(event.kind, EventKind::Death | EventKind::Relocation)
+        })
+    }
+
     fn tell_hand(&mut self, world: &World, town: usize, id: usize, begins: bool) {
         let rule = &rules().good_hand;
         let line = if begins { &rule.begins } else { &rule.ends };
         let text = line
             .replace("{name}", &world.people[id].name(id))
             .replace("{town}", TOWN_NAMES[town]);
-        let why = |kind: EventKind| match kind {
-            EventKind::Death | EventKind::Relocation => !begins,
-            EventKind::Goods => begins,
-            _ => false,
+        // Begins with the oven they were given or built, if it was told; ends with a death or a
+        // move of this month, or with what the town forgot. Age has no news behind it.
+        let place = &self.goods.places[town];
+        let cause = if begins {
+            let own = self.lives[id].history.iter().rev().copied();
+            let mut own = own.into_iter();
+            own.find(|&event| self.events[event].kind == EventKind::Goods)
+                .or(place.event)
+        } else {
+            self.just_gone(id)
+                .or(place.event.filter(|_| place.step < GoodsStep::GoodHand))
         };
-        // Begins with the oven they were given or built, if it was told; ends with a death or a move.
-        let own = self.lives[id].history.iter().rev().copied();
-        let own = own.into_iter().find(|&event| why(self.events[event].kind));
-        let cause = own.or(self.goods.places[town].event.filter(|_| begins));
         let told = self.event_add(EventKind::Goods, Some(town), &[id], cause, text);
         if begins {
             self.goods.neighbours.first[town].get_or_insert(told);
