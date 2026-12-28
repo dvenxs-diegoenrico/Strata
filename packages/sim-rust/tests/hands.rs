@@ -88,7 +88,13 @@ fn hands_bring_the_layers_they_need() {
 
 #[test]
 fn a_save_without_them_has_no_second_word() {
-    let mut world = start(42, CampaignOptions::GAME);
+    // Necessity, part of the game, is the second word's first flag: a save without that word
+    // is a game without it either.
+    let plain = CampaignOptions {
+        necessity: false,
+        ..CampaignOptions::GAME
+    };
+    let mut world = start(42, plain);
     live(&mut world, 1);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, EXTRA) & MORE_FLAGS, 0);
@@ -98,7 +104,11 @@ fn a_save_without_them_has_no_second_word() {
     let bytes = replay::encode(&world);
     assert_ne!(word(&bytes, EXTRA) & MORE_FLAGS, 0);
     assert_eq!(bytes.len(), HEADER + 4 + 8);
-    assert_eq!(word(&bytes, HEADER), 2);
+    assert_eq!(
+        word(&bytes, HEADER),
+        2 | 1,
+        "hands, and the game's necessity"
+    );
 }
 
 #[test]

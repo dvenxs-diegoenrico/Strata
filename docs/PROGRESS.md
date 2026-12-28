@@ -53,6 +53,12 @@ mueve; cada una, por su motivo:
   comprobaba esto): en el concejo, el rótulo de un grupo se ponía bajo su última fila; con un «pueblo» que pesa el 58 % y
   llena cuatro filas caía 2,6 píxeles en el margen de abajo. Tiene ahora un tope (`hall.rs`).
 
+- **Manos y cargos** (`hands`, `posts`, llegadas a `main` mientras tanto): `tests/hands.rs` contaba los octetos de una
+  partida sin segunda palabra; ahora esa partida es la del juego sin necesidad, y la de `hands` lleva las dos banderas. Dos
+  pruebas se miden en la isla en que se escribieron (`necessity: false`): en una, con la necesidad, un pueblo de la
+  semilla 1 sigue sin nadie al cargo de las obras al cabo de un año (**queda para la capa de cargos mirarlo**); en la otra,
+  la persona que la prueba elige concediendo la carta en una copia un día antes no está entre las que la carta mueve.
+
 **Comprobado**, ya con `main` de hoy fusionado: pruebas de la simulación (99 ejecutables) y del juego
 (`cargo test -p strata-bevy`), todas en verde.
 
