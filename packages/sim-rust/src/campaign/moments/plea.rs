@@ -269,7 +269,7 @@ impl Campaign {
             situation: fill(&texts.situation),
             costs: texts.options.iter().map(|o| fill(&o.cost)).collect(),
             blocked: self.plea_blocked(person, asker, amount).to_vec(),
-            risk: (LEND, Risk::Medium),
+            risk: vec![(LEND, Risk::Medium)],
         }
     }
 }

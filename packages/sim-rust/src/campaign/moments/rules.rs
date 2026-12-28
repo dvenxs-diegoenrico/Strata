@@ -150,6 +150,27 @@ pub(super) struct Surprises {
     pub levy: Levy,
     pub plea: Plea,
     pub leaving: Leaving,
+    pub rising: Rising,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct Rising {
+    /// Of the adults of a town that rises, those who cross to the side their group is not on,
+    /// those who declare for the one it is on and those who keep out, in the order of the dice.
+    pub cross_permille: u32,
+    pub declare_permille: u32,
+    pub out_permille: u32,
+    /// What each person who took a side adds to its power, and the most all of them can.
+    pub strength: i64,
+    pub strength_cap: i64,
+    /// What the winners think of whoever stood with them and against them.
+    pub with_opinion: i8,
+    pub against_opinion: i8,
+    pub situation: String,
+    /// Where each group of the council stands.
+    pub groups: [String; 3],
+    pub options: [Choice; 3],
 }
 
 #[derive(Deserialize)]
@@ -256,6 +277,10 @@ pub(super) fn surprises() -> &'static Surprises {
         let leaving = &rules.leaving;
         assert!(leaving.stay_permille <= 1_000 && leaving.stay_months > 0);
         check(&leaving.options);
+        let rising = &rules.rising;
+        assert!(rising.cross_permille + rising.declare_permille + rising.out_permille <= 1_000);
+        assert!(rising.strength >= 0 && rising.strength_cap >= 0);
+        check(&rising.options);
         rules
     })
 }

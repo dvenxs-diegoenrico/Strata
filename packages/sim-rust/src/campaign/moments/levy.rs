@@ -165,7 +165,7 @@ impl Campaign {
             situation: fill(&texts.situation),
             costs: texts.options.iter().map(|o| fill(&o.cost)).collect(),
             blocked: vec![None; texts.options.len()],
-            risk: (HIDE, rules().risk(self.evader_catch(levy.town))),
+            risk: vec![(HIDE, rules().risk(self.evader_catch(levy.town)))],
         }
     }
 }

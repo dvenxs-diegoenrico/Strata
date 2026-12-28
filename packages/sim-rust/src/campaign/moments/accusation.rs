@@ -171,7 +171,7 @@ impl Campaign {
             situation: names(&texts.situation),
             costs: texts.options.iter().map(|o| names(&o.cost)).collect(),
             blocked,
-            risk: (QUIET, Risk::Medium),
+            risk: vec![(QUIET, Risk::Medium)],
         }
     }
 }

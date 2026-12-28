@@ -24,6 +24,7 @@ mod levy;
 mod matches;
 mod plea;
 mod promotion;
+mod rising;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -34,6 +35,7 @@ use self::leaving::Leaving;
 use self::rules::rules;
 
 pub(super) use levy::Levy;
+pub(super) use rising::Stance;
 pub(super) use theft::STEAL;
 
 /// Saved by position: add new kinds at the end.
@@ -110,6 +112,8 @@ pub(super) struct Moments {
     crises: [[bool; 5]; MAX_TOWNS],
     /// Homes that leave at dawn.
     bound: leaving::Bound,
+    /// Who took a side in the rising of each town.
+    stances: rising::Stances,
 }
 
 impl Moments {

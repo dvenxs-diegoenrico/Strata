@@ -66,5 +66,21 @@
       { "label": "Marcharse", "value": "freedom", "cost": "Toda la casa se muda a {destination}", "gut": { "trait": 0, "text": "Hay más mundo que este pueblo." } },
       { "label": "Quedarse", "value": "loyalty", "cost": "La casa no volverá a pensarlo en un año", "gut": { "trait": 1, "text": "Esta casa se levantó aquí, y aquí se sale adelante." } }
     ]
+  },
+  "rising": {
+    "crossPermille": 15,
+    "declarePermille": 30,
+    "outPermille": 100,
+    "strength": 2,
+    "strengthCap": 60,
+    "withOpinion": 8,
+    "againstOpinion": -8,
+    "situation": "{leader} ha levantado a {town} contra el gobierno de {ruler}. {group} Quien toma partido puede morir en los combates.",
+    "groups": ["{name} es de los propietarios, que están con el gobierno.", "{name} es del pueblo, que está con los rebeldes.", "{name} es de los devotos, que están con el gobierno."],
+    "options": [
+      { "label": "Unirse al alzamiento", "value": "freedom", "cost": "Te cuentan entre los rebeldes; puedes morir", "gut": { "trait": 5, "text": "Si no es ahora, no será nunca." } },
+      { "label": "Defender al gobierno", "value": "order", "cost": "Te cuentan entre los defensores; puedes morir", "gut": { "trait": 1, "text": "Mal que bien, alguien tiene que mantener esto en pie." } },
+      { "label": "Mantenerse al margen", "value": "family", "cost": "No luchas con nadie", "gut": { "trait": 4, "text": "Cerrar la puerta y esperar a que pase." } }
+    ]
   }
 }

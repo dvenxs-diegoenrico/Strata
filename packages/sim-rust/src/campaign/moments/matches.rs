@@ -155,7 +155,7 @@ impl Campaign {
             situation: names(&texts.situation),
             costs: texts.options.iter().map(|o| names(&o.cost)).collect(),
             blocked: vec![None; texts.options.len()],
-            risk: (0, Risk::Low),
+            risk: vec![],
         }
     }
 }

@@ -37,6 +37,8 @@ pub(super) enum About {
     },
     /// Their home, about to leave a town in crisis, and where to.
     Leaving(Leaving),
+    /// The town that rose, and the event that says so.
+    Rising { town: usize, event: usize },
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice, the
@@ -85,6 +87,11 @@ impl std::fmt::Debug for About {
                 .field("home", home)
                 .finish(),
             Self::Leaving(leaving) => leaving.fmt(f),
+            Self::Rising { town, event } => f
+                .debug_struct("Rising")
+                .field("town", town)
+                .field("event", event)
+                .finish(),
         }
     }
 }
@@ -117,6 +124,7 @@ impl Moment {
             About::Levy(_) => MomentKind::Levy,
             About::Plea { .. } => MomentKind::Plea,
             About::Leaving(_) => MomentKind::Leaving,
+            About::Rising { .. } => MomentKind::Rising,
         }
     }
 }
@@ -143,6 +151,9 @@ impl Campaign {
                     self.lives[moment.person].household == leaving.home
                         && self.leaving_stands(world, leaving)
                 }
+                About::Rising { town, event } => {
+                    self.rising_stands(world, moment.person, town, event)
+                }
             }
     }
 
@@ -158,7 +169,7 @@ impl Campaign {
                 About::Offer { seat, next, .. } => any([seat.judge, next, None]),
                 About::Accusation { tale, .. } => lives(self.accuser(tale)),
                 About::Plea { asker, .. } => lives(asker),
-                About::Levy(_) | About::Leaving(_) => false,
+                About::Levy(_) | About::Leaving(_) | About::Rising { .. } => false,
             }
     }
 
@@ -189,6 +200,9 @@ impl Campaign {
                 self.act_plea(world, moment.person, asker, amount, option);
             }
             About::Leaving(leaving) => self.act_leaving(world, leaving, option),
+            About::Rising { town, event } => {
+                self.act_rising(world, moment.person, town, event, option);
+            }
         }
     }
 
@@ -220,6 +234,7 @@ impl Campaign {
                 self.plea_face(world, moment.person, asker, amount)
             }
             About::Leaving(leaving) => self.leaving_face(world, moment.person, leaving),
+            About::Rising { town, .. } => self.rising_face(world, moment.person, town),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

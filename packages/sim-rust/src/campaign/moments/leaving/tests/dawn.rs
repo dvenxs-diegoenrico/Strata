@@ -1,5 +1,5 @@
 //! A home that leaves on an evening when a moment of the followed life needs someone of it.
-use super::super::super::{accusation, matches, plea, theft};
+use super::super::super::{accusation, matches, plea, rising, tests, theft};
 use super::*;
 use crate::campaign::careers::Job;
 use crate::campaign::rumors::Tale;
@@ -43,7 +43,7 @@ type Setting = fn(&mut Pair) -> (usize, About);
 
 /// Who is followed, what they are asked, and an answer that acts, for each kind that needs someone
 /// of the home.
-const SETTINGS: [(&str, Setting, usize); 9] = [
+const SETTINGS: [(&str, Setting, usize); 10] = [
     (
         "their own wedding",
         |p| (p.inside, About::Match { other: p.outside }),
@@ -116,6 +116,15 @@ const SETTINGS: [(&str, Setting, usize); 9] = [
             )
         },
         theft::STEAL,
+    ),
+    (
+        "a rising",
+        |p| {
+            let (town, war) = (p.case.origin, tests::rising(p.outside, 0));
+            p.case.edit().rebellions[town] = Some(war);
+            (p.inside, About::Rising { town, event: 0 })
+        },
+        rising::KEEP_OUT,
     ),
     (
         "a seat to give",

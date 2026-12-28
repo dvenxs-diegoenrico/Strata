@@ -136,7 +136,7 @@ impl Campaign {
                 names(&texts.options[WARN].cost),
             ],
             blocked: vec![None; texts.options.len()],
-            risk: (STEAL, rules().risk(watch)),
+            risk: vec![(STEAL, rules().risk(watch))],
         }
     }
 }

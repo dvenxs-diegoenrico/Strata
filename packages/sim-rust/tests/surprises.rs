@@ -318,3 +318,59 @@ fn a_save_with_choices_alone_keeps_its_digest() {
     let restored = replay::restore(&replay::encode(&world)).unwrap();
     assert_eq!(replay::state_digest(&restored), digest);
 }
+
+/// Twenty years of a game with every kind of moment. Whoever is followed answers in turn whatever
+/// comes, and another young adult, of this town if there is one, after them. Counts the answers.
+fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
+    let options = CampaignOptions {
+        promotions: true,
+        ..ON
+    };
+    let young = |world: &World| {
+        let towns = (0..5).map(|step| (town + step) % 5);
+        let mut lives = towns.flat_map(|town| world.residents(town));
+        let age = |id: usize| world.person(id).age(world.month());
+        lives.find(|&id| (18..25).contains(&age(id))).unwrap()
+    };
+    let mut world = new_game(seed, options);
+    let coins = world.campaign().unwrap().total_coins();
+    let mut id = young(&world);
+    world.follow(id).unwrap();
+    let (mut answers, mut asked) = (0, [0; MomentKind::ALL.len()]);
+    for _ in 0..20 * DAYS {
+        if !world.alive(id) {
+            id = young(&world);
+            world.follow(id).unwrap();
+        }
+        while let Some(card) = world.moment(id) {
+            asked[world.moment_kind(id).unwrap() as usize] += 1;
+            let mut turn = (0..card.options.len()).cycle().skip(answers % 3);
+            let option = turn.find(|&option| card.options[option].blocked.is_none());
+            world.answer(id, option).unwrap();
+            answers += 1;
+        }
+        world.advance_day();
+    }
+    let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
+    assert_eq!(fidelity, replay::Fidelity::Verified);
+    for world in [&restored, &world] {
+        assert_eq!(world.campaign().unwrap().total_coins(), coins);
+    }
+    let digests = [&restored, &world].map(replay::state_digest);
+    assert_eq!(digests[0], digests[1]);
+    asked
+}
+
+#[test]
+fn a_life_asked_about_everything_replays_and_makes_no_coin() {
+    // Between them these towns bring everything but a home that leaves, which is too rare to come
+    // by: `surprises_leaving.rs` looks for one.
+    let islands = [(6, 2), (7, 0), (8, 1), (4, 3)];
+    let lived =
+        islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
+    let lived = lived.map(|island| island.join().unwrap());
+    for kind in MomentKind::ALL {
+        let came = lived.iter().any(|asked| asked[kind as usize] > 0);
+        assert!(came || kind == MomentKind::Leaving, "{kind:?} {lived:?}");
+    }
+}

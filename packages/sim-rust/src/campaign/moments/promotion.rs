@@ -154,7 +154,7 @@ impl Campaign {
             choices: &texts.options,
             situation,
             costs,
-            risk: (0, Risk::Low),
+            risk: vec![],
             blocked,
         }
     }
@@ -185,7 +185,7 @@ impl Campaign {
             choices: &texts.options,
             situation: fill(&texts.situation),
             costs: texts.options.iter().map(|one| fill(&one.cost)).collect(),
-            risk: (0, Risk::Low),
+            risk: vec![],
             blocked: vec![None; texts.options.len()],
         }
     }

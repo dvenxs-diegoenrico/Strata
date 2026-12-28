@@ -240,7 +240,7 @@ impl Campaign {
             situation: fill(&texts.situation),
             costs: texts.options.iter().map(|o| fill(&o.cost)).collect(),
             blocked: vec![None; texts.options.len()],
-            risk: (STAY, Risk::Medium),
+            risk: vec![(STAY, Risk::Medium)],
         }
     }
 }

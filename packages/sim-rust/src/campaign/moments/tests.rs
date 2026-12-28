@@ -53,6 +53,17 @@ pub(super) fn opinion(world: &World, of: usize, about: usize) -> i8 {
     world.campaign.as_ref().unwrap().opinion_of(of, about)
 }
 
+/// A rising that has just begun.
+pub(super) fn rising(organizer: usize, event: usize) -> Rebellion {
+    Rebellion {
+        organizer,
+        since_day: 0,
+        rounds: 0,
+        momentum: 0,
+        event,
+    }
+}
+
 #[test]
 fn the_same_theft_leaves_the_same_state() {
     for noticed in [false, true] {
