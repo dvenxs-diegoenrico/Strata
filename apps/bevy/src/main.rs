@@ -25,6 +25,7 @@ use bevy::render::view::screenshot::{save_to_disk, Screenshot, ScreenshotCapture
 use strata_bevy::camera::Orbit;
 use strata_bevy::catalog::{CatalogPlugin, Step, View};
 use strata_bevy::chunks;
+use strata_bevy::cover::{Cover, CoverPlugin};
 use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
@@ -42,6 +43,7 @@ use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
 use strata_panels::menu::Order;
+use strata_panels::pictures::Picture;
 use strata_panels::tutorial::Stage;
 use strata_panels::{Command, Kind};
 
@@ -78,6 +80,8 @@ struct Capture {
     found: bool,
     /// Show the start menu, or the guide's welcome, in the frame.
     menu: bool,
+    /// The picture beside the menu, and the how manieth of its kind (`--modo`).
+    picture: Option<(Picture, usize)>,
     welcome: bool,
     /// Distinct colors in the saved frame, once it arrives.
     colors: Option<usize>,
@@ -193,6 +197,7 @@ fn main() -> AppExit {
         NamesPlugin,
         LabPlugin,
         SeatsPlugin,
+        CoverPlugin,
         TouchPlugin,
     ));
     if let Some(capture) = capture {
@@ -255,6 +260,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     ask: None,
                     hands: false,
                     menu: false,
+                    picture: None,
                     found: false,
                     welcome: false,
                     colors: None,
@@ -354,6 +360,15 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                 } else {
                     target.welcome = on;
                 }
+            }
+            "--modo" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let (key, turn) = value.split_once(':').unwrap_or((&value, "0"));
+                let picture = Picture::from_key(key);
+                target.picture = Some(picture.zip(turn.parse().ok()).ok_or(
+                    "--modo espera isla, vida, linaje, gobierno o laboratorio, y qué vuelta: vida:3",
+                )?);
+                target.menu = true;
             }
             "--laboratorio" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
@@ -457,7 +472,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -505,7 +520,7 @@ fn capture_frame(
     mut cameras: Query<&mut Orbit>,
     mut exit: MessageWriter<AppExit>,
     mut step: Option<ResMut<Step>>,
-    mut stage: ResMut<seats::Stage>,
+    (mut stage, mut cover): (ResMut<seats::Stage>, ResMut<Cover>),
     island: Option<Res<chunks::Island>>,
     mut frame: Local<u32>,
 ) {
@@ -557,6 +572,11 @@ fn capture_frame(
         game.title.open = true;
         show_lab(&mut commands, shot);
         game.lab = true;
+    }
+    if let Some((picture, turn)) = capture.picture.take() {
+        // As it is seen before the first game.
+        game.title.started = false;
+        cover.pose(picture, turn);
     }
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;

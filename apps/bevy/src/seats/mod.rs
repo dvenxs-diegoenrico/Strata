@@ -10,9 +10,11 @@ use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 use strata_panels::{lineage, Kind, View};
+use strata_sim::demo_world::World as Isle;
 
 use crate::camera::{self, Orbit, FIELD_OF_VIEW};
-use crate::game::Game;
+use crate::cover::{self, Cover, Subject};
+use crate::game::{Game, MENU_WIDTH};
 use crate::hd2d::HdLook;
 use crate::kit::motion;
 use crate::library::{Cast, Copy, Library};
@@ -59,6 +61,30 @@ const PANEL: f32 = 466.0;
 const CAPTION: f32 = 96.0;
 const TOP: f32 = 44.0;
 
+/// What covers the window round a scene, in pixels.
+#[derive(Clone, Copy, Debug)]
+pub struct Frame {
+    pub left: f32,
+    pub right: f32,
+    pub below: f32,
+    pub top: f32,
+}
+
+/// The panel at the right, as the game is played.
+pub const BY_THE_PANEL: Frame = Frame {
+    left: 0.0,
+    right: PANEL,
+    below: CAPTION,
+    top: TOP,
+};
+/// The column of the start menu at the left, with the words of the picture below.
+pub const BY_THE_MENU: Frame = Frame {
+    left: MENU_WIDTH,
+    right: 0.0,
+    below: 158.0,
+    top: 20.0,
+};
+
 /// What is on the stage.
 #[derive(Resource, Default)]
 pub struct Stage {
@@ -87,6 +113,8 @@ pub struct Stage {
     season: Option<Season>,
     /// A scene to show whatever the life is doing, for captures (`--escena`).
     pub only: Option<Act>,
+    /// Who the start menu has put on, and in which scene (`cover`).
+    billed: Option<Subject>,
     paint: Option<[Handle<ToonMaterial>; 2]>,
     /// The drawing each prop and each person last had, to keep while the next is made.
     last: Vec<Option<Handle<Mesh>>>,
@@ -106,6 +134,25 @@ impl Stage {
 
     pub fn scene(&self) -> Option<Act> {
         self.on
+    }
+
+    /// What is to be seen, in words.
+    pub fn caption(&self) -> &str {
+        &self.caption
+    }
+
+    /// The one scene to show, when it is not the player's to choose.
+    fn asked(&self) -> Option<Act> {
+        self.billed.map(|billed| billed.act).or(self.only)
+    }
+
+    /// What covers the window round the scene.
+    fn frame(&self) -> &'static Frame {
+        if self.billed.is_some() {
+            &BY_THE_MENU
+        } else {
+            &BY_THE_PANEL
+        }
     }
 
     pub fn reel(&self) -> &[Act] {
@@ -166,7 +213,7 @@ impl Stage {
     /// newest.
     pub fn row(&self) -> usize {
         let newest = self.rows.1;
-        let down = if self.only.is_some() {
+        let down = if self.only.is_some() && self.billed.is_none() {
             newest
         } else {
             (self.since / STRIDE) as usize
@@ -190,25 +237,32 @@ impl Stage {
 #[derive(Component, Clone)]
 pub struct Staged;
 
+/// When the stage has opened or closed, and the camera is where it was left if it closed.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Opened;
+
 pub struct SeatsPlugin;
 
 impl Plugin for SeatsPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Stage>().add_systems(
-            Update,
-            (
-                open_and_close,
-                clicks,
-                direct,
-                draw,
-                caption::caption,
-                tags::write,
-                hold_camera,
-            )
-                .chain()
-                .after(crate::keep_focus_on_ground)
-                .before(crate::panels::draw_panels),
-        );
+        app.init_resource::<Stage>()
+            .init_resource::<Cover>()
+            .add_systems(
+                Update,
+                (
+                    open_and_close.in_set(Opened),
+                    clicks,
+                    direct,
+                    draw,
+                    caption::caption,
+                    tags::write,
+                    hold_camera,
+                )
+                    .chain()
+                    .after(crate::keep_focus_on_ground)
+                    .after(cover::Directed)
+                    .before(crate::panels::draw_panels),
+            );
         app.add_systems(PostUpdate, tags::place);
     }
 }
@@ -246,6 +300,7 @@ fn open_and_close(
     mut commands: Commands,
     mut stage: ResMut<Stage>,
     game: Res<Game>,
+    cover: Res<Cover>,
     sim: Res<Sim>,
     mut panels: ResMut<Panels>,
     look: Option<ResMut<HdLook>>,
@@ -253,14 +308,19 @@ fn open_and_close(
     mut cameras: Query<(&mut Orbit, &mut Transform)>,
     mut found: Local<Option<Found>>,
 ) {
-    let who = seat(&game, panels.view.as_ref(), &sim, &mut found);
+    let billed = cover.subject();
+    let who = match billed {
+        Some(billed) => Some(billed.seat),
+        None => seat(&game, panels.view.as_ref(), &sim, &mut found),
+    };
     if stage.open && stage.generation != sim.generation() {
         // Another island came while the stage was up: the camera goes back to its middle.
         stage.away = cameras.iter().next().map(|(orbit, _)| *orbit);
     }
-    if stage.who != who || stage.generation != sim.generation() {
+    if stage.who != who || stage.billed != billed || stage.generation != sim.generation() {
         let only = stage.only;
         stage.who = who;
+        stage.billed = billed;
         stage.generation = sim.generation();
         stage.reel.clear();
         stage.on = None;
@@ -336,15 +396,20 @@ fn clicks(
 fn direct(
     mut stage: ResMut<Stage>,
     sim: Res<Sim>,
+    cover: Res<Cover>,
     panels: Res<Panels>,
     time: Res<Time<Real>>,
     mut library: ResMut<Library>,
 ) {
+    let isle = match stage.billed {
+        Some(_) => cover.world(&sim),
+        None => sim.world(),
+    };
     match stage.who.filter(|_| stage.open) {
         Some(Seat::Life(who)) => {
             direct_life(
                 &mut stage,
-                &sim,
+                isle,
                 &panels,
                 who,
                 time.delta_secs(),
@@ -352,27 +417,27 @@ fn direct(
             );
         }
         Some(Seat::Line(root)) => {
-            direct_line(&mut stage, &sim, root, time.delta_secs(), &mut library);
+            direct_line(&mut stage, isle, root, time.delta_secs(), &mut library);
         }
         Some(Seat::Town(town)) => {
-            direct_rule(&mut stage, &sim, town, time.delta_secs(), &mut library);
+            direct_rule(&mut stage, isle, town, time.delta_secs(), &mut library);
         }
         None => {}
     }
 }
 
 /// The scenes of whoever rules a town, read again every day.
-fn direct_rule(stage: &mut Stage, sim: &Sim, town: usize, passed: f32, library: &mut Library) {
-    let Some(day) = sim.world().campaign().map(|campaign| campaign.day()) else {
+fn direct_rule(stage: &mut Stage, isle: &Isle, town: usize, passed: f32, library: &mut Library) {
+    let Some(day) = isle.campaign().map(|campaign| campaign.day()) else {
         return;
     };
     let stale = stage.seen.is_none_or(|(before, ..)| before != day);
-    let reign = stale.then(|| Reign::of(sim.world(), town)).flatten();
+    let reign = stale.then(|| Reign::of(isle, town)).flatten();
     let mut reel = stage.reel.clone();
     if let Some(reign) = &reign {
         reel = rule::reel(reign).into_iter().map(Act::Rule).collect();
     }
-    if let Some(only) = stage.only {
+    if let Some(only) = stage.asked() {
         reel = vec![only];
     }
     stage.direct(reel, passed);
@@ -386,7 +451,7 @@ fn direct_rule(stage: &mut Stage, sim: &Sim, town: usize, passed: f32, library: 
     if stage.seen == key {
         return;
     }
-    let Some(reign) = reign.or_else(|| Reign::of(sim.world(), town)) else {
+    let Some(reign) = reign.or_else(|| Reign::of(isle, town)) else {
         return;
     };
     let set = rule::set(&reign, scene);
@@ -396,13 +461,13 @@ fn direct_rule(stage: &mut Stage, sim: &Sim, town: usize, passed: f32, library: 
 
 fn direct_life(
     stage: &mut Stage,
-    sim: &Sim,
+    isle: &Isle,
     panels: &Panels,
     who: usize,
     passed: f32,
     library: &mut Library,
 ) {
-    let Some(seen) = Seen::of(sim.world(), who) else {
+    let Some(seen) = Seen::of(isle, who) else {
         return;
     };
     let mut reel: Vec<Act> = life::reel(&seen).into_iter().map(Act::Life).collect();
@@ -411,7 +476,7 @@ fn direct_life(
     let tried = draft
         .filter(|_| seen.life.death.is_none())
         .map(|activity| Act::Life(Scene::of_activity(activity, seen.trade(who))));
-    if let Some(only) = stage.only {
+    if let Some(only) = stage.asked() {
         reel = vec![only];
     } else if let Some(tried) = tried {
         if !reel.contains(&tried) {
@@ -439,18 +504,18 @@ fn direct_life(
 }
 
 /// The scenes of a family. It is a long list to go through, so it is read again every week.
-fn direct_line(stage: &mut Stage, sim: &Sim, root: usize, passed: f32, library: &mut Library) {
-    let Some(week) = sim.world().campaign().map(|campaign| campaign.day() / 7) else {
+fn direct_line(stage: &mut Stage, isle: &Isle, root: usize, passed: f32, library: &mut Library) {
+    let Some(week) = isle.campaign().map(|campaign| campaign.day() / 7) else {
         return;
     };
     let stale = stage.seen.is_none_or(|(before, ..)| before != week);
-    let kin = stale.then(|| Kin::of(sim.world(), root)).flatten();
+    let kin = stale.then(|| Kin::of(isle, root)).flatten();
     let mut reel = stage.reel.clone();
     if let Some(kin) = &kin {
         stage.rows = (kin.rows.len(), kin.newest());
         reel = line::reel(kin).into_iter().map(Act::Line).collect();
     }
-    if let Some(only) = stage.only {
+    if let Some(only) = stage.asked() {
         reel = vec![only];
     }
     let before = stage.on;
@@ -469,7 +534,7 @@ fn direct_line(stage: &mut Stage, sim: &Sim, root: usize, passed: f32, library: 
     if stage.seen == key {
         return;
     }
-    let Some(kin) = kin.or_else(|| Kin::of(sim.world(), root)) else {
+    let Some(kin) = kin.or_else(|| Kin::of(isle, root)) else {
         return;
     };
     let set = line::set(&kin, scene, row);
@@ -625,21 +690,23 @@ pub fn on_stage(at: crate::scenery::Point, yaw: f32, scale: f32) -> Transform {
 }
 
 /// Where the camera stands to have what the eye asks for in the part of the window that the
-/// panel and the caption leave free.
-pub fn view(eye: &Eye, window: Vec2, bounds: Vec2) -> Orbit {
+/// frame leaves free.
+pub fn view(eye: &Eye, window: Vec2, bounds: Vec2, frame: &Frame) -> Orbit {
     let lens = (FIELD_OF_VIEW / 2.0).tan();
-    let panel = PANEL.min(window.x * 0.6);
-    let free = Vec2::new(window.x - panel, window.y - CAPTION - TOP).max(Vec2::splat(120.0));
+    let most = window.x * 0.6;
+    let (left, right) = (frame.left.min(most), frame.right.min(most));
+    let free = Vec2::new(window.x - left - right, window.y - frame.below - frame.top)
+        .max(Vec2::splat(120.0));
     let [wide, tall] = [eye.wide * SCALE, eye.tall * SCALE];
     let distance = (wide * window.y / free.x).max(tall * window.y / free.y) / (2.0 * lens);
     let distance = distance.clamp(camera::MIN_DISTANCE, 40.0);
     let unit = 2.0 * distance * lens / window.y;
-    // The middle of the free part is to the left of the window's, and a little over it.
-    let aside = panel / 2.0 * unit;
-    let down = (CAPTION - TOP) / 2.0 * unit / eye.pitch.cos();
-    let right = Vec3::new(eye.yaw.cos(), 0.0, -eye.yaw.sin());
+    // The middle of the free part is beside the window's, and a little over it.
+    let aside = (right - left) / 2.0 * unit;
+    let down = (frame.below - frame.top) / 2.0 * unit / eye.pitch.cos();
+    let across = Vec3::new(eye.yaw.cos(), 0.0, -eye.yaw.sin());
     Orbit {
-        focus: PLACE + Vec3::from_array(eye.at) * SCALE + right * aside - Vec3::Y * down,
+        focus: PLACE + Vec3::from_array(eye.at) * SCALE + across * aside - Vec3::Y * down,
         yaw: eye.yaw,
         distance,
         lift: camera::pitch_at(distance) - eye.pitch,
@@ -678,7 +745,7 @@ fn hold_camera(
     eye.wide *= nearer;
     eye.tall *= nearer;
     for (mut orbit, mut transform) in &mut cameras {
-        *orbit = view(&eye, window, orbit.bounds);
+        *orbit = view(&eye, window, orbit.bounds, stage.frame());
         *transform = orbit.transform();
     }
 }
