@@ -32,6 +32,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     credit: false,
     choices: false,
     necessity: false,
+    drive: false,
     ..CampaignOptions::ALL
 };
 

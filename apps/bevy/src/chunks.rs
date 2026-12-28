@@ -21,6 +21,7 @@ use crate::mirror;
 use crate::pack::compact;
 use crate::palette::Palette;
 use crate::relief::{center, halves, Brush, Lay, Paint, ReliefMesh, PLAIN, SPACING, WATER};
+use crate::roads::{Paths, Roads};
 use crate::seasons::Climate;
 use crate::sim::Sim;
 use crate::{GroundArt, Paints, Relief, SeaTiles, WorldPart};
@@ -436,7 +437,8 @@ pub fn ground(
     atlas: &Atlas,
     climate: &Climate,
 ) -> Ground {
-    let brush = Brush::new(lay, terrain, palette, climate);
+    let roads = Roads::of(terrain, climate);
+    let brush = Brush::new(lay, terrain, palette, climate, &roads);
     let mut water = seas(lay, &brush, atlas);
     let land = water
         .iter_mut()
@@ -462,7 +464,7 @@ const ALL: [usize; DETAILS.len()] = [0, 1, 2];
 #[derive(Resource)]
 pub struct Island {
     lay: Arc<Lay>,
-    tiles: Vec<Paint>,
+    tiles: Vec<Seen>,
     /// The climate to paint next, once what is being made is on the screen.
     wanted: Option<Climate>,
     job: Option<Job>,
@@ -481,6 +483,9 @@ impl Island {
     }
 }
 
+/// What a tile is painted with and a number that stands for the roads by it.
+type Seen = (Paint, u64);
+
 /// Everything the land is made from, as it was when it was asked for.
 struct Subject {
     lay: Arc<Lay>,
@@ -488,14 +493,25 @@ struct Subject {
     palette: Palette,
     atlas: Arc<Atlas>,
     climate: Climate,
+    roads: Arc<Roads>,
 }
 
 type Made = Vec<(Piece, Mesh)>;
 
 impl Subject {
+    fn brush(&self) -> Brush<'_> {
+        Brush::new(
+            &self.lay,
+            &self.terrain,
+            &self.palette,
+            &self.climate,
+            &self.roads,
+        )
+    }
+
     /// What each tile is painted with, and the squares where that is not what it was.
-    fn changes(&self, before: &[Paint]) -> (Vec<Paint>, Vec<usize>) {
-        let brush = Brush::new(&self.lay, &self.terrain, &self.palette, &self.climate);
+    fn changes(&self, before: &[Seen]) -> (Vec<Seen>, Vec<usize>) {
+        let brush = self.brush();
         let now = tiles(&brush, &self.terrain);
         let stale = stale(&self.lay, &self.terrain, before, &now);
         let squares = (0..stale.len()).filter(|&square| stale[square]).collect();
@@ -504,7 +520,7 @@ impl Subject {
 
     /// The land of these squares in every detail.
     fn make(&self, squares: &[usize]) -> Made {
-        let brush = Brush::new(&self.lay, &self.terrain, &self.palette, &self.climate);
+        let brush = self.brush();
         let mut out = Vec::new();
         for &square in squares {
             let made = land_and_streams(&self.lay, &brush, &self.atlas, square, &ALL);
@@ -521,7 +537,7 @@ impl Subject {
 /// A new coat of paint on its way.
 struct Job {
     subject: Arc<Subject>,
-    tiles: Vec<Paint>,
+    tiles: Vec<Seen>,
     /// The squares nobody has begun.
     left: Vec<usize>,
     at_work: Vec<Task<Made>>,
@@ -586,7 +602,11 @@ pub fn spawn(
             ));
         }
     }
-    let tiles = tiles(&Brush::new(&lay, terrain, palette, climate), terrain);
+    let roads = Roads::of(terrain, climate);
+    let tiles = tiles(
+        &Brush::new(&lay, terrain, palette, climate, &roads),
+        terrain,
+    );
     commands.insert_resource(Island {
         lay: Arc::new(lay),
         tiles,
@@ -595,7 +615,7 @@ pub fn spawn(
     });
 }
 
-fn tiles(brush: &Brush, terrain: &Terrain) -> Vec<Paint> {
+fn tiles(brush: &Brush, terrain: &Terrain) -> Vec<Seen> {
     (0..terrain.tiles.len())
         .map(|index| brush.tile(index))
         .collect()
@@ -609,6 +629,7 @@ pub fn repaint(
     paints: Res<Paints>,
     art: Res<GroundArt>,
     mut island: ResMut<Island>,
+    mut paths: ResMut<Paths>,
     mut meshes: ResMut<Assets<Mesh>>,
     pieces: Query<(&Piece, &Mesh3d), With<Relief>>,
 ) {
@@ -626,6 +647,7 @@ pub fn repaint(
         let subject = Subject {
             lay: island.lay.clone(),
             terrain: campaign.terrain().clone(),
+            roads: paths.of(sim.generation(), campaign.terrain(), &climate),
             palette: paints.0.clone(),
             atlas: art.atlas.clone(),
             climate,
@@ -687,7 +709,7 @@ fn put<'a>(
 const REACH: f32 = 0.85 * SPACING;
 
 /// The squares that have a tile painted otherwise than before.
-fn stale(lay: &Lay, terrain: &Terrain, before: &[Paint], now: &[Paint]) -> Vec<bool> {
+fn stale(lay: &Lay, terrain: &Terrain, before: &[Seen], now: &[Seen]) -> Vec<bool> {
     let (across, down) = squares(lay);
     let mut stale = vec![false; across * down];
     for index in (0..now.len()).filter(|&index| before.get(index) != Some(&now[index])) {
@@ -793,7 +815,14 @@ mod tests {
     fn every_detail_paints_the_same_ground_the_same_colors() {
         for island in islands() {
             let climate = Climate::calm();
-            let brush = Brush::new(&island.lay, &island.terrain, &island.palette, &climate);
+            let roads = Roads::of(&island.terrain, &climate);
+            let brush = Brush::new(
+                &island.lay,
+                &island.terrain,
+                &island.palette,
+                &climate,
+                &roads,
+            );
             let (mut land, mut water) = (Areas::new(), Areas::new());
             for n in 0..island.lay.across * island.lay.rows {
                 let (i, j) = (n % island.lay.across, n / island.lay.across);
@@ -962,7 +991,8 @@ mod tests {
         }
         let count = meshes.len();
         let calm = Climate::calm();
-        let brush = Brush::new(&island.lay, &island.terrain, &island.palette, &calm);
+        let roads = Arc::new(Roads::of(&island.terrain, &calm));
+        let brush = Brush::new(&island.lay, &island.terrain, &island.palette, &calm, &roads);
         let before = tiles(&brush, &island.terrain);
         let subject = Subject {
             lay: Arc::new(island.lay),
@@ -970,6 +1000,7 @@ mod tests {
             palette: island.palette,
             atlas: Arc::new(island.atlas),
             climate: harvest,
+            roads,
         };
         let started = std::time::Instant::now();
         let (_, squares) = subject.changes(&before);

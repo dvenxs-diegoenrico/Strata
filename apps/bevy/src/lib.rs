@@ -26,6 +26,7 @@ pub mod havoc;
 pub mod hd2d;
 pub mod hud;
 pub mod icons;
+pub mod journeys;
 pub mod kit;
 pub mod lab;
 pub mod library;
@@ -42,6 +43,7 @@ pub mod plan;
 pub mod preview;
 pub mod relief;
 pub mod renewal;
+pub mod roads;
 pub mod scenery;
 pub mod seasons;
 pub mod seats;
@@ -111,6 +113,7 @@ impl Plugin for StrataPlugin {
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
+            .init_resource::<roads::Paths>()
             .insert_resource(Sim::with(
                 self.seed,
                 sim::Extras {

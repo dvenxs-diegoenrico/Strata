@@ -27,6 +27,7 @@ mod discoveries;
 mod discovery_view;
 mod diseases;
 mod districts;
+mod drive;
 mod ecology;
 mod economy;
 mod epidemics;
@@ -694,6 +695,8 @@ pub struct Campaign {
     moments: moments::Moments,
     /// Necessity (`necessity.rs`): people choose their week by their household's hunger.
     necessity_on: bool,
+    /// Drive (`drive.rs`): the purse, not comfort, says what people do.
+    drive_on: bool,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -919,6 +922,7 @@ impl Campaign {
             year: None,
             moments: moments::Moments::default(),
             necessity_on: false,
+            drive_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
             psyche: psyche::Psyche::default(),

@@ -367,6 +367,12 @@ pub const LAYERS: &[Layer] = &[
         ["choices"]
     ),
     layer!(
+        "drive",
+        drive,
+        "Empeño: se trabaja por necesidad y ambición; y se gasta cuando la bolsa está llena; vivir cómodo alegra, y nada más",
+        []
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -431,6 +437,7 @@ impl CampaignOptions {
         promotions: false,
         surprises: false,
         psyche: false,
+        drive: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -476,6 +483,7 @@ impl CampaignOptions {
         diet: true,
         credit: true,
         necessity: true,
+        drive: true,
         codes: true,
         ..Self::NONE
     };

@@ -1,6 +1,6 @@
 //! The wild: what the land itself shows, tile by tile, from the terrain the simulation made.
-//! A lake has lily pads and a heron; a river has stones in it, falls where it drops a terrace
-//! and a bridge near the town that needs to cross it; a shore has a gull's rock, driftwood, or
+//! A lake has lily pads and a heron; a river has stones at its spring and in it, falls where it
+//! drops a terrace and a bridge wherever a road crosses it (`roads`); a shore has a gull's rock, driftwood, or
 //! the nets of a town that fishes; a wood has fallen trunks, a plain butterflies in the warm
 //! months, a desert bones, a mountain crags and a cairn on every summit. Nothing here is
 //! rolled at run time: the same island always carries the same things in the same places, and
@@ -10,15 +10,14 @@ use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
 use crate::dressing::troupe::Stage;
 use crate::dressing::{Coat, Company, Moment, Piece};
-use crate::kit::motion;
 use crate::kit::wild::DROP;
+use crate::kit::{forms, motion};
 use crate::relief::{self, scatter};
+use crate::roads::{Paths, Roads};
 use crate::scenery::{self, Point};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
 
-/// A town's bridge is on the river tile nearest its hall, no farther than this.
-pub const BRIDGE_REACH: i32 = 4;
 /// A town's nets dry on beaches no farther from its hall than this.
 pub const NET_REACH: i32 = 3;
 
@@ -76,36 +75,30 @@ pub fn fall(terrain: &Terrain, index: usize) -> Option<(usize, u32)> {
         .map(|(next, low)| (next, ((top - low) / DROP).round() as u32))
 }
 
-/// The river tile where each settled town has its bridge, if a river runs near it.
-pub fn bridges(terrain: &Terrain, climate: &Climate) -> Vec<usize> {
-    let mut out = Vec::new();
-    for (town, site) in terrain.towns.iter().enumerate() {
-        if climate.settled.get(town) != Some(&true) {
-            continue;
-        }
-        let nearest = (0..terrain.tiles.len())
-            .filter(|&index| {
-                terrain.tiles[index].freshwater == Freshwater::River
-                    && fall(terrain, index).is_none()
-            })
-            .map(|index| (hex_distance(index, site.tile, terrain.width), index))
-            .filter(|&(away, _)| (2..=BRIDGE_REACH).contains(&away))
-            .min();
-        if let Some((_, index)) = nearest {
-            if !out.contains(&index) {
-                out.push(index);
-            }
-        }
-    }
-    out
-}
-
 /// Everything the wild shows on the island this season.
-pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
-    let mut out = Vec::new();
+pub fn pieces(terrain: &Terrain, climate: &Climate, roads: &Roads) -> Vec<Piece> {
+    let mut out: Vec<Piece> = Vec::new();
+    // Nothing wild lies in the way: only what a road goes over, or beside.
+    let clear = |piece: &Piece| {
+        matches!(
+            piece.model,
+            "wild_waterfall" | "wild_sea_rock" | "wild_lilies" | "wild_heron"
+        ) || roads.is_clear(terrain, piece.at[0], piece.at[2])
+    };
+    out.extend(roads.spans.iter().map(|span| {
+        let hash = scatter((span.at[0] * 64.0) as i32 as usize);
+        let mut bridge = piece(
+            forms::in_look("wild_bridge", span.look),
+            span.at,
+            span.yaw,
+            hash,
+        );
+        bridge.scale = span.scale;
+        bridge
+    }));
+    let bridges = out.len();
     let winter = climate.season == Season::Winter;
     let warm = matches!(climate.season, Season::Spring | Season::Summer);
-    let spans = bridges(terrain, climate);
     let settled: Vec<usize> = terrain
         .towns
         .iter()
@@ -175,14 +168,18 @@ pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
                             hash + step,
                         ));
                     }
-                } else if spans.contains(&index) {
-                    // The bridge lies across the stream: its length square to the flow.
-                    let flow = neighbours(terrain, index)
-                        .find(|&next| terrain.tiles[next].freshwater == Freshwater::River)
+                } else if crate::ground::is_spring(terrain, index) {
+                    // It comes out from among stones.
+                    let away = neighbours(terrain, index)
+                        .find(|&next| terrain.tiles[next].freshwater != Freshwater::None)
                         .map_or(0.0, |next| {
-                            facing(centre, scenery::tile_point(terrain, next))
+                            facing(scenery::tile_point(terrain, next), centre)
                         });
-                    out.push(piece("wild_bridge", centre, flow, hash));
+                    let (s, c) = away.sin_cos();
+                    let at = [centre[0] - 0.1 * s, centre[1], centre[2] + 0.1 * c];
+                    let mut stones = piece("nature_boulders", at, hash as f32, hash);
+                    stones.scale = 0.55;
+                    out.push(stones);
                 } else if lot.is_multiple_of(3) {
                     out.push(piece("wild_stones", centre, hash as f32, hash));
                 }
@@ -287,6 +284,11 @@ pub fn pieces(terrain: &Terrain, climate: &Climate) -> Vec<Piece> {
             _ => {}
         }
     }
+    let mut n = 0;
+    out.retain(|piece| {
+        n += 1;
+        n <= bridges || clear(piece)
+    });
     out
 }
 
@@ -309,7 +311,7 @@ struct Kept {
     company: Company,
 }
 
-fn show(mut stage: Stage, sim: Res<Sim>, mut kept: Local<Kept>) {
+fn show(mut stage: Stage, sim: Res<Sim>, mut paths: ResMut<Paths>, mut kept: Local<Kept>) {
     let world = sim.world();
     let (Some(campaign), true) = (world.campaign(), stage.paints.is_some()) else {
         return;
@@ -324,7 +326,8 @@ fn show(mut stage: Stage, sim: Res<Sim>, mut kept: Local<Kept>) {
     let terrain = campaign.terrain();
     let key = (sim.generation(), Climate::of(world));
     if kept.key.as_ref() != Some(&key) {
-        let pieces = pieces(terrain, &key.1);
+        let roads = paths.of(key.0, terrain, &key.1);
+        let pieces = pieces(terrain, &key.1, &roads);
         kept.company.set(&mut stage, terrain, key.1.season, &pieces);
         kept.key = Some(key);
     }
@@ -360,10 +363,11 @@ mod tests {
             let terrain = world.campaign().unwrap().terrain();
             let mut climate = Climate::of(world);
             climate.season = Season::Summer;
-            let summer = pieces(terrain, &climate);
+            let roads = Roads::of(terrain, &climate);
+            let summer = pieces(terrain, &climate, &roads);
             assert_eq!(
                 summer,
-                pieces(terrain, &climate),
+                pieces(terrain, &climate, &roads),
                 "the wild is the same every time"
             );
             for (model, count) in tally(&summer) {
@@ -384,8 +388,12 @@ mod tests {
                 match piece.model {
                     "wild_sea_rock" => assert!(is_sea(terrain, index)),
                     "wild_lilies" => assert_eq!(tile.freshwater, Freshwater::Lake),
-                    "wild_stones" | "wild_bridge" => {
+                    "wild_stones" | "nature_boulders" => {
                         assert_eq!(tile.freshwater, Freshwater::River)
+                    }
+                    // It is laid over the water itself.
+                    "wild_bridge" => {
+                        assert!(crate::ground::water(terrain, piece.at[0], piece.at[2]) > 0.5)
                     }
                     "wild_waterfall" => assert!(is_water(terrain, index)),
                     "wild_heron" => assert!(tile.freshwater == Freshwater::Lake || tile.biome == 7),
@@ -438,21 +446,19 @@ mod tests {
                 }
             }
             assert!(whole > 0, "some river comes down all its ledges");
-            // A bridge only near a settled town, never on a fall, one a river tile.
-            let spans = bridges(terrain, &climate);
+            // A bridge wherever a road crosses water, and nowhere else: one that no road comes to
+            // led nowhere. (Each town used to have one on the river nearest its hall.)
             assert_eq!(
                 tally(&summer).get("wild_bridge").copied().unwrap_or(0),
-                spans.len()
+                roads.spans.len()
             );
-            for &index in &spans {
-                assert!(fall(terrain, index).is_none());
-                assert!(terrain.towns.iter().any(|site| {
-                    (2..=BRIDGE_REACH).contains(&hex_distance(index, site.tile, terrain.width))
-                }));
+            // Nothing lies in the road.
+            for piece in summer.iter().filter(|piece| piece.model == "wild_log") {
+                assert!(roads.is_clear(terrain, piece.at[0], piece.at[2]));
             }
             // Winter empties the water and the meadows of what lives there.
             climate.season = Season::Winter;
-            let winter = tally(&pieces(terrain, &climate));
+            let winter = tally(&pieces(terrain, &climate, &roads));
             for model in ["wild_heron", "wild_lilies", "wild_butterflies"] {
                 assert_eq!(winter.get(model), None, "{model} in winter");
             }
@@ -460,7 +466,7 @@ mod tests {
             // An empty island keeps its wild, less what its towns put there.
             let mut empty = climate;
             empty.settled = [false; strata_sim::demo_world::MAX_TOWNS];
-            let alone = tally(&pieces(terrain, &empty));
+            let alone = tally(&pieces(terrain, &empty, &Roads::of(terrain, &empty)));
             assert_eq!(alone.get("wild_bridge"), None);
             assert_eq!(alone.get("wild_nets"), None);
             // It draws, moves and closes its loop.
