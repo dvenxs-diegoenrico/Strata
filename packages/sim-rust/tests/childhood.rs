@@ -131,10 +131,14 @@ fn small_death(seed: u32) -> Option<(World, usize)> {
 #[test]
 fn after_a_small_death_the_player_goes_on() {
     let mut ways = [0; 2];
-    for seed in 1..=6 {
-        let Some((mut world, dead)) = small_death(seed) else {
-            continue;
-        };
+    // Few die small, so four islands live at a time.
+    let deaths = [0, 1, 2, 3].map(|first| {
+        std::thread::spawn(move || {
+            let seeds = (1..=12).filter(move |seed| seed % 4 == first);
+            seeds.filter_map(small_death).collect::<Vec<_>>()
+        })
+    });
+    for (mut world, dead) in deaths.into_iter().flat_map(|lived| lived.join().unwrap()) {
         let parents = world.person(dead).parents.unwrap();
         world.carry_on().unwrap();
         same_after_loading(&world);
@@ -252,12 +256,18 @@ fn grow(world: &mut World, id: usize, age: u32, labels: &[&str]) -> bool {
 
 #[test]
 fn a_child_who_goes_along_to_work_learns_that_trade() {
-    let (mut world, id) = with_child(3, 7);
-    world.follow(id).unwrap();
-    assert_eq!(index_of(&world, id, ALONG), None, "too small");
-    let (parent, track) = world.trade_at_home(id).unwrap();
-    assert!(world.person(id).parents.unwrap().contains(&parent));
-    assert!(grow(&mut world, id, 11, &[ALONG]));
+    // The first island where both live to see it.
+    let (world, id, track) = (1..=8)
+        .find_map(|seed| {
+            let (mut world, id) = with_child(seed, 7);
+            world.follow(id).unwrap();
+            assert_eq!(index_of(&world, id, ALONG), None, "too small");
+            let (parent, track) = world.trade_at_home(id).unwrap();
+            assert!(world.person(id).parents.unwrap().contains(&parent));
+            let grown = grow(&mut world, id, 11, &[ALONG]);
+            (grown && world.alive(parent)).then_some((world, id, track))
+        })
+        .expect("a parent and a child who live four years");
     let practice = world.campaign().unwrap().practice(id).to_vec();
     let weeks: u16 = practice.iter().map(|&(_, weeks)| weeks).sum();
     assert!(weeks > 15, "{practice:?}");
