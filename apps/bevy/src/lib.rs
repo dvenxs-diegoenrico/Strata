@@ -50,6 +50,7 @@ pub mod seats;
 pub mod sim;
 pub mod sky;
 pub mod sound;
+pub mod start;
 pub mod streets;
 pub mod sun;
 pub mod surface;

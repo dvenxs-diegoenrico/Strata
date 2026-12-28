@@ -76,6 +76,7 @@ web-sys = { version = "0.3.107", features = [
     "AudioParam",
     "BaseAudioContext",
     "Document",
+    "Element",
     "EventTarget",
     "GainNode",
     "MessageEvent",

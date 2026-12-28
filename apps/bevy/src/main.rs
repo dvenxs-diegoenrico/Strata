@@ -161,7 +161,7 @@ impl LabShot {
 }
 
 fn main() -> AppExit {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args = strata_bevy::start::arguments();
     let mut given = |flag: &str| {
         let before = args.len();
         args.retain(|arg| arg != flag);
