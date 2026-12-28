@@ -81,7 +81,7 @@ impl Bench {
             self.start_a_sample(game);
         }
         if let Some(lab) = self.lab.as_mut().filter(|_| self.sample) {
-            lab.view = if round % 2 == 0 {
+            lab.view = if round.is_multiple_of(2) {
                 View::All
             } else {
                 View::Town(round / 2 % TOWN_COUNT)
