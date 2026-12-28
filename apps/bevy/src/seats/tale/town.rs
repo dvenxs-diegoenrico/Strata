@@ -385,9 +385,11 @@ pub fn books(told: &Told) -> Set {
         props.push(Prop::kit("disaster_flames", [x, 0.0, z], x * 9.0).sized(size));
     }
     props.push(Prop::kit("disaster_smoke", [0.13, 0.12, -0.36], 0.0).sized(1.2));
-    // The rest are the fire and what lit it.
+    // Only what comes after the fire is its work.
     let lost = told
         .events()
+        .skip_while(|event| !event.text.starts_with("Arden los libros"))
+        .skip(1)
         .filter(|event| event.kind == EventKind::Discovery && event.text.contains(" pierde "))
         .count();
     let heap = [0.055, 0.0, 0.0];
