@@ -8,16 +8,29 @@ dos cosas se debate y lo que recuerda. `Campaign::mind_lines` dice lo mismo en f
 `strata-report --psyche` añade (`minds.rs`) el carácter medio y el sentimiento más fuerte de cada pueblo, las crisis por clase y la página
 de los cinco adultos que más han dado que contar.
 
-- A quien le roban sin saber quién fue recuerda «Un robo en casa de los suyos»: la crónica sí dice el nombre del ladrón.
+- A quien le roban sin saber quién fue recuerda «Un robo en casa de los suyos»: la crónica sí dice el nombre del ladrón, y
+  la página no lleva hasta ella (`MemoryLine.event` y las demás causas quedan vacías).
 - La causa de un cambio se calcula con lo que aún se recuerda y la última crisis. Si nada de eso empujó hacia ese lado, no se nombra
   ninguna (del 7 al 8 % de los cambios de los adultos, semillas 1, 7 y 42, año 60).
 
 **Dos reglas nuevas.** Un derrumbe se lleva la semana planeada, como el hambre y la enfermedad; una orden del jugador se cumple. Y nadie se
 rompe antes de los 13 años (`crises.fromAge`).
 
-**Abierto: una prueba falla.** Con la segunda regla, `people_change_in_both_directions` (semilla 42, año 60) da 7 de las 12 disposiciones y
-pide 8: al que más valor perdió le faltan 4 puntos (−36 de −40). En el año 100 vuelven a ser 8. No tenía holgura. No se han tocado los
-datos para que pase: falta decidir.
+**Lo vivido cambia más cosas** (`bends`). Con la segunda regla, `people_change_in_both_directions` daba 7 de 12 en la semilla 42 y pedía 8:
+no tenía holgura, porque ambición, disciplina y honor apenas se movían. Ahora:
+- el éxito propio alimenta la ambición y la vergüenza la apaga, salvo en el orgulloso, a quien lo empuja; el hambre de niño también la da;
+- el ascenso y el hambre de niño disciplinan; perder el puesto, la enfermedad y un duelo de niño desordenan;
+- la culpa afina el honor y la condena lo gasta; indignarse con quien gobierna quita miedo; casarse y que alguien ayude dan confianza;
+  un rumor aparta un poco de los suyos.
+
+Ningún recuerdo de peso 100 mueve a un adulto más de 25 puntos (antes, hasta 48; lo comprueba una prueba).
+
+**Medido** (semillas 1, 7 y 42): 11 de 12 disposiciones cambian 40 puntos hacia los dos lados en el año 60. En otras ocho
+semillas, con las que no se ajustó, 10 u 11. La devoción casi nunca baja tanto. En el año 100 las medias de los adultos quedan entre 118 y 142 (128 es
+el centro). Rabia: 37,3 % en la semilla 42.
+
+**Abierto.** La rabia pasa del 40 % en algunas semillas (3 y 11: 41,1 %). Ya pasaba antes del ajuste (42 % en la 3 y la 9), pero en la 11
+ha subido desde 38,7 %. La prueba solo mira la semilla 42.
 
 ## Lo que se siente pesa en la semana (capa `psyche`, apagada; pieza 1, tarea 5) (2026-12-28)
 
