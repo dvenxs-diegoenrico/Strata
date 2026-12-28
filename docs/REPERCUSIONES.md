@@ -56,7 +56,7 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Lectores y madres que leen (`learned_health`) | **saber médico** de la isla (niveles de medicina 4-6), **mortalidad infantil** y **muertes en el parto**; más gente que alimentar (**hambrunas**) |
 | Incendio en un pueblo con archivo (`letters`) | pierde el **25 % del saber** de todos los campos; puede perder técnicas y retroceder de era |
 | Agenda de quien gobierna (`politics`) | **arancel** del pueblo según su grupo → **cargamentos de grano** que llegan (los mercaderes cuentan el arancel) |
-| Horno en casa (`goods`) | **leña** del monte (más monte pelado, más riadas), **monedas** de una casa a otra por materiales y jornales, más **consuelo y energía** en esa mesa; familia y amigos lo usan prestado (**opinión** decide a quién) |
+| Horno en casa (`goods`) | **leña** del monte (más monte pelado, más riadas), **monedas** de una casa a otra por materiales y jornales, un poco más de **consuelo y energía** en esa mesa (quien está a gusto trabaja menos: por eso es poco); familia y amigos lo usan prestado (**opinión** decide a quién) |
 | Molino, horno o cervecería del pueblo (`goods`) | **brazos** que salen del campo unos días por semana (menos cosecha), **jornales** a quien trabaja allí, **monedas** paradas en la caja, **tesorería** (paga la obra y recoge lo que sobra o queda al cerrar); el molino de agua solo ayuda a la **cosecha** si el pueblo lo tiene en pie y con molinero |
 | Carestía con cervecería (`goods`) | deja de hacerse cerveza y el **grano** de la cuba vuelve al mercado |
 | Incendio con talleres (`goods`) | el taller **cierra** hasta repararse; las casas pierden sus hornos y molinos de mano |

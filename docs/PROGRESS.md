@@ -1,5 +1,56 @@
 # STRATA — progress log
 
+## Harina, pan y cerveza: los primeros productos (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
+
+**Por qué.** Primera parte de «productos y empresas» (`docs/superpowers/specs/2026-12-27-companies-design.md`). Hasta ahora nadie hacía el
+pan: el grano se comía y ya. Diego pidió que empiece con los tiempos (nadie tiene horno al fundar la isla) y que un horno en casa
+cueste lo que cuesta: saber hacerlo, materiales, brazos o dinero.
+
+**Construido** (capa `goods`, bit 4 de la segunda palabra de banderas, órdenes 218 y 219; `campaign/goods/`, `data/world/goods_rules.json`).
+- *En casa.* Cada hogar hierve su grano. Tiene horno o molino de mano solo si alguien sabe construirlo, hay leña y barro, brazos y con qué
+  pagar lo que no pone; o usa el de familia y amigos. Se gastan, se arreglan, se heredan y arden con la casa.
+- *El vecino que hornea.* Con la rotación de cultivos sobra grano, y quien tiene buena mano hace el pan de otros por monedas.
+- *Los talleres.* Con pesos y herramientas de hierro el pueblo puede levantar horno, molino y cervecería: caja propia, gente que trabaja
+  allí unos días por semana, precio según lo que cuesta. Cierran si no se pagan, si falta grano o si nadie sabe hornear.
+- *Órdenes* de quien gobierna: levantar o cerrar un taller y prohibir la cerveza. *Página* «Del campo a la mesa» en Gobierno; horno, molino
+  y cervecería se ven en el pueblo cuando existen y paran si nadie trabaja. `--talleres` en el juego, `strata-report --goods`.
+
+**Medido** (100 semillas de 100 años, `all,goods` frente a `all,hands`, misma semilla con y sin):
+
+| Media por isla | Sin `goods` | Primera medida | Ahora | Diferencia ahora (± 2 errores) |
+|---|---|---|---|---|
+| Población a los 100 años | 2 640 | 2 780 | 2 719 | +78 ± 57 |
+| Muertes sin poder pagar | 316 | 391 | 336 | +20 ± 13 |
+| Motines | 23 | 27 | 23 | −1 ± 4 |
+| Riqueza mediana del hogar | 1 974 | 819 | 1 675 | −299 ± 111 |
+| Gini (‰) | 538 | 698 | 592 | +55 ± 9 |
+| Muertos en epidemias | 708 | 786 | 800 | +92 ± 41 |
+| Migrantes | 132 | 25 | 67 | −65 ± 15 |
+| Alfabetización (‰) | 451 | 511 | 515 | +64 ± 32 |
+
+De 100 islas acaban en continuidad 73 (antes 74), hambruna 6 (6), guerra civil 11 (5), motines 8 (8), deposición 2 (7). No es neutro: más gente, más letrada y algo
+más desigual, con un hogar mediano un 15 % más pobre. La guerra civil sube de 5 a 11: con cien islas no se distingue de la suerte, pero hay que vigilarla.
+
+**Lo que enseñó la primera medida.** Con el consuelo que el pan daba al principio (3, 6 y 6 por semana) el hogar mediano acababa el siglo con un 58 %
+menos de monedas, el Gini subía 160 ‰ y morían de hambre sin poder pagar un 24 % más. Apagando las partes una a una, pagar pan y cerveza no
+explica casi nada: lo explica el consuelo. En Strata se trabaja en parte porque falta comodidad, y quien estaba a gusto trabajaba menos
+hasta quedarse sin nada. Ahora el pan consuela poco (1, 2 y 2). Se eligió entre cuatro valores con las semillas 1-24 y se comprobó con las 100.
+
+**Decisiones.** Los pasos y los precios salen de una medida, no del plan (sus números se contradecían: ningún horno podía pagarse).
+Un taller toma días de la semana, no personas enteras. Una orden de abrir se rechaza con menos de 60 días de grano: cerraría al abrir.
+El molino de agua solo ayuda a la cosecha si está en pie y con molinero. Prescindir de todo esto nunca cuesta comida.
+
+**Revisión.** Un revisor nuevo no encontró nada crítico. Arreglado, cada cosa con su prueba en rojo primero: quien se mudaba de pueblo perdía el
+jornal hasta fin de mes; un horno sin nadie que supiera hornear seguía abierto; causas falsas en la crónica; leña de la nada;
+arreglos de hornos ya quemados; órdenes que pagaban un horno que cerraba en el acto; cervecerías en obras con la cerveza prohibida.
+
+**Pendiente.** Una obra abandonada a los dos años no se cuenta en la crónica. La página no dice cuándo frenan el monte pelado o el poco grano. Quien
+hereda y solo tiene molino de mano no recibe el horno. `making.rs` pasa de 400 líneas. El tiempo por día y persona sube un 15 % (el plan pedía 10 %).
+
+**Preguntas abiertas.** Apagada en el juego y fuera de `all`. ¿Debe el trabajo depender de la comodidad? Cada producto nuevo que haga la vida
+mejor (abrigo, muebles) chocará con lo mismo. **Siguiente:** las partes 1 y 4 de Propiedad, que la segunda
+parte de este diseño (pescado salado, paño, muebles) necesita.
+
 ## Laboratorio: el banco del taller y sus balanzas (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Cuarto y último modo con gráficos propios. Las islas del experimento flotaban en mar abierto y nada decía que aquello era
