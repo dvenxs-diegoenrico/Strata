@@ -5,8 +5,8 @@ use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
 use crate::text::{date, wrap};
 
-/// Homes listed for each town, soonest birth first.
-const HOMES: usize = 3;
+/// Homes listed on the page, shared among the towns, soonest birth first.
+const HOMES: usize = 15;
 
 /// The button that opens the list of homes, in games where a life can begin at birth.
 pub fn button(world: &World) -> Option<(String, Action)> {
@@ -27,21 +27,16 @@ pub fn sheet(world: &World) -> Sheet {
         if cradles.is_empty() {
             continue;
         }
-        let side = if found % 2 == 0 {
-            &mut sheet.left
-        } else {
-            &mut sheet.right
-        };
         found += 1;
-        side.push(Item::Heading((*place).into()));
-        for cradle in cradles.iter().take(HOMES) {
+        sheet.left.push(Item::Heading((*place).into()));
+        for cradle in cradles.iter().take((HOMES / world.towns().len()).max(1)) {
             let name = |id: usize| world.person(id).name(id);
             let siblings = match cradle.siblings {
                 0 => "primer hijo".into(),
                 1 => "1 hermano".into(),
                 n => format!("{n} hermanos"),
             };
-            side.push(Item::Row {
+            sheet.left.push(Item::Row {
                 lead: format!("{} y {}", name(cradle.mother), name(cradle.father)),
                 text: format!(
                     "{siblings} · {} monedas · {}",
@@ -64,7 +59,7 @@ pub fn sheet(world: &World) -> Sheet {
 fn days(left: u32) -> String {
     match left {
         0 | 1 => "nace mañana".into(),
-        n => format!("nace en unos {n} días"),
+        n => format!("nace en {n} días"),
     }
 }
 

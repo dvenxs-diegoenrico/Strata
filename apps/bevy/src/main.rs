@@ -573,7 +573,7 @@ fn capture_frame(
         live_until(&mut sim, ask);
     }
     if let Some(kind) = capture.panel.take() {
-        if kind == Kind::Life {
+        if kind == Kind::Life && !capture.cradles {
             if let Some(person) = first_adult(sim.world()) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
                 let _ = Command::Follow(person).run(sim.world_mut());
