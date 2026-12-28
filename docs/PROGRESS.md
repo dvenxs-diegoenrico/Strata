@@ -46,7 +46,9 @@ siete eras del juego pasan a la semilla 5 y la partida que lo pregunta todo (`ev
 comparan islas y huellas concretas siguen en las de antes (`credit: false`); con crédito encendido vi que las respuestas dan lo
 mismo que las de los vecinos (30 partidas de hogares, y las súplicas hasta que un alzamiento añade su línea, como debe), salvo un
 huérfano que acaba con otro tutor, la excepción que esa misma prueba describe. Una huella con crédito se tomó de nuevo, por el
-impago único. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. La prueba de la carta que
+impago único. La de la ceca (`mint`) cuenta ahora lo que la ceca presta. En el
+juego, la prueba del reloj sin `choices` (`headless.rs`) pasa a la semilla 2: en la 42 la persona seguida muere el segundo año y la
+despedida para los días, como debe. La prueba de la carta que
 se lleva al encargado elige ahora a la persona en una copia que ya ha vivido ese día: deja de depender de la isla y del
 `necessity: false` que le puse ayer. La de lo que sabe un pueblo con carta (`charters`, fuera del juego) sigue en su isla de antes
 (`credit: false`): con crédito un pueblo se queda en el 58 % de un oficio de su pueblo madre y la prueba pide el 60 %.
