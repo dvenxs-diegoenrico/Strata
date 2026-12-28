@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct WealthStats {
     pub households: u32,
+    /// Coins the households hold, in the purse and in the bank.
     pub household_coins: u64,
     /// Coins held by town treasuries.
     pub treasury_coins: u64,
@@ -26,7 +27,7 @@ pub fn wealth(world: &World) -> WealthStats {
     wealth_of(world, campaign)
 }
 
-fn wealth_of(world: &World, campaign: &Campaign) -> WealthStats {
+pub(crate) fn wealth_of(world: &World, campaign: &Campaign) -> WealthStats {
     let mut seen = BTreeSet::new();
     let mut coins: Vec<u64> = Vec::new();
     for (id, person) in world.people() {
@@ -37,7 +38,9 @@ fn wealth_of(world: &World, campaign: &Campaign) -> WealthStats {
             continue;
         };
         if seen.insert(home) {
-            coins.push(campaign.household(home).map_or(0, |home| home.coins));
+            // What a household has in the bank is its own too (credit rules; 0 without banks).
+            let purse = campaign.household(home).map_or(0, |home| home.coins);
+            coins.push(purse + campaign.household_deposit(home));
         }
     }
     coins.sort_unstable();
