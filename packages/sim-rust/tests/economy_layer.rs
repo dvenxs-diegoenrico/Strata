@@ -7,6 +7,9 @@ const YEARS: u32 = 12 * 336;
 fn run(economy: bool) -> World {
     let options = CampaignOptions {
         economy,
+        // Goods bring the economy and discoveries with them.
+        goods: false,
+        hands: false,
         traits: false,
         era_rules: false,
         discoveries: false,

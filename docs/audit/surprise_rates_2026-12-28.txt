@@ -180,3 +180,25 @@ vecino             895   1155 · 2,25 d · 247 ‰   1728 · 3,35 d · 389 ‰  
 (monedas · días de pan de la casa · tanto por mil de lo que tiene)
 Vecinos, acusación: 2521 por isla · calla 96,3 %, lo niega 2,8 %, paga 1,0 %
 Vecinos, vecino: 11175 por isla · da 23,5 %, presta 6,5 %, se niega 70,0 %
+
+== Semillas 17-32, reglas de ahora, con el juego de hoy (goods, hands y era_steps activas) ==
+Semillas desde 17 · 16 islas · 256 vidas · 7185 años enteros de 16 a 60
+Al año, todas: mediana 0, cuartiles 0 y 1, media 0,42, la que más 20 · ninguna 73,3 %, una 18,6 %, dos 4,6 %, más 3,4 %
+Al año, las cinco nuevas: mediana 0, cuartiles 0 y 0, media 0,19, la que más 4 · ninguna 87,0 %, una 8,9 %, dos 2,9 %, más 1,2 %
+Por vida (220 de 5 años o más): mediana 0,35 al año, cuartiles 0,22 y 0,50; llegan a una al año 4,5 %
+Clase        preguntas   de todas   por vida      al año vidas con alguna
+tentación          821     27,3 %       3,21        0,11           77,0 %
+boda               266      8,8 %       1,04        0,04           85,9 %
+ascenso            584     19,4 %       2,28        0,08           37,9 %
+acusación          201      6,7 %       0,79        0,03           32,8 %
+gravamen           118      3,9 %       0,46        0,02            5,9 %
+vecino            1001     33,3 %       3,91        0,14           64,1 %
+marcharse            9      0,3 %       0,04        0,00            3,5 %
+alzamiento           9      0,3 %       0,04        0,00            3,1 %
+En juego      tarjetas                     p10                     p25                     p50                     p75                     p90
+acusación          201     300 · 0,14 d · 43 ‰    300 · 0,22 d · 190 ‰    300 · 0,36 d · 903 ‰   300 · 0,57 d · 3614 ‰  300 · 0,75 d · 37500 ‰
+gravamen           118       57 · 0,27 d · 1 ‰      101 · 0,31 d · 2 ‰      163 · 0,39 d · 3 ‰      210 · 0,51 d · 3 ‰      290 · 0,71 d · 4 ‰
+vecino            1001   1080 · 1,94 d · 271 ‰   1540 · 2,82 d · 377 ‰   2544 · 4,34 d · 424 ‰   3800 · 7,00 d · 462 ‰  5320 · 10,15 d · 482 ‰
+(monedas · días de pan de la casa · tanto por mil de lo que tiene)
+Vecinos, acusación: 2738 por isla · calla 96,5 %, lo niega 2,8 %, paga 0,7 %
+Vecinos, vecino: 14097 por isla · da 23,3 %, presta 6,7 %, se niega 69,9 %

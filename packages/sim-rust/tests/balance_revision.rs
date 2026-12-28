@@ -11,6 +11,8 @@ const DAYS: u32 = 5 * 336;
 /// letters ladder, so its games never had them.
 const LEGACY: CampaignOptions = CampaignOptions {
     later_eras: false,
+    goods: false,
+    hands: false,
     letters: false,
     politics: false,
     learned_health: false,

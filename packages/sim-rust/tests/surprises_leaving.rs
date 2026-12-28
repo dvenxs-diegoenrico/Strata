@@ -12,10 +12,13 @@ const GO: usize = 0;
 const STAY: usize = 1;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit and drive joined it (PROGRESS.md,
-    // 2026-12-28).
+    // These islands and digests are of the game before credit, drive, hands, goods and era steps
+    // joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     drive: false,
+    goods: false,
+    hands: false,
+    era_steps: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

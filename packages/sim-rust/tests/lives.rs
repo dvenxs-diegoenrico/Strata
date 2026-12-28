@@ -69,6 +69,7 @@ fn every_moment_is_told_by_its_kind() {
         promotions: true,
         goods: false,
         hands: false,
+        era_steps: false,
         ..options()
     };
     let lived = lives::measure(6, 3, 25, options);
@@ -123,6 +124,10 @@ fn what_a_life_is_asked_is_counted_by_year_and_kind() {
     let options = CampaignOptions {
         surprises: true,
         promotions: true,
+        // The island was found before these joined the game.
+        goods: false,
+        hands: false,
+        era_steps: false,
         ..options()
     };
     let island = rates::island(6, 3, 12, options);
@@ -184,8 +189,10 @@ fn a_first_trade_is_no_surprise_and_stops_no_count() {
     let options = CampaignOptions {
         childhood: true,
         surprises: true,
+        // Short years on an island of the game before these joined it.
         goods: false,
         hands: false,
+        era_steps: false,
         ..options()
     };
     let island = rates::island(6, 6, 4, options);
