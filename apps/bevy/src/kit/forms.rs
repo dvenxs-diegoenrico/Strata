@@ -259,6 +259,13 @@ pub const TIMELESS: &[(&str, &str)] = &[
         "the dead are laid out as they always were",
     ),
     ("disaster_smoke", "smoke"),
+    ("disaster_smoulder", "smoke"),
+    (
+        "disaster_flames",
+        "fire is fire: the house under it is of its era",
+    ),
+    ("disaster_lava_vent", "a volcano knows no eras"),
+    ("disaster_cold_vent", "a volcano knows no eras"),
     ("disaster_quarantine", "a rope and a warning"),
     ("disaster_barricade", "made of whatever is at hand"),
     ("disaster_war_camp", "a levy sleeps in tents"),
@@ -301,11 +308,12 @@ mod tests {
     use std::collections::BTreeSet;
 
     /// The code that sets models down, without its tests.
-    const DRAWING: [(&str, &str); 6] = [
+    const DRAWING: [(&str, &str); 7] = [
         ("dressing.rs", include_str!("../dressing.rs")),
         ("yard.rs", include_str!("../yard.rs")),
         ("scenery.rs", include_str!("../scenery.rs")),
         ("crisis.rs", include_str!("../crisis.rs")),
+        ("havoc.rs", include_str!("../havoc.rs")),
         ("life.rs", include_str!("../life.rs")),
         ("wild.rs", include_str!("../wild.rs")),
     ];

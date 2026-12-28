@@ -16,6 +16,7 @@ use bevy::time::TimeUpdateStrategy;
 use strata_bevy::camera::Orbit;
 use strata_bevy::crisis::{CrisisPlugin, CrisisSigns};
 use strata_bevy::dressing::{Dressing, DressingPlugin};
+use strata_bevy::havoc::{Havoc, HavocPlugin};
 use strata_bevy::life::{Ambient, Hearths, LifePlugin};
 use strata_bevy::people::Crowd;
 use strata_bevy::sim::{Sim, SimClock};
@@ -97,6 +98,7 @@ fn kind(world: &World, entity: Entity) -> &'static str {
         (world.get::<YardMesh>(entity).is_some(), "obras y corrales"),
         (world.get::<Wild>(entity).is_some(), "parajes"),
         (world.get::<CrisisSigns>(entity).is_some(), "crisis"),
+        (world.get::<Havoc>(entity).is_some(), "fuego y guerra"),
     ];
     is.iter()
         .find(|(yes, _)| *yes)
@@ -107,7 +109,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let years: u32 = args.next().and_then(|a| a.parse().ok()).unwrap_or(30);
     let distance: f32 = args.next().and_then(|a| a.parse().ok()).unwrap_or(5.0);
-    let all: [(&str, Extra); 5] = [
+    let all: [(&str, Extra); 6] = [
         ("vida (humo, viento, mar)", |app| {
             app.add_plugins(LifePlugin);
         }),
@@ -122,6 +124,9 @@ fn main() {
         }),
         ("crisis", |app| {
             app.add_plugins(CrisisPlugin);
+        }),
+        ("fuego, volcán y guerra", |app| {
+            app.add_plugins(HavocPlugin);
         }),
     ];
 

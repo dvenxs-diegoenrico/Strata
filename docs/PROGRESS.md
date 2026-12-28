@@ -36,7 +36,7 @@ pelea. Misma capa `childhood`, **apagada en el juego y fuera de `all`**.
 La partida congelada `game_childhood.save`, que solo existe en esta rama, se ha escrito de nuevo: cambian las órdenes (main ocupó 218 y
 219 con los talleres) y las reglas de la infancia.
 
-**Comprobado.** 881 pruebas de simulación, paneles y herramientas; el informe de 100 años con las reglas del juego sale igual que en main.
+**Comprobado.** Con main dentro, 1.055 pruebas de simulación, paneles y herramientas y las del juego; el informe de 100 años con las reglas del juego sale igual que en main.
 En partidas con la capa, lo que planea quien lleva una vida mueve los dados de `campaign.childhood` de los demás niños (ya pasaba al jugar).
 
 **Pendiente:** las cinco sorpresas (después de la rama de sorpresas), nacer desde el menú de inicio y las 24 islas antes de encenderla.
@@ -87,6 +87,29 @@ adultos es el arreglo de Vida 2, de otra sesión.
 **Comprobado.** 774 pruebas de simulación, paneles y herramientas; las del juego en Bevy; el informe de 100 años con las reglas del
 juego sale igual que en main. `play_does_not_skip_a_waiting_moment` tomaba por encrucijada una carta antigua, que sí se puede
 aplazar, y no contaba con que esa vida muriera antes: ahora distingue lo uno y sigue otra vida en lo otro.
+
+## El fuego, el volcán y la guerra se ven en la isla (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** En la revisión de lo que faltaba por dibujar, lo primero era esto: un incendio, una erupción o una guerra cambiaban la partida y en el mapa apenas
+se veía un signo junto al pueblo. Solo vista: las reglas no cambian (en la simulación solo hay un lector nuevo, `Town::capacity`).
+
+**Construido**
+- **Fuego** (`apps/bevy/src/blows.rs`, `kit/scorched.rs`). Arden tantas casas como dice el suceso, las más nuevas, como las cuenta la simulación: diez días de
+  llamas; la que cae queda en paredes negras hasta que empiezan sus obras; la que se repara a tiempo guarda hollín medio año. Vale para las casas de las siete eras.
+  Los campos perdidos se ven quemados y una parte de los árboles queda negra un año.
+- **Volcán** (`havoc.rs`, `disaster_lava_vent`, `disaster_cold_vent`). Se abre en lo más alto de la tierra del pueblo, lejos de las casas: humo mientras hay aviso, lava
+  28 días, y luego el cono frío mientras quede ceniza. La ceniza cubre la tierra y los tejados según el suelo que lleva la simulación, y se va con los años.
+- **Guerra** (`march.rs`, `havoc.rs`, `kit/levies.rs`). Las levas salen de su pueblo por el camino más fácil (o en barco), forman dos líneas donde no hay casas, más
+  cerca de quien va perdiendo, chocan los últimos días de cada mes, que es cuando la simulación libra su ronda, y vuelven a casa al acabar. Son cuatro de cada
+  cien adultos, hasta 14 por bando. Cada era lleva sus armas: lanza y piel, casco y escudo, mosquete, fusil, visera y escudo claro.
+- **Alzamiento.** Los alzados ante su barricada y la guardia enfrente; hay más gente del lado que va ganando.
+- `--hasta incendio|volcan|guerra|alzamiento` en las capturas deja vivir la isla hasta que ocurre de verdad y lleva allí la cámara.
+
+**Decisiones.** El plan era que las casas quedaran negras mucho tiempo. Medido en 60 años de tres islas, los pueblos pagan la reparación en días y una ruina dura de una a
+tres semanas: dejarla negra años habría sido inventar, así que se ve lo que la simulación dice de cada casa. La boca del volcán, el camino y el campo de batalla no
+existen en la simulación: se deducen del terreno y son siempre los mismos para la misma isla.
+
+**Falta.** El socorro que llega de un aliado, los heridos que vuelven y las casas dañadas en una guerra (la simulación no las daña).
 
 ## El crédito cambia de hambre, no la quita; y no son los mercaderes (2026-12-28)
 
@@ -719,7 +742,6 @@ de que gobiernen personas y no se ajusta más. Las dos capas siguen apagadas fue
 
 **Queda.** Corrupción, favores y sucesión son las partes siguientes de Gobernar. Lo que da un área se enseña desde los tres meses de
 quien la lleva.
-
 
 ## Gobierno: el pueblo visto desde la silla (2026-12-27, rama `claude/practical-lovelace-hmpmwu`)
 

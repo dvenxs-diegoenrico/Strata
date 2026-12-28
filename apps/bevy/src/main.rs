@@ -19,6 +19,8 @@
 //! post (off by default); with it a capture's `--panel` also takes `brazos`.
 //! `--talleres` starts games where flour, bread and beer are made by somebody: homes, neighbours and
 //! then the town's workshops (off by default); with it a capture's `--panel` also takes `talleres`.
+//! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
+//! `alzamiento` and turns the view there; `--luego` then lives some days more.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -33,6 +35,7 @@ use strata_bevy::cover::{Cover, CoverPlugin};
 use strata_bevy::crisis::{CrisisPlugin, Preview, Signs};
 use strata_bevy::dressing::DressingPlugin;
 use strata_bevy::game::Game;
+use strata_bevy::havoc::HavocPlugin;
 use strata_bevy::hd2d::{Hd2dPlugin, HdLook};
 use strata_bevy::lab::{Bench, Islands, LabPlugin};
 use strata_bevy::life::LifePlugin;
@@ -44,6 +47,7 @@ use strata_bevy::seats::{self, SeatsPlugin};
 use strata_bevy::sim::{first_adult, Sim};
 use strata_bevy::sound::{SoundPlugin, SpeakersPlugin};
 use strata_bevy::touch::TouchPlugin;
+use strata_bevy::until::Until;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
@@ -104,6 +108,9 @@ struct Capture {
     catalog: Option<View>,
     /// Save this many drawings of the catalog's animation loop, one file each (`--animar`).
     animate: u32,
+    /// What the days wait for, and where it then happens (`--hasta guerra`).
+    until: Option<Until>,
+    focus: Option<Vec3>,
     /// Show every crisis sign in every town, to see the models in place (`--crisis si`).
     crisis: bool,
     /// Show every working building in every town, to see the models in place (`--oficios si`).
@@ -199,6 +206,7 @@ fn main() -> AppExit {
         LookPlugin,
         Hd2dPlugin,
         CrisisPlugin,
+        HavocPlugin,
         YardPlugin,
         LifePlugin,
         DressingPlugin,
@@ -282,6 +290,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     finishes: true,
                     catalog: None,
                     animate: 0,
+                    until: None,
+                    focus: None,
                     crisis: false,
                     trades: false,
                     load: false,
@@ -461,6 +471,13 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     _ => target.heading = Some(n),
                 }
             }
+            "--hasta" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.until = Some(
+                    Until::from_key(&value)
+                        .ok_or("--hasta espera incendio, volcan, guerra o alzamiento")?,
+                );
+            }
             "--fueros" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.charters = match value.as_str() {
@@ -488,7 +505,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--talleres] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--talleres] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -564,6 +581,13 @@ fn capture_frame(
     // A few frames on, when everything has been drawn once, the rest of the days go by.
     if *frame == FOUND_FRAME + 4 && capture.then > 0 {
         sim.skip_days(std::mem::take(&mut capture.then));
+    }
+    // It may take another island, which the first frames can't build yet.
+    if let Some(until) = capture.until.filter(|_| *frame == FOUND_FRAME) {
+        capture.focus = until.seek(&mut sim);
+        if capture.focus.is_none() {
+            eprintln!("no ocurre en cinco islas");
+        }
     }
     // Founding builds a new camera, so the view is set again until it stands.
     let setting_view = *frame <= FOUND_FRAME + 2;
@@ -657,6 +681,11 @@ fn capture_frame(
             for mut orbit in &mut cameras {
                 orbit.focus = focus;
             }
+        }
+    }
+    if let Some(focus) = capture.focus.filter(|_| setting_view) {
+        for mut orbit in &mut cameras {
+            orbit.focus = focus;
         }
     }
     if let Some(tile) = capture.tile.filter(|_| setting_view) {

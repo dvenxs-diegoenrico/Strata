@@ -145,6 +145,11 @@ pub struct Town {
 pub(crate) const DRY_CLIMATE: u32 = 82;
 
 impl Town {
+    /// The places its houses hold (read-only).
+    pub fn capacity(&self) -> u32 {
+        self.capacity
+    }
+
     pub fn available_capacity(&self) -> u32 {
         self.capacity.saturating_sub(self.population)
     }

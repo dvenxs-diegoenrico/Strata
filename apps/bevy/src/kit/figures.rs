@@ -1257,6 +1257,173 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
     posed(b, &look, pose);
 }
 
+/// Who bears arms: the levy of the town that began a war, that of the town it goes against (and
+/// of any town against those who rise), and those who rise, in what they work in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Marching,
+    Defending,
+    Risen,
+}
+
+/// One of a levy, in the arms and the clothes of an era. It walks when asked for its walk;
+/// otherwise its loop is a fight, and the first drawing of it is standing ready. `other` is the
+/// second figure of the pair a rank is made of, so it is not one person many times.
+pub(super) fn levy(b: &mut Builder, era: u8, side: Side, other: bool) {
+    // Twice round in a loop: draw back, strike, hold, recover.
+    const BLOWS: [f32; 6] = [0.0, 0.45, 0.9, -1.0, -1.0, 0.45];
+    let step = b.step.map(|step| step & !super::motion::WALKING);
+    let (walks, beat) = (b.walks(), step.unwrap_or(0) as usize % BLOWS.len());
+    let guns = side != Side::Risen && (2..5).contains(&era);
+    let swing = match (walks, guns) {
+        (true, _) => 0.0,
+        // A line of guns levels them, fires and loads again.
+        (false, true) => [0.0, -0.8, -1.0, -1.0, -0.8, -0.7][beat],
+        (false, false) => BLOWS[beat],
+    };
+    let shot = guns && !walks && beat == 3;
+    let tool: Tool = match (side, era) {
+        (Side::Risen, 0..=2) if !other => tools::pitchfork,
+        (Side::Risen, 0..=3) if other => tools::torch,
+        (Side::Risen, _) if other => tools::banner,
+        (Side::Risen, _) => tools::wrench,
+        (_, 0 | 1) => tools::spear,
+        (_, 2) if shot => tools::musket_fired,
+        (_, 2) => tools::musket,
+        (_, 3 | 4) if shot => tools::rifle_fired,
+        (_, 3 | 4) => tools::rifle,
+        _ => tools::prod,
+    };
+    // Held by its foot to walk, past its middle to thrust or to aim.
+    let grip = match (side, swing != 0.0) {
+        (Side::Risen, _) => 3.0,
+        (_, true) => 7.4,
+        (_, false) => 4.4,
+    };
+    let cloth = match side {
+        Side::Marching => "madder",
+        Side::Defending => "indigo",
+        Side::Risen if other => "ochre",
+        Side::Risen => "moss",
+    };
+    let armed = side != Side::Risen;
+    let look = Look {
+        skin: if other { "e" } else { "b" },
+        hair: if other { "hair_black" } else { "hair_auburn" },
+        cloth,
+        dye: cloth,
+        legs: match era {
+            0 => "wood_mid",
+            4 => "cloth_indigo_dark",
+            5 => "plaster_shadow",
+            _ => "cloth_charcoal",
+        },
+        hat: match (armed, era) {
+            (true, 0) => Hat::Hood,
+            (true, 2) => Hat::Cap,
+            (true, _) => Hat::Helmet,
+            (false, 0 | 1) if !other => Hat::Straw,
+            (false, 2) => Hat::Cap,
+            _ => Hat::None,
+        },
+        hat_color: match (armed, era) {
+            (true, 0) if side == Side::Marching => "cloth_madder",
+            (true, 0) => "cloth_indigo",
+            (true, 1) => "rock_mid",
+            (true, 2) => "soft_black",
+            (true, 3 | 4) => "cloth_moss_dark",
+            (true, _) => "bone",
+            (false, 2) => "warm_charcoal",
+            _ => "thatch_mid",
+        },
+        beard: !other && era < 3,
+        long_hair: other,
+        apron: (armed && era == 4).then_some("cloth_moss_dark"),
+        era,
+        carries: walks,
+        tool: Some((tool, grip)),
+        ..PLAIN
+    };
+    let pose = if walks {
+        Pose::walking(step.unwrap_or(0) as f32 / super::motion::STEPS as f32)
+    } else if swing == 0.0 {
+        Pose::REST
+    } else if guns {
+        // Whoever aims stands firm: only the arm comes up.
+        Pose {
+            swing,
+            bow: 0.08,
+            turn: -0.12,
+            ..Pose::REST
+        }
+    } else {
+        super::gestures::work(swing)
+    };
+    posed(b, &look, pose);
+    if !armed || guns {
+        return;
+    }
+    // A shield on the other arm, pushed forward as the blow goes home.
+    let k = U * look.size;
+    let out = 1.9 + 3.2 * pose.bow.max(0.0) + 0.5 * (-swing).max(0.0);
+    let at = |x: f32, y: f32, z: f32| [x * k, (y + pose.bob) * k, (out + z) * k];
+    let device = b.color(&format!("cloth_{cloth}"));
+    match era {
+        0 => {
+            // Hide stretched on a frame of withies.
+            let (hide, frame) = (b.color("thatch_mid"), b.color("wood_dark"));
+            b.block(
+                at(-3.3, 4.0, 0.0),
+                0.12,
+                [3.4 * k, 5.2 * k, 0.5 * k],
+                hide,
+                Some(frame),
+            );
+            b.block(
+                at(-3.3, 6.0, 0.3),
+                0.12,
+                [3.5 * k, 0.8 * k, 0.3 * k],
+                device,
+                None,
+            );
+        }
+        1 => {
+            // Boards painted in the town's color, with a rim and an iron boss.
+            let (rim, iron) = (b.color("wood_dark"), b.color("rock_light"));
+            let ring = |r: f32| {
+                (0..10)
+                    .map(|n| {
+                        let a = n as f32 * std::f32::consts::TAU / 10.0;
+                        (r * a.cos(), r * a.sin())
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let face = Frame::at(at(-3.3, 6.6, 0.0), k, 0.0, 0.12);
+            super::extrude(b, &face, &ring(2.8), 0.0, 0.45, rim);
+            super::extrude(b, &face, &ring(2.35), 0.4, 0.6, device);
+            super::extrude(b, &face, &ring(0.8), 0.55, 1.0, iron);
+        }
+        _ => {
+            // A clear shield with a band of the town's color, as whoever keeps order carries.
+            let (glass, edge) = (b.color("water_foam"), b.color("bone"));
+            b.block(
+                at(-3.0, 3.2, 0.2),
+                0.1,
+                [3.9 * k, 7.0 * k, 0.35 * k],
+                glass,
+                Some(edge),
+            );
+            b.block(
+                at(-3.0, 7.4, 0.45),
+                0.1,
+                [3.9 * k, 1.1 * k, 0.25 * k],
+                device,
+                None,
+            );
+        }
+    }
+}
+
 pub const MODELS: &[Model] = &[
     Model {
         id: "figure_fisher",

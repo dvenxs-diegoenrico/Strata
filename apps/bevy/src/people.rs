@@ -2712,6 +2712,7 @@ mod tests {
                 scenery::Lot::Ruin,
             ],
             left: [(0, 0); HOUSES_PER_TILE],
+            blows: Default::default(),
         });
         let before = Places::of(terrain, &climate, &houses);
         let after = Places::of(terrain, &climate, &founded);
