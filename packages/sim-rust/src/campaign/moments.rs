@@ -31,17 +31,13 @@ pub enum MomentKind {
     /// A free seat of a trade (option `promotions`): to give, or to take.
     Promotion,
     /// The first trade of someone who comes of age (option `childhood`). It happens once in a life,
-    /// so it is never left to character for good and no save keeps its position.
+    /// so it is never left to character for good, and it stays last: no save keeps its position.
     FirstTrade,
 }
 
 impl MomentKind {
-    pub const ALL: [Self; 4] = [
-        Self::Temptation,
-        Self::Match,
-        Self::Promotion,
-        Self::FirstTrade,
-    ];
+    /// Every kind that can be left to character, by position.
+    pub const ALL: [Self; 3] = [Self::Temptation, Self::Match, Self::Promotion];
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -185,7 +181,7 @@ impl Campaign {
 
     /// Whether the player leaves this kind of moment to character.
     pub fn delegated(&self, kind: MomentKind) -> bool {
-        self.moments.delegated[kind as usize]
+        self.moments.delegated.get(kind as usize) == Some(&true)
     }
 
     fn has_seat(&self, person: usize) -> bool {

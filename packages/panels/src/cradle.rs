@@ -130,19 +130,29 @@ mod tests {
         let empty = view.sheet(&world);
         let (_, open) = button(&world).unwrap();
         assert!(empty.buttons.iter().any(|(_, action)| *action == open));
-        view.press(open, &empty);
-        let homes = view.sheet(&world);
-        assert_eq!(homes.title, "Nacer");
-        let pick = homes.left.iter().find_map(|item| match item {
-            Item::Row {
-                action: Action::Run(command),
-                ..
-            } => Some(*command),
-            _ => None,
-        });
-        assert!(view.run(&mut world, pick.expect("a home expects a child")));
-        assert_eq!(view.sheet(&world).title, "Esperando a nacer");
+        // A mother can die before the birth: the panel then offers the homes again.
+        let mut picks = 0;
         while world.campaign().unwrap().followed().is_none() {
+            if world.expecting().is_none() {
+                picks += 1;
+                assert!(picks <= 5, "nobody is ever born");
+                while world.cradles(0).is_empty() {
+                    world.advance_day();
+                }
+                let life = view.sheet(&world);
+                view.press(button(&world).unwrap().1, &life);
+                let homes = view.sheet(&world);
+                assert_eq!(homes.title, "Nacer");
+                let pick = homes.left.iter().find_map(|item| match item {
+                    Item::Row {
+                        action: Action::Run(command),
+                        ..
+                    } => Some(*command),
+                    _ => None,
+                });
+                assert!(view.run(&mut world, pick.expect("a home expects a child")));
+                assert_eq!(view.sheet(&world).title, "Esperando a nacer");
+            }
             world.advance_day();
         }
         let baby = world.campaign().unwrap().followed().unwrap();
