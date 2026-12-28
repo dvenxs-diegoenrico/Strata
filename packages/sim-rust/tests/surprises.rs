@@ -142,16 +142,16 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_still_spoken_for_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, on in every new game, its bit 0.
+    // and necessity and drive, on in every new game, its bits 0 and 9.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 7 | 1;
+    const FLAGS: u32 = 1 << 9 | 1 << 7 | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    for bit in [3, 5] {
+    for bit in [3, 5, 8] {
         assert_eq!(
             replay::restore(&with_flags(FLAGS | 1 << bit)).err(),
             Some("La partida pertenece a otra versión de la simulación."),
@@ -285,11 +285,12 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    // The game this digest was taken from had no necessity and no credit: `GAME` turned them on
+    // The game this digest was taken from had no necessity, credit or drive: `GAME` turned them on
     // afterwards.
     let options = CampaignOptions {
         necessity: false,
         credit: false,
+        drive: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -356,7 +357,7 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
 fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     // Between them these towns bring everything but a home that leaves, which is too rare to come
     // by: `surprises_leaving.rs` looks for one.
-    let islands = [(6, 2), (7, 1), (8, 1), (11, 2)];
+    let islands = [(1, 2), (7, 1), (8, 1), (11, 2)];
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
@@ -369,11 +370,11 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 /// One game where someone followed answers each kind at least once, homes that leave included.
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
-    // An island where all of them come within thirty years, with credit in the game.
-    let (mut world, asked) = every_kind::play(2, 30);
+    // An island where all of them come within thirty years, with credit and drive in the game.
+    let (mut world, asked) = every_kind::play(31, 30);
     assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(2, ON).campaign().unwrap().total_coins();
+    let founders = new_game(31, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {

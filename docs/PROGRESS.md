@@ -5,7 +5,7 @@
 **Decisión de Diego** (2026-12-28): que la comodidad deje de quitar ganas de trabajar, en todas las partidas nuevas. Activa en el juego y en `all`;
 las partidas guardadas conservan sus reglas.
 
-**Corrección.** La entrada de los productos, más abajo, decía que quien estaba a gusto trabajaba menos. Es falso. Contando las semanas de 12 islas, con pan bueno
+**Corrección.** La entrada de los productos, más abajo, decía que quien estaba a gusto trabajaba menos. Es falso. Contando las semanas, con pan bueno
 se trabaja más, no menos (462 → 482 ‰). Lo que se hunde es ir al mercado a darse un gusto (162 → 73 ‰). Ahí vuelve al pueblo la moneda de las
 bolsas llenas: la falta de comodidad era lo único que acababa llevando allí a los ricos ahorradores. Con pan bueno se quedaban en casa y su moneda con ellos.
 
@@ -13,39 +13,44 @@ bolsas llenas: la falta de comodidad era lo único que acababa llevando allí a 
 de pan paga su bolsa. Poca empuja a trabajar y a ahorrar; mucha, al mercado. Un tope evita que quien tiene un poco ahorrado deje de esforzarse. Hambre,
 valores y carácter pesan lo de siempre. Sin dados propios ni moneda movida.
 
-**Medido** (100 semillas de 100 años, `all`, misma semilla con y sin; los números se eligieron con las semillas 1-24 y las 25-100 dicen lo mismo):
+**Medido** (100 semillas de 100 años, `all` ya con `credit`, misma semilla con y sin; las semillas 25-100 no se usaron para elegir los números):
 
 | Media por isla | Sin `drive` | Con `drive` | Diferencia (± 2 errores) |
 |---|---|---|---|
-| Población a los 100 años | 2 653 | 2 643 | −10 ± 58 |
-| Muertes sin poder pagar | 311 | 299 | −12 ± 12 |
-| Motines | 23 | 17 | −6 ± 3 |
-| Protestas | 64 | 50 | −14 ± 6 |
-| Riqueza mediana del hogar | 1 892 | 2 138 | +245 ± 111 |
-| Gini (‰) | 543 | 490 | −53 ± 10 |
-| Muertos en epidemias | 696 | 787 | +91 ± 40 |
-| Alfabetización (‰) | 463 | 419 | −44 ± 31 |
-| Técnicas ganadas | 134 | 132 | −1 ± 4 |
+| Población a los 100 años | 2 694 | 2 627 | −67 ± 61 |
+| Muertes sin poder pagar | 294 | 283 | −10 ± 16 |
+| Motines | 15 | 13 | −1 ± 2 |
+| Protestas | 60 | 52 | −8 ± 6 |
+| Riqueza mediana del hogar | 1 740 | 2 097 | +357 ± 166 |
+| Gini (‰) | 589 | 538 | −51 ± 11 |
+| Moneda del 10 % más rico (%) | 41 | 36 | −4 ± 1 |
+| Muertos en epidemias | 698 | 729 | +31 ± 42 |
+| Alfabetización (‰) | 473 | 452 | −21 ± 31 |
 
-Acaban en continuidad 80 islas (antes 73), guerra civil 2 (8), hambruna 5 (8), motines 5 (7), deposición 8 (4). El precio: más muertos en epidemias y algo menos de letras.
+Lo seguro: el hogar mediano un 20 % más rico y menos desigualdad, y devuelve casi todo lo que `credit` había subido el Gini. El precio: algo menos de gente
+(−2 %). Acaban en continuidad 79 islas (antes 84), hambruna 11 (9), deposición 4 (6), motines 4 (0), guerra civil 2 (1): en las semillas nuevas 59 y 60, así que no se
+distingue de la suerte, pero hay que vigilarlo. Los números se eligieron antes de que llegara `credit`; sin él (100 semillas): mediana +245 ± 111, Gini −53 ± 10, motines −6 ± 3.
 
-**Y los productos** (`all,goods` frente a `all,hands`, las 100 islas, los dos con `drive`): riqueza mediana −33 ± 123 (antes −299 ± 111), Gini +6 ± 13 (antes +55 ± 9),
-muertes sin poder pagar −21 ± 12 (antes +20 ± 13), guerra civil 2 → 4 (antes 5 → 11). Con el consuelo generoso del principio (3, 6 y 6), en 24 islas, −91 ± 160 donde
-antes de tocarlo era un 58 % menos: un producto puede ya dar comodidad de verdad. Los valores del pan siguen en 1, 2 y 2; subirlos es otra decisión.
-Quedan más muertos en epidemias (+139 ± 46) y hambruna 8 → 12 islas, que con cien no se distingue de la suerte: a vigilar.
+**Y los productos** (`all,goods` frente a `all,hands`, los dos con `drive`). Con `credit`, 24 islas: riqueza mediana −54 ± 126, Gini −13 ± 18. Sin `credit`, 100 islas:
+mediana −33 ± 123 (antes de `drive`, −299 ± 111), Gini +6 ± 13 (antes +55 ± 9), muertes sin poder pagar −21 ± 12 (antes +20 ± 13). Con el consuelo generoso del
+principio (3, 6 y 6), sin `credit` y en 24 islas, −91 ± 160, donde antes era un 58 % menos: un producto puede ya dar comodidad de verdad. Los valores del pan siguen en
+1, 2 y 2; subirlos es otra decisión. Quedan más muertos en epidemias (+139 ± 46): a vigilar.
 
 **Probado y descartado.** Una comodidad igual para todos (menos letras, más hambre: la falta de comodidad señalaba también la pobreza); la bolsa sin
-tope (quien ahorra un poco afloja: mediana −19 %, y el 10 % más rico del 36 al 43 %); unas ganas de mercado fijas (los ahorradores no gastan nunca: Gini 751); que el tiempo libre con comodidad fuera
-para estudiar (dispara las letras o las deja igual, y volvía a atar el dinero a la comodidad).
+tope (quien ahorra un poco afloja: mediana −19 %, y el 10 % más rico del 36 al 43 %); unas ganas de mercado fijas (los ahorradores no gastan nunca: Gini +217);
+que el tiempo libre con comodidad fuera para estudiar (dispara las letras o las deja igual, y volvía a atar el dinero a la comodidad).
 
 **Sabido.** La bolsa vacía empuja a los niños tanto a las tareas de casa como a jugar, que no a aprender: puede ser parte de lo que bajan las letras (sin probar).
 
-**Pruebas.** Las que fijan islas de antes llevan ahora `drive: false`, cada una con su motivo. `ecology.rs`: los peces también vuelven sin veda si solo escaseaban.
-`years/tests.rs` mira a más personas para encontrar todos los casos. `headless.rs` distingue un momento de una carta que se puede aplazar. `era_crossing.rs` pasa a la semilla 35
-(cruzan las siete eras 15 de 40 islas; antes 7 de 48). Partida congelada nueva: `game_drive.save`.
+**Pruebas.** Ninguna se ha aflojado. Las que guardan islas o huellas de antes llevan `drive: false`, cada una con su motivo; en `price_signal.rs` lo que aparecía era un incendio
+que quema 128 871 de grano a mitad de mes. `ecology.rs`: los peces también vuelven sin veda si solo escaseaban. `years`: la décima semana de estudio puede caer en el mismo cumpleaños,
+y la suerte de los demás se mira en una isla ya asentada. `headless.rs` distingue un momento de una carta que se puede aplazar y pasa a la semilla 2 (en la 42 la persona seguida
+muere el octavo mes). Las siete eras pasan a la semilla 15 y la partida que lo pregunta todo a la 31 (de 110 islas, solo esa y la 105 lo traen todo en treinta años: con `drive` cuesta más
+que a una vida le pase de todo). Partida congelada nueva: `game_drive.save`.
 
-**Pendiente de Diego.** `economy.rs` pide que la cosecha de un siglo no pase del 112 % de lo consumido, límite que aprobó el 2026-12-25. Con `drive` la media de 24 islas pasa de
-109,8 a 110,8 % y alguna llega a 114: la semilla 2 de la prueba da 113. No se ha tocado el límite.
+**Revisión.** Un revisor nuevo no encontró nada grave: frases que decían de más (el ánimo sigue pesando un poco) y una prueba de `necessity` que dejaba de mirar el juego de hoy. Arreglado.
+
+**Siguiente.** Las partes 1 y 4 de Propiedad.
 
 ## El crédito cambia de hambre, no la quita; y no son los mercaderes (2026-12-28)
 
