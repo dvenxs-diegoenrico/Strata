@@ -356,7 +356,7 @@
       "trust": { "high": ["confiado", "confiada"], "low": ["desconfiado", "desconfiada"] },
       "courage": { "high": ["valiente", "valiente"], "low": ["temeroso", "temerosa"] },
       "devotion": { "high": ["devoto", "devota"], "low": ["poco devoto", "poco devota"] },
-      "doubt": { "high": ["con muchas dudas", "con muchas dudas"], "low": ["sin dudas", "sin dudas"] },
+      "doubt": { "high": ["con muchas dudas de fe", "con muchas dudas de fe"], "low": ["sin dudas de fe", "sin dudas de fe"] },
       "resilience": { "high": ["entero ante los golpes", "entera ante los golpes"], "low": ["frágil", "frágil"] },
       "belonging": { "high": ["apegado a los suyos", "apegada a los suyos"], "low": ["despegado de los suyos", "despegada de los suyos"] },
       "honour": { "high": ["honrado", "honrada"], "low": ["poco honrado", "poco honrada"] }

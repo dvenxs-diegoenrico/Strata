@@ -275,7 +275,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
   what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
   `--mente` starts the game with it: the life panel gains the tab «Mente» (`panels/src/mind.rs`), whose words all come from
-  `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read.
+  `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past. Captures: `--panel
+  mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. It calms the island (half the riots: people save more, so fewer go hungry) and costs +62 to
+  +69 % of a century's time against a budget of +20 %: measured in PROGRESS, 2026-12-28, and `docs/audit/psyche_1_2026-12-28.txt`.
+  `audit/inner.rs` measures weeks, feelings, crises and friendships.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
@@ -372,7 +375,7 @@ change tick semantics.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
-  [--rules all] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
+  [--rules all|game|game,psyche] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
   (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
   map, which every baseline before 2026-12-23 used.
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.
