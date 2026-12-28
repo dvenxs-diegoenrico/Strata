@@ -4,7 +4,7 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use strata_sim::terrain::{Freshwater, Terrain};
+use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
 use crate::life::harbour;
 use crate::relief;
@@ -144,15 +144,44 @@ pub struct Theatre {
     pub open: Vec<f32>,
 }
 
-/// The land tile nearest to a place on the water.
-fn beach(terrain: &Terrain, near: Point) -> Option<usize> {
-    let away = |tile: usize| {
-        let at = tile_point(terrain, tile);
-        (at[0] - near[0]).powi(2) + (at[2] - near[2]).powi(2)
-    };
-    (0..terrain.tiles.len())
-        .filter(|&tile| terrain.tiles[tile].elevation > terrain.sea_level)
-        .min_by(|&a, &b| away(a).total_cmp(&away(b)))
+/// How far from a hall, in tiles, a levy that comes by sea lands: past the houses on the shore,
+/// with room to form up. A town far from the sea, or on a small island, takes what there is.
+const LANDINGS: [std::ops::RangeInclusive<u32>; 2] = [4..=8, 2..=40];
+
+/// Where a levy lands to go against a town: the shore nearest to where it sails from, a little
+/// away from the hall (`LANDINGS`). Gives the water its boats stop on and the way inland, by tiles.
+fn landing(terrain: &Terrain, sails: Point, hall: usize) -> Option<(Point, Vec<usize>)> {
+    let mut rings = LANDINGS.iter();
+    rings.find_map(|ring| landing_in(terrain, sails, hall, ring))
+}
+
+fn landing_in(
+    terrain: &Terrain,
+    sails: Point,
+    hall: usize,
+    ring: &std::ops::RangeInclusive<u32>,
+) -> Option<(Point, Vec<usize>)> {
+    let away = |at: Point| (at[0] - sails[0]).powi(2) + (at[2] - sails[2]).powi(2);
+    let sea = |tile: usize| terrain.tiles[tile].elevation <= terrain.sea_level;
+    let mut shores: Vec<(f32, usize, Point)> = (0..terrain.tiles.len())
+        .filter(|&tile| {
+            !sea(tile) && ring.contains(&(hex_distance(tile, hall, terrain.width) as u32))
+        })
+        .filter_map(|tile| {
+            let (x, y) = (tile % terrain.width, tile / terrain.width);
+            let water = (0..6)
+                .filter_map(|edge| relief::neighbour(terrain, x, y, edge))
+                .filter(|&next| sea(next))
+                .map(|next| tile_point(terrain, next))
+                .min_by(|&a, &b| away(a).total_cmp(&away(b)))?;
+            Some((away(water), tile, water))
+        })
+        .collect();
+    shores.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    shores.into_iter().find_map(|(_, tile, water)| {
+        let way = overland(terrain, tile, hall);
+        (way.len() > 1).then_some((water, way))
+    })
 }
 
 /// How far along a way the ground is open, looking every so often.
@@ -185,9 +214,10 @@ impl Theatre {
         if land.len() > 1 {
             return Some(over(&land, None));
         }
-        let (sails, lands) = (harbour(terrain, attacker)?, harbour(terrain, defender)?);
-        let land = overland(terrain, beach(terrain, lands)?, to.tile);
-        (land.len() > 1).then(|| over(&land, Some((sails, lands))))
+        let sails = harbour(terrain, attacker)?;
+        let (lands, land) = landing(terrain, sails, to.tile)?;
+        let lands = [lands[0], sails[1], lands[2]];
+        Some(over(&land, Some((sails, lands))))
     }
 
     /// How far along the way the two lines meet when the war stands at `momentum` (over nothing,
@@ -237,12 +267,11 @@ mod tests {
             for a in 0..terrain.towns.len() {
                 for b in (0..terrain.towns.len()).filter(|&b| b != a) {
                     let Some(theatre) = Theatre::between(&terrain, a, b) else {
-                        // Only a town with no harbour, or one that stands on its beach, is out
-                        // of reach over the sea.
+                        assert!(harbour(&terrain, a).is_none(), "{a} cannot reach {b}");
                         continue;
                     };
                     let way = &theatre.way;
-                    assert!(way.length() > 0.5, "{a} to {b}: {}", way.length());
+                    assert!(way.length() > 2.0, "{a} to {b}: {}", way.length());
                     // The side that is winning pushes the lines toward the other's town.
                     let fields =
                         [-250, 0, 250].map(|momentum| theatre.field(momentum, |_| f32::MAX));

@@ -313,7 +313,13 @@ pub fn fighters(theatre: &Theatre, war: &Campaigning, now: f32) -> Vec<Fighter> 
             // Two by two on the road, and two deep across it in the line.
             let (pair, second) = (n / 2, n % 2 == 1);
             let march = front - sign * pair as f32 * 0.115;
-            let left_home = (march - start) * sign > 0.32;
+            // Nobody is seen inside the hall they leave; from the beach they are seen at once.
+            let door = if side == 0 && theatre.sea.is_some() {
+                0.0
+            } else {
+                0.32
+            };
+            let left_home = (march - start) * sign > door;
             if !left_home {
                 continue;
             }
