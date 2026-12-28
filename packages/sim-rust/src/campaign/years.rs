@@ -56,6 +56,7 @@ struct Start {
     events: usize,
     hungry: u32,
     ill: u32,
+    low: u32,
 }
 
 impl Year {
@@ -116,6 +117,7 @@ impl Campaign {
                 events: self.events.len(),
                 hungry: 0,
                 ill: 0,
+                low: 0,
             },
             losses: Vec::new(),
             whole: since == 0 && self.day.is_multiple_of(DAYS_PER_MONTH),
@@ -147,9 +149,15 @@ impl Campaign {
     }
 
     /// What this person's plan does with their weekly turn, if it is a planned one. A week of
-    /// hunger or illness, or one already ordered (`busy`), yields: it is made up later while turns
-    /// remain.
-    pub(super) fn planned(&mut self, world: &World, person: usize, busy: bool) -> Option<Activity> {
+    /// hunger or illness, of someone laid low (`psyche.rs`), or already ordered (`busy`), yields: it
+    /// is made up later while turns remain.
+    pub(super) fn planned(
+        &mut self,
+        world: &World,
+        person: usize,
+        busy: bool,
+        low: bool,
+    ) -> Option<Activity> {
         let mut year = self.year.take_if(|year| year.person == person)?;
         let (hungry, ill) = {
             let life = &self.lives[person];
@@ -157,10 +165,11 @@ impl Campaign {
         };
         year.start.hungry += u32::from(hungry);
         year.start.ill += u32::from(ill);
+        year.start.low += u32::from(low);
         let mut taken = None;
         if year.begun {
             year.credit += year.pace[0];
-            if year.credit >= year.pace[1] && !(busy || hungry || ill) {
+            if year.credit >= year.pace[1] && !(busy || hungry || ill || low) {
                 let stage = life().stage(world.people[person].age(world.month));
                 let next = (0..LEANINGS)
                     .filter(|&index| {

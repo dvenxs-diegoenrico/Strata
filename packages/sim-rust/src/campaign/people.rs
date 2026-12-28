@@ -238,7 +238,8 @@ impl Campaign {
                 self.neighbour(&world.people, &by_town[town], id, activity, decision_rng);
             // A planned week comes after what character would have done has thrown its dice, so
             // nobody else's change.
-            if let Some(planned) = self.planned(world, id, pending.is_some()) {
+            let low = psyche::laid_low(&tilt);
+            if let Some(planned) = self.planned(world, id, pending.is_some(), low) {
                 if planned == Activity::Quarrel {
                     target = self.rival(world, id);
                 } else if planned != activity {

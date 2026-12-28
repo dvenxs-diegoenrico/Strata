@@ -22,7 +22,7 @@ mod stress;
 mod tests;
 use character::birth_character;
 use rules::rules;
-pub(super) use stress::BARRED;
+pub(super) use stress::{laid_low, BARRED};
 pub use stress::{Coping, Crisis};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.

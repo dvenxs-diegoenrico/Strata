@@ -146,7 +146,11 @@ impl Campaign {
             }
             _ => {}
         }
-        for (weeks, what) in [(start.hungry, "hambre"), (start.ill, "enfermedad")] {
+        for (weeks, what) in [
+            (start.hungry, "hambre"),
+            (start.ill, "enfermedad"),
+            (start.low, "abatimiento"),
+        ] {
             match weeks {
                 0 => {}
                 1 => lines.push(format!("Pasaste una semana de {what}.")),

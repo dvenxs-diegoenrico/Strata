@@ -270,3 +270,71 @@ fn temperament_is_never_written() {
     );
     assert_eq!(temperaments(&world), before);
 }
+
+/// A followed life with a plan for the year, about to break. The choices layer beside this one.
+fn planned_and_broken() -> (World, usize) {
+    let mut world = World::new_seeded_campaign(
+        5,
+        1_100,
+        Difficulty::Gentle,
+        CampaignOptions {
+            choices: true,
+            ..ON
+        },
+    );
+    campaign(&mut world).psyche.seen = world.campaign().unwrap().events.len();
+    let sides = [
+        (Disposition::Discipline, 200),
+        (Disposition::Resilience, 128),
+    ];
+    let (person, _) = broken(&mut world, &sides, Blame::Nobody);
+    world.follow(person).unwrap();
+    // «Trabajar más»: twelve weeks, one turn in four.
+    world.lean(person, 0, true).unwrap();
+    world.begin_year(person).unwrap();
+    (world, person)
+}
+
+/// The next weekly turn, in good health and with bread; says what they did.
+fn next_turn(world: &mut World, person: usize) -> Activity {
+    let campaign = campaign(world);
+    let life = &mut campaign.lives[person];
+    (life.hunger, life.condition) = (0, None);
+    campaign.day += 1;
+    while campaign.day % DAYS_PER_WEEK != campaign.lives[person].offset {
+        campaign.day += 1;
+    }
+    with(world, |campaign, world| campaign.make_decisions(world));
+    world.campaign().unwrap().lives[person].activity
+}
+
+/// As to hunger or illness: the week is lost to the plan, and made up when they are back.
+#[test]
+fn a_planned_week_yields_to_a_collapse() {
+    let (mut world, person) = planned_and_broken();
+    for turn in 0..12 {
+        assert_eq!(next_turn(&mut world, person), Activity::Rest, "{turn}");
+    }
+    assert_eq!(crisis(&world, person).unwrap().0, Crisis::Collapse);
+    // Three were lost and wait.
+    for _ in 0..3 {
+        assert_eq!(next_turn(&mut world, person), Activity::Work);
+    }
+    // The next page says where the weeks went.
+    world.month += 12;
+    campaign(&mut world).day = DAYS_PER_YEAR;
+    with(&mut world, |campaign, world| campaign.turn_year(world));
+    let told = world.year_page(person).unwrap().last_year;
+    let said = "Pasaste 12 semanas de abatimiento.";
+    assert!(told.iter().any(|line| line == said), "{told:?}");
+}
+
+/// The player always decides: an order stands, collapse or not.
+#[test]
+fn an_order_stands_in_a_collapse() {
+    let (mut world, person) = planned_and_broken();
+    assert_eq!(next_turn(&mut world, person), Activity::Rest);
+    world.decide(person, Activity::Socialize).unwrap();
+    assert_eq!(next_turn(&mut world, person), Activity::Socialize);
+    assert_eq!(next_turn(&mut world, person), Activity::Rest, "the next");
+}

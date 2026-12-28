@@ -15,6 +15,11 @@ pub(in super::super) type Tilt = [i32; Activity::ALL.len()];
 /// The tilt of what cannot be done at all this week, however much it would suit.
 pub(in super::super) const BARRED: i32 = i32::MIN;
 
+/// Whether this is the week of someone a collapse has laid low.
+pub(in super::super) fn laid_low(tilt: &Tilt) -> bool {
+    tilt.contains(&BARRED)
+}
+
 /// What someone turns to when they carry too much. The first of two as strong is taken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Coping {
