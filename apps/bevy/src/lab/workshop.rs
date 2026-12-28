@@ -95,6 +95,7 @@ fn tool(rule: &str) -> &'static str {
         "building" => "building_construction",
         "husbandry" => "animal_sheep",
         "largesse" | "diet" | "necessity" => "prop_sacks",
+        "drive" => "tool_sickle",
         "credit" => "tool_scale",
         "goods" => "building_bakery",
         _ => RULE_BOOK,

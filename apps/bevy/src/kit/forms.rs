@@ -197,6 +197,31 @@ pub const FORMS: &[(&str, [&str; LOOKS as usize])] = &[
             "prop_grain_box",
         ],
     ),
+    // On the road: what a family takes when it leaves, and what carries the road over a stream.
+    (
+        "prop_moving_cart",
+        [
+            "prop_travois",
+            "prop_moving_cart",
+            "prop_moving_cart",
+            "prop_luggage_trolley",
+            "prop_luggage_trolley",
+            "prop_luggage_rover",
+            "prop_luggage_rover",
+        ],
+    ),
+    (
+        "wild_bridge",
+        [
+            "wild_bridge",
+            "wild_bridge",
+            "wild_bridge_stone",
+            "wild_bridge_steel",
+            "wild_bridge_steel",
+            "wild_bridge_steel",
+            "wild_bridge_steel",
+        ],
+    ),
     // At sea.
     (
         "prop_fishing_boat",
@@ -308,7 +333,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     /// The code that sets models down, without its tests.
-    const DRAWING: [(&str, &str); 7] = [
+    const DRAWING: [(&str, &str); 8] = [
         ("dressing.rs", include_str!("../dressing.rs")),
         ("yard.rs", include_str!("../yard.rs")),
         ("scenery.rs", include_str!("../scenery.rs")),
@@ -316,6 +341,7 @@ mod tests {
         ("havoc.rs", include_str!("../havoc.rs")),
         ("life.rs", include_str!("../life.rs")),
         ("wild.rs", include_str!("../wild.rs")),
+        ("journeys.rs", include_str!("../journeys.rs")),
     ];
 
     /// Every building and object named in the drawing code.

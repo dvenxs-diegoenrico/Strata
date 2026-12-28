@@ -79,11 +79,16 @@ fn a_growing_town_overfishes_closes_its_grounds_and_sees_the_fish_return() {
     let before = c.event(closed.cause.expect("a cause")).unwrap();
     assert!(before.text.contains("medio llenar"));
     assert_eq!(before.town, closed.town);
-    let back = events
+    // The fish return after a closed season, or by themselves where the nets only came half full.
+    let returns: Vec<_> = events
         .iter()
-        .find(|e| e.text.contains("El pescado vuelve"))
-        .unwrap();
-    assert!(c.event(back.cause.unwrap()).unwrap().text.contains("veda"));
+        .filter(|e| e.text.contains("El pescado vuelve"))
+        .map(|e| &c.event(e.cause.expect("a cause")).unwrap().text)
+        .collect();
+    assert!(returns
+        .iter()
+        .all(|text| text.contains("veda") || text.contains("medio llenar")));
+    assert!(returns.iter().any(|text| text.contains("veda")));
     // The first half-century, with small towns, closes nothing.
     assert!(events
         .iter()

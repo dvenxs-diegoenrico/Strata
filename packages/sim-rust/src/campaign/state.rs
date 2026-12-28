@@ -182,6 +182,9 @@ pub struct CampaignOptions {
     /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
     /// make friends and rivals by playing. Needs choices, careers and letters.
     pub childhood: bool,
+    /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
+    /// comfort only lifts their mood.
+    pub drive: bool,
 }
 
 impl CampaignOptions {
@@ -249,6 +252,7 @@ impl CampaignOptions {
         diet: true,
         credit: true,
         necessity: true,
+        drive: true,
         ..Self::NONE
     };
 }
@@ -525,6 +529,7 @@ impl World {
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;
+            campaign.drive_on = options.drive;
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();

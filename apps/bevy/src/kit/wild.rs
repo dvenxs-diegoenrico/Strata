@@ -34,6 +34,16 @@ pub const MODELS: &[Model] = &[
         build: bridge,
     },
     Model {
+        id: "wild_bridge_stone",
+        nombre: "Puente de piedra",
+        build: bridge_stone,
+    },
+    Model {
+        id: "wild_bridge_steel",
+        nombre: "Puente de acero",
+        build: bridge_steel,
+    },
+    Model {
         id: "wild_sea_rock",
         nombre: "Roca de las gaviotas",
         build: sea_rock,
@@ -371,9 +381,10 @@ fn bridge(b: &mut Builder) {
     );
     // A stream is a third of a tile wide: the bridge spans it bank to bank, with a step of
     // deck on the land at each end.
-    let (half, deck, wide) = (0.27, 0.045, 0.045);
+    let (half, deck, rise) = BRIDGE;
+    let wide = 0.045;
     // How much higher the deck is over the middle of the stream than at the banks.
-    let hump = |x: f32| 0.018 * (1.0 - (x / half) * (x / half));
+    let hump = |x: f32| rise * (1.0 - (x / half) * (x / half));
     for x in [-0.2, -0.07, 0.07, 0.2] {
         for z in [-wide, wide] {
             b.beam([x, 0.0, z], [x, deck + hump(x) + 0.04, z], 0.011, pile);
@@ -416,6 +427,126 @@ fn bridge(b: &mut Builder) {
         for end in [-half, half] {
             b.beam([end, 0.0, z], [end, deck + 0.036, z], 0.009, pile);
         }
+    }
+}
+
+/// Half the length of a bridge, how high its deck is at the banks and how much higher in the
+/// middle: the same for all three, for whoever walks over them (`roads`).
+pub const BRIDGE: (f32, f32, f32) = (0.27, 0.045, 0.018);
+
+/// How high the deck is over the water `x` from the middle of the bridge.
+pub fn deck(x: f32) -> f32 {
+    let (half, deck, hump) = BRIDGE;
+    let t = (x / half).clamp(-1.0, 1.0);
+    deck + hump * (1.0 - t * t)
+}
+
+/// One arch of cut stone with a parapet, as the masons of the third era leave them.
+fn bridge_stone(b: &mut Builder) {
+    let (light, mid, dark, cobble) = (
+        b.color("rock_light"),
+        b.color("rock_mid"),
+        b.color("rock_dark"),
+        b.color("road_light"),
+    );
+    let (half, wide) = (BRIDGE.0, 0.055);
+    // The opening the water runs through: half a round, from bank to bank.
+    let hollow = |x: f32| {
+        let t = x / (half * 0.62);
+        if t.abs() < 1.0 {
+            0.042 * (1.0 - t * t).sqrt()
+        } else {
+            0.0
+        }
+    };
+    let blocks = 18;
+    let step = 2.0 * half / blocks as f32;
+    for n in 0..blocks {
+        let x = -half + (n as f32 + 0.5) * step;
+        let (low, high) = (hollow(x), deck(x));
+        let color = [mid, light, mid][n % 3];
+        b.block(
+            [x, low, 0.0],
+            0.0,
+            [step, high - low, 2.0 * wide],
+            color,
+            Some(cobble),
+        );
+        // The ring of the arch, and the parapet with its coping.
+        for z in [-wide, wide] {
+            if low > 0.0 {
+                b.block([x, low, z], 0.0, [step * 0.9, 0.009, 0.006], dark, None);
+            }
+            b.block([x, high, z], 0.0, [step, 0.018, 0.012], color, Some(light));
+        }
+    }
+    for x in [-half, half] {
+        for z in [-wide, wide] {
+            b.block(
+                [x, 0.0, z],
+                0.0,
+                [0.026, deck(x) + 0.03, 0.026],
+                mid,
+                Some(light),
+            );
+        }
+    }
+}
+
+/// A steel truss with an asphalt deck, for the eras of wheels.
+fn bridge_steel(b: &mut Builder) {
+    let (steel, dark, road, line, stone) = (
+        b.color("muted_blue"),
+        b.color("rock_dark"),
+        b.color("warm_charcoal"),
+        b.color("road_light"),
+        b.color("rock_light"),
+    );
+    let (half, wide) = (BRIDGE.0, 0.06);
+    let panels = 6;
+    let step = 2.0 * half / panels as f32;
+    for n in 0..panels {
+        let (a, c) = (-half + n as f32 * step, -half + (n + 1) as f32 * step);
+        let x = (a + c) / 2.0;
+        b.block(
+            [x, deck(x) - 0.01, 0.0],
+            0.0,
+            [step + 0.004, 0.01, 2.0 * wide],
+            dark,
+            Some(road),
+        );
+        b.block(
+            [x, deck(x), 0.0],
+            0.0,
+            [step * 0.5, 0.0012, 0.005],
+            line,
+            Some(line),
+        );
+        for z in [-wide, wide] {
+            let top = |x: f32| 0.045 + 0.02 * (1.0 - (x / half) * (x / half));
+            let (low, high) = (|x: f32| [x, deck(x), z], |x: f32| [x, deck(x) + top(x), z]);
+            b.beam(low(a), low(c), 0.008, steel);
+            b.beam(high(a), high(c), 0.008, steel);
+            // Each panel leans to the middle.
+            if n < panels / 2 {
+                b.beam(low(a), high(c), 0.005, steel);
+            } else {
+                b.beam(high(a), low(c), 0.005, steel);
+            }
+            b.beam(low(c), high(c), 0.006, steel);
+            if n == 0 {
+                b.beam(low(a), high(a), 0.008, steel);
+            }
+        }
+    }
+    for x in [-half + 0.02, half - 0.02] {
+        b.block(
+            [x, 0.0, 0.0],
+            0.0,
+            [0.04, deck(x) - 0.01, 2.0 * wide + 0.012],
+            stone,
+            Some(stone),
+        );
     }
 }
 

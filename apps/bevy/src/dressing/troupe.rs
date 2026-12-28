@@ -529,7 +529,11 @@ mod tests {
         let wild = {
             let world = app.world().resource::<Sim>().world();
             let terrain = world.campaign().unwrap().terrain();
-            crate::wild::pieces(terrain, &Climate::of(world)).len()
+            {
+                let climate = Climate::of(world);
+                let roads = crate::roads::Roads::of(terrain, &climate);
+                crate::wild::pieces(terrain, &climate, &roads).len()
+            }
         };
         assert_eq!(shown::<Wild>(&mut app).len(), wild);
         let mut orbits = app.world_mut().query::<&Orbit>();

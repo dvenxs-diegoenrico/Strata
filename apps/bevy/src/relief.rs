@@ -7,9 +7,10 @@
 //! towns do with the land: fields change color with the season and dry out in a drought.
 //! The geometry is a pure function of the terrain and the climate, so it is tested without a window.
 use strata_sim::demo_world::MAX_TOWNS;
-use strata_sim::terrain::{Freshwater, Terrain};
+use strata_sim::terrain::{Freshwater, Terrain, TownSite};
 
 use crate::palette::{Ground, Palette, Swatch};
+use crate::roads::{Made, Roads};
 use crate::seasons::Climate;
 
 /// Distance between neighbouring hex centres on one row (world units).
@@ -313,6 +314,7 @@ fn face(
     climate: &Climate,
     (owner, field): (usize, Option<usize>),
     (high, up, wet): (f32, f32, f32),
+    road: Option<Made>,
 ) -> Paint {
     let water = Paint {
         top: palette.shallow_water,
@@ -331,6 +333,27 @@ fn face(
         sprite: BEACH,
         kind: BARE,
     };
+    // A road, but for the plaza it comes to.
+    let is_plaza = || {
+        let here = |site: &TownSite| site.tile == owner;
+        (terrain.towns.iter().position(here))
+            .is_some_and(|town| climate.settled.get(town) == Some(&true))
+    };
+    if let Some(made) = road.filter(|_| tile.elevation > terrain.sea_level && !is_plaza()) {
+        let (top, sprite) = match made {
+            Made::Trail => ("soil_light", BEACH),
+            Made::Cart => ("road_light", BEACH),
+            Made::Paved => ("road_light", PLAZA),
+            Made::Asphalt => ("rock_dark", PLAZA),
+        };
+        return Paint {
+            top: swatch(palette, top),
+            side: palette.beach.side,
+            sprite,
+            // Trodden all winter: no snow lies on it.
+            kind: BARE,
+        };
+    }
     // The bank of a stream, and the strand: whatever the sea leaves is sand, whoever's tile.
     if wet > 0.0 {
         return sand;
@@ -526,6 +549,7 @@ pub struct Brush<'a> {
     terrain: &'a Terrain,
     palette: &'a Palette,
     climate: &'a Climate,
+    roads: &'a Roads,
     /// Asked once a tile, not once a triangle.
     fields: Vec<Option<usize>>,
     foam: Swatch,
@@ -537,12 +561,14 @@ impl<'a> Brush<'a> {
         terrain: &'a Terrain,
         palette: &'a Palette,
         climate: &'a Climate,
+        roads: &'a Roads,
     ) -> Self {
         Self {
             lay,
             terrain,
             palette,
             climate,
+            roads,
             fields: (0..terrain.tiles.len())
                 .map(|index| is_field(terrain, index, climate))
                 .collect(),
@@ -551,10 +577,10 @@ impl<'a> Brush<'a> {
     }
 
     /// What a tile's own ground is painted with, low on the shore. All that a change of climate
-    /// can change of the relief changes this.
-    pub fn tile(&self, index: usize) -> Paint {
+    /// can change of the relief changes this, or the number that stands for the roads by it.
+    pub fn tile(&self, index: usize) -> (Paint, u64) {
         let field = self.fields[index];
-        paint_land(
+        let paint = paint_land(
             self.terrain,
             self.palette,
             self.climate,
@@ -562,7 +588,8 @@ impl<'a> Brush<'a> {
             0.0,
             false,
             field,
-        )
+        );
+        (paint, self.roads.mark_of(index))
     }
 
     /// The coats of the two triangles of a cell.
@@ -585,6 +612,12 @@ impl<'a> Brush<'a> {
         if cell.open {
             return [(None, Some(deep)); 2];
         }
+        // A road is hardly wider than a cell, so each half of it is asked by itself.
+        let road = |corners: [(usize, usize); 3]| {
+            let [a, b, c] = corners.map(|(i, j)| lay.point(i, j));
+            let (x, z) = ((a[0] + b[0] + c[0]) / 3.0, (a[2] + b[2] + c[2]) / 3.0);
+            tile_at(self.terrain, x, z).and_then(|home| self.roads.over(home, x, z))
+        };
         halves(i, j).map(|corners| {
             let tops = corners.map(|(i, j)| lay.high(i, j));
             let middle = (tops[0] + tops[1] + tops[2]) / 3.0;
@@ -602,6 +635,7 @@ impl<'a> Brush<'a> {
                         (up[0] + up[1] + up[2]) / 3.0,
                         f32::from(cell.wet) / 255.0,
                     ),
+                    road(corners),
                 )
             });
             let sea = (lowest < 0.004).then(|| {

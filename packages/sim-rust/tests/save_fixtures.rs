@@ -346,6 +346,18 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_drive", {
+        // Work by need and ambition, not for want of comfort, saved in year 21.
+        let options = CampaignOptions {
+            drive: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        for _ in 0..20 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push(("game_promotions", {
         // Seats given by people, one of them the followed life, saved in year 9: answers and the
         // wide delegation tag are in the file.
@@ -381,9 +393,9 @@ fn write_save_fixtures() {
     }));
     worlds.push(("game_surprises", {
         // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
-        // The frozen file is seed 12, written before credit joined the game; now it is seed 2 that
+        // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 31 that
         // meets them all.
-        let (mut world, asked) = every_kind::play(2, 30);
+        let (mut world, asked) = every_kind::play(31, 30);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();
@@ -404,7 +416,10 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
-    let world = childhood(3).expect("another seed is needed");
+    // The file keeps the seed it was made with: another set of rules may need another.
+    let world = (1..=30)
+        .find_map(childhood)
+        .expect("an island that shows it all");
     worlds.push(("game_childhood", replay::encode(&world)));
     worlds.push((
         "game_eras",

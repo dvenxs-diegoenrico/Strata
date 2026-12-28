@@ -940,8 +940,13 @@ fn play_does_not_skip_a_waiting_moment() {
                 press(&mut app, Action::Close);
             }
             Some((false, true)) => {
-                stopped = true;
-                break;
+                let world = app.world().resource::<Sim>().world();
+                if world.moment(id).is_some() {
+                    stopped = true;
+                    break;
+                }
+                // Another kind of card, which can be put off for a week.
+                press(&mut app, Action::Close);
             }
             Some((true, false)) => press(&mut app, Action::Run(Command::Year(id, 0))),
             // That life ended before anyone asked it anything: take up another.

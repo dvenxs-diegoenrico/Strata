@@ -682,6 +682,8 @@ struct Save<'a> {
     psyche: bool,
     /// Childhood; only layout 2 can record it.
     childhood: bool,
+    /// Drive; only layout 2 can record it.
+    drive: bool,
     revision: u8,
     /// The last month of the game (`campaign/length.rs`); only layout 2 can record another.
     end_month: u32,
@@ -847,6 +849,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         surprises: false,
         psyche: false,
         childhood: false,
+        drive: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
         seed,
@@ -902,6 +905,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         surprises,
         psyche,
         childhood,
+        drive,
         revision,
         end_month,
         seed,
@@ -1047,6 +1051,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             surprises,
             psyche,
             childhood,
+            drive,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
