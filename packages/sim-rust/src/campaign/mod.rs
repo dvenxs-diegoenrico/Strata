@@ -129,7 +129,7 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
-pub use moments::{ChoiceTotals, MomentKind};
+pub use moments::{ChoiceTotals, MomentKind, YoungTotals};
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
@@ -1372,6 +1372,7 @@ impl Campaign {
         self.turn_year(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
+        self.young_evening(world);
         self.psyche_day(world);
     }
 

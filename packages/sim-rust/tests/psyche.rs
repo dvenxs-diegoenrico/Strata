@@ -31,6 +31,7 @@ const PROMOTIONS: u32 = 1 << 6;
 const SURPRISES: u32 = 1 << 7;
 const CHILDHOOD: u32 = 1 << 8;
 const DRIVE: u32 = 1 << 9;
+const CHILDHOOD_SURPRISES: u32 = 1 << 10;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -130,6 +131,7 @@ fn a_long_game_with_the_layer_round_trips() {
             choices: true,
             surprises: true,
             childhood: true,
+            childhood_surprises: true,
             drive: true,
             ..ON
         },
@@ -141,8 +143,16 @@ fn a_long_game_with_the_layer_round_trips() {
     let world = live(world, 1);
     let bytes = replay::encode(&world);
     assert_eq!(word(&bytes, OPTIONAL), LONG_END_MONTH);
-    let all =
-        NECESSITY | HANDS | POSTS | GOODS | PSYCHE | PROMOTIONS | SURPRISES | CHILDHOOD | DRIVE;
+    let all = NECESSITY
+        | HANDS
+        | POSTS
+        | GOODS
+        | PSYCHE
+        | PROMOTIONS
+        | SURPRISES
+        | CHILDHOOD
+        | DRIVE
+        | CHILDHOOD_SURPRISES;
     assert_eq!(word(&bytes, OPTIONAL + 4), all);
     assert_eq!(word(&bytes, OPTIONAL + 8), PSYCHE_LEVEL);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
@@ -151,7 +161,7 @@ fn a_long_game_with_the_layer_round_trips() {
     let campaign = back.campaign().unwrap();
     assert!(campaign.necessity_enabled() && campaign.psyche_enabled());
     assert!(campaign.goods_enabled() && campaign.surprises_enabled());
-    assert!(campaign.childhood_enabled());
+    assert!(campaign.childhood_enabled() && campaign.childhood_surprises_enabled());
     assert_eq!(replay::encode(&back), bytes);
 }
 
@@ -159,8 +169,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bit 3 waits for its layer, and from 10 on nobody has asked for one.
-    for bit in (0..32).filter(|bit| 1 << bit == HOLDINGS || 1 << bit > DRIVE) {
+    // Bit 3 waits for its layer, and from 11 on nobody has asked for one.
+    for bit in (0..32).filter(|bit| 1 << bit == HOLDINGS || 1 << bit > CHILDHOOD_SURPRISES) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

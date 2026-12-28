@@ -204,6 +204,11 @@ impl Orders {
                 let kind = crate::campaign::MomentKind::ALL[kind];
                 world.delegate(target >> 4, kind, target & 1 == 1)?;
             }
+            DELEGATE_YOUNG_TAG => {
+                let kinds = crate::campaign::MomentKind::YOUNG;
+                let kind = *kinds.get(target >> 1 & 7).ok_or("Orden desconocida.")?;
+                world.delegate(target >> 4, kind, target & 1 == 1)?;
+            }
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,
             LAND_CAREER_TAG if land && !offices => world.choose_track(target >> 4, target & 15)?,
             OFFICE_CAREER_TAG if offices => world.choose_track(target >> 5, target & 31)?,

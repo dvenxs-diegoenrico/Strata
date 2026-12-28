@@ -40,6 +40,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         goods: extras.goods,
         // Also on trial: being born, and what childhood leaves behind.
         childhood: extras.choices,
+        childhood_surprises: extras.choices,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

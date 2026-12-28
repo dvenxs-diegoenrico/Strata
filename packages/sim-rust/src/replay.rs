@@ -150,6 +150,8 @@ const BAN_TAG: u8 = 219;
 /// Waiting to be born to this mother, and going on after this person died small (`childhood.rs`).
 const EXPECT_TAG: u8 = 220;
 const CARRY_ON_TAG: u8 = 221;
+/// Leaving to character a kind that only comes to children, counted from the first of them.
+const DELEGATE_YOUNG_TAG: u8 = 222;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -409,6 +411,11 @@ fn parts(world: &World) -> Parts {
                     kind,
                     on,
                 } => {
+                    let young = crate::campaign::MomentKind::YOUNG;
+                    if let Some(place) = young.iter().position(|known| known == kind) {
+                        let order = (place as u32) << 1 | u32::from(*on);
+                        return (*tick, DELEGATE_YOUNG_TAG, (*person as u32) << 4 | order);
+                    }
                     let (tag, shift) = if (*kind as u32) < 2 {
                         (DELEGATE_TAG, 2)
                     } else {
@@ -682,6 +689,7 @@ struct Save<'a> {
     psyche: bool,
     /// Childhood; only layout 2 can record it.
     childhood: bool,
+    childhood_surprises: bool,
     /// Drive; only layout 2 can record it.
     drive: bool,
     revision: u8,
@@ -849,6 +857,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         surprises: false,
         psyche: false,
         childhood: false,
+        childhood_surprises: false,
         drive: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         end_month: END_MONTH,
@@ -905,6 +914,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         surprises,
         psyche,
         childhood,
+        childhood_surprises,
         drive,
         revision,
         end_month,
@@ -1051,6 +1061,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             surprises,
             psyche,
             childhood,
+            childhood_surprises,
             drive,
         };
         let map_rules = match version {

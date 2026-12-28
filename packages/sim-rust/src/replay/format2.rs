@@ -105,8 +105,18 @@ const SURPRISES: u32 = 1 << 7;
 const CHILDHOOD: u32 = 1 << 8;
 /// Drive (`CampaignOptions::drive`).
 const DRIVE: u32 = 1 << 9;
-const KNOWN_MORE: u32 =
-    NECESSITY | HANDS | POSTS | GOODS | PSYCHE | PROMOTIONS | SURPRISES | CHILDHOOD | DRIVE;
+/// Surprises of childhood (`CampaignOptions::childhood_surprises`).
+const CHILDHOOD_SURPRISES: u32 = 1 << 10;
+const KNOWN_MORE: u32 = NECESSITY
+    | HANDS
+    | POSTS
+    | GOODS
+    | PSYCHE
+    | PROMOTIONS
+    | SURPRISES
+    | CHILDHOOD
+    | DRIVE
+    | CHILDHOOD_SURPRISES;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one.
 pub const PSYCHE_LEVEL: u32 = 1;
@@ -233,7 +243,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.surprises_enabled(), SURPRISES)
         | bit(campaign.psyche_enabled(), PSYCHE)
         | bit(campaign.childhood_enabled(), CHILDHOOD)
-        | bit(campaign.drive_enabled(), DRIVE);
+        | bit(campaign.drive_enabled(), DRIVE)
+        | bit(campaign.childhood_surprises_enabled(), CHILDHOOD_SURPRISES);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -386,6 +397,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         surprises: more & SURPRISES != 0,
         psyche,
         childhood: more & CHILDHOOD != 0,
+        childhood_surprises: more & CHILDHOOD_SURPRISES != 0,
         drive: more & DRIVE != 0,
         revision,
         end_month,

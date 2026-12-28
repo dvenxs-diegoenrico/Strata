@@ -1,5 +1,37 @@
 # STRATA — progress log
 
+## Infancia: cinco sorpresas (2026-12-28)
+
+Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 10 de la segunda palabra, orden
+222, dados `campaign.young`, necesita `childhood`), **apagada en el juego y fuera de `all`**; se prueba con `--decisiones`. Va aparte de
+`childhood`, y no dentro como decía el plan, porque esa capa sale antes a main y sus partidas tienen que repetirse igual; por eso también
+tiene dados propios.
+
+- **Un padre enferma:** cuidarlo (la enfermedad dura hasta tres días menos) o seguir con lo suyo.
+- **Culpa de un hermano:** el hermano se ha peleado y en casa creen que fue otro: decirlo, callar o cargar con la culpa.
+- **Un reto:** aceptarlo puede acabar en herida; reírse no.
+- **Quien se burla** (de otra casa, y con una pelea reciente): plantar cara (respeto o herida; peor si es mayor), contarlo en casa o no acercarse.
+- **Un amigo se va:** despedirse, prometer cartas (si alguien escribe en las dos casas) o no salir.
+
+Le pasan a cualquier niño de 5 a 15 años; los demás responden según su carácter y con los mismos efectos. Los hijos de los fundadores no tienen
+padres conocidos, así que en los primeros años faltan las dos primeras.
+
+**Medido** (semillas 1-9, 100 años, 351 664 años de infancia; una infancia son 11 años, de los 5 a los 15):
+
+| Sorpresa | veces por infancia |
+|---|---|
+| Un padre enferma | 1,6 |
+| Culpa de un hermano | 5,1 |
+| Un reto | 4,6 |
+| Quien se burla | 1,7 |
+| Un amigo se va | 0,014 (una de cada 70) |
+
+Entre retos y peleas con quien se burla hay dos heridas cada tres infancias. Con la capa la población final cambia +52 ± 88, los lectores
++13 ± 48 por mil y las muertes de 5 a 15 años +0,4 ± 1,2 por mil y año (sin ella, 16,5): con nueve islas, nada claro en ninguna.
+
+**Pendiente de Diego:** culpas y retos se repiten demasiado; la despedida casi nunca llega, porque casi ninguna familia se marcha (ya se pregunta
+siempre que pasa). No se ha tocado ningún número después de medir.
+
 ## Infancia: aprender, acompañar al trabajo y el primer oficio (2026-12-28)
 
 Tareas 3 y 4 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`, aprobadas por Diego junto con subir a 25 lo que quita una
