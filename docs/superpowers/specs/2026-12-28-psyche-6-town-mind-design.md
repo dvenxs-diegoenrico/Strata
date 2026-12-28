@@ -1,6 +1,6 @@
 # The town's mind and power (psyche, piece 6): design
 
-Status: written for Diego's approval. Parent: `2026-12-27-psyche-design.md` (§9, 10, 11, 19). Brought forward from sixth to second.
+Status: approved by Diego on 2026-12-28 ("Approved. But more complex"); parts 10 to 16 are the answer to that and were written after it. Parent: `2026-12-27-psyche-design.md` (§9, 10, 11, 19). Brought forward from sixth to second.
 
 ## Intent
 
@@ -30,7 +30,7 @@ Two rules follow, and every part below obeys them:
 |---|---|---|
 | A | A part for anger in the unrest number | Quick; more riots, still faceless |
 | B | Crowds of people by threshold, only | Good risings, but rulers, laws and votes stay mindless |
-| **C** | **The whole piece, person by person (Diego's choice)** | Largest; built in five stages, each playable and measured |
+| **C** | **The whole piece, person by person (Diego's choice)** | Largest; built in six stages, the first only for speed, each playable and measured |
 
 ## How the rules that exist go on working
 
@@ -143,6 +143,67 @@ somebody; soldiers are named, the willing first, up to the number that serve tod
   next day; their answer can tip it. A rising in the followed person's town uses the card that exists.
 - **On the map:** the risings drawn today show as many people as went, starting from the leader's door.
 
+### 10. What is felt and what is shown
+
+Everybody carries two angers at whoever governs: what they **feel** and what they **show**. The gap follows fear, a post or a relief that
+depends on the ruler, how others were punished, and how much those around them show. So a harsh ruler's town looks calm while it fills up.
+When a few speak out, those who were hiding find they were not alone and show theirs too, and a quiet town can rise in one month. The town's
+number and everything a ruler or a player who governs can see is made from **what is shown**. The page hints at the gap in words ("en Puerto se
+habla en voz baja"), never with a figure; only in Free play, which sees everything, are both told. Hiding costs stress, more to the honourable.
+
+### 11. Anger at somebody, and what a crowd does about it
+
+A grievance is kept by whom it is against: whoever governs, the comfortable, a lender, another town, one person, or fortune. What most of
+those who go out share decides what the crowd **does**:
+
+| Against, or moved by | What they do |
+|---|---|
+| Hunger | go to the granary: it opens, or is forced |
+| The comfortable | share out what they take, as today |
+| Lenders | burn the books of what the poor owe (the rule exists) |
+| The levy | refuse to pay it, together, for some months; each home that does is known |
+| Whoever governs | go to the hall and ask for something named: a law, bread, that they leave |
+| Work badly paid or forced (with `hands`) | stop work for some weeks |
+| One person | go to their door (part 7) |
+| Fear | leave in a body, or shut themselves in |
+| Fervour | go out in procession, which comforts and binds, and asks for nothing |
+
+People in one crowd have **different reasons**: conviction, a friend who went, hunger, the chance to take something, fear of being seen to
+stay in. The reason is kept, so the same night is pride for one, shame for another, and profit for a third.
+
+### 12. The ruler answers
+
+A ruler facing a crowd or a refusal does one of five things, by their mind, their trust in the people, and what they can afford: **give
+way** (what was asked, if they can), **promise** (cheap; broken after some months if nothing was done, and a broken promise weighs more than
+none), **wait it out**, **buy off the leader** (a post; followers feel betrayed, or relieved), or **punish** (a fine or a dismissal for
+those known to have gone, through the rules that exist). Punishing lowers what is shown at once and raises what is felt in those punished
+and their kin, for years. Giving way lowers both and teaches that going out works. A ruler learns from what happened the last time.
+
+### 13. Leaders are of different kinds, and there may be several
+
+By character and reason: who **sets fire** (anger, courage), who **bargains** (trust, empathy), who **protects** their own (belonging) and who
+**profits** (ambition, little honour). Followers go to the one most like them. Two leaders may split a crowd, and the bargainer may settle
+while the other goes on. A leader who wins must govern those who raised them, with the character they have; one who sold out is remembered.
+
+### 14. What a ruler believes
+
+A ruler knows the town through what is shown and through those near them: kin, holders of posts, friends. A proud one hears what flatters and
+the fearful see plots. So they can be wrong, act on it, and be surprised, and the chronicle can say what they thought and what was so.
+
+### 15. A town remembers
+
+What most adults of a town carry in memory (a famine, the night of the hall, a promise broken) is its shared memory, worked out from theirs.
+Those who once went out need less company the next time if it went well, and more if it went badly. Parents pass part of what they hold
+against a ruler or a town, and part of their fear, to children who did not live it. It fades as those who lived it die.
+
+### 16. Between towns, and making peace
+
+- Families who move and people with kin or friends elsewhere bring what they feel and tell, so anger, fear and hope travel by the roads and
+  ships that exist, and a rising can wake the next town.
+- War leaves hatred in those who lost somebody, person by person, and pity in some; a peace holds as far as people bear it.
+- **Mending:** time, a kept promise, a new ruler, a pardon after a rising, a shared disaster or feast. Each person forgives or not by
+  character, and those who do not can stay a minority with a long memory.
+
 ## Constraints
 
 Those of `CLAUDE.md` and the parent spec. Besides: level 2 of `psyche`'s level word, off in the game and out of `all`; level 1 saves replay
@@ -164,12 +225,13 @@ Each is reviewed, measured and pushed on its own, with the layer off in new game
 | Stage | What | What can be seen |
 |---|---|---|
 | 0 | Make piece 1 faster, same results | The same game, quicker |
-| A | Grievance per person, contagion, climate, trust in the ruler, hope and envy | «Ánimo», and what each thinks of who governs |
-| B | Crowds, leaders, risings with real sides | Who started the riot and why |
-| C | Rulers with a mind; orders, laws and votes judged by each | Rulers who differ; who broke ranks |
-| D | Scapegoats, danger, births, leaving and war | The blamed and their defenders |
+| A | Grievance by whom it is against, contagion, climate, trust in the ruler, felt and shown, hope and envy (1-3, 10) | «Ánimo», and what each thinks of who governs |
+| B | Crowds with reasons and acts, kinds of leader, risings with real sides (4, 11, 13) | Who started it, why, and what they did |
+| C | Rulers with a mind, what they believe, their answers; orders, laws and votes judged by each (5, 6, 12, 14) | Rulers who differ; promises broken; who broke ranks |
+| D | Shared memory, between towns, mending; scapegoats (7, 15, 16) | A town that remembers; the blamed and their defenders |
+| E | Danger, births, leaving and war (8) | Who ran in and who ran away |
 
-After each of B, C and D: 50 islands × 100 years, and the numbers go to Diego.
+After each of B, C, D and E: 50 islands × 100 years, and the numbers go to Diego.
 
 ## Checks
 
@@ -182,8 +244,12 @@ After each of B, C and D: 50 islands × 100 years, and the numbers go to Diego.
    is a range to look at, not a number to tune to. Population, births and deaths within luck, or shown to Diego.
 6. Riots by cause: no single cause behind more than 60 %.
 7. Rulers of opposite character given the same town decide differently.
-8. Scapegoats are rare (a few a century), can be innocent, and are sometimes defended.
-9. Speed as above. By eye: five risings and five rulers read by Diego.
+8. A town under a harsh ruler shows less than it feels, and can go from calm to a rising in one month; under a mild one the gap is small.
+   A test builds both.
+9. Every act of a crowd in part 11 happens somewhere in 50 centuries, and none is more than half of them. Every answer of a ruler too.
+10. Somebody can walk each riot back: who went, for what reason, what was asked, what was answered and what it left in them.
+11. Scapegoats are rare (a few a century), can be innocent, and are sometimes defended.
+12. Speed as above. By eye: five risings and five rulers read by Diego.
 
 ## Left to the builder
 
@@ -192,9 +258,11 @@ under `campaign/psyche/`; Spanish wording; how each stage splits into tasks.
 
 ## Calls made while writing, not by Diego
 
-Speed first; five stages in this order, right after self-knowledge; the unrest number kept as a reading of the residents; month's end for
+Speed first; the stages in this order, right after self-knowledge; the unrest number kept as a reading of the residents; month's end for
 crowds; 16 as the age to go out; looted coins to those who went out and are poor; no new player orders; who is never made a scapegoat;
 the riot range; 13 a century as the reference.
 After an independent reader's questions: the number as a pure reading; going out spends anger; copying with a ceiling; minds in place of dice
 for the sides of a rising; resident rulers may open the pósito; a year's silence after a player's order; how a false blame falls; the gate at
 +25 %; danger changes who and not how many; a crowd waits for the followed person.
+After "more complex": all of parts 10 to 16, and a fifth stage. A part that turns out not to change any life in the measurements is
+shown to Diego and taken out, so that complexity is never only on paper.
