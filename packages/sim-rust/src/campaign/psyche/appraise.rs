@@ -3,7 +3,7 @@
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
 use super::character::Turn;
 use super::reach::{Reached, Role};
-use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS};
+use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS, USED};
 use super::ties::Tie;
 use super::*;
 
@@ -159,7 +159,7 @@ impl Campaign {
         };
         // Nobody is used to what stands apart from the rest of its kind.
         let apart = self.stands_apart(person, event, &blow.marks);
-        let times = u32::from(mind.habits[slot(entry, reached.role)]) * u32::from(!apart);
+        let times = u32::from(mind.habits.times(slot(entry, reached.role))) * u32::from(!apart);
         let news = i64::from(
             100_u32
                 .saturating_sub(tuning.step * times)
@@ -328,15 +328,35 @@ impl Mind {
 
     /// One more of a kind of event in a role; says how many that makes.
     fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
-        let slot = slot(entry, role);
-        self.habits[slot] = self.habits[slot].saturating_add(1);
-        self.habits[slot]
+        self.habits.once_more(slot(entry, role))
     }
 }
 
-/// The places in `Mind::habits`: a kind of event of the data lived in a role. Together by role, so
-/// that a town's news finds all of a person's habits of it side by side.
-pub(super) const SLOTS: usize = Role::ALL.len() * MOST_KINDS;
+/// How often someone has judged each kind of event of the data in each role, up to `USED`: after a
+/// few times nothing changes any more. Two to a byte, for every event of a town asks everyone in it.
+/// Together by role, so that a town's news finds all of a person's habits of it side by side.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Habits([u8; (Role::ALL.len() * MOST_KINDS).div_ceil(2)]);
+
+impl Default for Habits {
+    fn default() -> Self {
+        Self([0; (Role::ALL.len() * MOST_KINDS).div_ceil(2)])
+    }
+}
+
+impl Habits {
+    fn times(&self, slot: usize) -> u8 {
+        self.0[slot / 2] >> (slot % 2 * 4) & USED
+    }
+
+    fn once_more(&mut self, slot: usize) -> u8 {
+        let times = self.times(slot);
+        if times < USED {
+            self.0[slot / 2] += 1 << (slot % 2 * 4);
+        }
+        self.times(slot)
+    }
+}
 
 fn slot(entry: &Entry, role: Role) -> usize {
     role as usize * MOST_KINDS + entry.habit

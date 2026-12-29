@@ -215,7 +215,7 @@ fn a_marked_change_is_told_once_on_each_side() {
             make(world, person, Disposition::Ambition, 128);
             make(world, person, Disposition::Discipline, 128);
             campaign(world).psyche.minds[person].memories.clear();
-            campaign(world).psyche.minds[person].habits.fill(0);
+            campaign(world).psyche.minds[person].habits = Default::default();
             let event = tell(world, EventKind::Career, 0, &[person]);
             campaign(world).psyche_tone(event, tone);
             day_ends(world);

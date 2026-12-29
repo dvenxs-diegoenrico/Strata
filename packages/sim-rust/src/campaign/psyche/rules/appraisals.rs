@@ -6,6 +6,9 @@ use crate::campaign::EventKind;
 use serde::{de::value::StrDeserializer, Deserialize};
 use std::collections::BTreeMap;
 
+/// How often an event of a kind can come before it no longer matters how many more it does
+/// (`appraise::Habits`).
+pub(in super::super) const USED: u8 = 15;
 /// How many kinds of event the data may judge: each person counts them all (`Mind::habits`).
 pub(in super::super) const MOST_KINDS: usize = 28;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
@@ -169,6 +172,9 @@ impl Entry {
 pub(super) fn tuning(raw: &RawTuning) -> Result<Tuning, String> {
     if raw.floor > 100 || raw.step > 100 {
         return Err("appraisal.step, appraisal.floor: percents up to 100".into());
+    }
+    if raw.step > 0 && raw.step * u32::from(USED) < 100 - raw.floor {
+        return Err("appraisal.step: the floor takes more times than are counted".into());
     }
     if raw.rival >= 0 || raw.friend <= 0 {
         return Err("appraisal.friend, appraisal.rival: a friend is above 0, a rival under".into());

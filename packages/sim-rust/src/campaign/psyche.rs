@@ -206,8 +206,8 @@ pub struct Mind {
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
     told: u32,
-    /// How often they have judged each (kind of event, role), in the order of `appraise::slot`.
-    habits: [u8; appraise::SLOTS],
+    /// How often they have judged each (kind of event, role).
+    habits: appraise::Habits,
 }
 
 impl Mind {
@@ -226,7 +226,7 @@ impl Mind {
             names: 0,
             reasons: Vec::new(),
             told: 0,
-            habits: [0; appraise::SLOTS],
+            habits: appraise::Habits::default(),
         }
     }
 }

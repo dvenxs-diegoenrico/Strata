@@ -11,7 +11,7 @@ mod memories;
 mod sight;
 mod strain;
 mod weights;
-pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
+pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
 pub(super) use sight::{About, Lines, Sight};
 pub(super) use strain::{Level, Tilts};
 pub(super) use weights::{Mark, Weighing};
@@ -255,6 +255,12 @@ mod tests {
             ),
             ("\"sibling\": [", "\"cousin\": [", "view.ties.sibling"),
             ("\"most\": 12", "\"most\": 0", "memory.most"),
+            ("\"step\": 20", "\"step\": 2", "appraisal.step"),
+            (
+                "\"hardenedAfter\": 3",
+                "\"hardenedAfter\": 16",
+                "bends.hardenedAfter",
+            ),
             (
                 "\"woundPercent\": 50",
                 "\"woundPercent\": 150",

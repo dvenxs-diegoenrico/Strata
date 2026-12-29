@@ -2,7 +2,7 @@
 //! the data).
 use super::super::reach::Role;
 use super::super::{Disposition, Feeling};
-use super::appraisals::{candidates, event_kind, feeling, Candidate};
+use super::appraisals::{candidates, event_kind, feeling, Candidate, USED};
 use super::{by_key, disposition};
 use crate::campaign::EventKind;
 use serde::Deserialize;
@@ -155,6 +155,9 @@ pub(super) fn keeping(raw: &RawMemory) -> Result<Keeping, String> {
 }
 
 pub(super) fn bends(raw: RawBends) -> Result<Bends, String> {
+    if raw.hardened_after > USED {
+        return Err(format!("bends.hardenedAfter: {USED} at most"));
+    }
     let rows = raw.rows.into_iter().enumerate();
     Ok(Bends {
         proud_from: raw.proud_from,

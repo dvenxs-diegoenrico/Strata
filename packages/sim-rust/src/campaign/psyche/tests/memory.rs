@@ -147,7 +147,7 @@ fn twelve_memories_and_the_lightest_goes() {
     assert_eq!(weights(&world, other), [200; 12], "all for life");
     // And what is no heavier than the lightest finds no room.
     campaign(&mut world).psyche.minds[person].memories = vec![memory(old, 60, false); 12];
-    campaign(&mut world).psyche.minds[person].habits.fill(0);
+    campaign(&mut world).psyche.minds[person].habits = Default::default();
     tell(&mut world, EventKind::Illness, 0, &[person]);
     day_ends(&mut world);
     assert!(mind(&world, person)
