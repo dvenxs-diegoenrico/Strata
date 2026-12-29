@@ -285,8 +285,8 @@ mod tests {
             dice: 0,
             years: 12,
             difficulty: Difficulty::Gentle,
-            // The island this test was written on, before necessity, drive, hands, goods and ties
-            // joined the game: with necessity, goods or ties, these twelve years pass without a rising.
+            // The island this test was written on, before necessity, drive, hands, goods, ties and
+            // psyche joined the game: with necessity, goods, ties or psyche, these twelve years pass without a rising.
             options: CampaignOptions {
                 necessity: false,
                 drive: false,
@@ -295,6 +295,7 @@ mod tests {
                 posts: false,
                 holdings: false,
                 ties: false,
+                psyche: false,
                 ..CampaignOptions::GAME
             },
         };

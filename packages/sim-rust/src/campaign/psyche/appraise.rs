@@ -48,8 +48,32 @@ impl Campaign {
         self.psyche.unnamed.get(&event).map_or(&[], Vec::as_slice)
     }
 
+    /// The day is over. While the followed life still has something to answer it is judged after
+    /// that, so an answer is felt on the day it is given, like what a resident does at once.
+    pub(in super::super) fn psyche_evening(&mut self, world: &World) {
+        self.psyche.late = self.followed.is_some_and(|id| self.has_card(world, id));
+        if !self.psyche.late {
+            self.psyche_day(world);
+        }
+    }
+
+    /// The followed life has answered: with nothing more to answer, the day is judged.
+    pub(in super::super) fn psyche_answered(&mut self, world: &World) {
+        if self.psyche.late {
+            self.psyche_evening(world);
+        }
+    }
+
+    /// The next day begins: a day that waited for an answer nobody gave is judged without it.
+    pub(in super::super) fn psyche_dawn(&mut self, world: &World) {
+        if self.psyche.late {
+            self.psyche_day(world);
+        }
+    }
+
     /// The end of the day: everyone judges what has happened since the last one.
     pub(in super::super) fn psyche_day(&mut self, world: &World) {
+        self.psyche.late = false;
         if !self.psyche.on {
             return;
         }
