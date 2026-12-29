@@ -163,9 +163,9 @@ Queda: quien se aloja con una familia que se muda cuenta en la casa vieja hasta 
 
 Acaban en continuidad 41 islas de 48 (sin las dos, 44); en motines sin fin 4 (1) y en guerra civil 3 (3). Partida congelada: `game_posts.save`.
 
-- **Lo que cuesta**: unas 90 muertes más por isla y siglo de quien no puede pagar el pan, un tercio más que antes. El pan está; falta la moneda, que se queda en renta y en compras de
-  tierra. Es lo primero que mejorar en la parte siguiente. Un siglo tarda además cerca de un 40 % más en calcularse, y cargar una partida, lo mismo.
-- **El segundo siglo** (islas 1, 2, 4, 5, 7-11, 200 años): casi todas acaban como antes, con unas 2 900 personas y en la última era. Las islas pobres quedan algo peor: la 4 acaba con
+- **Lo que cuesta**: unas 90 muertes más por isla y siglo de quien no puede pagar el pan, un tercio más que antes. El pan está y falta la moneda; lo más probable es que se
+  quede en renta y en compras de tierra, pero no está medido. Es lo primero que mejorar en la parte siguiente. Un siglo tarda además cerca de un 40 % más en calcularse, y cargar una partida, lo mismo.
+- **El segundo siglo** (islas 1, 4, 5, 7, 8 y 10, 200 años): casi todas acaban como antes, con unas 2 900 personas y en la última era. Las islas pobres quedan algo peor: la 4 acaba con
   1 826 (2 397 sin las capas), y la 7, que ya era la peor (1 158, con pueblos que se vacían 40 veces), con 219; lo que la hunde son los cargos. En las 48 islas de 100 años ninguna
   baja de 1 000 personas, con las capas o sin ellas; una baja de 1 500.
 - **La prueba de que los pueblos se distinguen** (`tests/divergence.rs`, 23 islas de 24): antes de las amistades la propiedad sola se quedaba en 22 en la población del año 50; con los
