@@ -29,7 +29,7 @@ se cierra antes y más a menudo (67 vedas en vez de 53 en cuatro islas).
 **Las opciones del juego.** `--carreras` se acepta y no hace nada: apagaba los oficios si no se daba.
 
 **Pruebas movidas, sin tocar límites ni resultados congelados.** Las que piden una isla concreta la viven sin estas capas, con el motivo al lado: `economy` (las semillas 1-3), `land`, `offices`, `goods`,
-`credit`, `provision`, `story_lives`, `balance_revision`, las de sorpresas, `psyche_century` y las de `posts` y `wording`. Cuatro cambian de islas: `childhood` (semilla 6 a 5, su cabecera lo pide), `necessity`
+`credit`, `provision`, `story_lives`, `balance_revision`, las de sorpresas, `psyche_century`, `length` (con `lore` esa isla abre la automatización en el año 81, y una partida larga le pide menos), una de `year`, la de noticias del Laboratorio y las de `posts` y `wording`. Cuatro cambian de islas: `childhood` (semilla 6 a 5, su cabecera lo pide), `necessity`
 (de 4 a 12 islas: 82 % sobre un límite de 88), y `surprises_delegated` (6 a 5) y `surprises_levy` (1-2 a 2-3), porque en las antiguas la vida seguida llega a gobernar, y quien gobierna y es seguido
 nombra él mismo los cargos. Comprobado en 8 y 12 islas: la historia solo se separa donde pasa eso. `ecology` prueba ahora las dos partidas.
 Partida congelada nueva: `game_lore.save`.
