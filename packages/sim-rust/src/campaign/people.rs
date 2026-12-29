@@ -207,8 +207,15 @@ impl Campaign {
 
     pub(super) fn make_decisions(&mut self, world: &mut World) {
         let mut by_town: [Vec<usize>; MAX_TOWNS] = Default::default();
+        // Who a child can play with, and their age, so that each does not look through the town.
+        let mut near: [Vec<(usize, u32)>; MAX_TOWNS] = Default::default();
+        let (growing, month) = (self.childhood_enabled(), self.day / DAYS_PER_MONTH);
         for &id in &world.living {
-            by_town[world.people[id].town].push(id);
+            let person = &world.people[id];
+            by_town[person.town].push(id);
+            if growing && childhood::can_be_a_playmate(person.age(month)) {
+                near[person.town].push((id, person.age(month)));
+            }
         }
         self.ties_month();
         let mut news = Vec::new();
@@ -364,11 +371,13 @@ impl Campaign {
                 decision_cause = Some(event);
                 news.push(text);
             }
-            if self.childhood_enabled() {
+            // A child's own weeks; those of a grown person ask nothing of childhood.
+            let childish = matches!(activity, Activity::Play | Activity::Learn | Activity::Chore);
+            if growing && childish {
                 let rng = world.rng.stream("campaign.childhood");
                 let rng = rng.expect("childhood stream");
                 if activity == Activity::Play {
-                    self.play(&world.people, rng, id, &by_town[town]);
+                    self.play(&world.people, rng, id, &near[town]);
                 }
                 self.grow_up(&world.people, rng, id, at_work);
             }

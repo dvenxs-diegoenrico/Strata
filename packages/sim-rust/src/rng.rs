@@ -102,11 +102,14 @@ impl RngStreams {
     }
 
     pub fn stream(&mut self, name: &str) -> Result<&mut Rng, &'static str> {
-        validate_name(name)?;
-        Ok(self
-            .streams
-            .entry(name.to_owned())
-            .or_insert_with(|| derive(self.seed, name)))
+        // The name is copied and checked only when the stream is born: it is asked for by name
+        // several times per person and day.
+        if !self.streams.contains_key(name) {
+            validate_name(name)?;
+            let born = derive(self.seed, name);
+            self.streams.insert(name.to_owned(), born);
+        }
+        self.streams.get_mut(name).ok_or("a missing stream")
     }
 
     pub fn export_states(&self) -> Vec<StreamSnapshot> {
