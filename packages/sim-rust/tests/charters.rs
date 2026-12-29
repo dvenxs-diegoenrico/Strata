@@ -6,7 +6,7 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     charters: true,
-    // The island these charters were measured on is of the game before hands, goods and ties joined it. With
+    // The island these charters were measured on is of the game before hands, goods, ties and the inner life joined it. With
     // them a town can be chartered on a single tile: something for the layer to mend before it is
     // switched on (PROGRESS.md, 2026-12-28).
     goods: false,
@@ -14,6 +14,7 @@ const ON: CampaignOptions = CampaignOptions {
     posts: false,
     holdings: false,
     ties: false,
+    psyche: false,
     ..CampaignOptions::GAME
 };
 
