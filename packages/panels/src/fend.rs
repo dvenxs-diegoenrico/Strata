@@ -90,6 +90,15 @@ fn reasons(sheet: &mut Sheet, odds: &Odds) {
             say(line, Tone::Muted);
         }
     }
+    say("Cómo se aprende:".into(), Tone::Accent);
+    for lesson in [
+        "Jugar enseña a recolectar y a pescar; las tareas y el trabajo, a hacer recados; ayudar y convivir, a pedir.",
+        "También se aprende de quien sabe en casa y, sobre todo, saliendo a buscar. Lo que no se usa se olvida.",
+    ] {
+        for line in wrap(lesson, 44) {
+            say(line, Tone::Plain);
+        }
+    }
     for line in wrap(
         "Quien come menos de 4 días de cada 10 acaba muriendo de hambre.",
         44,
@@ -120,7 +129,7 @@ fn shelter(sheet: &mut Sheet, world: &World, person: usize) {
             Fend::Alone,
             Some(true),
             "Vivir por su cuenta",
-            "desde los 10 años",
+            "desde los 10; más libre y con más hambre",
         ),
     ] {
         sheet.left.push(Item::Row {
@@ -198,6 +207,9 @@ mod tests {
         let shown = format!("{} de cada 100 días", odds.permille / 10);
         assert!(sheet.words().iter().any(|word| word.contains(&shown)));
         assert!(sheet.words().iter().any(|word| word.contains("De partida")));
+        // What the player can do beforehand is on the page too.
+        let learning = |word: &String| word.contains("Cómo se aprende");
+        assert!(sheet.words().iter().any(learning));
     }
 
     #[test]
