@@ -189,10 +189,10 @@ fn the_strongest_four_feelings_come_first() {
             (Feeling::Envy, 60)
         ]
     );
-    // Nothing they remember is behind them.
-    assert!(felt
-        .iter()
-        .all(|line| line.about.is_empty() && line.event.is_none()));
+    // Nothing they remember is behind them: the great ones have built up.
+    assert!(felt.iter().all(|line| line.event.is_none()));
+    let built: Vec<bool> = felt.iter().map(|line| !line.about.is_empty()).collect();
+    assert_eq!(built, [true, true, true, false]);
 }
 
 #[test]

@@ -47,10 +47,20 @@ pub struct FeelingLine {
     pub feeling: Feeling,
     pub level: u8,
     /// «por Mina L3», «contra quien gobierna», from the last time of what is behind it; and why,
-    /// when they feel another thing towards the same one. Empty when nothing they remember is.
+    /// when they feel another thing towards the same one. When nothing they remember is, that a
+    /// great one has built up, and nothing of a slight one.
     pub about: String,
     /// None, too, when what the chronicle says of it is more than they know.
     pub event: Option<usize>,
+}
+
+/// To whom what someone remembers came back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Again {
+    /// To them, or to nobody in particular.
+    Own,
+    Family,
+    Friend,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,8 +70,8 @@ pub struct MemoryLine {
     pub betrayed: String,
     /// From 1, as the chronicle counts them.
     pub year: u32,
-    /// The year it last came back, if it was another and they remember the first.
-    pub again: Option<u32>,
+    /// The year it last came back, if it was another and they remember the first; and to whom.
+    pub again: Option<(u32, Again)>,
     pub formative: bool,
     /// They were too young to remember it, though it marked them.
     pub early: bool,
@@ -97,6 +107,7 @@ impl Campaign {
     /// and for nobody.
     pub fn mind_view(&self, world: &World, person: usize) -> Option<MindView> {
         let (mind, sight) = (self.mind(person)?, sight());
+        let words = sight.lines(world.alive(person));
         let grown = world.try_person(person)?.age(world.month()) >= sight.character_from;
         let load = match mind.stress {
             stress if stress < sight.load[0] => Load::Low,
@@ -121,9 +132,12 @@ impl Campaign {
                 FeelingLine {
                     feeling,
                     level,
-                    about: source.map_or(String::new(), |memory| {
-                        self.about(world, person, memory, why)
-                    }),
+                    about: match source {
+                        Some(memory) => self.about(world, person, memory, why),
+                        // Great, and nothing they remember is behind it.
+                        None if level >= sight.built_from => words.built.clone(),
+                        None => String::new(),
+                    },
                     event: source.and_then(|memory| self.known(person, memory.latest.event)),
                 }
             });
@@ -170,7 +184,14 @@ impl Campaign {
                 text: self.recalled(person, memory.event),
                 betrayed: self.betrayed(world, memory),
                 year,
-                again: Some(latest).filter(|&latest| latest != year && !early),
+                again: (latest != year && !early).then_some((
+                    latest,
+                    match memory.latest.role {
+                        Role::Partner | Role::Household | Role::Kin => Again::Family,
+                        Role::Friend => Again::Friend,
+                        Role::Subject | Role::Other | Role::Rival | Role::Town => Again::Own,
+                    },
+                )),
                 formative: memory.formative,
                 early,
                 event: self.known(person, memory.event),

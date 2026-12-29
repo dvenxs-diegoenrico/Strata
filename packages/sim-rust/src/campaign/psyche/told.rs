@@ -3,8 +3,10 @@
 //! data (`rules/sight.rs`).
 use super::character::names;
 use super::rules::{rules, About, Lines};
-use super::view::sight;
+use super::view::{sight, Again};
 use super::*;
+
+const MOTIVE: &str = "{motivo}";
 
 /// A part of the page. There is a line for each thing it says, but for what they feel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -169,8 +171,13 @@ impl Campaign {
         }
         told.extend(page.memories.iter().map(|memory| {
             let mut when = words.when.replace("{año}", &memory.year.to_string());
-            if let Some(again) = memory.again {
-                let line = words.again.replace("{cuando}", &when);
+            if let Some((again, whose)) = memory.again {
+                let line = match whose {
+                    Again::Own => &words.again,
+                    Again::Family => &words.again_family,
+                    Again::Friend => &words.again_friend,
+                };
+                let line = line.replace("{cuando}", &when);
                 when = line.replace("{luego}", &again.to_string());
             }
             if memory.formative && !memory.early {
@@ -207,6 +214,11 @@ impl Campaign {
         };
         let whom = match memory.latest.blame {
             Blame::Person(peer) => fill(words, [named(world, peer), None]),
+            // Words with a place for it always say why.
+            _ if words.contains(MOTIVE) => {
+                let why = self.reason(world, person, memory);
+                return words.replace(MOTIVE, &why).trim_end().to_owned();
+            }
             _ => words.to_owned(),
         };
         let reason = if why {
@@ -229,11 +241,14 @@ impl Campaign {
         let own = event.actors.contains(&person);
         let guilty = memory.latest.blame == Blame::Myself;
         let foiled = about.foiled.as_ref().filter(|_| self.was_foiled(event));
-        let words = match (foiled, &about.fault, &about.fact, &about.other) {
+        let toned = about.tones.get(&memory.latest.tone);
+        let words = match (foiled, &about.fault, toned, &about.fact, &about.other) {
             (Some(foiled), ..) if guilty => &foiled.fault,
             (Some(foiled), ..) => &foiled.own,
             (_, Some(fault), ..) if guilty => fault,
-            (_, _, Some(fact), _) if memory.feeling != Feeling::Grief => fact,
+            (.., Some(toned), _, _) if own => &toned.own,
+            (.., Some(toned), _, _) => &toned.other,
+            (.., Some(fact), _) if memory.feeling != Feeling::Grief => fact,
             (.., Some(other)) if !own => other,
             _ => &about.own,
         };
@@ -256,18 +271,19 @@ impl Campaign {
         self.unseen(person, told).is_none().then_some(event)
     }
 
-    /// What someone remembers of an event: what the chronicle says, or as much as they know.
+    /// What someone remembers of an event: what the chronicle says, or as much as they know, and
+    /// without the noughts and ones of its sums.
     pub(super) fn recalled(&self, person: usize, event: usize) -> String {
         let Some(event) = self.event(event) else {
             return String::new();
         };
         match self.unseen(person, event) {
             Some(words) => words.to_owned(),
-            None => event
-                .text
-                .strip_suffix('.')
-                .unwrap_or(&event.text)
-                .to_owned(),
+            None => {
+                let text = event.text.strip_suffix('.').unwrap_or(&event.text);
+                let said = |text: String, (from, to): &(String, String)| text.replace(from, to);
+                sight().reworded.iter().fold(text.to_owned(), said)
+            }
         }
     }
 

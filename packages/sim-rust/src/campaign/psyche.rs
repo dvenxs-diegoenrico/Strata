@@ -32,7 +32,7 @@ use rules::rules;
 pub(super) use stress::{laid_low, BARRED};
 pub use stress::{Coping, Crisis};
 pub use told::{MindPart, Told};
-pub use view::{FeelingLine, Load, MemoryLine, MindView};
+pub use view::{Again, FeelingLine, Load, MemoryLine, MindView};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

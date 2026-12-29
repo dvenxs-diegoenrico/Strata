@@ -21,6 +21,8 @@ pub(super) struct RawSight {
     pull_from: u8,
     remember_from: u32,
     character_from: u32,
+    built_from: u8,
+    reworded: Vec<(String, String)>,
     pulls: Vec<[String; 2]>,
     strengths: Vec<(u8, String)>,
     loads: [String; 3],
@@ -55,8 +57,19 @@ pub(in super::super) struct About {
     /// What everyone but the first of its people remembers, when the chronicle says more than they
     /// know.
     pub(in super::super) unseen: Option<String>,
+    /// By tone (`Psyche::tones`), when what the event was changes the words: a post lost is not one
+    /// won.
+    #[serde(default)]
+    pub(in super::super) tones: BTreeMap<i8, Toned>,
     /// When it came to nothing.
     pub(in super::super) foiled: Option<Foiled>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Toned {
+    pub(in super::super) own: String,
+    pub(in super::super) other: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -96,7 +109,12 @@ pub(in super::super) struct Lines {
     /// The year of a memory; of one that came back; of one that stays for life.
     pub(in super::super) when: String,
     pub(in super::super) again: String,
+    /// When it came back to their family, and to a friend.
+    pub(in super::super) again_family: String,
+    pub(in super::super) again_friend: String,
     pub(in super::super) for_life: String,
+    /// Of a great feeling with nothing they remember behind it.
+    pub(in super::super) built: String,
     /// A feeling towards someone, or a change, and the reason.
     pub(in super::super) why: String,
 }
@@ -117,6 +135,10 @@ pub(in super::super) struct Sight {
     pub(in super::super) remember_from: u32,
     /// The age from which there is a character to speak of.
     pub(in super::super) character_from: u32,
+    /// The level from which a feeling is never left without words.
+    pub(in super::super) built_from: u8,
+    /// What the chronicle says and how someone remembers it instead, in order.
+    pub(in super::super) reworded: Vec<(String, String)>,
     pub(in super::super) pulls: Vec<[Level; 2]>,
     /// (from this level, the word), rising from 0.
     pub(in super::super) strengths: Vec<(u8, String)>,
@@ -154,6 +176,9 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         || raw.strengths.windows(2).any(|pair| pair[0].0 >= pair[1].0)
     {
         return Err("view.strengths: levels must rise from 0".into());
+    }
+    if raw.reworded.iter().any(|(from, _)| from.is_empty()) {
+        return Err("view.reworded: nothing to reword".into());
     }
     let side = |name: &String| {
         level(name).ok_or(format!(
@@ -199,6 +224,8 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         pull_from: raw.pull_from,
         remember_from: raw.remember_from,
         character_from: raw.character_from,
+        built_from: raw.built_from,
+        reworded: raw.reworded,
         pulls: pulls.collect::<Result<_, String>>()?,
         strengths: raw.strengths,
         loads: raw.loads,
@@ -247,6 +274,8 @@ impl Lines {
             ("betrayed", &self.betrayed, &["{nombre}", "{lazo}"]),
             ("when", &self.when, &["{año}"]),
             ("again", &self.again, &["{cuando}", "{luego}"]),
+            ("againFamily", &self.again_family, &["{cuando}", "{luego}"]),
+            ("againFriend", &self.again_friend, &["{cuando}", "{luego}"]),
             ("forLife", &self.for_life, &["{cuando}"]),
             ("why", &self.why, &["{texto}", "{motivo}"]),
         ] {
@@ -275,6 +304,10 @@ impl About {
         // Money can be owed to a treasury or a bank, which are nobody.
         let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
+        for (tone, words) in &self.tones {
+            has(&format!("{field}.tones.{tone}.own"), &words.own, own)?;
+            has(&format!("{field}.tones.{tone}.other"), &words.other, other)?;
+        }
         for (name, words, gaps) in [
             ("own", Some(&self.own), own),
             ("other", self.other.as_ref(), other),
