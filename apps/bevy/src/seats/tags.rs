@@ -61,10 +61,10 @@ pub(super) fn write(
                     padding: UiRect::axes(px(6), px(2)),
                     ..default()
                 },
-                BackgroundColor(Color::srgba_u8(24, 36, 35, 205)),
+                BackgroundColor(crate::theme::VEIL),
                 children![
-                    line(name, 13.0, Color::srgb_u8(244, 235, 207)),
-                    line(more, 11.0, Color::srgb_u8(240, 190, 103)),
+                    line(name, 13.0, crate::theme::TEXT),
+                    line(more, 11.0, crate::theme::GOLD),
                 ],
             )],
         ));

@@ -30,6 +30,18 @@ pub enum Gesture {
     Eat,
     Grieve,
     Argue,
+    /// A hand on the shoulder of whoever is before them.
+    Reach,
+    /// Leaning to an ear with a hand by the mouth.
+    Whisper,
+    /// Asking for something, hands together and head low.
+    Plead,
+    /// Holding out a few flowers.
+    Woo,
+    /// On the knees with a ring.
+    Propose,
+    /// Arms crossed and the face turned away.
+    Sulk,
     Cheer,
     Pray,
     Read,
@@ -50,6 +62,7 @@ pub enum Gesture {
     SitEat,
     SitRead,
     SitTalk,
+    SitGrieve,
     /// Sitting with the head down over nothing to eat.
     SitHungry,
 }
@@ -59,10 +72,13 @@ impl Gesture {
     fn rate(self) -> f32 {
         match self {
             Self::Stand => 0.0,
-            Self::Idle | Self::Rest | Self::Sit | Self::SitHungry => 1.5,
+            Self::Sulk | Self::Propose | Self::Idle | Self::Rest | Self::Sit | Self::SitHungry => {
+                1.5
+            }
             Self::Read | Self::SitRead | Self::Pray => 2.0,
             Self::Sleep | Self::Ail | Self::Listen => 3.0,
-            Self::Grieve => 4.0,
+            Self::Reach | Self::Whisper | Self::Plead | Self::Woo => 3.0,
+            Self::Grieve | Self::SitGrieve => 4.0,
             Self::Eat | Self::SitEat | Self::Buy | Self::Talk | Self::SitTalk | Self::Preach => 5.0,
             Self::Argue => 9.0,
             Self::Cheer | Self::Work | Self::Ply | Self::Walk | Self::Carry => 12.0,
@@ -109,6 +125,12 @@ impl Gesture {
             Self::Eat => gestures::eating(step),
             Self::Grieve => gestures::grieving(step),
             Self::Argue => gestures::arguing(step),
+            Self::Reach => gestures::consoling(step),
+            Self::Whisper => gestures::whispering(step),
+            Self::Plead => gestures::pleading(step),
+            Self::Woo => gestures::courting(step),
+            Self::Propose => gestures::proposing(step),
+            Self::Sulk => gestures::sulking(step),
             Self::Cheer => gestures::celebrating(step),
             Self::Pray => gestures::praying(step),
             Self::Read => gestures::reading(step),
@@ -134,6 +156,7 @@ impl Gesture {
                 ..gestures::reading(step)
             }),
             Self::SitTalk => seated(speech),
+            Self::SitGrieve => seated(gestures::grieving(step)),
             Self::SitHungry => seated(Pose {
                 bow: 0.2,
                 nod: [0.3, 0.32, 0.34, 0.34, 0.32, 0.3][part],
@@ -146,7 +169,12 @@ impl Gesture {
     fn seated(self) -> bool {
         matches!(
             self,
-            Self::Sit | Self::SitEat | Self::SitRead | Self::SitTalk | Self::SitHungry
+            Self::Sit
+                | Self::SitEat
+                | Self::SitRead
+                | Self::SitTalk
+                | Self::SitGrieve
+                | Self::SitHungry
         )
     }
 }
@@ -346,9 +374,55 @@ pub struct Set {
     pub names: Vec<(Point, String)>,
 }
 
-/// The name of what a prop is drawn with, for the library of shapes. Leaves turn with the year.
+/// The name of what a prop is drawn with, for the library of shapes. What is the same all year
+/// has one drawing for all of it, or a room would be emptied and filled again with each season.
 pub fn name(what: &What, season: Season, step: Option<u32>) -> String {
-    format!("seat/{what:?}/{season:?}/{step:?}")
+    if turns(what) {
+        format!("seat/{what:?}/{season:?}/{step:?}")
+    } else {
+        format!("seat/{what:?}/{step:?}")
+    }
+}
+
+/// Flowers and vegetables, which winter dries.
+fn blooms(id: &str) -> bool {
+    matches!(id, "nature_flowers" | "nature_vegetables")
+}
+
+/// Whether a prop looks different from one season to another: leaves and the ground.
+pub fn turns(what: &What) -> bool {
+    match what {
+        // Pines, palms and the jungle are green all year, here as on the island.
+        What::Kit(id) => {
+            let ever = ["pine", "jungle", "palm"]
+                .iter()
+                .any(|kind| id.contains(kind));
+            (scenery::is_tree(id) && !ever) || id.contains("bush") || blooms(id)
+        }
+        What::Ground(_) | What::Terrace => true,
+        _ => false,
+    }
+}
+
+/// The drawings of a scene that still serve in what it has become, so nothing that stays is
+/// missing while the rest is drawn: those of the same things and of the same people.
+pub fn carried<T: Clone>(old: &Set, last: &[Option<T>], new: &Set) -> Vec<Option<T>> {
+    let mut last: Vec<Option<T>> = last.to_vec();
+    last.resize(old.props.len() + old.actors.len(), None);
+    let (mut things, mut people) = {
+        let people = last.split_off(old.props.len());
+        (last, people)
+    };
+    let props = new.props.iter().map(|prop| {
+        let mut same = old.props.iter().zip(&mut things);
+        same.find_map(|(was, slot)| (was.what == prop.what).then(|| slot.take())?)
+    });
+    let mut out: Vec<Option<T>> = props.collect();
+    out.extend(new.actors.iter().map(|actor| {
+        let mut same = old.actors.iter().zip(&mut people);
+        same.find_map(|(was, slot)| (was.id == actor.id).then(|| slot.take())?)
+    }));
+    out
 }
 
 /// The name of a person's drawing: everything about them that shows, and not who they are.
@@ -382,6 +456,7 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
     b.step = step;
     match *what {
         What::Kit(id) => {
+            let id = scenery::drawn_from(id, turns(what), season);
             let Some(model) = kit::find(id) else {
                 return ReliefMesh::default();
             };
@@ -389,10 +464,13 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
                 Some(step) => motion::build_at(model, palette, step),
                 None => kit::build(model, palette).0,
             };
-            // Pines are green all year, here as on the island.
-            let turns = scenery::is_tree(id) && !id.contains("pine");
-            if turns || id.contains("bush") {
-                kit::repaint(&mut mesh, palette, scenery::foliage(season));
+            if turns(what) {
+                let coat = if blooms(id) {
+                    scenery::garden(season)
+                } else {
+                    scenery::foliage(season)
+                };
+                kit::repaint(&mut mesh, palette, coat);
             }
             return mesh;
         }
@@ -426,7 +504,11 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
             }
             // The shader takes it for ground: no light round its edges, and snow lies on it.
             b.mesh.uvs = vec![[0.0; 2]; b.mesh.positions.len()];
-            b.mesh.ground = vec![[1.0, crate::relief::OPEN]; b.mesh.positions.len()];
+            let kind = match *what {
+                What::Ground(Ground::Plaza) => crate::relief::TRODDEN,
+                _ => crate::relief::OPEN,
+            };
+            b.mesh.ground = vec![[1.0, kind]; b.mesh.positions.len()];
         }
     }
     b.mesh

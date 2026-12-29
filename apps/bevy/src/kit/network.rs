@@ -2,7 +2,7 @@
 //! panels, bicycles by the door and screens on the plaza. It stands between the concrete of the
 //! electric look (`eras`) and the white modules of the automated one (`automation`).
 use super::buildings::{card, cylinder, door, front, Drum};
-use super::eras::flag;
+use super::eras::banner;
 use super::later::{blink, flooded, panel};
 use super::props::{hull, seat};
 use super::shapes::leafy;
@@ -346,7 +346,7 @@ fn open_hall(b: &mut Builder) {
     b.beam([-0.185, low, 0.12], [-0.06, low, 0.12], 0.004, rim);
     b.beam([0.06, low, 0.12], [0.185, low, 0.12], 0.004, rim);
     cell_mast(b, [0.036, 0.2, 0.06], 0.08);
-    flag(b, [-0.036, 0.2, 0.09], 0.09, "cloth_indigo");
+    banner(b, [-0.036, 0.2, 0.09], 0.09, "cloth_indigo");
     for x in [-0.12, 0.12] {
         let leaf = b.color("leaf_mid");
         let tones = [b.shade(leaf), leaf, b.tint(leaf)];

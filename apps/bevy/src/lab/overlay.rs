@@ -16,6 +16,7 @@ use crate::catalog;
 use crate::game::{words, BACK, GOLD, MUTED, PANEL, TEXT};
 use crate::look::PixelView;
 use crate::panels::{Base, Lit};
+use crate::theme::{ALARM, BRASS, BRIGHT, ENGRAVED, GOOD, PAPER, SICK, WATER};
 
 /// Something written at a place of the sea, which it follows.
 #[derive(Component)]
@@ -27,20 +28,12 @@ pub(super) struct Label {
 }
 
 const NAME: f32 = 210.0;
-const BRASS: Color = Color::srgb(0.70, 0.56, 0.30);
-const BRIGHT: Color = Color::srgb(0.91, 0.76, 0.42);
-const PAPER: Color = Color::srgb(0.91, 0.87, 0.78);
-const ENGRAVED: Color = Color::srgb(0.13, 0.11, 0.09);
 const TAG: f32 = 82.0;
-const WAR: Color = Color::srgb(0.93, 0.47, 0.38);
-const SICK: Color = Color::srgb(0.78, 0.62, 0.92);
-const WATER: Color = Color::srgb(0.55, 0.78, 0.92);
-const GOOD: Color = Color::srgb(0.62, 0.84, 0.55);
 
 /// The color a piece of news is told in.
 pub(super) fn ink(sign: Sign) -> Color {
     match sign {
-        Sign::War | Sign::Revolt | Sign::Riot | Sign::Fire | Sign::Eruption => WAR,
+        Sign::War | Sign::Revolt | Sign::Riot | Sign::Fire | Sign::Eruption => ALARM,
         Sign::Plague => SICK,
         Sign::Flood => WATER,
         Sign::Hunger | Sign::Blight => GOLD,

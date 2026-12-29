@@ -53,7 +53,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
   settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
-  (props, actors, eye) read from the world; `life.rs` picks among 27 for the followed person. `--panel vida --escena KEY` previews one.
+  (props, actors, eye) read from the world; `life.rs` picks among 28 for the followed person. `--panel vida --escena KEY` previews one.
   `choice.rs` does it for what that person has to decide (a card open, or the page of the year): a scene for the situation and one per option,
   laid out from `World::concern`, which never says what the card does not; a new kind of moment needs a `Matter` there (`--panel tentacion --escena tentacion:1`).
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
@@ -61,12 +61,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
   `pantry.rs` holds what a life and a town share of the `goods` rules (mill, oven, brewery, how a home gets its bread; `--panel talleres`, `--panel gobierno --escena horno`,
   `--panel vida --escena pan`): a shop is drawn open, shut, burnt or as far up as its site is. Its buildings are `kit/shops.rs`, one form per look.
+  `coffer.rs` does the same for loans and banks (`--panel gobierno --escena fiados|banco|corrida`, `--panel vida --escena cuentas`); its furniture is `furniture/coin.rs`.
   `tale.rs` does it for the stories (panel Historias, `--panel historias --escena libros`): one scene per pattern of the sifter, on the day it
   happened, with who lived then at the age they had (`Told`, `people::Kit::on`); a new pattern needs a line in `scenes!` (tested). `farewell.rs` does
   it for the closing page (`--panel fin --escena ultimo-dia|epocas|gente`). A scene never shows a motive nor an amount the events do not say.
   Disasters and war on the map: `blows.rs` reads what each house, field and wood suffered (never longer than the simulation says),
   `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
   `--hasta incendio|volcan|guerra|alzamiento|mudanza` makes a capture wait until it really happens.
+  `company.rs` does it for the followed life with one of its people (panel Gente, `--panel gente --escena trato:consolar`): one scene per deed of `ties`.
+  One wind (`wind.rs`): smoke, cloth, vanes, plants and what drifts take their way from it, never from their building's turn; the shaders repeat its numbers (tested). A building carries hanging banners, never a flag of its own.
+  One clock: shaders move by `beat()`, twelve drawings a second like the models, never by `globals.time` (tested). What drops its leaves takes its bare form in winter
+  (`scenery::drawn_from`, `nature::wintered`) on map, stage and lab; what is alive (`troupe::alive`) holds no snow; trodden ground (`relief::TRODDEN`) keeps patches.
+  One set of colors for words (`theme.rs`): no file that writes over the game makes up its own (tested). What turns with the season keeps its finish (`surface::leafy`).
   Between towns: `roads.rs` works out the roads (painted by `relief.rs`, a bridge at each crossing) and keeps plants off them; `journeys.rs`
   walks each household of a `Relocation` event along them. `scenery::grove` gathers the open land's wood into groves that `Climate::woods` thins.
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`

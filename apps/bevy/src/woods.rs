@@ -10,13 +10,13 @@ use crate::coarse::{coarse, tier, TIERS};
 use crate::ground;
 use crate::kit::motion;
 use crate::library::{Cast, Copy, Gaze, Library, A_DRAWING};
-use crate::life::{wind, GUST};
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
 use crate::roads::Paths;
 use crate::scenery::{self, Planted, Stock, SWAY};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
+use crate::wind::{self, GUST};
 use crate::{Matte, Paints, Shown, Woods};
 
 /// A plant is drawn finely, in outline or as a few strokes. It changes over this many times its
@@ -38,14 +38,14 @@ const PUSHES: i8 = 3;
 /// that one pushed back.
 fn heading(yaw: f32) -> (usize, bool) {
     let step = PI / HEADINGS as f32;
-    let turn = (-yaw).rem_euclid(TAU) / step;
+    let turn = (wind::yaw() - yaw).rem_euclid(TAU) / step;
     let n = turn.round() as usize % (2 * HEADINGS);
     (n % HEADINGS, n >= HEADINGS)
 }
 
 /// How far the wind pushes a plant, in drawings.
 fn push(seconds: f32, gust: f32, back: bool) -> i8 {
-    let push = (wind(seconds, gust) / GUST * f32::from(PUSHES)).round() as i8;
+    let push = (wind::force(seconds, gust) / GUST * f32::from(PUSHES)).round() as i8;
     if back {
         -push
     } else {
@@ -87,7 +87,8 @@ struct Kind {
 impl Kind {
     fn upright(&self, palette: &Palette, season: Season) -> ReliefMesh {
         let coat = scenery::coat(self.turns, season);
-        Stock::new(palette).get(self.model, "", coat).clone()
+        let model = scenery::drawn_from(self.model, self.turns, season);
+        Stock::new(palette).get(model, "", coat).clone()
     }
 
     fn drawing(
@@ -193,7 +194,7 @@ impl Kept {
                 kind,
                 heading: heading(plant.yaw),
                 // Where in the gust it stands, so a wood ripples instead of nodding as one.
-                gust: plant.at[0] * 0.35 + plant.at[2] * 0.22,
+                gust: wind::along(plant.at),
                 pose: Pose { tier: 0, push: 0 },
             });
         }
@@ -252,7 +253,7 @@ pub(crate) fn show_woods(
         };
         kept.plant(planted, palette, season);
     }
-    let seconds = crate::people::stepped(time.elapsed_secs());
+    let seconds = crate::people::stepped(time.elapsed_secs_wrapped());
     let step = motion::step_at(seconds);
     if !fresh && kept.step == Some(step) {
         return;
@@ -314,12 +315,12 @@ mod tests {
             for k in 0..60 {
                 let (seconds, gust) = (k as f32 / 12.0, 1.7);
                 let bent = bent(&pine, nth, push(seconds, gust, back));
-                let wind = wind(seconds, gust);
+                let wind = wind::force(seconds, gust);
                 for (still, moved) in pine.positions.iter().zip(&bent.positions) {
                     // Turned as it stands on the island: the push is along the wind, no farther
                     // than a twentieth of its height at the hardest, nothing at the foot.
                     let d = scenery::sub(*moved, *still);
-                    let (s, c) = yaw.sin_cos();
+                    let (s, c) = (yaw - wind::yaw()).sin_cos();
                     let (along, across) = (d[0] * c - d[2] * s, d[0] * s + d[2] * c);
                     let up = (still[1] / top).clamp(0.0, 1.0);
                     let most = SWAY * top * up * up;
@@ -339,9 +340,10 @@ mod tests {
             }
         }
         assert_eq!(bent(&pine, 2, 0), pine);
-        // It is every push there is, over a while, and not the same all over the island.
+        // Over a while it goes as far as there is down the wind and springs back a little between
+        // gusts, for the wind blows one way; and not the same all over the island.
         let pushes = |gust| (0..240).map(move |k| push(k as f32 / 12.0, gust, false));
-        assert_eq!(pushes(0.0).min(), Some(-PUSHES));
+        assert_eq!(pushes(0.0).min(), Some(-1));
         assert_eq!(pushes(0.0).max(), Some(PUSHES));
         assert!(pushes(0.0).ne(pushes(1.0)));
     }

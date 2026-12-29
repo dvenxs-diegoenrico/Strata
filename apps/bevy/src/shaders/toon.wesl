@@ -69,6 +69,19 @@ fn finish(id: u32) -> vec4<f32> {
     }
 }
 
+// The one wind of the island (`wind.rs`, which a test holds to these): where it blows to, how
+// fast a gust crosses the land and how fast its swell turns.
+const WIND: vec2<f32> = vec2(0.924, 0.382);
+const WIND_SPEED: f32 = 0.85;
+const WIND_SWELL: f32 = 1.6;
+
+// The clock of all that moves here. Everything in the game is drawn twelve times a second and
+// held (`kit/motion.rs`): water, grass and fog keep the same time as people and trees.
+const PER_SECOND: f32 = 12.0;
+fn beat() -> f32 {
+    return floor(globals.time * PER_SECOND) / PER_SECOND;
+}
+
 // Stable noise per texel of the ground, so snow and dither stick to the world, not the screen.
 fn texel_noise(texel: vec2<f32>) -> f32 {
     return fract(sin(dot(texel, vec2(12.9898, 78.233))) * 43758.5453);
@@ -90,13 +103,13 @@ fn ground_detail(world: vec3<f32>, origin: vec2<f32>, inverse: f32, near: f32) -
 fn water_glint(world: vec3<f32>, to_light: vec3<f32>) -> f32 {
     let to_view = normalize(view.world_position - world);
     let half_vector = normalize(to_light + to_view);
-    return select(0.0, 1.0, pow(max(dot(water_normal(world), half_vector), 0.0), 48.0) > 0.5);
+    return select(0.0, 1.0, pow(max(dot(water_normal(world), half_vector), 0.0), 420.0) > 0.5);
 }
 
 // Shade of the clouds over this ground point: 1 in the sun, `dim` under a cloud, in two steps.
 fn cloud_shade(world: vec3<f32>) -> f32 {
-    let t = globals.time;
-    let mask = textureSampleLevel(cloud_map, cloud_sampler, world.xz * 0.012 + vec2(t * 0.004, t * 0.0015), 0.0).r;
+    let t = beat();
+    let mask = textureSampleLevel(cloud_map, cloud_sampler, world.xz * 0.012 - WIND * t * 0.0045, 0.0).r;
     return select(1.0, 0.8, mask < 0.72);
 }
 
@@ -138,9 +151,9 @@ fn fbm(p: vec3<f32>) -> f32 {
 
 // The moving water's normal: two copies of the normal map drifting past each other.
 fn water_normal(world: vec3<f32>) -> vec3<f32> {
-    let t = globals.time;
-    let a = textureSampleLevel(water_map, water_sampler, world.xz * 0.22 + vec2(t * 0.020, t * 0.011), 0.0).xyz * 2.0 - 1.0;
-    let b = textureSampleLevel(water_map, water_sampler, world.xz * 0.40 + vec2(-t * 0.013, t * 0.024), 0.0).xyz * 2.0 - 1.0;
+    let t = beat();
+    let a = textureSampleLevel(water_map, water_sampler, world.xz * 0.22 - WIND * t * 0.023, 0.0).xyz * 2.0 - 1.0;
+    let b = textureSampleLevel(water_map, water_sampler, world.xz * 0.40 - vec2(WIND.x + WIND.y, WIND.y - WIND.x) * t * 0.019, 0.0).xyz * 2.0 - 1.0;
     let n = a.xy + b.xy * 0.6;
     return normalize(vec3(n.x, 1.6, n.y));
 }
@@ -148,7 +161,7 @@ fn water_normal(world: vec3<f32>) -> vec3<f32> {
 // Caustics: the net of light that ripples throw on a shallow bed. Two drifting sheets of noise
 // are folded where they cross their middle; the light gathers where both folds meet.
 fn caustics(world: vec3<f32>) -> f32 {
-    let t = globals.time * 0.35;
+    let t = beat() * 0.35;
     let p = vec3(world.xz * 5.0, t);
     let warp = vec3(noise3(p * 0.6 + 11.0), noise3(p * 0.6 + 29.0), 0.0) * 1.4;
     let a = 1.0 - abs(noise3(p + warp) * 2.0 - 1.0);
@@ -215,7 +228,7 @@ fn fog(world: vec3<f32>, frag: vec2<f32>) -> vec4<f32> {
     for (var i = 0; i < FOG_STEPS; i++) {
         let at = eye + dir * (first + (f32(i) + offset) * stride);
         let low = exp(-abs(at.y) * 3.2);
-        let bank = smoothstep(0.42, 0.78, fbm(vec3(at.x * 0.35 + globals.time * 0.03, at.y * 1.2, at.z * 0.35)));
+        let bank = smoothstep(0.42, 0.78, fbm(vec3(at.x, at.y * 3.4, at.z) * 0.35 - vec3(WIND.x, 0.0, WIND.y) * beat() * 0.06));
         let density = thick * low * bank;
         // Between banks the air is clear, and there is no light in it to ask about.
         if density * stride < 0.0005 {
@@ -347,10 +360,12 @@ fn crosstone(frag: vec4<f32>, period: u32) -> f32 {
 // The wind over open land, seen in what grows on it: gusts that cross the grass and the crops as
 // paler bands and close behind them. 1 on a gust, 0 between them, in two steps like the clouds.
 fn gust(world: vec3<f32>) -> f32 {
-    let t = globals.time;
-    let along = world.x * 0.92 + world.z * 0.38 - t * 0.85;
-    let across = world.z * 0.92 - world.x * 0.38;
-    let front = noise3(vec3(along * 1.5, across * 0.38, t * 0.06));
+    let t = beat();
+    let along = dot(world.xz, WIND) - t * WIND_SPEED;
+    let across = world.z * WIND.x - world.x * WIND.y;
+    // The swell that bends the woods, broken up from one place to the next.
+    let swell = 0.5 - 0.5 * sin(along * WIND_SWELL / WIND_SPEED);
+    let front = mix(noise3(vec3(along * 1.5, across * 0.38, t * 0.06)), swell, 0.35);
     // Blades bend one by one: the edge of a gust is broken into texels.
     let blades = texel_noise(floor(world.xz * look.detail.z)) * 0.10;
     return 0.5 * (step(0.60, front + blades) + step(0.72, front + blades));
@@ -374,16 +389,25 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let pixel = footprint / look.detail.z;
 
     // Ground: the palette color carries height and biome, the pixel art adds its pattern.
-    // `uv_b.y` is 0 on cliffs, 1 on ground that can hold snow, 2 on ground that never does.
-    var can_snow = look.snow.w * select(0.0, 1.0, normal.y > 0.6);
+    // `uv_b.y` is 0 on cliffs, 1 on ground that can hold snow, 1.25 on ploughed land,
+    // where it lies in the furrows, 1.4 on trodden ground, where little is left, 2 on ground that never does.
+    var can_snow = look.snow.w * select(0.0, 1.0, normal.y > 0.35);
     var on_water = false;
+    var furrow = 0.0;
     @if(VERTEX_UVS_A && VERTEX_UVS_B) {
         let kind = in.uv_b.y;
         on_water = kind > 2.5 && normal.y > 0.6;
         if kind > 0.5 {
-            base = vec4(base.rgb * ground_detail(in.world_position.xyz, in.uv, in.uv_b.x, near), base.a);
+            let detail = ground_detail(in.world_position.xyz, in.uv, in.uv_b.x, near);
+            base = vec4(base.rgb * detail, base.a);
+            // How deep in a furrow this is: the dark lines of the field's drawing.
+            if kind > 1.1 && kind < 1.3 {
+                furrow = clamp(1.0 - detail, -0.25, 0.25) * 1.4 - 0.10;
+            } else if kind > 1.3 && kind < 1.5 {
+                furrow = -0.22;
+            }
         }
-        can_snow = can_snow * select(0.0, 1.0, kind > 0.5 && kind < 1.5);
+        can_snow = can_snow * select(0.0, 1.0, kind > 0.5 && kind < 1.5 && normal.y > 0.6);
     }
     base = vec4(base.rgb * look.season.rgb, base.a);
     let world = in.world_position.xyz;
@@ -422,15 +446,19 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     // Snow in winter: it lies in drifts, with bare ground left between them on the low land and
     // hardly any on the heights. Whole texels of the ground, so its edge is drawn like the rest.
-    if look.season.w > 0.0 && can_snow > 0.0 {
+    // It never settles on fire, smoke, skin, glass or water.
+    let bare = made == FIRE || made == AIRY || made == SKIN || made == GLASS || made == 9u;
+    if look.season.w > 0.0 && can_snow > 0.0 && !bare {
         let texel = floor(in.world_position.xz * look.detail.z);
         let spot = (texel + 0.5) / look.detail.z;
         // On a roof or a bough it lies thicker than on the warm ground.
         let low = select(0.80, 0.60, is_ground);
-        let cover = look.season.w * mix(low, 1.0, smoothstep(0.7, 1.8, in.world_position.y));
+        // Much of it slides off a steep roof.
+        let slid = 0.32 * smoothstep(0.75, 0.40, normal.y);
+        let cover = look.season.w * mix(low, 1.0, smoothstep(0.7, 1.8, in.world_position.y)) - slid;
         // From far away the crumbs at the edge are smaller than a pixel: there it is only drift.
         let crumbs = (texel_noise(texel) - 0.5) * 0.07 * near;
-        let depth = cover - fbm(vec3(spot.x, 3.0, spot.y) * select(6.0, 0.85, is_ground)) + crumbs;
+        let depth = cover - fbm(vec3(spot.x, 3.0, spot.y) * select(6.0, 0.85, is_ground)) + crumbs + furrow;
         if depth > 0.0 {
             // Thin at the edge, where the cold ground shows through it.
             let thin = 1.0 - smoothstep(0.0, 0.07, depth);
@@ -599,7 +627,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if look.lamp.w > 0.0 && night > 0.0 {
         let to_lamp = look.lamp.xyz - world;
         let far = length(to_lamp) / look.lamp.w;
-        let sway = 1.0 + 0.03 * sin(globals.time * 7.0) * sin(globals.time * 2.3);
+        let sway = 1.0 + 0.03 * sin(beat() * 7.0) * sin(beat() * 2.3);
         let turned = 0.45 + 0.55 * max(dot(fine, normalize(to_lamp)), 0.0);
         let near_lamp = max(1.0 - far * far, 0.0) * turned * sway;
         let steps = 0.34 * (step(0.10, near_lamp) + step(0.30, near_lamp)) + 0.24 * step(0.55, near_lamp);

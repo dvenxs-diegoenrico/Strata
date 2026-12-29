@@ -56,6 +56,11 @@ pub const MODELS: &[Model] = &[
         build: flames,
     },
     Model {
+        id: "disaster_pall",
+        nombre: "Humo de un incendio",
+        build: pall,
+    },
+    Model {
         id: "disaster_smoulder",
         nombre: "Rescoldo",
         build: smoulder,
@@ -250,7 +255,7 @@ fn fire_house(b: &mut Builder) {
     smoke(b, [-0.02, HOUSE[1] + ROOF_RISE + 0.02, -0.03], 4, 1.0);
 }
 
-/// The fire on the roof of a house and at its front, and its smoke, with no house under them:
+/// The fire on the roof of a house and at its front, with no house under them:
 /// they are set over the house of any era while it burns.
 fn flames(b: &mut Builder) {
     let ridge = HOUSE[1] + ROOF_RISE * 0.5;
@@ -272,7 +277,15 @@ fn flames(b: &mut Builder) {
     let ember = b.color("lava_hot");
     let foot = HOUSE[2] / 2.0 + 0.05;
     b.block([-0.05, 0.0, foot], 0.5, [0.07, 0.012, 0.014], ember, None);
-    smoke(b, [0.0, ridge + 0.05, -0.02], 6, 1.5);
+}
+
+/// The smoke over those flames, on its own: it goes with the wind and not with the house.
+fn pall(b: &mut Builder) {
+    // Where it leaves the fire it is thick, and always there.
+    let tones =
+        ["soft_black", "ash_dark", "ash_mid"].map(|name| crate::surface::airy(b.color(name)));
+    billow(b, [0.0, 0.02, 0.0], 0.022, 0.0, tones);
+    smoke(b, [0.0; 3], 6, 1.5);
 }
 
 /// What is left of a fire, days after: a thread of smoke out of the embers.

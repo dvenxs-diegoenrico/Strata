@@ -7,6 +7,7 @@ use strata_panels::text::date;
 use strata_sim::campaign::{Campaign, DwellingState, EventKind, WorkshopKind, GROUPS};
 use strata_sim::demo_world::TOWN_NAMES;
 
+use super::coffer;
 use super::line::many;
 use super::pantry::{self, State};
 use super::set::Set;
@@ -29,12 +30,17 @@ pub enum Scene {
     Fire,
     Flood,
     Sickness,
+    /// The bank has failed and shut its doors.
+    Run,
     Accession,
     Law,
     Hall,
     Street,
     Granary,
     Treasury,
+    /// How the town lends and who owes.
+    Lending,
+    Bank,
     /// The town's mill, its oven, its brewery, and how each home gets its bread.
     Mill,
     Bakery,
@@ -48,19 +54,22 @@ pub enum Scene {
 }
 
 impl Scene {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 23] = [
         Self::Rising,
         Self::War,
         Self::Volcano,
         Self::Fire,
         Self::Flood,
         Self::Sickness,
+        Self::Run,
         Self::Accession,
         Self::Law,
         Self::Hall,
         Self::Street,
         Self::Granary,
         Self::Treasury,
+        Self::Lending,
+        Self::Bank,
         Self::Mill,
         Self::Bakery,
         Self::Brewery,
@@ -79,12 +88,15 @@ impl Scene {
             Self::Fire => "Peligro de fuego",
             Self::Flood => "La crecida",
             Self::Sickness => "El brote",
+            Self::Run => "Corrida en el banco",
             Self::Accession => "Toma de mando",
             Self::Law => "Ley a debate",
             Self::Hall => "La sala",
             Self::Street => "La calle",
             Self::Granary => "El granero",
             Self::Treasury => "El tesoro",
+            Self::Lending => "Los fiados",
+            Self::Bank => "El banco",
             Self::Mill => "El molino",
             Self::Bakery => "El horno",
             Self::Brewery => "La cervecería",
@@ -104,12 +116,15 @@ impl Scene {
             Self::Fire => "fuego",
             Self::Flood => "crecida",
             Self::Sickness => "brote",
+            Self::Run => "corrida",
             Self::Accession => "mando",
             Self::Law => "ley",
             Self::Hall => "sala",
             Self::Street => "calle",
             Self::Granary => "granero",
             Self::Treasury => "tesoro",
+            Self::Lending => "fiados",
+            Self::Bank => "banco",
             Self::Mill => "molino",
             Self::Bakery => "horno",
             Self::Brewery => "cerveceria",
@@ -161,9 +176,16 @@ pub fn reel(reign: &Reign) -> Vec<Scene> {
             Scene::Fire => campaign.fire_watch(town).is_some(),
             Scene::Flood => campaign.flood_watch(town).is_some(),
             Scene::Sickness => campaign.epidemic_watch(town).is_some(),
+            Scene::Run => reign.latest(EventKind::BankRun).is_some(),
             Scene::Accession => reign.begun(),
             Scene::Law => reign.latest(EventKind::Law).is_some(),
             Scene::Hall | Scene::Street | Scene::Granary | Scene::Treasury => true,
+            Scene::Lending => campaign.town_credit(town).debtors > 0,
+            Scene::Bank => {
+                let bank = campaign.bank(town);
+                let news = reign.latest(EventKind::BankRun).is_some();
+                (bank.open && bank.depositors > 0) || (!bank.open && bank.runs > 0 && !news)
+            }
             Scene::Mill | Scene::Bakery | Scene::Brewery => scene
                 .shop()
                 .is_some_and(|kind| pantry::state(&reign.host, kind) != State::Missing),
@@ -179,6 +201,7 @@ pub fn reel(reign: &Reign) -> Vec<Scene> {
 pub fn set(reign: &Reign, scene: Scene) -> Set {
     match scene {
         Scene::Mill | Scene::Bakery | Scene::Brewery | Scene::Bread => table(reign, scene),
+        Scene::Run | Scene::Lending | Scene::Bank => table(reign, scene),
         Scene::Rising => street::rising(reign),
         Scene::War => street::war(reign),
         Scene::Volcano => alarms::volcano(reign),
@@ -198,11 +221,15 @@ pub fn set(reign: &Reign, scene: Scene) -> Set {
     }
 }
 
-/// A workshop of the town, or how its homes get their bread.
+/// What a life of the town sees too: a workshop, how its homes get their bread, its loans and
+/// its bank.
 fn table(reign: &Reign, scene: Scene) -> Set {
-    let mut set = match scene.shop() {
-        Some(kind) => pantry::shop(&reign.host, kind, None, None),
-        None => pantry::ways(&reign.host),
+    let mut set = match (scene, scene.shop()) {
+        (_, Some(kind)) => pantry::shop(&reign.host, kind, None, None),
+        (Scene::Run, _) => coffer::shut(&reign.host, true, None),
+        (Scene::Lending, _) => coffer::lending(&reign.host),
+        (Scene::Bank, _) => coffer::bank(&reign.host, None),
+        _ => pantry::ways(&reign.host),
     };
     for actor in &mut set.actors {
         actor.who.rules = Some(actor.id) == reign.ruler;
@@ -295,6 +322,9 @@ pub fn caption(reign: &Reign, scene: Scene) -> String {
         Scene::Accession => {
             told(EventKind::Politics).unwrap_or(format!("{ruler} gobierna {place}."))
         }
+        Scene::Run => told(EventKind::BankRun).unwrap_or_else(|| coffer::bank_caption(&reign.host)),
+        Scene::Lending => coffer::lending_caption(&reign.host),
+        Scene::Bank => coffer::bank_caption(&reign.host),
         Scene::Law => {
             let event = reign.latest(EventKind::Law);
             // What was proposed is told in the event before the one that says how it went.
