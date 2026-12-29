@@ -324,7 +324,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
   `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -2 to 2 (2: a seat in
   the government; -2: passed over, or a side taken against you). A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
-  lower a weight to make room: raise the others (`psyche/tests/{weight,loves,betrayal,deeds}.rs`; `weight.rs` pins illness, hunger and death).
+  lower a weight to make room: raise the others (`psyche/tests/{weight,loves,betrayal,deeds}.rs`; `weight.rs` pins illness, hunger and death). A row of `bends` with `first`
+  acts only for the first of a kind someone remembers, or their first child. At most `mostForLife` memories are for life (childhood's always stay): there is room for what
+  comes next, and what finds none bends all the same. On the page a feeling from `builtFrom` on always says why, and `tones` and `wronged` in `about` word it for that event.
   Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands) it halved riots and
   protests; what feelings make people do with their week accounts for all of it in protests and about 60 % in riots (saving and helping are the largest known part; how
   they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +60 % of a century's time (+56 to

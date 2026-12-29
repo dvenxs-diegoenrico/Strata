@@ -14,7 +14,7 @@ prueba los compara); lo demás sube.
 - La alegría se apaga más despacio (12 → 5 por semana).
 - El suceso dice cómo de bueno o malo es, de −2 a 2 (`psyche_tone`), donde se emite.
 
-**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [11, 11, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
 88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
 
 **Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre
@@ -23,6 +23,19 @@ préstamos y grano**, que cambian la economía.
 
 **Lo que no se cuenta a nadie, y por eso no pesa:** aprender a leer (solo consta el saber del pueblo), saldar una deuda (`Credit` es del pueblo), una casa propia fuera de la
 boda y el primer oficio (salvo a quien se le pregunta). Darles un suceso cambiaría reglas de otras capas.
+
+**Primera ronda de arreglos, tras la revisión.**
+- Nacimientos y bodas habían quedado moldeando *menos* que antes, contra lo que pidió Diego. Vuelven a sus valores para quien los vive: a los treinta años, el primer hijo da a la madre
+  +16 de apego y +21 de compasión (antes de esta tarea, +10 y +13), y la boda da a cada cónyuge +12 de apego (antes, +9). Para no pasar los límites actúan solo en la pareja y en el
+  primer hijo: **a los abuelos, hermanos y amigos ya no los moldean** (antes, hasta +9), aunque se alegran y lo recuerdan igual. Y el recuerdo del primer hijo y el de la boda
+  pesan algo menos que en la primera versión de esta tarea (130 → 110 % y 140 → 130 %), siempre más que antes de ella.
+- A quien robó de verdad tampoco le traiciona el rumor que sigue corriendo; un gobernante que encabeza un alzamiento no se ofende con quien se une; la muerte de la pareja ya se
+  nombra como razón de lo que cambió.
+- Nadie se queda sin sitio para recordar: como mucho seis recuerdos son para siempre (los de la infancia no ceden), y lo que no cabe moldea igual.
+- En la ficha: «y otra vez en la familia», un sentimiento fuerte dice siempre por qué (o que se ha ido acumulando), «dando gracias a Dios por el pan del pósito», quien pierde un
+  cargo no lo lee como «por su cargo», y no se recuerdan «0 raciones» ni «0 monedas». Son solo palabras: cuatro islas acaban el siglo con el mismo mundo y las mismas mentes.
+- **Deriva del carácter:** en la primera versión, las semillas 2 y 4 de 32 pasaban de 15 puntos de media (16,4 y 15,3); antes, ninguna. Con los arreglos y las reglas ya unidas, 1 de 12 (la 5, con
+  15,9 de amor propio). Las semillas de las pruebas cumplen.
 
 **Sabido.** La alegría casi nunca es lo más fuerte que se siente, aunque lo es más que antes. En las partidas nuevas las traiciones son pocas: ascensos, cargos y decisiones compartidas,
 que dan la mayoría, siguen apagados. No hay partida congelada con la capa, así que cambiar sus datos no rompe ninguna. **Siguiente:** las 50 semillas tras la unión.
