@@ -100,24 +100,13 @@ fn arm(look: u8) -> &'static str {
 }
 
 /// How a calling is seen at work beside its own things.
-pub fn at_work(seen: &Seen, trade: Trade) -> Gesture {
+pub fn at_work(_: &Seen, trade: Trade) -> Gesture {
     match trade {
         Trade::None | Trade::Craft => Gesture::Work,
-        Trade::Faith | Trade::Politics => Gesture::Preach,
-        Trade::Medicine | Trade::Clerk | Trade::Spy => Gesture::Read,
-        Trade::Commerce | Trade::Tax | Trade::Envoy | Trade::Judge => Gesture::Talk,
-        Trade::Herd | Trade::Soldier | Trade::Sailor | Trade::Guard | Trade::Mercenary => {
-            Gesture::Idle
-        }
-        // By hand while the tool is swung, then behind a machine.
-        Trade::Farm | Trade::Fish | Trade::Forest | Trade::Mine => {
-            let swung = crate::kit::callings::dress(trade, seen.look).is_none_or(|d| !d.carries);
-            if swung {
-                Gesture::Work
-            } else {
-                Gesture::Idle
-            }
-        }
+        Trade::Faith => Gesture::Preach,
+        Trade::Medicine => Gesture::Read,
+        Trade::Commerce | Trade::Tax | Trade::Envoy => Gesture::Talk,
+        _ => Gesture::Ply,
     }
 }
 

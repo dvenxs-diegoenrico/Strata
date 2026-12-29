@@ -21,7 +21,7 @@ use crate::kit;
 use crate::kit::ailments::Ailment;
 use crate::kit::figures::{self as cast, Trade, Villager};
 use crate::kit::forms::LOOKS;
-use crate::kit::{gestures, motion};
+use crate::kit::{gestures, labors, motion};
 use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
 use crate::renewal::{self, Eras};
@@ -748,7 +748,7 @@ impl Country {
 /// they had.
 fn posted(
     errand: Errand,
-    (trade, era): (Trade, u8),
+    trade: Trade,
     id: usize,
     hall: Point,
     door: Point,
@@ -770,9 +770,6 @@ fn posted(
         Some(place) => (stand(place), act),
         None => (errand, Act::Plain),
     };
-    // A tool that is swung, or a rod or a machine that is held.
-    let swung = kit::callings::dress(trade, era).is_some_and(|dress| !dress.carries);
-    let by_hand = if swung { Act::Craft } else { Act::Plain };
     let angle = angle_of(id);
     let edge = crate::dressing::PLAZA_EDGE;
     let by_the_hall = |facing| Errand::Stay {
@@ -786,11 +783,11 @@ fn posted(
         pace,
     };
     match trade {
-        Trade::Herd => on_the_land(land.grass, Act::Plain),
-        Trade::Fish => on_the_land(land.shore, by_hand),
-        Trade::Sailor => on_the_land(land.shore, Act::Plain),
-        Trade::Forest => on_the_land(land.woods, by_hand),
-        Trade::Mine => on_the_land(land.rock, by_hand),
+        Trade::Herd => on_the_land(land.grass, Act::Craft),
+        Trade::Fish => on_the_land(land.shore, Act::Craft),
+        Trade::Sailor => on_the_land(land.shore, Act::Craft),
+        Trade::Forest => on_the_land(land.woods, Act::Craft),
+        Trade::Mine => on_the_land(land.rock, Act::Craft),
         Trade::Clerk | Trade::Judge => (by_the_hall(hall), Act::Read),
         Trade::Politics => (by_the_hall(around(hall, edge, angle)), Act::Preach),
         // From door to door with the town's business.
@@ -805,7 +802,7 @@ fn posted(
         // The watch goes round at a stroll; the militia, the other way and in step.
         Trade::Guard => (round(edge + 0.03, 0.7), Act::Plain),
         Trade::Soldier => (round(PLAZA + 0.05, -1.0), Act::Plain),
-        Trade::Mercenary => (by_the_hall(around(hall, edge, angle)), Act::Plain),
+        Trade::Mercenary => (by_the_hall(around(hall, edge, angle)), Act::Craft),
         // By the stall, where people talk.
         Trade::Spy => (
             Errand::Stay {
@@ -1044,14 +1041,7 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             let ordinary = life.condition.is_none() && !life.received_ration && life.hunger < 40;
             let at_work = matches!(life.activity, Activity::Work | Activity::Thrift);
             let (errand, act) = if ordinary && at_work && kit.trade.is_calling() {
-                posted(
-                    errand,
-                    (kit.trade, kit.era),
-                    id,
-                    hall,
-                    door,
-                    &places.country[town],
-                )
+                posted(errand, kit.trade, id, hall, door, &places.country[town])
             } else if ordinary {
                 enliven(
                     errand,
@@ -1506,6 +1496,11 @@ pub fn crowd_mesh(
             let pose = match moment.pose {
                 // Each illness has its own way of sitting on a doorstep.
                 Pose::Ill => gestures::ill_with(beat(seconds, plan.id, 3.0), plan.kit.ill),
+                // At their own trade, with its tool and at its pace.
+                Pose::Idle if plan.act == Act::Craft => {
+                    let labor = labors::labor(plan.kit.trade, plan.kit.era);
+                    labor.pose(beat(seconds, plan.id, labor.rate()))
+                }
                 _ => villager_pose(&moment, field, seconds, plan.id, plan.act),
             };
             let mut part = Builder::new(palette);
@@ -2376,7 +2371,7 @@ mod tests {
                 .into_iter()
                 .filter(|t| t.is_calling() && *t != Trade::Farm)
             {
-                let (errand, _) = posted(home, (trade, AGRARIAN), 7, hall, door, &country);
+                let (errand, _) = posted(home, trade, 7, hall, door, &country);
                 let on_the_land = matches!(
                     trade,
                     Trade::Herd | Trade::Fish | Trade::Forest | Trade::Mine | Trade::Sailor

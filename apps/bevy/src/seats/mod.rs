@@ -833,7 +833,10 @@ fn draw(
         }) else {
             continue;
         };
-        let place = on_stage(prop.at, prop.yaw, prop.scale);
+        let mut place = on_stage(prop.at, prop.yaw, prop.scale);
+        if set::stands(&prop.what) {
+            place.scale.y *= opening(stage.since, n);
+        }
         if matches!(prop.what, What::Room(_)) {
             walls.push(Copy { shape, place });
         } else if sheltered(set, prop) {
@@ -842,7 +845,7 @@ fn draw(
             outside.push(Copy { shape, place });
         }
     }
-    for (actor, slot) in set.actors.iter().zip(actors) {
+    for (n, (actor, slot)) in set.actors.iter().zip(actors).enumerate() {
         // Whoever goes somewhere sets out when the scene begins.
         let clock = match actor.goes {
             Some(_) => stage.since,
@@ -850,14 +853,15 @@ fn draw(
         };
         let mut now = *actor;
         now.gesture = actor.doing(clock);
-        let step = now.gesture.step(seconds, actor.id);
+        let step = now.step(seconds);
         let Some(shape) = shape(set::figure_name(&now, step), slot, &|| {
             set::figure(&now, step, palette)
         }) else {
             continue;
         };
         let (at, yaw) = actor.place(clock);
-        let place = on_stage(at, yaw, 1.0);
+        let mut place = on_stage(at, yaw, 1.0);
+        place.scale *= opening(stage.since, 2 + n);
         if set.indoors {
             inside.push(Copy { shape, place });
         } else {
@@ -868,6 +872,19 @@ fn draw(
     stage.casts[1].show(&mut commands, &Staged, &dry, inside);
     // The walls let the sun through, or the people between them would live in the dark.
     stage.casts[2].show(&mut commands, &NotShadowCaster, &dry, walls);
+}
+
+/// How far up the `n`th thing of a scene is, `since` seconds after it began: a scene opens like the
+/// page of a pop-up book, each thing a moment after the one before, a little over its height and
+/// back. Held on twos like every drawing, and all of it is up in a second.
+fn opening(since: f32, n: usize) -> f32 {
+    let after = since - 0.035 * n.min(12) as f32;
+    let t = (after / 0.42).clamp(0.0, 1.0);
+    if t >= 1.0 {
+        return 1.0;
+    }
+    let back = t - 1.0;
+    (1.0 + 2.7 * back * back * back + 1.7 * back * back).max(0.02)
 }
 
 /// A place of a scene in the world.
