@@ -127,3 +127,78 @@ fn a_later_child_never_passes_for_the_first() {
     assert_eq!(mind(&world, mother).memories.len(), 1);
     assert_eq!(behind(&world), None);
 }
+
+/// What was sworn is never let go to make room for something else, or they could swear it twice.
+#[test]
+fn a_sworn_memory_stays_for_life() {
+    let mut world = island(1_100);
+    let person = neighbours(&world, 0, 1)[0];
+    aged(&mut world, person, 40);
+    let old = tell(&mut world, EventKind::Weather, 0, &[]);
+    let kept = rules().memory.most_for_life;
+    let mut memories = vec![memory(old, 220, true); kept];
+    (memories[0].weight, memories[0].sworn) = (60, true);
+    campaign(&mut world).psyche.minds[person].memories = memories;
+    let spouse = neighbours(&world, 0, 2)[1];
+    wed(&mut world, [person, spouse]);
+    let memories = &mind(&world, person).memories;
+    assert_eq!(memories.len(), kept + 1);
+    assert!(memories[0].formative, "what was sworn");
+    let lasting = memories.iter().filter(|memory| memory.formative);
+    assert_eq!(lasting.count(), kept);
+}
+
+/// What they had come to terms with comes back as heavy as what befalls them now, and a trifle does
+/// not bring it back at all.
+#[test]
+fn a_settled_memory_comes_back_as_what_happened_now() {
+    let keep = rules().memory.keep_from;
+    for traits in [50, 0] {
+        let mut world = island(1_100);
+        let person = neighbours(&world, 0, 1)[0];
+        aged(&mut world, person, 40);
+        tell(&mut world, EventKind::Illness, 0, &[person]);
+        day_ends(&mut world);
+        let campaign_ = campaign(&mut world);
+        campaign_.day += 1;
+        // The faint-hearted feel all of it, and the calm half.
+        campaign_.lives[person].traits[4] = traits;
+        let memory = &mut campaign_.psyche.minds[person].memories[0];
+        (memory.weight, memory.settled) = (200, true);
+        tell(&mut world, EventKind::Illness, 0, &[person]);
+        day_ends(&mut world);
+        let memory = &mind(&world, person).memories[0];
+        let now = memory.latest.amount;
+        assert_eq!(now >= keep, traits == 50, "{now}");
+        assert_eq!(memory.settled, now < keep);
+        if now >= keep {
+            assert_eq!(memory.weight, now);
+        }
+    }
+}
+
+/// A peace is as strong a reason as what it changed, and a wrong that undoes it is the new reason.
+#[test]
+fn a_later_wrong_takes_the_place_of_a_peace() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 2);
+    let (person, other) = (people[0], people[1]);
+    let campaign = campaign(&mut world);
+    campaign.lives[person].opinions = vec![(other, -60)];
+    let peace = campaign.event_add(EventKind::Feeling, Some(0), &people, None, String::new());
+    campaign.forgive(person, other, peace);
+    let of = |campaign: &Campaign| {
+        let reasons = &campaign.psyche.minds[person].reasons;
+        let reason = reasons.iter().find(|reason| reason.peer == other).unwrap();
+        (reason.event, reason.change)
+    };
+    let gained = 60 + rules().crises.peace.unsigned_abs();
+    assert_eq!(of(campaign), (peace, gained));
+    let wrong = campaign.event_add(EventKind::Choice, Some(0), &people, None, String::new());
+    for change in [-5, -30] {
+        campaign.move_opinion(person, other, change);
+        campaign.give_reason(person, other, wrong, change);
+        let turned = campaign.opinion(person, other).unwrap() < 0;
+        assert_eq!(of(campaign).0, if turned { wrong } else { peace });
+    }
+}

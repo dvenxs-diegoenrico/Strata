@@ -348,7 +348,7 @@ impl Mind {
     }
 
     /// One more of a kind of event in a role; says how many that makes.
-    fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
+    pub(super) fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
         self.habits.once_more(slot(entry, role))
     }
 }

@@ -3,9 +3,8 @@
 //! kinds in the order of the data (`rules/strain.rs`), the first that fits and is not what happened
 //! to them the last time. Whoever has collapsed twice does not a third time, unless a heavy blow has
 //! just fallen on them: they come to terms with what they carry or harden, and those burdens never
-//! break them again. Each crisis is told in the chronicle with what is behind it.
+//! break them again. Another such blow can. Each crisis is told in the chronicle with what is behind it.
 use super::rules::{rules, Breaking};
-use super::ties::is_family;
 use super::*;
 
 /// How often somebody collapses before their story ends, and once more if a heavy blow has just
@@ -71,20 +70,19 @@ impl Crisis {
 pub(super) struct Fall {
     /// Their collapses up to the end of their story.
     times: u8,
-    /// They have come to terms or hardened: from then on it takes a heavy blow to break them, and
-    /// they do not collapse twice in a row.
+    /// They have come to terms or hardened: from then on it takes a heavy blow to break them.
     ended: bool,
     /// They have turned to God, and have not lost their faith since.
     turned: bool,
 }
 
 /// What somebody breaks over.
-struct Over {
+pub(super) struct Over {
     /// Which of their memories, if it is one, and the event the crisis comes from.
-    memory: Option<usize>,
-    event: usize,
+    pub(super) memory: Option<usize>,
+    pub(super) event: usize,
     /// Whom it is with, for a vow and a reconciliation.
-    other: Option<usize>,
+    pub(super) other: Option<usize>,
 }
 
 /// What the chronicle says of a crisis of the first of these people, with the last.
@@ -127,21 +125,14 @@ impl Campaign {
         let Some(worst) = mind.heaviest_burden(self.day) else {
             return;
         };
-        if let Some((crisis, over)) = self.breaks_into(world, person, age, worst) {
-            self.go_through(world, person, crisis, &over);
-        }
+        let (crisis, over) = self.breaks_into(world, person, age, worst);
+        self.go_through(world, person, crisis, &over);
     }
 
     /// The first kind that fits and is not the last they had, if there is another; and, in place of
-    /// a third collapse over the same burdens, how their story ends. After that, if all that is left
-    /// is to collapse again, they bear it: `None`.
-    fn breaks_into(
-        &self,
-        world: &World,
-        person: usize,
-        age: u32,
-        worst: usize,
-    ) -> Option<(Crisis, Over)> {
+    /// a third collapse over the same burdens, how their story ends. After that only a new blow breaks
+    /// them (`Mind::heaviest_burden`), and then they can collapse too.
+    fn breaks_into(&self, world: &World, person: usize, age: u32, worst: usize) -> (Crisis, Over) {
         let crises = &rules().crises;
         let mind = &self.psyche.minds[person];
         let suits = |crisis: Crisis| crises.kinds[crisis as usize].suits(&mind.character, age);
@@ -158,11 +149,8 @@ impl Campaign {
             first
         };
         let Fall { times, ended, .. } = mind.fall;
-        if chosen.0 != Crisis::Collapse || times < COLLAPSES {
-            return Some(chosen);
-        }
-        if ended {
-            return (last != Some(Crisis::Collapse)).then_some(chosen);
+        if chosen.0 != Crisis::Collapse || times < COLLAPSES || ended {
+            return chosen;
         }
         if times == COLLAPSES {
             if let Some(fresh) = mind.heaviest(|memory| memory.is_fresh(self.day)) {
@@ -172,12 +160,12 @@ impl Campaign {
                     event,
                     other: None,
                 };
-                return Some((Crisis::Collapse, over));
+                return (Crisis::Collapse, over);
             }
         }
         let mut ends = crises.endings.iter().copied();
         let end = ends.find(|&end| suits(end)).expect("an end for anyone");
-        Some((end, chosen.1))
+        (end, chosen.1)
     }
 
     /// What somebody would break over in that way, when they carry something for it.
@@ -198,7 +186,7 @@ impl Campaign {
                 });
             }
             Crisis::Reconciliation => return self.estranged(world, person),
-            Crisis::GivingUp => return mind.heaviest(Memory::is_failure).map(of),
+            Crisis::GivingUp => return mind.outranking(self.day, Memory::is_failure).map(of),
             Crisis::LossOfFaith => mind.memories[worst].blame == Blame::God,
             // Whoever prays through it, and the devout whatever they do; once, unless they lose it.
             Crisis::TurnToGod => {
@@ -214,92 +202,6 @@ impl Campaign {
             over.event = mind.memories[worst].latest.event;
         }
         fits.then_some(over)
-    }
-
-    /// Of what they know of a wrong (the event itself, what brought it, or the suspicion that came
-    /// of the theft behind it), the first that names them both, or else whoever did it. The guards'
-    /// sentence does not name the robbed, and whoever reads of a vow has to find the two there.
-    fn that_names(
-        &self,
-        world: &World,
-        person: usize,
-        wrong: usize,
-        other: usize,
-    ) -> Option<usize> {
-        // The number that ends a name could be the start of another's.
-        let says = |event: &Event, who: usize| {
-            let name = world.people[who].name(who);
-            let mut after = event.text.split(&name).skip(1);
-            after.any(|rest| !rest.starts_with(|next: char| next.is_ascii_digit()))
-        };
-        let tells = |event: &&Event| says(event, other) && self.known(person, event.id).is_some();
-        // A name nobody saw is not learnt by following causes back (`Campaign::blame`).
-        let hidden = |event: &Event| matches!(event.kind, EventKind::Crime | EventKind::Choice);
-        let next = |event: &&Event| event.cause.map(|cause| &self.events[cause]);
-        let chain = || {
-            let steps = rules().appraisal.cause_steps;
-            std::iter::successors(Some(&self.events[wrong]), next).take(1 + steps)
-        };
-        let theft = chain().find(|event| event.kind == EventKind::Crime);
-        let talk = theft.into_iter().flat_map(|theft| {
-            let week = self.events[theft.id..].iter();
-            week.take_while(|event| event.day <= theft.day + DAYS_PER_WEEK)
-                .filter(|event| event.kind == EventKind::Rumor && event.cause == Some(theft.id))
-        });
-        let told = chain().filter(|event| event.id == wrong || !hidden(event));
-        let named: Vec<&Event> = told.chain(talk).filter(tells).collect();
-        let both = named.iter().find(|event| says(event, person));
-        both.or(named.first()).map(|event| event.id)
-    }
-
-    /// The heaviest wrong somebody alive did to them, while it still angers them, who it was and
-    /// the event that says so. Nobody swears twice against the same one, nor against whom they
-    /// cannot know it was.
-    fn resented(&self, world: &World, person: usize) -> Option<(usize, usize, usize)> {
-        let mind = &self.psyche.minds[person];
-        if mind.feelings[Feeling::Anger as usize] < rules().crises.felt_from {
-            return None;
-        }
-        let whose = |memory: &Memory| match memory.blame {
-            Blame::Person(other) => (world.people[other].died.is_none()
-                && !mind.has_sworn(other)
-                && self.known(person, memory.event).is_some())
-            .then(|| Some((other, self.that_names(world, person, memory.event, other)?)))
-            .flatten(),
-            _ => None,
-        };
-        let memory = mind.heaviest(|memory| whose(memory).is_some())?;
-        let (other, told) = whose(&mind.memories[memory])?;
-        Some((memory, other, told))
-    }
-
-    /// Of their family or their old friends alive who have done them a wrong they know of, the one
-    /// they think the worst of, and that wrong: there is nothing to forgive the others.
-    fn estranged(&self, world: &World, person: usize) -> Option<Over> {
-        let mind = &self.psyche.minds[person];
-        let wrong = |other: usize| {
-            let by_them = |memory: &Memory| {
-                memory.blame == Blame::Person(other) && self.known(person, memory.event).is_some()
-            };
-            let memory = mind.heaviest(by_them);
-            let event = memory.map(|memory| mind.memories[memory].event);
-            let event = event.or_else(|| self.wronged_by(person, other))?;
-            Some(Over {
-                memory,
-                event: self.that_names(world, person, event, other)?,
-                other: Some(other),
-            })
-        };
-        let turned = self.lives[person].opinions.iter();
-        let turned = turned.filter(|&&(other, opinion)| {
-            opinion < 0
-                && world.people[other].died.is_none()
-                && !mind.has_sworn(other)
-                && (is_family(world, person, other) || self.were_friends(person, other))
-        });
-        let mut turned: Vec<(i8, usize)> = turned.map(|&(other, by)| (by, other)).collect();
-        turned.sort_unstable();
-        turned.into_iter().find_map(|(_, other)| wrong(other))
     }
 
     /// They break: what is told of it, and what it leaves in them.
@@ -376,17 +278,32 @@ impl Breaking {
 }
 
 impl Memory {
-    /// Whether it has befallen them, or befallen them again, within the year, and it was a heavy blow
-    /// by itself, however much it had piled up before.
-    fn is_fresh(&self, day: u32) -> bool {
-        self.latest.amount >= rules().crises.heavy_from && self.latest.day + DAYS_PER_YEAR > day
+    /// Whether it has befallen them, or befallen them again, within the year.
+    fn is_recent(&self, day: u32) -> bool {
+        self.latest.day + DAYS_PER_YEAR > day
     }
 
-    /// What they failed at themselves: passed over, a rank or a seat lost, a disgrace.
+    /// Whether it is recent and was a heavy blow by itself, however much it had piled up before. A
+    /// death in their own home is, however used to them they were; unless it hardly touched them.
+    fn is_fresh(&self, day: u32) -> bool {
+        let home = matches!(self.latest.role, Role::Partner | Role::Household);
+        let from = if home && self.kind == EventKind::Death {
+            rules().memory.keep_from
+        } else {
+            rules().crises.heavy_from
+        };
+        self.latest.amount >= from && self.is_recent(day)
+    }
+
+    /// What they failed at themselves: passed over, a rank, a post or a seat lost, a debt not paid,
+    /// a punishment. What is said of them in the street is not.
     fn is_failure(&self) -> bool {
         self.role == Role::Subject
-            && (self.feeling == Feeling::Shame
-                || matches!(self.kind, EventKind::Career | EventKind::Politics))
+            && match self.kind {
+                EventKind::Career | EventKind::Politics => true,
+                EventKind::Default | EventKind::Justice => self.feeling == Feeling::Shame,
+                _ => false,
+            }
     }
 }
 
@@ -397,7 +314,7 @@ impl Mind {
         self.heaviest(|memory| !self.fall.ended || memory.is_fresh(day))
     }
 
-    fn heaviest(&self, of: impl Fn(&Memory) -> bool) -> Option<usize> {
+    pub(super) fn heaviest(&self, of: impl Fn(&Memory) -> bool) -> Option<usize> {
         (0..self.memories.len())
             .rev()
             .filter(|&i| {
@@ -407,7 +324,17 @@ impl Mind {
             .max_by_key(|&i| self.memories[i].weight)
     }
 
-    fn has_sworn(&self, against: usize) -> bool {
+    /// The heaviest of these that is still a memory of some weight, unless something heavier has
+    /// befallen them within the year: a fresh loss leaves no place for less.
+    pub(super) fn outranking(&self, day: u32, of: impl Fn(&Memory) -> bool) -> Option<usize> {
+        let least = rules().memory.keep_from;
+        let found = self.heaviest(|memory| memory.weight >= least && of(memory))?;
+        let weight = self.memories[found].weight;
+        let heavier = |memory: &Memory| memory.weight > weight && memory.is_recent(day);
+        self.heaviest(heavier).is_none().then_some(found)
+    }
+
+    pub(super) fn has_sworn(&self, against: usize) -> bool {
         let mut memories = self.memories.iter();
         memories.any(|memory| memory.sworn && memory.blame == Blame::Person(against))
     }

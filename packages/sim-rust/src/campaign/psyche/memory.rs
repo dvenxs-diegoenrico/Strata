@@ -7,11 +7,11 @@ use super::*;
 /// Why a person thinks what they do of another: what moved their opinion the most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Reason {
-    peer: usize,
-    event: usize,
-    change: u8,
+    pub(super) peer: usize,
+    pub(super) event: usize,
+    pub(super) change: u8,
     /// Whether it was for the worse.
-    ill: bool,
+    pub(super) ill: bool,
 }
 
 impl Psyche {
@@ -135,12 +135,18 @@ impl Campaign {
                 && (memory.apart == 0 || memory.role == role)
                 && named(memory.blame) == named(judgement.blame)
         }) {
-            memory.weight = memory.weight.saturating_add(more as u8);
+            // What they had come to terms with comes back as heavy as this, and only if this is
+            // enough to be remembered by itself.
+            let back = memory.settled && own && weight >= tuning.keep_from;
+            memory.weight = if back {
+                weight
+            } else {
+                memory.weight.saturating_add(more as u8)
+            };
             memory.dear = memory.dear.or(judgement.dear);
             if own {
                 memory.latest = latest;
-                // Come back to them, it is as any other.
-                memory.settled = false;
+                memory.settled &= !back;
             }
             memory.formative |= for_life(memory.weight, &age);
             mind.make_room();
@@ -203,8 +209,8 @@ impl Campaign {
         self.give_reason(judgement.person, peer, judgement.event, signed);
     }
 
-    /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
-    /// something moved it more.
+    /// `event` has moved what a person thinks of `peer` by `change`: the reason for it, unless
+    /// something moved it more and to the side it is on.
     pub(in super::super) fn give_reason(
         &mut self,
         person: usize,
@@ -212,6 +218,9 @@ impl Campaign {
         event: usize,
         change: i8,
     ) {
+        let opinion = self.opinion(person, peer).unwrap_or(0);
+        // A peace does not say why they think ill of them again.
+        let turned = |known: &Reason| !known.ill && change < 0 && opinion < 0;
         let reasons = &mut self.psyche.minds[person].reasons;
         let reason = Reason {
             peer,
@@ -220,7 +229,7 @@ impl Campaign {
             ill: change < 0,
         };
         match reasons.iter_mut().find(|known| known.peer == peer) {
-            Some(known) if known.change < reason.change => *known = reason,
+            Some(known) if known.change < reason.change || turned(known) => *known = reason,
             Some(_) => {}
             None => reasons.push(reason),
         }
@@ -242,7 +251,7 @@ impl Campaign {
         self.move_opinion(person, peer, change.clamp(0, 127) as i8);
         let reasons = &mut self.psyche.minds[person].reasons;
         reasons.retain(|reason| reason.peer != peer);
-        self.give_reason(person, peer, event, i8::MAX);
+        self.give_reason(person, peer, event, change.clamp(0, 127) as i8);
     }
 
     /// What somebody did that moved this person's opinion of them the most, if it was for the worse.
@@ -262,13 +271,14 @@ impl Mind {
     }
 
     /// Only so many memories are for life, or a long one would have no place for what comes next:
-    /// past that the lightest is a memory like any other again. Not what marked them as a child.
+    /// past that the lightest is a memory like any other again. Not what marked them as a child, nor
+    /// what they have sworn, or they could swear it twice.
     fn make_room(&mut self) {
         let lasting = |memory: &&mut Memory| memory.formative;
         while self.memories.iter_mut().filter(lasting).count() > rules().memory.most_for_life {
             let grown = self.memories.iter_mut().filter(lasting);
             let Some(lightest) = grown
-                .filter(|memory| !memory.young)
+                .filter(|memory| !memory.young && !memory.sworn)
                 .min_by_key(|memory| memory.weight)
             else {
                 return;

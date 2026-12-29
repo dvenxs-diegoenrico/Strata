@@ -63,6 +63,21 @@ fn with_nothing_recent_it_says_what_hurts_or_nothing() {
     assert_eq!(lately(&world, person), None);
 }
 
+/// Nor is what has befallen them since: the crisis did not know of it.
+#[test]
+fn it_never_says_what_came_after() {
+    let mut world = island(1_100);
+    let (person, other) = old_mourner(&mut world);
+    breaks(&mut world, person);
+    let grief = (Feeling::Grief, 200, Blame::Nobody, Role::Kin);
+    burden(&mut world, person, EventKind::Death, &[other], grief);
+    feel(&mut world, person, Feeling::Grief, 200);
+    assert_eq!(lately(&world, person), None);
+    feel(&mut world, person, Feeling::Loneliness, 90);
+    let line = "Últimamente le pesaba: la soledad.";
+    assert_eq!(lately(&world, person).as_deref(), Some(line));
+}
+
 /// The cause is already said.
 #[test]
 fn the_cause_is_not_said_twice() {
