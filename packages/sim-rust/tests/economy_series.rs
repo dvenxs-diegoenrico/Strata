@@ -72,7 +72,9 @@ fn reading_the_series_does_not_disturb_the_simulation() {
 
 #[test]
 fn every_hunger_death_is_classified_once() {
-    let mut world = game(42);
+    // Island 6, not 42: since people fend for themselves and are taken in, fewer starve, and here they
+    // still do for both reasons.
+    let mut world = game(6);
     run(&mut world, 40);
     let campaign = world.campaign().unwrap();
     let starved = (0..world.people().len())
