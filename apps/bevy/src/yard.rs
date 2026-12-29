@@ -29,9 +29,10 @@ use std::collections::BTreeMap;
 pub const WATERMILL: &str = "agriculture.watermill";
 pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
-/// From parchment and ink on there are books to keep, so a town has a library while it holds it
-/// (`data/world/letters.json`). Whoever says where people go to read asks the same.
-pub const LIBRARY: &str = "letters.parchment";
+/// A town has a library while it holds any of these (`data/world/letters.json`): an archive, or
+/// paper or printing to fill shelves with. The same rule as the living day's plan
+/// (`docs/superpowers/specs/2026-12-29-living-day-design.md`): keep the two alike.
+pub const LIBRARY: [&str; 3] = ["letters.archive", "letters.paper", "letters.printing"];
 
 /// Working buildings with something that moves, redrawn at every step of the loop.
 pub const MOVING: [&str; 14] = [
@@ -358,7 +359,7 @@ impl Yards {
                 yard.still = WorkshopKind::ALL.map(|kind| !campaign.shop_works(town, kind));
             }
             yard.school = held.contains(&SCHOOLS);
-            yard.library = held.contains(&LIBRARY);
+            yard.library = LIBRARY.iter().any(|kept| held.contains(kept));
             yard.lighthouse = held.contains(&CHARTS);
             yard.works = works_of(&held);
             if let Some(month) = month {
@@ -1079,23 +1080,30 @@ mod tests {
         assert!(motion::moves(oven, &palette), "its oven smokes");
     }
 
-    /// Books are kept from the day a town makes parchment, and only while it still does.
+    /// Books are kept once a town has an archive, paper or printing, and only while it does.
     #[test]
-    fn a_town_has_a_library_while_it_holds_parchment() {
-        assert!(strata_sim::campaign::technique_ids().contains(&LIBRARY));
+    fn a_town_has_a_library_while_it_keeps_books() {
+        for kept in LIBRARY {
+            assert!(
+                strata_sim::campaign::technique_ids().contains(&kept),
+                "{kept}"
+            );
+        }
         let mut world = crate::sim::Sim::new(42);
         assert!(Yards::of(world.world()).towns.iter().all(|y| !y.library));
-        world.skip_days(20 * 336);
+        world.skip_days(40 * 336);
         let now = Yards::of(world.world());
         let campaign = world.world().campaign().unwrap();
         let mut some = false;
         for town in 0..world.world().town_count() {
-            let held = campaign.techniques(town).contains(&LIBRARY);
+            let held = LIBRARY
+                .iter()
+                .any(|kept| campaign.techniques(town).contains(kept));
             assert_eq!(now.towns[town].library, held, "town {town}");
             assert_eq!(now.towns[town].models().contains(&"building_library"), held);
             some |= held;
         }
-        assert!(some, "no town has books after twenty years");
+        assert!(some, "no town has books after forty years");
     }
 
     #[test]
