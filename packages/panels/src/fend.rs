@@ -33,17 +33,13 @@ pub fn sheet(world: &World, person: usize) -> Sheet {
     let gift = campaign.survival_gift(person);
     let chosen = campaign.chosen_way(person);
     let taken = campaign.survival_way(world, person);
-    sheet.line("Si en casa no hay pan, sale a buscar comida:", Tone::Plain);
+    sheet.line("Si falta el pan, cada día encuentra comida:", Tone::Plain);
     for (way, known) in skill.into_iter().enumerate() {
         let odds = campaign.odds(world, person, way);
-        let star = if gift == Some(way) { " ★" } else { "" };
+        let star = if gift == Some(way) { " (don)" } else { "" };
         sheet.left.push(Item::Row {
             lead: format!("{}{star}", way_name(way)),
-            text: format!(
-                "{} de cada 100 días · sabe {}",
-                odds.permille / 10,
-                known / 10
-            ),
+            text: format!("{} % · sabe {}", odds.permille / 10, known / 10),
             action: Action::Run(Command::Fend(person, Fend::Way(way as u8))),
             selected: taken.way == way,
         });
@@ -54,7 +50,7 @@ pub fn sheet(world: &World, person: usize) -> Sheet {
     };
     sheet.line(who_says, Tone::Muted);
     if gift.is_some() {
-        sheet.line("★ nació con un don para eso.", Tone::Accent);
+        sheet.line("Nació con un don para una de ellas.", Tone::Accent);
     }
     reasons(&mut sheet, &taken);
     if chosen.is_some() {
@@ -129,7 +125,7 @@ fn shelter(sheet: &mut Sheet, world: &World, person: usize) {
             Fend::Alone,
             Some(true),
             "Vivir por su cuenta",
-            "desde los 10; más libre y con más hambre",
+            "desde los 10; más hambre",
         ),
     ] {
         sheet.left.push(Item::Row {
@@ -204,7 +200,7 @@ mod tests {
         let sheet = view.sheet(&world);
         assert_eq!(rows(&sheet).len(), WAYS);
         let odds = world.campaign().unwrap().survival_way(&world, id);
-        let shown = format!("{} de cada 100 días", odds.permille / 10);
+        let shown = format!("{} % · sabe", odds.permille / 10);
         assert!(sheet.words().iter().any(|word| word.contains(&shown)));
         assert!(sheet.words().iter().any(|word| word.contains("De partida")));
         // What the player can do beforehand is on the page too.

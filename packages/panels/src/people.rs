@@ -25,7 +25,7 @@ fn page(world: &World, person: usize, known: &[Acquaintance], open: Option<usize
     let chosen = open.and_then(|id| known.iter().find(|one| one.id == id));
     let chosen = chosen.or(known.first());
     for one in known {
-        let star = if one.picked { " ★" } else { "" };
+        let star = if one.picked { " (primero)" } else { "" };
         sheet.left.push(Item::Row {
             lead: format!("{} · {}{star}", world.person(one.id).name(one.id), one.bond),
             text: one.regard.into(),
