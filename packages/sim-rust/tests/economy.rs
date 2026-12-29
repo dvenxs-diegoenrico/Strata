@@ -131,13 +131,20 @@ fn with_bread_and_beer_the_harvest_still_tracks_consumption() {
 
 #[test]
 fn prices_leave_the_floor() {
-    for run in centuries().iter().chain(today()) {
-        assert!(
-            run.above_floor_percent >= 30,
-            "seed {}: only {} % of town-months priced above the floor",
-            run.seed,
-            run.above_floor_percent
-        );
+    // 30 % on average and 20 % on every island, not 30 % on each (approved by the user, 2026-12-28):
+    // grain that comes from other towns keeps bread cheap longer (42 % to 36 % over 24 islands).
+    for runs in [centuries(), today()] {
+        let sum: u64 = runs.iter().map(|run| run.above_floor_percent).sum();
+        let average = sum / runs.len() as u64;
+        assert!(average >= 30, "only {average} % on average");
+        for run in runs {
+            assert!(
+                run.above_floor_percent >= 20,
+                "seed {}: only {} % of town-months priced above the floor",
+                run.seed,
+                run.above_floor_percent
+            );
+        }
     }
 }
 
@@ -153,22 +160,38 @@ fn no_town_sits_on_a_hoard() {
     }
 }
 
-#[test]
-fn people_starve_from_both_causes() {
-    let (mut no_grain, mut unaffordable) = (0, 0);
-    for run in centuries().iter().chain(today()) {
+/// Hunger deaths over these centuries, without grain and beside bread too dear.
+fn starved(runs: &[Century]) -> (u32, u32) {
+    runs.iter().fold((0, 0), |(a, b), run| {
         assert!(
             run.no_grain + run.unaffordable > 0,
             "seed {}: nobody starved in a century",
             run.seed
         );
-        no_grain += run.no_grain;
-        unaffordable += run.unaffordable;
-    }
+        (a + run.no_grain, b + run.unaffordable)
+    })
+}
+
+/// While each town had only its own grain, both causes killed. Provision (2026-12-28, asked by the
+/// user: grain comes to a town without it) is there to end the first, so this looks without it
+/// and asks that with it most of those deaths are gone.
+#[test]
+fn people_starve_from_both_causes_until_grain_travels() {
+    let alone = CampaignOptions {
+        provision: false,
+        ..CampaignOptions::ALL
+    };
+    let before = simulate_all(TODAY, alone);
+    let (no_grain, unaffordable) = starved(&before);
     let total = no_grain + unaffordable;
     assert!(
         no_grain * 10 >= total && unaffordable * 10 >= total,
         "hunger deaths: {no_grain} without grain, {unaffordable} unaffordable (each needs >= 10 %)"
+    );
+    let (now, _) = starved(today());
+    assert!(
+        now * 4 < no_grain,
+        "{no_grain} without grain before, {now} now"
     );
 }
 

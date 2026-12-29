@@ -20,6 +20,8 @@ fn islands() -> &'static [World] {
             let game = CampaignOptions {
                 necessity: false,
                 credit: false,
+                temper: false,
+                provision: false,
                 drive: false,
                 goods: false,
                 hands: false,

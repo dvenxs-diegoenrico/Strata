@@ -233,19 +233,20 @@ fn a_refused_match_does_not_come_back() {
             if !world.alive(id) {
                 break;
             }
-            let card = world.moment(id);
-            if let Some(card) = card.filter(|card| card.options[0].label == "Casarse") {
+            // Every card of the day is answered (the temptation is let go), also when two come at
+            // once. Left waiting, a match is settled by character, and the person marries.
+            while let Some(card) = world.moment(id) {
+                if card.options[0].label != "Casarse" {
+                    // What the home cannot pay for is left, and the next answer given.
+                    let mut free = (1..card.options.len()).chain([0]);
+                    let answer = free.find(|&at| card.options[at].blocked.is_none());
+                    world.answer(id, answer).unwrap();
+                    continue;
+                }
                 let who = card.situation.split(',').next().unwrap().to_owned();
                 assert!(!refused.contains(&who), "{who} again");
                 refused.push(who);
                 world.answer(id, Some(2)).unwrap();
-            } else if let Some(card) = world.moment(id) {
-                // Any other moment is answered too (the temptation is let go). Left waiting, a
-                // match that came meanwhile was settled by character, and the person married. What
-                // the home cannot pay for is left, and the next answer given.
-                let mut free = (1..card.options.len()).chain([0]);
-                let answer = free.find(|&at| card.options[at].blocked.is_none());
-                world.answer(id, answer).unwrap();
             }
             world.advance_day();
         }

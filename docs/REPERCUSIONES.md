@@ -85,6 +85,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Gremio de comercio (`credit` + `careers`) | desde las tarjas sus hogares son los **prestamistas** del pueblo: se les pide antes que a nadie, cobran el interés y cargan con los impagos |
 | Banca en el pueblo (`credit` + `discoveries`) | **banco**: los que pueden prestar **depositan**, el banco presta por encima de su reserva y abona interés; hay **más dinero que moneda**; el ahorrador sin pan **retira** antes de endeudarse |
 | Retiro que el banco no puede pagar, o pérdidas de un quinto de los depósitos (`credit`) | **corrida**: los ahorradores se reparten la caja y pierden el resto, los préstamos pasan a la **tesorería**, sube el **descontento**, el banco cierra tres años |
+| Carácter de quien presta y de quien pide (`temper` + `credit`) | **interés** del pan (usura), **quién consigue** préstamo, **hambre** que aguanta el orgulloso, **opinión** del deudor sobre su acreedor |
+| Grano comprado entre pueblos (`provision`) | **granero** de los dos, **negocio** del que compra (jornales) y del que vende, **riqueza** de los ricos (derrama o limosna), **pósito** (lo regalado), **relaciones**, pactos y guerras |
+| Granero bajo (`temper` + `credit`) | **no se fía pan** hasta que haya grano |
 | Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
 | Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
 | Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |

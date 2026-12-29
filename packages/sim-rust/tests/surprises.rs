@@ -145,9 +145,11 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_still_spoken_for_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, goods, drive, era steps and ties, on in every new game, its bits 0, 1, 4, 9, 10 and 14.
+    // and necessity, hands, goods, drive, era steps, provision, temper and ties, on in every new
+    // game, its bits 0, 1, 4, 9, 10, 11, 13 and 14.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 14 | 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
+    const FLAGS: u32 =
+        1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
@@ -296,6 +298,8 @@ fn a_save_with_choices_alone_keeps_its_digest() {
     let options = CampaignOptions {
         necessity: false,
         credit: false,
+        temper: false,
+        provision: false,
         drive: false,
         goods: false,
         hands: false,
@@ -383,11 +387,11 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 /// One game where someone followed answers each kind at least once, homes that leave included.
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
-    // An island where all nine come; few bring them all before forty years.
-    let (mut world, asked) = every_kind::play(34, 38);
+    // An island where all nine come; few bring them all before twenty years.
+    let (mut world, asked) = every_kind::play(6, 20);
     assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(34, ON).campaign().unwrap().total_coins();
+    let founders = new_game(6, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {

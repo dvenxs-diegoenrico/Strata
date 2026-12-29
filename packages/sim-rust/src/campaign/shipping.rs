@@ -60,6 +60,8 @@ pub struct SeaCargo {
     pub(super) cause: usize,
     /// `None` for the player's own shipments.
     pub merchant: Option<MerchantTrip>,
+    /// Grain of it that the town's pósito will hand out free (`provision.rs`).
+    pub for_poor: u32,
 }
 
 impl World {
@@ -101,6 +103,7 @@ impl World {
             arrival,
             cause,
             merchant: None,
+            for_poor: 0,
         };
         campaign.sea_cargo.push(cargo);
         self.log(text);
@@ -132,6 +135,7 @@ impl Campaign {
             let market = &mut self.markets[cargo.to];
             market.grain += cargo.grain;
             market.month.received += cargo.grain;
+            self.feed_the_poor(cargo.to, cargo.for_poor);
             self.ship_contagion(world, cargo.from, cargo.to, cargo.cause);
             if let Some(trip) = cargo.merchant {
                 let text = self.settle_merchant(world, &cargo, trip);

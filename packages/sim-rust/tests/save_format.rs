@@ -125,6 +125,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         30,
         CampaignOptions {
             necessity: false,
+            temper: false,
+            provision: false,
             drive: false,
             era_steps: false,
             goods: false,
@@ -142,8 +144,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
     // goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
-    // surprises, 8 childhood, 9 drive, 10 era steps, 12 the surprises of childhood and 14 ties are known.
-    for bit in [3, 11, 13].into_iter().chain(15..32) {
+    // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
+    // 13 temper and 14 ties are known.
+    for bit in [3].into_iter().chain(15..32) {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

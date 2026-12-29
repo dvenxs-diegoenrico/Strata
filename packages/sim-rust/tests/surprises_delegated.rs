@@ -63,6 +63,8 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         promotions: true,
         // With credit, drive, goods or ties no rising comes to this life.
         credit: false,
+        temper: false,
+        provision: false,
         drive: false,
         goods: false,
         hands: false,
@@ -153,7 +155,7 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
         })
     };
     // On most islands the levy asks this life once or never.
-    let (first, id) = (33..=36)
+    let (first, id) = (21..=40)
         .find_map(|seed| {
             let mut world = new_game(seed, ON);
             let id = follow_young(&mut world);
