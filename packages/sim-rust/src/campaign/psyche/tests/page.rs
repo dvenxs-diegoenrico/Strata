@@ -14,7 +14,9 @@ fn a_page_reads_after_everyone_in_it_is_gone() {
     aged(&mut world, person, 5);
     let bond = tell(&mut world, EventKind::Bond, 0, &[person, foe]);
     remembers(&mut world, person, bond, Feeling::Anger, Blame::Person(foe));
-    campaign(&mut world).psyche.minds[person].memories[0].formative = true;
+    let memory = &mut campaign(&mut world).psyche.minds[person].memories[0];
+    // They fell out.
+    (memory.formative, memory.latest.tone) = (true, -1);
     with(&mut world, |campaign, _| {
         campaign.move_opinion(person, foe, -60)
     });
@@ -28,7 +30,7 @@ fn a_page_reads_after_everyone_in_it_is_gone() {
     campaign(&mut world).day = 160 * DAYS_PER_YEAR;
     let campaign_ = world.campaign().unwrap();
     assert_eq!(campaign_.opinion_reason(person, foe), Some(bond));
-    let about = format!("contra {}", name(&world, foe));
+    let about = format!("contra {}, por su riña", name(&world, foe));
     for alive in [true, false] {
         let page = view(&world, person);
         assert_eq!(page.feelings[0].about, about);

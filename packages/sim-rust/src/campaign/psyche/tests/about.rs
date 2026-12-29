@@ -109,7 +109,7 @@ fn a_feeling_says_whom_or_what_it_is_about() {
         campaign(&mut world).psyche.minds[person].memories.clear();
         remembers(&mut world, person, event, feeling, blame);
         campaign(&mut world).psyche.minds[person].feelings = [0; 10];
-        feel(&mut world, person, feeling, 100);
+        feel(&mut world, person, feeling, 80);
         let line = &view(&world, person).feelings[0];
         // A theft leads nobody but the thief to whoever did it.
         let known = kind != Crime || actors[0] == person;
@@ -227,7 +227,8 @@ fn a_foiled_theft_is_told_as_it_was() {
     }
 }
 
-/// Two feelings towards the same one each say why; when they are towards two, whom is enough.
+/// A great feeling says why besides whom it is towards, and so do two towards the same one; of slight
+/// ones towards two, whom is enough.
 #[test]
 fn two_feelings_towards_one_say_why() {
     let mut world = island(1_100);
@@ -235,24 +236,69 @@ fn two_feelings_towards_one_say_why() {
     let hunger = tell(&mut world, EventKind::Hunger, 0, &[person]);
     let relief = tell(&mut world, EventKind::Relief, 0, &[]);
     remembers(&mut world, person, hunger, Feeling::Anger, Blame::Ruler);
-    feel(&mut world, person, Feeling::Anger, 200);
-    feel(&mut world, person, Feeling::Gratitude, 100);
-    for (thanked, now) in [
+    for (thanked, [anger, gratitude], now) in [
         (
             Blame::Ruler,
+            [200, 80],
             "rabia enorme contra quien gobierna, por el hambre; \
-             gratitud fuerte hacia quien gobierna, por el socorro",
+             gratitud leve hacia quien gobierna, por el socorro",
         ),
         (
             Blame::God,
-            "rabia enorme contra quien gobierna; gratitud fuerte dando gracias a Dios por el socorro",
+            [200, 100],
+            "rabia enorme contra quien gobierna, por el hambre; \
+             gratitud fuerte dando gracias a Dios por el socorro",
+        ),
+        (
+            Blame::God,
+            [89, 80],
+            "rabia leve contra quien gobierna; gratitud leve dando gracias a Dios por el socorro",
         ),
     ] {
         campaign(&mut world).psyche.minds[person]
             .memories
             .truncate(1);
         remembers(&mut world, person, relief, Feeling::Gratitude, thanked);
+        feel(&mut world, person, Feeling::Anger, anger);
+        feel(&mut world, person, Feeling::Gratitude, gratitude);
         assert_eq!(lines(&world, person)[0], format!("Ahora: {now}."));
+    }
+}
+
+/// The robbed are angry with a thief for the theft and not for the thief's sentence, and so on: the
+/// reason is what was done to whoever feels it.
+#[test]
+fn a_great_anger_says_what_was_done_to_them() {
+    use EventKind::{Bond, Choice, Justice, Rumor};
+    for (kind, tone, first, why) in [
+        (Justice, -1, true, "por el robo"),
+        (Rumor, 0, true, "por lo que se dice en la calle"),
+        (Rumor, 0, false, "por un robo"),
+        (Bond, -1, true, "por su riña"),
+        (Choice, -1, true, "por no haberle ayudado"),
+    ] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 2);
+        let (person, other) = (people[0], people[1]);
+        aged(&mut world, person, 30);
+        // Quick to blame, and to anger.
+        make(&mut world, person, Disposition::Pride, 200);
+        make(&mut world, person, Disposition::Resilience, 60);
+        campaign(&mut world).lives[person].traits[4] = 100;
+        let actors = if first {
+            [other, person]
+        } else {
+            [person, other]
+        };
+        let event = tell(&mut world, kind, 0, &actors);
+        campaign(&mut world).psyche_tone(event, tone);
+        day_ends(&mut world);
+        feel(&mut world, person, Feeling::Anger, 100);
+        let page = view(&world, person);
+        let anger = &page.feelings[0];
+        assert_eq!(anger.feeling, Feeling::Anger, "{kind:?}");
+        let about = format!("contra {}, {why}", name(&world, other));
+        assert_eq!(anger.about, about, "{kind:?} {tone} {first}");
     }
 }
 

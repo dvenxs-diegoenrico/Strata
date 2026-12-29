@@ -47,7 +47,7 @@ pub struct FeelingLine {
     pub feeling: Feeling,
     pub level: u8,
     /// «por Mina L3», «contra quien gobierna», from the last time of what is behind it; and why,
-    /// when they feel another thing towards the same one. When nothing they remember is, that a
+    /// when it is great or they feel another thing towards the same one. When nothing they remember is, that a
     /// great one has built up, and nothing of a slight one.
     pub about: String,
     /// None, too, when what the chronicle says of it is more than they know.
@@ -124,11 +124,12 @@ impl Campaign {
             .iter()
             .zip(&sources)
             .map(|(&(feeling, level), source)| {
-                // Whom it is towards says little when they feel two things towards the same one.
+                // Whom it is towards says little of a great feeling, or when they feel two things
+                // towards the same one.
                 let towards = |memory: &Memory| Self::towards(memory).map(|_| memory.latest.blame);
                 let whom = source.and_then(towards);
                 let same = sources.iter().flatten().filter(|of| towards(of) == whom);
-                let why = whom.is_some() && same.count() > 1;
+                let why = whom.is_some() && (level >= sight.built_from || same.count() > 1);
                 FeelingLine {
                     feeling,
                     level,

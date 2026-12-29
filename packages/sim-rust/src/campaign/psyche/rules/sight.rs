@@ -57,6 +57,8 @@ pub(in super::super) struct About {
     /// What everyone but the first of its people remembers, when the chronicle says more than they
     /// know.
     pub(in super::super) unseen: Option<String>,
+    /// For whoever is in the event and it did not happen to: the robbed, of the thief's sentence.
+    pub(in super::super) wronged: Option<String>,
     /// By tone (`Psyche::tones`), when what the event was changes the words: a post lost is not one
     /// won.
     #[serde(default)]
@@ -305,7 +307,7 @@ impl About {
         let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
         for (tone, words) in &self.tones {
-            has(&format!("{field}.tones.{tone}.own"), &words.own, own)?;
+            // Whoever a falling-out is with is named as the one it is against.
             has(&format!("{field}.tones.{tone}.other"), &words.other, other)?;
         }
         for (name, words, gaps) in [
