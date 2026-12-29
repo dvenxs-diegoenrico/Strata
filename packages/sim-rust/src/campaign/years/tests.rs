@@ -285,11 +285,14 @@ fn a_plan_never_moves_the_luck_of_others() {
     };
     let (mut extra, mut same, mut dropped) = (0, 0, 0);
     // Years after the founding, when purses let some of them seek company by themselves.
-    // An activity a home cannot pay for throws no die, so a planned week that takes the place of
-    // one of help can cost its neighbour a throw (it does in the fourth year); not in this one.
     let mut settled = island(1_100);
     for _ in 0..5 * 12 * DAYS_PER_MONTH {
         settled.advance_day();
+    }
+    // An activity a home cannot pay for throws no die, so a planned week that takes the place of
+    // one of help could cost a penniless neighbour a throw. Here nobody is left penniless.
+    for home in &mut campaign_mut(&mut settled).homes {
+        home.coins = home.coins.max(1_000);
     }
     for person in adults(&settled) {
         for index in [STUDY, PEOPLE] {
