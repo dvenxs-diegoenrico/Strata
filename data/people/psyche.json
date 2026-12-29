@@ -612,7 +612,7 @@
       }
     },
     "worst": {
-      "fromAge": 18, "afterDays": 1008, "collapses": 2, "warnDays": 28, "staysFrom": 13, "goodFrom": 1, "load": 40,
+      "fromAge": 18, "afterDays": 1344, "collapses": 2, "warnDays": 28, "staysFrom": 13, "goodFrom": 1, "load": 40,
       "stayed": "{otro} no se apartó de {nombre} en sus peores días.",
       "text": "{nombre} se quitó la vida."
     }

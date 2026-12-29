@@ -198,8 +198,8 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "mourning.extremes.kinds.shut",
         ),
         (
-            "\"fromAge\": 18, \"afterDays\": 1008",
-            "\"fromAge\": 17, \"afterDays\": 1008",
+            "\"fromAge\": 18, \"afterDays\": 1344",
+            "\"fromAge\": 17, \"afterDays\": 1344",
             "mourning.worst",
         ),
         ("\"warnDays\": 28", "\"warnDays\": 7", "mourning.worst"),
