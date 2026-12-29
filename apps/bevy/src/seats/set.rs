@@ -346,9 +346,45 @@ pub struct Set {
     pub names: Vec<(Point, String)>,
 }
 
-/// The name of what a prop is drawn with, for the library of shapes. Leaves turn with the year.
+/// The name of what a prop is drawn with, for the library of shapes. What is the same all year
+/// has one drawing for all of it, or a room would be emptied and filled again with each season.
 pub fn name(what: &What, season: Season, step: Option<u32>) -> String {
-    format!("seat/{what:?}/{season:?}/{step:?}")
+    if turns(what) {
+        format!("seat/{what:?}/{season:?}/{step:?}")
+    } else {
+        format!("seat/{what:?}/{step:?}")
+    }
+}
+
+/// Whether a prop looks different from one season to another: leaves and the ground.
+pub fn turns(what: &What) -> bool {
+    match what {
+        // Pines are green all year, here as on the island.
+        What::Kit(id) => (scenery::is_tree(id) && !id.contains("pine")) || id.contains("bush"),
+        What::Ground(_) | What::Terrace => true,
+        _ => false,
+    }
+}
+
+/// The drawings of a scene that still serve in what it has become, so nothing that stays is
+/// missing while the rest is drawn: those of the same things and of the same people.
+pub fn carried<T: Clone>(old: &Set, last: &[Option<T>], new: &Set) -> Vec<Option<T>> {
+    let mut last: Vec<Option<T>> = last.to_vec();
+    last.resize(old.props.len() + old.actors.len(), None);
+    let (mut things, mut people) = {
+        let people = last.split_off(old.props.len());
+        (last, people)
+    };
+    let props = new.props.iter().map(|prop| {
+        let mut same = old.props.iter().zip(&mut things);
+        same.find_map(|(was, slot)| (was.what == prop.what).then(|| slot.take())?)
+    });
+    let mut out: Vec<Option<T>> = props.collect();
+    out.extend(new.actors.iter().map(|actor| {
+        let mut same = old.actors.iter().zip(&mut people);
+        same.find_map(|(was, slot)| (was.id == actor.id).then(|| slot.take())?)
+    }));
+    out
 }
 
 /// The name of a person's drawing: everything about them that shows, and not who they are.
@@ -389,9 +425,7 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
                 Some(step) => motion::build_at(model, palette, step),
                 None => kit::build(model, palette).0,
             };
-            // Pines are green all year, here as on the island.
-            let turns = scenery::is_tree(id) && !id.contains("pine");
-            if turns || id.contains("bush") {
+            if turns(what) {
                 kit::repaint(&mut mesh, palette, scenery::foliage(season));
             }
             return mesh;

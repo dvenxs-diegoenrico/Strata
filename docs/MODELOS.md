@@ -567,6 +567,9 @@ verlas: `--captura sala.png --panel gobierno --escena sala --pueblo 2 --dias 135
 pueblos obras saber nadie` y las que apremian: `rebelion guerra volcan fuego crecida brote mando ley`; pedidas sin que pase nada, el pie
 sale vacío.
 
+Fiados y banco (`seats/coffer.rs`, muebles en `furniture/coin.rs`): `--panel gobierno --escena fiados|banco|corrida` y `--panel vida --escena cuentas`. Los bancos abren hacia
+el año 80: para verlos con cuentas de verdad, `--dias 29600 --pueblo 4`.
+
 ## Las escenas de las historias y del final
 
 `seats/tale/` tiene una función por cada clase de historia de `strata_sim::stories::PATTERNS`; una clase nueva necesita su línea en `scenes!` (hay

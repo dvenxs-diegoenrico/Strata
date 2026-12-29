@@ -30,6 +30,7 @@ use crate::{lab, Paints};
 mod act;
 mod caption;
 pub mod choice;
+pub mod coffer;
 pub mod farewell;
 pub mod furniture;
 pub mod ground;
@@ -737,8 +738,10 @@ fn put_on(
     if turned {
         stage.eye = None;
     }
-    if turned || stage.set.as_ref().is_none_or(|old| !same_parts(old, &set)) {
-        stage.last.clear();
+    let changed = |old: &Set| !same_parts(old, &set);
+    if turned || stage.set.as_ref().is_none_or(changed) {
+        let old = stage.set.as_ref().filter(|_| !turned);
+        stage.last = old.map_or(Vec::new(), |old| set::carried(old, &stage.last, &set));
         if stage.made > KEPT {
             stage.made = 0;
             library.tidy();

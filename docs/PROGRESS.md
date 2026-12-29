@@ -1,5 +1,20 @@
 # STRATA — progress log
 
+## Los fiados y el banco, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El crédito y los bancos llevaban un día encendidos y solo se leían en el panel. Solo vista: ninguna regla cambia.
+
+**Construido**
+- Gobierno, tres escenas (`seats/coffer.rs`): `fiados` (cómo presta el pueblo: de palabra en el patio, con tarjas o con papeles firmados, tantas como casas deben), `banco` (la ventanilla,
+  la cola y la caja, tan llena como lo que guarda de lo que le confiaron) y `corrida` (la gente ante la puerta tapiada tras una quiebra). Un banco cerrado sin noticia reciente se ve tapiado y solo.
+- Vida, una escena (`cuentas`): la casa de quien se sigue con quien le debe, a quien debe o en la ventanilla donde ahorra.
+- Muebles nuevos con una forma por era (`furniture/coin.rs`): mesa de cuentas, tarjas, casillero, ventanilla, caja fuerte y fachada del banco.
+
+**Arreglado de paso.** Al cambiar de estación con una escena abierta, el cuarto se vaciaba y volvía a llenarse, porque todo se dibujaba otra vez. Ahora solo se rehace lo que
+cambia con el año (hojas y suelo), y lo que sigue en escena conserva su dibujo cuando cambia lo demás. También gasta menos memoria: un mueble tiene un dibujo y no cuatro.
+
+**Pendiente.** Las visitas y amistades (`ties`) aún tienen pocas escenas.
+
 ## Los oficios de la tierra y los cargos, encendidos: lo que enseñan (capa `lore`) (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Con esos quince oficios ninguna isla llegaba a la era eléctrica en un siglo (entrada de abajo): el saber de los pueblos solo contaba artesanía, comercio y fe.
