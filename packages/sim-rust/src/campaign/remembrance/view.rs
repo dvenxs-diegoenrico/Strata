@@ -20,6 +20,31 @@ pub struct Remembering {
 }
 
 impl Campaign {
+    /// All of it as numbers, for the digest of a save: the calamities still open, the days kept and
+    /// what each person holds. Nothing without the layer.
+    pub(crate) fn what_is_remembered(&self) -> Vec<u32> {
+        let mut out = Vec::new();
+        for spell in &self.remembrance.spells {
+            let dead = spell.dead.iter().map(|(_, count)| count).sum();
+            out.extend([spell.town as u32, spell.kind as u32, spell.event as u32]);
+            out.extend([dead, spell.homes, spell.last]);
+            out.extend(spell.bereaved.iter().map(|&id| id as u32));
+        }
+        for day in &self.remembrance.days {
+            out.extend([day.town as u32, day.kind as u32, day.event as u32]);
+            out.extend([day.about, day.times, u32::from(day.feast)]);
+        }
+        for (&person, list) in &self.remembrance.held {
+            for held in list {
+                let from = held.from.map_or(u32::MAX, |from| from as u32);
+                let lived = u32::from(held.lived) * 2 + u32::from(held.loss);
+                out.extend([person as u32, held.event as u32, lived, from]);
+                out.push(u32::from(held.strength));
+            }
+        }
+        out
+    }
+
     /// The days a town keeps, in the order they began.
     pub fn days_kept(&self, town: usize) -> impl Iterator<Item = &KeptDay> {
         let days = self.remembrance.days.iter();

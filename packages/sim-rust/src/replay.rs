@@ -1260,6 +1260,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         for told in campaign.roofs_and_debts() {
             hasher.u32(told);
         }
+        for told in campaign.what_is_remembered() {
+            hasher.u32(told);
+        }
     } else {
         for entry in world.entries() {
             hasher.u32(entry.month);

@@ -532,3 +532,16 @@ fn two_towns_keep_the_same_war_each_on_its_own() {
     case.keep_in(other, 3);
     assert_eq!(times(&case, other), Some((war, 3)));
 }
+
+/// A save that came to remember otherwise is not the same world.
+#[test]
+fn the_digest_sees_what_is_remembered() {
+    let mut case = case();
+    let digest = |case: &Case| crate::replay::state_digest(&case.world);
+    case.famine(&[(30, 12)]);
+    case.close(100);
+    let before = digest(&case);
+    let who = case.here[0];
+    case.edit(|campaign, _| campaign.remembrance.held.get_mut(&who).unwrap()[0].strength -= 1);
+    assert_ne!(digest(&case), before);
+}
