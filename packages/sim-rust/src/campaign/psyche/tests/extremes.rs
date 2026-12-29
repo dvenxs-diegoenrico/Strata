@@ -115,21 +115,33 @@ fn shut_away_they_see_nobody_and_grow_cold() {
     assert!(of(&after, Activity::Rest) > of(&before, Activity::Rest));
 }
 
-/// Whoever cannot stop works, and what they carry does not drain.
+/// Whoever cannot stop works, and what they carry hardly eases.
 #[test]
 fn they_bury_themselves_in_work_and_wear_out() {
-    let load = |discipline: u8| {
+    // How they are after two years of work, with some of another feeling all along.
+    let after = |discipline: u8, fear: u8| {
         let mut world = island(1_100);
         let (person, ..) = mourning(&mut world);
         make(&mut world, person, Disposition::Discipline, discipline);
-        campaign(&mut world).lives[person].activity = Activity::Rest;
-        for _ in 0..40 {
+        let friend = neighbours(&world, 0, 9)[8];
+        campaign(&mut world).lives[person].opinions = vec![(friend, 60)];
+        super::stress::carry(&mut world, person, 300);
+        for _ in 0..96 {
+            campaign(&mut world).lives[person].activity = Activity::Work;
+            let mind = &mut campaign(&mut world).psyche.minds[person];
+            mind.feelings[Feeling::Grief as usize] = rules().mourning.settles_at;
+            mind.feelings[Feeling::Fear as usize] = fear;
             week(&mut world, person);
         }
-        mind(&world, person).stress
+        let mind = mind(&world, person);
+        (mind.stress, mind.crisis.is_some())
     };
-    assert_eq!(load(149), 0);
-    assert!(load(150) > 100);
+    // The grief alone: it eases in anyone else, and stays with them.
+    let ((other, _), (theirs, broken)) = (after(149, 0), after(150, 0));
+    assert!(other < 50 && theirs >= 250 && !broken, "{other} {theirs}");
+    // One more sorrow, and only they break.
+    let (other, theirs) = (after(149, 170), after(150, 170));
+    assert!(!other.1 && theirs.1, "{other:?} {theirs:?}");
 }
 
 /// A death in war, with somebody behind it.

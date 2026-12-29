@@ -410,6 +410,36 @@ fn a_friend_made_in_a_hard_time_changes_who_they_are() {
     assert!(pride < 0, "they needed somebody");
 }
 
+/// Somebody who comes when things are bad changes whom they comfort, each in their way.
+#[test]
+fn being_comforted_changes_who_they_are() {
+    use Disposition::{Belonging, Pride, Trust};
+    let after = |tone: i8, temper: &[(Disposition, u8)]| {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 2);
+        aged(&mut world, people[1], 30);
+        born(&mut world, people[1], temper);
+        let talk = tell(&mut world, EventKind::Talk, 0, &people);
+        campaign(&mut world).psyche_tone(talk, tone);
+        day_ends(&mut world);
+        // Whoever comforts is not the one it changes.
+        assert_eq!(Disposition::ALL.map(bent(&world, people[0])), [0; 12]);
+        [Trust, Belonging, Pride].map(bent(&world, people[1]))
+    };
+    let [warm, wary, proud] = [
+        &[(Belonging, 170)][..],
+        &[(Belonging, 80), (Trust, 80)],
+        &[(Pride, 180)],
+    ]
+    .map(|temper| after(1, temper));
+    assert!(warm[1] >= 5, "they come closer: {warm:?}");
+    // They trust, and would rather not have needed it.
+    assert!(wary[0] > 0 && wary[1] <= -5, "{wary:?}");
+    assert!(proud[2] <= -5, "they needed somebody: {proud:?}");
+    // Whoever is put off gets none of it.
+    assert!(after(-1, &[(Belonging, 170)])[1] <= 0);
+}
+
 /// A partner's rise is theirs too, or stings; a partner's disgrace brings them closer, or not.
 #[test]
 fn what_becomes_of_a_partner_bends_by_temper() {

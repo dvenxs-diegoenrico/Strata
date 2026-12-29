@@ -160,13 +160,9 @@ impl Campaign {
         let person = &world.people[turn.person];
         let words = &rules().marked.words[turn.disposition as usize];
         let word = &words[usize::from(!turn.grown)][usize::from(person.female)];
-        self.event_add(
-            EventKind::Feeling,
-            Some(person.town),
-            &[turn.person],
-            Some(turn.cause),
-            format!("{} se ha vuelto {word}.", person.name(turn.person)),
-        );
+        let text = format!("{} se ha vuelto {word}.", person.name(turn.person));
+        let people = (person.town, &[turn.person][..]);
+        self.tell_inner(InnerNews::Change, people, Some(turn.cause), text);
     }
 }
 

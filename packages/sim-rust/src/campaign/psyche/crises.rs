@@ -67,6 +67,18 @@ impl Crisis {
     }
 }
 
+/// What an `EventKind::Feeling` tells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InnerNews {
+    /// Their character is no longer what it was.
+    Change,
+    Crisis(Crisis),
+    /// A long mourning came to an extreme, or out of it.
+    Mourning,
+    /// Somebody stayed with them in their worst days.
+    Stayed,
+}
+
 /// How somebody's collapses stand (`Mind::fall`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Fall {
@@ -74,6 +86,8 @@ pub(super) struct Fall {
     pub(super) times: u8,
     /// They have come to terms or hardened: from then on it takes a heavy blow to break them.
     ended: bool,
+    /// And it was by hardening: calm gives them back less.
+    hardened: bool,
     /// They have turned to God, and have not lost their faith since.
     turned: bool,
     /// What the collapses have worn away of what they can bear, until calm gives it back.
@@ -99,14 +113,31 @@ fn tell(world: &World, crisis: Crisis, actors: &[usize]) -> String {
 }
 
 impl Campaign {
+    /// What an event told of somebody's inner life, as it was marked when it was told; `None` for
+    /// anything else.
+    pub fn inner_news(&self, event: usize) -> Option<InnerNews> {
+        self.psyche.news.get(&event).copied()
+    }
+
     /// The crisis an event told; `None` for a change of character and for anything else.
-    pub fn crisis_told(&self, world: &World, event: usize) -> Option<Crisis> {
-        let event = self.event(event)?;
-        if event.kind != EventKind::Feeling {
-            return None;
+    pub fn crisis_told(&self, event: usize) -> Option<Crisis> {
+        match self.inner_news(event) {
+            Some(InnerNews::Crisis(crisis)) => Some(crisis),
+            _ => None,
         }
-        let mut kinds = Crisis::ALL.into_iter();
-        kinds.find(|&crisis| tell(world, crisis, &event.actors) == event.text)
+    }
+
+    /// Tells something of somebody's inner life, and marks what it is.
+    pub(super) fn tell_inner(
+        &mut self,
+        news: InnerNews,
+        (town, actors): (usize, &[usize]),
+        cause: Option<usize>,
+        text: String,
+    ) -> usize {
+        let told = self.event_add(EventKind::Feeling, Some(town), actors, cause, text);
+        self.psyche.news.insert(told, news);
+        told
     }
 
     /// Whoever can bear no more breaks. Someone with nothing left to remember that hurts goes on: a
@@ -226,13 +257,8 @@ impl Campaign {
         let actors: Vec<usize> = std::iter::once(person).chain(over.other).collect();
         let text = tell(world, crisis, &actors);
         let town = world.people[person].town;
-        let told = self.event_add(
-            EventKind::Feeling,
-            Some(town),
-            &actors,
-            Some(over.event),
-            text,
-        );
+        let news = InnerNews::Crisis(crisis);
+        let told = self.tell_inner(news, (town, &actors), Some(over.event), text);
         let mind = &mut self.psyche.minds[person];
         let mourned = mind.carries_a_death();
         mind.crisis = Some((crisis, told));
@@ -249,8 +275,10 @@ impl Campaign {
                 mind.fall.times = mind.fall.times.saturating_add(1);
                 mind.fall.worn = (mind.fall.worn + crises.mark.collapse).min(crises.mark.most);
             }
+            // It settles that story; what the collapses took, only calm gives back.
             Crisis::Acceptance | Crisis::Hardening => {
                 mind.fall.ended = true;
+                mind.fall.hardened = crisis == Crisis::Hardening;
             }
             Crisis::GivingUp => mind.settle(Memory::is_failure),
             Crisis::Vow | Crisis::Reconciliation => {
@@ -363,6 +391,13 @@ impl Mind {
         (crises.base + crises.per_resilience * resilience).saturating_sub(self.fall.worn)
     }
 
+    /// The percent that what they feel weighs on them: the ordinary, until a second collapse.
+    pub(super) fn sorer(&self) -> i32 {
+        let mark = &rules().crises.mark;
+        let beyond = self.fall.worn.saturating_sub(mark.collapse);
+        100 + i32::from(beyond) * i32::from(mark.heavier) / 100
+    }
+
     pub(super) fn is_worn(&self) -> bool {
         self.fall.worn > 0
     }
@@ -375,6 +410,11 @@ impl Mind {
         };
         if self.fall.worn > 0 && weeks > 0 && weeks.is_multiple_of(mark.calm_weeks) {
             let back = if dear { mark.dear } else { mark.calm };
+            let back = if self.fall.hardened {
+                (back * mark.hardened / 100).max(1)
+            } else {
+                back
+            };
             self.fall.worn = self.fall.worn.saturating_sub(back);
         }
     }

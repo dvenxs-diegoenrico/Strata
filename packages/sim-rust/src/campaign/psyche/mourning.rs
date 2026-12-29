@@ -271,7 +271,12 @@ impl Mind {
             None => fades,
             // The anger it became cools as any other.
             Some(Course::Long) if feeling != Feeling::Grief => fades,
-            Some(Course::Long) => i32::from((day / DAYS_PER_WEEK).is_multiple_of(rule.long_weeks)),
+            // The first blow eases as any does; what it settles at hardly leaves them.
+            Some(Course::Long) => {
+                let slow = i32::from((day / DAYS_PER_WEEK).is_multiple_of(rule.long_weeks));
+                let over = i32::from(self.feelings[feeling as usize]) - i32::from(rule.settles_at);
+                fades.min(over).max(slow)
+            }
             Some(course) => (fades * rule.fade[course as usize] as i32 / 100).max(1),
         }
     }

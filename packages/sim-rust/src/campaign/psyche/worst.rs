@@ -109,13 +109,8 @@ impl Campaign {
         let text = rule.stayed.replace("{nombre}", &name(person));
         let text = text.replace("{otro}", &name(who));
         let town = world.people[person].town;
-        let told = self.event_add(
-            EventKind::Feeling,
-            Some(town),
-            &[person, who],
-            Some(loss),
-            text,
-        );
+        let people = (town, &[person, who][..]);
+        let told = self.tell_inner(InnerNews::Stayed, people, Some(loss), text);
         self.psyche_tone(told, STAYED);
         self.psyche.mourning.stayed += 1;
         let mind = &mut self.psyche.minds[person];

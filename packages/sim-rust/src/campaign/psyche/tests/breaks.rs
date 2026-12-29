@@ -42,7 +42,7 @@ pub(super) fn breaks(world: &mut World, person: usize) -> (Crisis, usize, Vec<us
     carry(world, person, 1_000);
     week(world, person);
     let (kind, event) = crisis(world, person).expect("a crisis");
-    let said = world.campaign().unwrap().crisis_told(world, event.id);
+    let said = world.campaign().unwrap().crisis_told(event.id);
     assert_eq!(said, Some(kind), "{}", event.text);
     (kind, event.cause.unwrap(), event.actors[1..].to_vec())
 }

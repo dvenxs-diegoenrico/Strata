@@ -10,7 +10,7 @@ impl Campaign {
     /// feeling, or else what hurts them
     /// the most while it has just happened. `None` when there is nothing to add.
     pub fn weighed_lately(&self, world: &World, person: usize, crisis: usize) -> Option<String> {
-        self.crisis_told(world, crisis)?;
+        self.crisis_told(crisis)?;
         let told = self.event(crisis)?;
         let mind = self.mind(person).filter(|_| told.actors[0] == person)?;
         let within = |event: usize, day: u32| event < crisis && day + DAYS_PER_YEAR > told.day;

@@ -174,6 +174,7 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
         ("\"pride\": [0, 100]", "\"pride\": [100, 0]", "any.pride"),
         ("\"peace\": 20", "\"peace\": 0", "crises.peace"),
         ("\"most\": 180", "\"most\": 20", "crises.mark"),
+        ("\"hardened\": 50", "\"hardened\": 100", "crises.mark"),
         ("\"calmWeeks\": 24", "\"calmWeeks\": 0", "crises.mark"),
         (
             "\"longFrom\": 60",
@@ -191,7 +192,7 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "\"culprits\": [\"Peace\"]",
             "mourning.extremes.culprits",
         ),
-        ("\"longWeeks\": 2", "\"longWeeks\": 0", "mourning.longWeeks"),
+        ("\"longWeeks\": 4", "\"longWeeks\": 0", "mourning.longWeeks"),
         (
             "encerró en su duelo por {otro}",
             "encerró en su duelo",
@@ -201,6 +202,16 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "\"fromAge\": 18, \"afterDays\": 1344",
             "\"fromAge\": 17, \"afterDays\": 1344",
             "mourning.worst",
+        ),
+        (
+            "\"settlesAt\": 100",
+            "\"settlesAt\": 30",
+            "mourning.settlesAt",
+        ),
+        (
+            "\"drains\": 50",
+            "\"drains\": 100",
+            "mourning.extremes.drains",
         ),
         ("\"warnDays\": 28", "\"warnDays\": 7", "mourning.worst"),
         (

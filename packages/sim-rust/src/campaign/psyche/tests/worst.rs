@@ -3,6 +3,7 @@ use super::super::extremes::Extreme;
 use super::mourning::{griefs, long_mourning};
 use super::stress::{carry, week};
 use super::*;
+use crate::campaign::ties::Act;
 
 /// An adult with everything against them and nobody left, but for what `spare` takes away.
 fn at_the_edge(world: &mut World) -> (usize, usize) {
@@ -194,6 +195,51 @@ fn somebody_dear_stays_with_them() {
             );
         }
     }
+}
+
+/// The page's warning can be acted on, by what a player can really order: an hour with a neighbour
+/// each week makes a friend in time, and that friend stays.
+#[test]
+fn a_player_who_reads_the_warning_can_save_them() {
+    let lives = |visits: bool| {
+        let options = CampaignOptions {
+            choices: true,
+            ties: true,
+            ..ON
+        };
+        let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
+        campaign(&mut world).psyche.seen = campaign(&mut world).events.len();
+        let (person, _) = at_the_edge(&mut world);
+        let neighbour = neighbours(&world, 0, 9)[8];
+        aged(&mut world, neighbour, 30);
+        // Neither is a friend of the other yet.
+        campaign(&mut world).lives[person].opinions = vec![(neighbour, 41)];
+        campaign(&mut world).lives[neighbour].opinions = vec![(person, 32)];
+        world.follow(person).unwrap();
+        world.begin_year(person).unwrap();
+        for _ in 0..12 {
+            carry(&mut world, person, 1_000);
+            with(&mut world, |campaign, world| {
+                campaign.worst_days(world, person);
+                campaign.psyche_partings(world);
+            });
+            if world.people[person].died.is_some() {
+                return false;
+            }
+            if world.campaign().unwrap().mourning_totals().stayed > 0 {
+                return true;
+            }
+            // They read it on the page, and only then do something about it.
+            let page = world.campaign().unwrap().mind_view(&world, person).unwrap();
+            assert!(page.alone);
+            if visits {
+                world.talk(person, neighbour, Act::Talk).unwrap();
+            }
+            campaign(&mut world).day += DAYS_PER_WEEK;
+        }
+        unreachable!("one or the other within weeks");
+    };
+    assert!(lives(true) && !lives(false));
 }
 
 /// Somebody with only small children breaks as anyone does; nothing worse happens.

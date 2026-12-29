@@ -100,9 +100,11 @@ struct RawMark {
     collapse: u16,
     most: u16,
     blow_percent: u16,
+    heavier: u16,
     calm_weeks: u32,
     calm: u16,
     dear: u16,
+    hardened: u16,
 }
 
 /// What each collapse leaves in whoever goes through it.
@@ -113,10 +115,14 @@ pub(in super::super) struct Scar {
     pub(in super::super) most: u16,
     /// The percent of it that the heaviness of a new blow goes down.
     pub(in super::super) blow_percent: u16,
+    /// The percent more that all they feel weighs for each hundred worn away beyond one collapse.
+    pub(in super::super) heavier: u16,
     /// What so many weeks without breaking give back, and with somebody dear at home.
     pub(in super::super) calm_weeks: u32,
     pub(in super::super) calm: u16,
     pub(in super::super) dear: u16,
+    /// The percent of that for whoever hardened.
+    pub(in super::super) hardened: u16,
 }
 
 #[derive(Default, Deserialize)]
@@ -331,7 +337,12 @@ pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
         return Err("crises.peace: at least 1".into());
     }
     let mark = raw.mark;
-    if mark.most > raw.base || mark.collapse > mark.most || mark.blow_percent > 100 {
+    if mark.most > raw.base
+        || mark.collapse > mark.most
+        || mark.blow_percent > 100
+        || mark.heavier > 200
+        || mark.hardened >= 100
+    {
         return Err("crises.mark: no more than there is to lose".into());
     }
     if mark.calm_weeks == 0 || mark.calm == 0 || mark.dear < mark.calm {
@@ -411,6 +422,8 @@ pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
             collapse: mark.collapse,
             most: mark.most,
             blow_percent: mark.blow_percent,
+            heavier: mark.heavier,
+            hardened: mark.hardened,
             calm_weeks: mark.calm_weeks,
             calm: mark.calm,
             dear: mark.dear,

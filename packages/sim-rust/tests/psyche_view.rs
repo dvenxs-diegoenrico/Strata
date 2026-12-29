@@ -73,19 +73,6 @@ fn the_view_survives_the_dead_and_the_old() {
     assert!(hidden > 0 && named > 0, "{hidden} {named} robbed");
 }
 
-/// What is told of a life and is no crisis: a change, what a long mourning comes to and its end, and
-/// who stayed with somebody.
-const NO_CRISIS: [&str; 8] = [
-    " se ha vuelto ",
-    " se encerró en su duelo por ",
-    " no ha vuelto a parar desde que murió ",
-    " no perdona a quien gobierna la muerte de ",
-    " ha vuelto a descansar, por primera vez desde que murió ",
-    " ha dejado de vivir para la rabia por la muerte de ",
-    " ha vuelto a salir, después de encerrarse en su duelo por ",
-    " no se apartó de ",
-];
-
 #[test]
 fn the_summary_counts_every_crisis_and_shows_five_people() {
     let mut world = new_game(ON);
@@ -99,7 +86,7 @@ fn the_summary_counts_every_crisis_and_shows_five_people() {
         .collect();
     let crises = inner
         .iter()
-        .filter(|event| !NO_CRISIS.iter().any(|words| event.text.contains(words)))
+        .filter(|event| campaign.crisis_told(event.id).is_some())
         .count();
     assert!(crises > 0);
 

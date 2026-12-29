@@ -33,7 +33,7 @@ mod view;
 mod worst;
 mod wrongs;
 use character::birth_character;
-pub use crises::Crisis;
+pub use crises::{Crisis, InnerNews};
 pub use extremes::Extreme;
 pub use mourning::MourningTotals;
 use reach::Role;
@@ -310,6 +310,8 @@ pub(super) struct Psyche {
     /// of a friend or a rival. Only until the day is judged, too.
     before: BTreeMap<(usize, usize), i8>,
     mourning: MourningTotals,
+    /// By event: what each `EventKind::Feeling` told, marked where it is told.
+    news: BTreeMap<usize, InnerNews>,
     /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
     partings: Vec<(usize, usize)>,
     /// Every tone ever given, for the test of the places that give them.

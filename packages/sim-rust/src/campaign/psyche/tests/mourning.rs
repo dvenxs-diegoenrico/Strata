@@ -147,7 +147,7 @@ fn grief_fades_as_its_course_says_and_the_memory_stays_whole() {
         mind_.griefs[0].course = course;
         mind_.feelings[Feeling::Grief as usize] = 200;
         let weight = mind_.memories[0].weight;
-        for _ in 0..24 {
+        for _ in 0..48 {
             campaign(&mut world).day += DAYS_PER_WEEK;
             week(&mut world, person);
         }
@@ -159,7 +159,43 @@ fn grief_fades_as_its_course_says_and_the_memory_stays_whole() {
         holds < recovers && recovers < long,
         "{holds} {recovers} {long}"
     );
-    assert_eq!(long, 200 - 12);
+    // The first blow eases, as any; what it settles at is what hardly leaves.
+    let settles = i32::from(rules().mourning.settles_at);
+    assert!(
+        (settles - 12..=settles).contains(&i32::from(long)),
+        "{long}"
+    );
+}
+
+/// A long mourning weighs, and is no life of breaking: by itself nobody breaks over it in five years.
+/// With something else on top they can.
+#[test]
+fn a_long_mourning_alone_breaks_nobody() {
+    let after = |fear: u8| {
+        let mut world = island(1_100);
+        let (person, ..) = long_mourning(&mut world);
+        // Somebody they think well of, or it would be loneliness that broke them.
+        let friend = neighbours(&world, 0, 9)[8];
+        campaign(&mut world).lives[person]
+            .opinions
+            .push((friend, 60));
+        // No taste for work nor for shutting themselves away: no extreme.
+        make(&mut world, person, Disposition::Discipline, 100);
+        make(&mut world, person, Disposition::Belonging, 200);
+        make(&mut world, person, Disposition::Resilience, 60);
+        for _ in 0..5 * 48 {
+            campaign(&mut world).day += DAYS_PER_WEEK;
+            campaign(&mut world).lives[person].activity = Activity::Work;
+            let felt = &mut campaign(&mut world).psyche.minds[person].feelings;
+            felt[Feeling::Fear as usize] = felt[Feeling::Fear as usize].max(fear);
+            week(&mut world, person);
+        }
+        assert!(griefs(&world, person)[0].is_long());
+        assert!(feels(&world, person, Feeling::Grief) > 30);
+        mind(&world, person).crisis
+    };
+    assert_eq!(after(0), None);
+    assert!(after(150).is_some());
 }
 
 /// Whoever is angry over a death grieves under it, and it comes out as the anger cools.
@@ -178,12 +214,14 @@ fn under_the_anger_there_is_grief() {
     let both = [Feeling::Anger, Feeling::Grief].map(|feeling| feels(&world, person, feeling));
     assert!(both[0] < 160 && both[1] > 30, "{both:?}");
     assert!((190..=200).contains(&(both[0] + both[1])), "{both:?}");
+    // Then the grief settles where any long mourning does.
     for _ in 0..48 {
         campaign(&mut world).day += DAYS_PER_WEEK;
         week(&mut world, person);
     }
     assert_eq!(griefs(&world, person)[0].feeling, Feeling::Grief);
-    assert!(feels(&world, person, Feeling::Grief) > 100);
+    let settles = rules().mourning.settles_at;
+    assert!(feels(&world, person, Feeling::Grief) > settles - 15);
 }
 
 /// The longest rules: whoever is in one gains nothing from a lighter loss.
@@ -195,6 +233,8 @@ fn of_several_griefs_the_longest_rules() {
     lighter.course = Course::HoldsUp;
     let mind_ = &mut campaign(&mut world).psyche.minds[person];
     mind_.griefs.push(lighter);
+    // What it has settled at.
+    mind_.feelings[Feeling::Grief as usize] = rules().mourning.settles_at;
     let day = lighter.day;
     assert_eq!(mind_.mourns_at(Feeling::Grief, day, 10), 1);
     // And it says nothing of what else they feel.
@@ -357,6 +397,59 @@ fn each_collapse_leaves_a_mark_and_calm_gives_it_back() {
         mind.mend(Some(week * DAYS_PER_WEEK), false);
     }
     assert_eq!(mind.breaking_point(), whole);
+}
+
+/// An ending settles what they carried, and gives nothing back of what the collapses took: only calm
+/// does, and less to whoever hardened.
+#[test]
+fn no_ending_heals_and_the_hardened_heal_slower() {
+    use Disposition::{Resilience, Trust};
+    let after = |trust: u8, end: Crisis| {
+        let mut world = island(1_100);
+        let (person, ..) = super::breaks::mourner(&mut world);
+        make(&mut world, person, Trust, trust);
+        make(&mut world, person, Resilience, 60);
+        for _ in 0..2 {
+            assert_eq!(breaks(&mut world, person).0, Crisis::Collapse);
+            campaign(&mut world).day += rules().crises.quiet_days;
+        }
+        let worn = mind(&world, person).fall.worn;
+        assert_eq!(breaks(&mut world, person).0, end);
+        assert!(worn - mind(&world, person).fall.worn <= rules().crises.mark.dear);
+        let mut mind = mind(&world, person).clone();
+        for week in 1..=240 {
+            mind.mend(Some(week * DAYS_PER_WEEK), false);
+        }
+        (worn, mind.fall.worn)
+    };
+    let (terms, hard) = (after(200, Crisis::Acceptance), after(20, Crisis::Hardening));
+    assert_eq!(terms.0, hard.0);
+    assert!(terms.1 < hard.1 && hard.1 < hard.0, "{terms:?} {hard:?}");
+}
+
+/// What anyone would bear after a collapse is too much after two: everything weighs more on them.
+#[test]
+fn after_two_collapses_everything_weighs_more() {
+    let load = |collapses: u16| {
+        let mut world = island(1_100);
+        let person = neighbours(&world, 0, 1)[0];
+        let friend = neighbours(&world, 0, 9)[8];
+        campaign(&mut world).lives[person].opinions = vec![(friend, 60)];
+        campaign(&mut world).psyche.minds[person].fall.worn =
+            rules().crises.mark.collapse * collapses;
+        super::stress::carry(&mut world, person, 200);
+        for _ in 0..20 {
+            campaign(&mut world).lives[person].activity = Activity::Work;
+            let felt = &mut campaign(&mut world).psyche.minds[person].feelings;
+            *felt = [0; 10];
+            felt[Feeling::Fear as usize] = 190;
+            week(&mut world, person);
+        }
+        mind(&world, person).stress
+    };
+    assert_eq!(load(0), load(1));
+    assert!(load(1) <= 200 && load(2) > 200, "{} {}", load(1), load(2));
+    assert!(load(3) > load(2));
 }
 
 /// It takes less to break anew whoever has collapsed, but never a trifle.

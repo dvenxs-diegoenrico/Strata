@@ -191,7 +191,7 @@ impl Campaign {
         let text = text.replace("{nombre}", &name(person));
         let text = text.replace("{otro}", &name(grief.dead));
         let (town, actors) = (world.people[person].town, [person, grief.dead]);
-        self.event_add(EventKind::Feeling, Some(town), &actors, Some(why), text)
+        self.tell_inner(InnerNews::Mourning, (town, &actors), Some(why), text)
     }
 }
 

@@ -23,6 +23,7 @@ pub(super) struct RawMourning {
     long_from: i32,
     losses_days: u32,
     fade: BTreeMap<String, u32>,
+    settles_at: u8,
     long_weeks: u32,
     faded_under: u8,
     years: u32,
@@ -63,6 +64,7 @@ struct RawExtremes {
     anger: u8,
     faith_from: u8,
     cools: i8,
+    drains: u32,
     kinds: BTreeMap<String, RawExtreme>,
 }
 
@@ -106,7 +108,9 @@ pub(in super::super) struct Mourning {
     pub(in super::super) losses_days: u32,
     /// The percent of the usual a loss fades in a week, for those who hold up and who recover.
     pub(in super::super) fade: [u32; 2],
-    /// In a long mourning it loses one point every so many weeks.
+    /// What the first blow of a long mourning eases to, at the ordinary pace.
+    pub(in super::super) settles_at: u8,
+    /// From there it loses one point every so many weeks.
     pub(in super::super) long_weeks: u32,
     /// A long mourning is over when so little is left of it, or after so many years.
     pub(in super::super) faded_under: u8,
@@ -124,6 +128,8 @@ pub(in super::super) struct Mourning {
     pub(in super::super) faith_from: u8,
     /// How much colder whoever shuts themselves away grows, and whoever blames their ruler.
     pub(in super::super) cools: i8,
+    /// The percent of the usual that eases in whoever cannot stop.
+    pub(in super::super) drains: i32,
     /// By `Extreme`.
     pub(in super::super) extremes: [Way; Extreme::ALL.len()],
     pub(in super::super) worst: Worst,
@@ -227,12 +233,18 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
     if raw.recovers_from >= raw.long_from {
         return Err("mourning.recoversFrom: under longFrom".into());
     }
+    if raw.settles_at <= raw.faded_under {
+        return Err("mourning.settlesAt: over fadedUnder, or none lasts".into());
+    }
     if raw.long_weeks == 0 || raw.years == 0 {
         return Err("mourning.longWeeks, mourning.years: at least 1".into());
     }
     if raw.extremes.cools < 1 {
         return Err("mourning.extremes.cools: at least 1".into());
     }
+    let drains = i32::try_from(raw.extremes.drains).ok();
+    let drains = drains.filter(|by| (0..100).contains(by));
+    let drains = drains.ok_or("mourning.extremes.drains: under 100, or they do not wear out")?;
     let mut lifts = Vec::new();
     for lift in raw.lifts {
         let field = format!("mourning.lifts.{}", lift.kind);
@@ -287,6 +299,7 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
         long_from: raw.long_from,
         losses_days: raw.losses_days,
         fade: by_key("mourning.fade", &courses.map(|(_, key)| key), raw.fade)?,
+        settles_at: raw.settles_at,
         long_weeks: raw.long_weeks,
         faded_under: raw.faded_under,
         years: raw.years,
@@ -298,6 +311,7 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
         anger: raw.extremes.anger,
         faith_from: raw.extremes.faith_from,
         cools: raw.extremes.cools,
+        drains,
         extremes: extremes.try_into().expect("one for each"),
         worst: Worst {
             from_age: worst.from_age,
@@ -334,7 +348,6 @@ fn causes(names: &[String]) -> Result<Vec<DeathCause>, String> {
             "accident" => DeathCause::Accident,
             "childbirth" => DeathCause::Childbirth,
             "war" => DeathCause::War,
-            "suicide" => DeathCause::Suicide,
             _ => {
                 return Err(format!(
                     "mourning.sum.suddenCauses: no such cause as {name}"

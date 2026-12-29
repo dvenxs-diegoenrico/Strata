@@ -134,13 +134,19 @@ impl Mind {
         let devotion = self.character[Disposition::Devotion as usize];
         let rested = tuning.restful.contains(&last)
             || last == Activity::Pray && devotion >= tuning.pray_from;
-        // Whoever cannot stop works off nothing.
+        // In whoever cannot stop it eases less.
         let extreme = self.extreme().map(|(extreme, ..)| extreme);
         let restless = extreme == Some(Extreme::Toil);
-        let change = nearest(sum(&tuning.burdens), tuning.burden_per)
+        let eases = tuning.always + if rested { tuning.rest } else { 0 };
+        let eases = if restless {
+            nearest(eases * rules().mourning.drains, 100)
+        } else {
+            eases
+        };
+        let burdens = sum(&tuning.burdens) * self.sorer() / 100;
+        let change = nearest(burdens, tuning.burden_per)
             - nearest(sum(&tuning.reliefs), tuning.relief_per)
-            - if restless { 0 } else { tuning.always }
-            - if rested && !restless { tuning.rest } else { 0 };
+            - eases;
         self.stress = (i32::from(self.stress) + change).clamp(0, MOST.into()) as u16;
     }
 
