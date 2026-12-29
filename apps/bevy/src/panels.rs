@@ -508,23 +508,36 @@ pub fn panel_clicks(
     }
 }
 
+/// What the button under the cursor would do: the stage shows an option before it is chosen.
+#[derive(Resource, Default)]
+pub struct Pointed(pub Option<Action>);
+
+/// A button as the cursor finds it: what it does, where it is and its shade.
+type Pressable = (
+    Option<&'static Press>,
+    &'static ComputedNode,
+    &'static UiGlobalTransform,
+    &'static mut BackgroundColor,
+    &'static Base,
+    Option<&'static Lit>,
+);
+
 /// Shade the button under the cursor.
 pub fn panel_hover(
     windows: Query<&Window, With<PrimaryWindow>>,
-    mut pressable: Query<(
-        &ComputedNode,
-        &UiGlobalTransform,
-        &mut BackgroundColor,
-        &Base,
-        Option<&Lit>,
-    )>,
+    mut pointed: ResMut<Pointed>,
+    mut pressable: Query<Pressable>,
 ) {
     let cursor = windows
         .iter()
         .next()
         .and_then(Window::physical_cursor_position);
-    for (node, transform, mut back, base, lit) in &mut pressable {
+    pointed.0 = None;
+    for (press, node, transform, mut back, base, lit) in &mut pressable {
         let over = cursor.is_some_and(|at| node.contains_point(*transform, at));
+        if over {
+            pointed.0 = press.map(|press| press.0).or(pointed.0);
+        }
         let want = if over {
             lit.map_or(HOVER, |lit| lit.0)
         } else {

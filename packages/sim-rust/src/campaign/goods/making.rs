@@ -84,6 +84,21 @@ pub(super) struct Hands {
 const WORK_DAYS: [u32; 2] = [0, 3];
 
 impl Campaign {
+    /// The oven or the hand mill that a home is having made, and how far it has got. A thing that
+    /// is only being mended is not here.
+    pub fn raising_thing(&self, household: usize) -> Option<(Thing, Raising)> {
+        let mut works = self.goods.homes.works.iter();
+        let work = works.find(|work| work.home == household && !work.mend)?;
+        let (gather, build) = days_of(work.thing, false);
+        let raising = Raising {
+            left: work.gather + work.build,
+            of: gather + build,
+            builder: work.quote.builder,
+            helpers: vec![work.gatherer],
+        };
+        Some((work.thing, raising))
+    }
+
     /// Whether a person can give days of work: of an age, and nobody's doctor.
     pub(super) fn can_work(&self, world: &World, id: usize) -> bool {
         let person = &world.people[id];

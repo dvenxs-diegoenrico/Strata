@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 mod about;
 mod accusation;
 mod card;
+mod concern;
 mod leaving;
 mod levy;
 mod matches;
@@ -36,6 +37,7 @@ use self::card::{coins, Face};
 use self::leaving::Leaving;
 use self::rules::rules;
 
+pub use concern::Concern;
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
 pub(super) use theft::STEAL;

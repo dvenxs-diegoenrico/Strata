@@ -25,11 +25,12 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Atuendos | `atuendos` | 27 (los cuatro oficios en los seis aspectos que no son el agrario, y el vecino en los tres nuevos) | `figures.rs` |
 | Eras | `eras` | 22 (ayuntamiento y seis edificios de oficio, en tres aspectos, y el aerogenerador) | `eras.rs` |
 | Procesos | `procesos` | 28 (cuatro edificios en siete momentos de su vida) | `stages.rs` |
+| Hornos y cervecerías | `hornos` | 13 (el horno del pueblo y la cervecería, un aspecto por era) | `shops.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 16 (garza, nenúfares, pasaderas, cascada, puentes de madera, piedra y acero, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
 
-Total: 390 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 403 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
@@ -567,6 +568,14 @@ escenas de la página de cierre. Para verlas: `--captura libros.png --panel hist
 cuente esa historia, a veces dos o tres minutos) y `--captura fin.png --panel fin --escena ultimo-dia --cuadros 90`. Claves de historia: `dinastia
 trono caida huerfano rivales magnate quiebra funeral victoria diques desastre cumbre desgracia aguante empezar juntos enemigos apagada hijos
 tronco traicion robos inocente ladron tronos libros`; del final: `ultimo-dia epocas gente`.
+
+## Las escenas de las decisiones
+
+`seats/choice/` tiene una función por asunto (`need.rs` las cartas de necesidad, `door.rs` lo que pasa a la puerta de alguien, `trades.rs` los oficios,
+`town.rs` la plaza), que recibe la opción o ninguna. `Board` monta la escena: no pone a nadie dos veces ni a quien ha muerto. Para verlas:
+`--decisiones --captura tentacion.png --panel tentacion --escena tentacion:1 --cuadros 110` (sin `:1`, la situación). Panel y clave de escena:
+`hambre dolencia puesto-perdido tentacion pedida plaza acusacion gravamen marcharse alzamiento` son iguales; `ascenso` enseña `oferta` o `plaza`, la que llegue antes, `vecino`
+enseña `a-la-puerta` y `oficio` enseña `primer-oficio`.
 
 ## Las imágenes del menú
 

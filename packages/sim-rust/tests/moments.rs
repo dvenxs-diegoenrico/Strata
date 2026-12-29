@@ -1,6 +1,6 @@
 //! Moments (`data/people/moments.json`, option `choices`): the decisions a followed life is asked
 //! about, and that everyone else takes alone.
-use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind, MomentKind};
+use strata_sim::campaign::{CampaignOptions, Concern, Difficulty, EventKind, MomentKind};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
 
@@ -251,4 +251,27 @@ fn a_refused_match_does_not_come_back() {
         most = most.max(refused.len());
     }
     assert!(most >= 2, "nobody was asked twice");
+}
+
+/// Whoever draws a card asks what it is about: the person it names, and nothing the card keeps.
+#[test]
+fn what_a_card_is_about_is_whom_it_names() {
+    for label in ["Avisar", "Casarse"] {
+        let (world, id) = until_asked(label);
+        let about = world.concern(id).expect("a card waits");
+        let other = match about {
+            Concern::Temptation { owner } => owner,
+            Concern::Match { other } => other,
+            _ => panic!("{label} is about {about:?}"),
+        };
+        assert!(other != id && world.alive(other));
+        let card = world.moment(id).unwrap();
+        let name = world.person(other).name(other);
+        let words = card.options.iter().map(|option| option.cost.as_str());
+        let told: Vec<&str> = words.chain([card.situation.as_str()]).collect();
+        assert!(told.iter().any(|text| text.contains(&name)), "{told:?}");
+    }
+    let calm = game(3);
+    let nobody = calm.residents(0).find(|&id| calm.card(id).is_none());
+    assert_eq!(calm.concern(nobody.unwrap()), None);
 }

@@ -22,7 +22,7 @@ pub(super) use homes::at_the_table;
 pub use homes::{HomeTotals, Owned, Skill, Thing};
 pub use making::{Quote, Way};
 pub use neighbours::{GoodsTotals, Order};
-pub use view::BreadWays;
+pub use view::{BreadWay, BreadWays, Raising};
 pub use workshops::{BeerTotals, Missing, ShopTotals, Workshop, WorkshopKind};
 
 /// How far a town has come in making things for others. Stable order.

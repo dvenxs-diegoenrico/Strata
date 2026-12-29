@@ -117,6 +117,7 @@ impl Plugin for StrataPlugin {
                 image: Handle::default(),
             })
             .init_resource::<library::Library>()
+            .init_resource::<panels::Pointed>()
             .init_resource::<roads::Paths>()
             .init_resource::<deeds::MapBy>()
             .insert_resource(Sim::with(
