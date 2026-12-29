@@ -1350,6 +1350,7 @@ pub(crate) fn window(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32) {
         b.color("wood_mid"),
     );
     let ([x, y], w, h, rim) = (at, size[0] / 2.0, size[1], 0.005);
+    b.opening(x, y, size[0], size[1], z);
     front(
         b,
         [x - w - rim, x + w + rim],
@@ -2059,6 +2060,7 @@ fn frame(b: &mut Builder) {
 /// A pane of glass on a front wall with a pale frame: the cheap window of a house with many.
 pub(crate) fn pane(b: &mut Builder, x: f32, y: f32, size: [f32; 2], z: f32) {
     let (frame, glass) = (b.color("bone"), b.color("window_glass"));
+    b.opening(x, y, size[0], size[1], z);
     front(
         b,
         [x - size[0] / 2.0 - 0.003, x + size[0] / 2.0 + 0.003],

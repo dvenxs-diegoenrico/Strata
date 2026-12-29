@@ -37,6 +37,7 @@ pub mod look;
 pub mod march;
 pub mod mirror;
 pub mod names;
+pub mod openings;
 pub mod pack;
 pub mod palette;
 pub mod panels;

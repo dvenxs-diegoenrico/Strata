@@ -46,6 +46,7 @@ use strata_bevy::lab::{Bench, Islands, LabPlugin};
 use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
+use strata_bevy::openings;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
@@ -142,6 +143,8 @@ struct Capture {
     crisis: bool,
     /// Show every working building in every town, to see the models in place (`--oficios si`).
     trades: bool,
+    /// Every keeper's door open or shut, and whether it is dusk (`--puertas`).
+    doors: Option<(bool, bool)>,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
     /// Show this scene of the followed life with `--panel vida`, or of the family with
@@ -244,6 +247,10 @@ fn main() -> AppExit {
         if capture.trades {
             app.insert_resource(yard::Preview(Some(Yard::FULL)));
         }
+        if let Some((open, dusk)) = capture.doors {
+            app.insert_resource(openings::Doors::all(open))
+                .insert_resource(openings::Dusk(dusk));
+        }
         if let Some(view) = capture.catalog {
             app.add_plugins(CatalogPlugin(view));
         }
@@ -318,6 +325,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     focus: None,
                     crisis: false,
                     trades: false,
+                    doors: None,
                     load: false,
                     scene: None,
                     lab: None,
@@ -467,6 +475,16 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .filter(|look| (1..=7).contains(look))
                     .ok_or("--era espera de 1 (Orígenes) a 7 (Horizonte): el aspecto de esa era")?;
                 strata_bevy::scenery::preview_look(look - 1);
+            }
+            // Every keeper's door open, shut, or open with the lamps of dusk.
+            "--puertas" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.doors = Some(match value.as_str() {
+                    "abiertas" => (true, false),
+                    "tarde" => (true, true),
+                    "cerradas" => (false, false),
+                    _ => return Err("--puertas espera abiertas, cerradas o tarde"),
+                });
             }
             "--crisis" | "--oficios" | "--cargar" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;

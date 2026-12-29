@@ -107,6 +107,9 @@ pub struct Yard {
     pub brewery: bool,
     /// Its mill, its oven or its brewery has nobody at work: no sail turns and nothing smokes.
     pub still: [bool; 3],
+    /// Buildings whose keeper is away today, a bit each of `openings::KEPT`: nothing smokes in
+    /// them and no sail turns.
+    pub shut: u16,
     /// How far up its mill, its oven and its brewery are (`stages::PARTS` when they stand), where
     /// the simulation raises them day by day.
     pub raised: Option<[u8; 3]>,
@@ -131,6 +134,7 @@ impl Yard {
         bakery: true,
         brewery: true,
         still: [false; 3],
+        shut: 0,
         raised: None,
     };
 
@@ -162,7 +166,11 @@ impl Yard {
 
     /// Whether a building that works somebody's days has nobody in it today.
     fn is_still(self, id: &str) -> bool {
-        (0..3).any(|kind| SHOPS[kind] == id && self.still[kind])
+        let shut = crate::openings::KEPT
+            .iter()
+            .position(|kept| *kept == id)
+            .is_some_and(|bit| self.shut & (1 << bit) != 0);
+        shut || (0..3).any(|kind| SHOPS[kind] == id && self.still[kind])
     }
 
     /// How far up a workshop is by the simulation's own account of its building site.
@@ -471,6 +479,21 @@ struct Ground {
     /// The footings, which follow the slope under each building and so are each their own: one
     /// mesh for each town and a last one for the works outside.
     footings: [ReliefMesh; MAX_TOWNS + 1],
+    /// Where each town's working buildings stand.
+    spots: Vec<Spot>,
+}
+
+/// A town's building where it is drawn: which, in what form, and how it stands.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub town: usize,
+    /// The model of the agrarian era, which names the building whatever its look.
+    pub building: &'static str,
+    pub model: &'static str,
+    pub look: u8,
+    pub at: Point,
+    pub yaw: f32,
+    pub scale: f32,
 }
 
 /// Every working building, pile of sacks and work site, set down where it goes.
@@ -505,15 +528,18 @@ fn laid(
         found(earthwork, terrain, &point, span, at, yaw, 1.0, earth);
         earthwork.normals.pop();
         earthwork.colors.pop();
+        let at = earthwork.positions.pop().unwrap_or(at);
         out.stands.push(Stand {
             form,
-            at: earthwork.positions.pop().unwrap_or(at),
+            at,
             yaw,
             scale: 1.0,
             beat: 0,
         });
+        (at, yaw)
     };
     let mut sacks = Vec::new();
+    let mut spots = Vec::new();
     for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
@@ -536,7 +562,16 @@ fn laid(
             // A town's work is housed as its era builds.
             let drawn = kit::forms::in_look(id, look);
             let life = yards.life_of(town, id);
-            raise(town, Form::new(drawn, Coat::Grown, life, moves), tile);
+            let (at, yaw) = raise(town, Form::new(drawn, Coat::Grown, life, moves), tile);
+            spots.push(Spot {
+                town,
+                building: id,
+                model: drawn,
+                look,
+                at,
+                yaw,
+                scale: 1.0,
+            });
             if id == "building_granary" {
                 let at = scenery::tile_point(terrain, tile);
                 for pile in 0..yard.sacks {
@@ -569,7 +604,19 @@ fn laid(
         raise(MAX_TOWNS, works, site.tile);
     }
     out.stands.extend(sacks);
+    out.spots = spots;
     out
+}
+
+/// Where every town's working buildings stand, as they are drawn.
+pub fn spots(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    houses: &Houses,
+    yards: &Yards,
+) -> Vec<Spot> {
+    laid(terrain, palette, climate, houses, yards).spots
 }
 
 /// Every working building, pile of sacks and work site as one mesh.
@@ -618,6 +665,7 @@ pub struct YardPlugin;
 impl Plugin for YardPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Preview>()
+            .add_plugins(crate::openings::OpeningsPlugin)
             .add_systems(Update, show_yards);
     }
 }
@@ -633,7 +681,13 @@ struct Kept {
     earth: Cast,
 }
 
-fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: Local<Kept>) {
+fn show_yards(
+    mut stage: Stage,
+    sim: Res<Sim>,
+    preview: Res<Preview>,
+    doors: Res<crate::openings::Doors>,
+    mut kept: Local<Kept>,
+) {
     let world = sim.world();
     let (Some(campaign), Some(paints)) = (world.campaign(), stage.paints.as_ref()) else {
         return;
@@ -643,7 +697,7 @@ fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: 
     kept.troupe.work(&mut stage);
     let step = motion::step_at(crate::people::stepped(stage.time.elapsed_secs()));
     let moment = (sim.generation(), campaign.day(), step);
-    if kept.moment.replace(moment) == Some(moment) {
+    if kept.moment.replace(moment) == Some(moment) && !doors.is_changed() {
         return;
     }
     let mut yards = Yards::of(world);
@@ -652,6 +706,9 @@ fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: 
     }
     kept.seen
         .note(&mut yards, campaign.day(), &Eras::of(campaign));
+    for (town, yard) in yards.towns.iter_mut().enumerate() {
+        yard.shut = doors.shut(town);
+    }
     let (houses, climate) = (Houses::of(world), Climate::of(world));
     let key = (yards, sim.generation(), houses, climate.settled);
     if kept.key.as_ref() != Some(&key) {

@@ -472,6 +472,8 @@ pub(crate) struct Builder<'a> {
     pub(crate) step: Option<u32>,
     /// The doors of the model, as they were drawn: for whoever shuts them (`openings`).
     pub(crate) doors: Vec<Doorway>,
+    /// Its windows, noted the same way.
+    pub(crate) windows: Vec<Doorway>,
 }
 
 /// A door on a front wall that faces +z: the middle of its sill, its size and how far out the
@@ -514,7 +516,19 @@ impl<'a> Builder<'a> {
             missing: Default::default(),
             step: None,
             doors: Vec::new(),
+            windows: Vec::new(),
         }
+    }
+
+    /// Notes that there is a window here (`x` its middle, `y` its sill).
+    pub(crate) fn opening(&mut self, x: f32, y: f32, width: f32, height: f32, z: f32) {
+        self.windows.push(Doorway {
+            x,
+            y,
+            width,
+            height,
+            z,
+        });
     }
 
     /// Notes that there is a door here (`at` the x and y of its sill).

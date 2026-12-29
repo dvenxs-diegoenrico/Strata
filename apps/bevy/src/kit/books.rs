@@ -96,6 +96,7 @@ fn shelves(b: &mut Builder, x: [f32; 2], y: [f32; 2], z: f32, rows: usize) {
 /// A window of the library: its frame and the shelves behind the glass.
 fn book_window(b: &mut Builder, x: f32, y: f32, size: [f32; 2], z: f32, frame: Color) {
     let (w, h) = (size[0] / 2.0, size[1]);
+    b.opening(x, y, size[0], size[1], z);
     front(
         b,
         [x - w - 0.004, x + w + 0.004],
