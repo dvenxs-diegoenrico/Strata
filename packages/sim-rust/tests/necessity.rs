@@ -30,6 +30,7 @@ const ALONE: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
+    psyche: false,
     ..ON
 };
 const NEITHER: CampaignOptions = CampaignOptions {

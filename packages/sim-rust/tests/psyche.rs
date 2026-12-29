@@ -14,6 +14,10 @@ const ON: CampaignOptions = CampaignOptions {
     psyche: true,
     ..CampaignOptions::GAME
 };
+const OFF: CampaignOptions = CampaignOptions {
+    psyche: false,
+    ..ON
+};
 
 /// The first flag word, and the end of the twelve words of every save, where the optional ones
 /// begin: the last month of a long game, the second flag word and the level of this layer.
@@ -211,7 +215,7 @@ fn a_header_cut_short_is_refused() {
 
 #[test]
 fn without_the_layer_nobody_has_a_mind() {
-    let world = game(3, 1, CampaignOptions::GAME);
+    let world = game(3, 1, OFF);
     let campaign = world.campaign().unwrap();
     assert!(world.people().all(|(id, _)| campaign.mind(id).is_none()));
 }
@@ -283,7 +287,7 @@ fn same_minds(one: &World, other: &World) -> bool {
 /// `tests/bends.rs`.)
 #[test]
 fn the_layer_rolls_no_dice() {
-    let (with, without) = (game(9, 3, ON), game(9, 3, CampaignOptions::GAME));
+    let (with, without) = (game(9, 3, ON), game(9, 3, OFF));
     let of = |world: &World, kind: EventKind| -> Vec<(u32, Option<usize>, String)> {
         let events = world.campaign().unwrap().events();
         let told = events.filter(|event| event.kind == kind);
@@ -349,7 +353,7 @@ fn a_game_with_the_layer_repeats_itself() {
 /// does something.
 #[test]
 fn the_layer_changes_the_island() {
-    let (with, without) = (game(9, 5, ON), game(9, 5, CampaignOptions::GAME));
+    let (with, without) = (game(9, 5, ON), game(9, 5, OFF));
     assert_ne!(replay::state_digest(&with), replay::state_digest(&without));
     let campaign = with.campaign().unwrap();
     let explained = with.people().any(|(id, _)| {

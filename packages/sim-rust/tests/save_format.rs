@@ -139,11 +139,13 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             posts: false,
             holdings: false,
             ties: false,
+            psyche: false,
             ..CampaignOptions::GAME
         },
     ));
     assert_eq!(word(&before, EXTRA) >> 31, 0);
-    assert_eq!(before.len() + 4, bytes.len());
+    // The word itself, and the level of the inner life after it.
+    assert_eq!(before.len() + 8, bytes.len());
     let forged = with_word(&before, EXTRA, word(&before, EXTRA) | 1 << 31);
     assert_eq!(
         replay::restore(&forged).err(),
@@ -197,6 +199,7 @@ fn older_saves_still_load_but_cannot_be_checked() {
         posts: false,
         holdings: false,
         ties: false,
+        psyche: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);
