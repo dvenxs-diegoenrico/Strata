@@ -342,9 +342,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (loss of faith, a vow, making peace, giving up an ambition, turning to God, a second wind; collapse is for the rest). Whoever has collapsed twice does not a third time, unless a
   blow of `heavyFrom` fell on them within the year: they come to terms or harden (`endings`), what they carried is `settled` (remembered, weighs nothing) and only a blow like that breaks
   them again. `Memory::settled` comes undone when it befalls them again. A new way to break needs its row, its place in `order`, a label in `view.crises` and tests in `tests/breaks.rs`.
-  Each collapse leaves a mark (`crises.mark`): a lower breaking point and a lighter blow is enough, and calm gives it back.
+  Each collapse leaves a mark (`crises.mark`): a lower breaking point, a lighter blow is enough and, from the second on, everything weighs more (`heavier`). No ending gives it back: only calm does, sooner with
+  somebody dear at home and more slowly to whoever hardened. A `Feeling` event is told through `tell_inner`, which marks what it is (`InnerNews`): never tell one with `event_add`, nor know a crisis by its text.
   Grief takes a course (`psyche/mourning.rs`, `mourning` in the data; who holds up, who recovers, who mourns for years) from a sum of who they were born, whom they lost and
-  whom they have left; a birth at home, a wedding, a friend, coming to terms, company or years lift a long one, and the cause is kept (`Grief::lifted`). After a year a few go to an
+  whom they have left; a birth at home, a wedding, a friend, coming to terms, company or years lift a long one, and the cause is kept (`Grief::lifted`). A long one eases down to `settlesAt` and stays there for years: by itself it breaks nobody. After a year a few go to an
   extreme (`extremes.rs`: blame, toil, shutting themselves away). The rarest end (`worst.rs`, `DeathCause::Suicide`) needs everything at once, never under 18, warns on the page weeks before and is prevented by
   anybody dear in town. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
   mentioned. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.

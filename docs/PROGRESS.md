@@ -8,29 +8,40 @@
 - **El duelo tiene curso** (`psyche/mourning.rs`): quien pierde a uno de los suyos lo sobrelleva, cae y se recupera, o lo arrastra años, según cómo nació, cuánto lo quería y a quién le queda. El largo lo
   levantan un nacimiento en casa, una boda, un amigo, aceptarlo, la compañía o los años, y la ficha dice cuál. Bajo la rabia de un duelo largo hay pena, y sale cuando la rabia se enfría.
 - **Extremos** (`extremes.rs`), tras un año: vivir para la culpa de alguien que sí tuvo parte, no parar de trabajar, encerrarse. Se cuenta cuándo empieza y cuándo acaba.
-- **Quebrarse deja huella:** cada derrumbe baja el aguante y lo fuerte que ha de ser un golpe nuevo; la calma lo devuelve, antes con alguien querido en casa.
-- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa semanas antes, y basta alguien querido en el pueblo para evitarlo. Solo se dice que ocurrió. La guía lo avisa en una línea.
+- **Un duelo largo pesa años, pero solo no quiebra a nadie:** se calma hasta quedarse en poco, y quien no para de trabajar se desgasta en vez de caer sin remedio.
+- **Quebrarse deja huella:** cada derrumbe baja el aguante y, desde el segundo, todo pesa más. Aceptarlo asienta aquella historia, no la huella: esa solo la quita la calma, antes con alguien querido en casa y más despacio a quien se endureció.
+- **El consuelo cambia a quien lo recibe**, y lo que se cuenta de la vida interior lleva su marca desde que se cuenta (`Campaign::inner_news`), en vez de reconocerse por el texto.
+- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa semanas antes, y basta alguien querido en el pueblo para evitarlo: quien juega puede conseguirlo visitando a un vecino a tiempo (probado). Solo se dice que ocurrió. La guía lo avisa en una línea.
 - **Casa, tierra, renta y desahucio se sienten** (`holdings/felt.rs`), y los ocho fallos y nueve hallazgos de revisión de 8e.
 
-**Medido** (`game,psyche`, 100 años, commit `edc049da`). Islas 1-16, con las que se ajustó → islas 17-32, que no se miraron:
-| | meta | 1-16 | 17-32 |
-|---|---|---|---|
-| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,5 / 25,7 / **9,8** | 63,9 / 25,9 / 10,2 |
-| extremos | 2-6 %, cada uno en casi todas | 4,2 %, 16 de 16 | 4,4 %, 16 de 16 |
-| suicidios, de las muertes de adultos | 0,05-0,2 %, ninguno en algunas | 0,15 % (51; una isla sin ninguno); 114 salvados | 0,15 % (51; ninguna sin); 102 salvados |
-| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,1 % | 2,7 % |
-| otra crisis tras el 1.er / 2.º derrumbe | claramente más tras el 2.º | **83 / 81 %** | **82 / 79 %** |
+**Medido** (`GAME` con `psyche`, 100 años, commit `e226a4eb`: ya con los oficios de la tierra, los cargos y `lore`). Islas 33-48, que no se usaron para ajustar:
+| | meta | islas 33-48 |
+|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,4 / 25,3 / 10,4 |
+| extremos | 2-6 %, cada uno en casi todas | 4,3 %, 16 de 16 |
+| el final más raro, de las muertes de adultos | 0,05-0,2 %, ninguno en algunas | 0,07 % (23; tres islas sin ninguno); 51 salvados |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,3 % |
+| otra crisis en diez años tras el 1.er / 2.º derrumbe | más tras el 2.º | 74 / 82 % |
 
-En 12 islas el amor explica el **38,5 %** de los cambios de carácter (meta: más de 40), los logros 11,3 y las traiciones 1,0; la deriva mayor es de 10,7 puntos de media (orgullo) y de 14,4 en una isla. Contra `game`: motines
-12,5 → 4,8, protestas 51,5 → 22,4 y guerras 4,4 → 1,8 por isla; **quien sabe leer baja del 57 al 45 %**.
+En 12 de esas islas el amor explica el 41,3 % de los cambios de carácter, los logros 11,5 y las traiciones 0,9; la deriva mayor es de 9,9 puntos de media (disciplina) y 12,7 en una isla.
+**Se quiebra el 2,7 % de todos los que han vivido.** Quitando una cosa cada vez (islas 33-40): sin duelos largos, 0,9 %; sin el trabajo que no descansa, 1,9 %; sin la huella, igual (2,7 %), pero entonces el segundo derrumbe ya no
+trae más crisis que el primero.
 
-**No cumple.** El amor se queda en 38,5 %: la propiedad trajo razones nuevas, y sus filas de siempre no se han tocado para llegar. Quien se derrumbó dos veces no vuelve a quebrarse más que quien lo hizo una: el final de 8d le asienta
-lo que carga, y pesa tanto como la huella. **Y se quiebra mucha más gente:** en ocho islas, 487 personas antes de este duelo y 1 869 ahora (3,6 % de todos los que han vivido).
+**La ira y los oficios nuevos.** `psyche_century` vive otra vez todas las reglas del juego: la ira manda en el 38,5 % de los años de adulto (límite 40), 0,7 puntos más que sin los oficios. No viene de ellos: son los robos, el hambre,
+las muertes que se achacan a Dios y las multas, como antes. Lo que cuentan los oficios nuevos usa las filas de `Career`, que ya tenían tono.
+
+**Leer.** Antes de `lore` leía menos gente con `psyche` porque las penas y los miedos llevan las semanas a otras cosas y nadie estudia por ellos; ya pasaba antes de estas tareas, y es una regla con sentido. Con `lore` casi no queda:
+925 → 904 por mil en las islas 1-12 y 924 → 926 en las 33-44, dentro del azar.
+
+**Contra `game`**, por isla y siglo (islas 1-12 / 33-44): motines 7,1 → 4,7 / 3,4 → 1,3; protestas 34 → 27 / 26 → 19; guerras entre pueblos (`diplomacy_totals`) 3,0 → 2,6 / 3,1 → 1,8. Los sucesos `War`, que son sobre todo meses de alzamiento armado,
+suben de 55 a 84 en total en las 1-12 y bajan de 61 a 34 en las 33-44: los ponen dos o tres islas, y no dicen nada del conjunto. Más robos en las 1-12 (+9 %).
+
+**Tiempo.** Por persona y día, 8g cuesta alrededor de un 1 % más de instrucciones (14 años de la isla 7).
 
 **Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
 todo lo que se contaba de una vida. Los límites no se han tocado.
 
-**Siguiente.** Decidir si tanta gente quebrada es lo que se quiere, antes de encender la capa y congelar una partida.
+**Siguiente.** Encender la capa en las partidas nuevas y congelar una partida con ella.
 
 ## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
 
