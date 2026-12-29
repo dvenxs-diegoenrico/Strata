@@ -1499,6 +1499,15 @@ fn the_map_by_owner_adds_no_meshes() {
     assert!(legend.single(world).unwrap().0.contains("oro, tuyo"));
     assert_eq!(app.world().resource::<Assets<Mesh>>().len(), count);
     assert_eq!(count_of::<Relief>(&mut app), entities);
+    // An island without the rules (a save of before) has no owners to tell apart.
+    let property = std::mem::replace(
+        app.world_mut().resource_mut::<Sim>().world_mut(),
+        World::new_seeded(3),
+    );
+    app.update();
+    let world = app.world_mut();
+    assert_eq!(legend.single(world).unwrap().0, "");
+    *world.resource_mut::<Sim>().world_mut() = property;
     tap(&mut app, KeyCode::KeyN);
     settle(&mut app);
     assert!(land(&mut app) == plain, "and goes back to what it was");

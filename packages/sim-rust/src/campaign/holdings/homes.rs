@@ -64,6 +64,10 @@ impl Holdings {
             self.roofs.resize(home + 1, Roof::default());
         }
         self.roofs[home] = roof;
+        // What is owed for a house stays with it.
+        if (self.arrears.get(&home)).is_some_and(|owed| roof != Roof::Rented(owed.house)) {
+            self.arrears.remove(&home);
+        }
     }
 
     /// The odds of illness for a household this month: worse for whoever sleeps rough in the cold.
@@ -303,8 +307,13 @@ impl Campaign {
         (street.households(house) < rooms).then_some(Roof::Own(house))
     }
 
-    /// The cheapest empty house of somebody else's that they can pay.
+    /// The cheapest empty house of somebody else's that they can pay. Nobody lets one to whoever
+    /// was put out not long ago.
     fn roof_to_let(&self, home: usize, street: &Street) -> Option<Roof> {
+        let barred = self.holdings.barred.get(&home).copied();
+        if barred.is_some_and(|(_, day)| self.day < day + rules().rents.closed_days) {
+            return None;
+        }
         let most = self.income(home) * rules().homes.most_rent_permille / 1_000;
         let empty = street.standing.iter().copied();
         empty
@@ -313,7 +322,7 @@ impl Campaign {
                 self.payee(self.holdings.all[house].parts[0].owner)
                     .is_some()
             })
-            .filter(|&house| self.holdings.barred.get(&home) != Some(&house))
+            .filter(|&house| barred.is_none_or(|(old, _)| old != house))
             .map(|house| (self.holdings.all[house].rent, house))
             .filter(|&(rent, _)| rent <= most)
             .min()
@@ -372,4 +381,4 @@ impl Campaign {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

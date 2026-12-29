@@ -292,7 +292,12 @@ impl Aim<'_, '_> {
 
     /// The ray from the camera through what the cursor points at.
     pub fn ray(&self) -> Option<Ray3d> {
-        let cursor = self.windows.iter().next()?.cursor_position()?;
+        self.ray_through(self.on_paper()?)
+    }
+
+    /// The ray through a point of the window, in physical pixels.
+    pub fn ray_through(&self, paper: Vec2) -> Option<Ray3d> {
+        let cursor = paper / self.windows.iter().next()?.scale_factor();
         let (camera, transform) = self.cameras.iter().next()?;
         let at = match self.screens.iter().next().map(|node| (node.left, node.top)) {
             Some((Val::Px(left), Val::Px(top))) => PixelGrid::under(cursor, Vec2::new(left, top)),

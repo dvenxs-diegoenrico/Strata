@@ -14,9 +14,20 @@ impl Holding {
     pub fn year(&self) -> u64 {
         self.earned.iter().map(|&coins| u64::from(coins)).sum()
     }
+
+    /// The coin its owners were paid for it in the last twelve months.
+    pub fn paid(&self) -> u64 {
+        self.paid.iter().map(|&coins| u64::from(coins)).sum()
+    }
 }
 
 impl Campaign {
+    /// What a household was left by all it owns in the last twelve months, in coin.
+    pub fn property_year(&self, household: usize) -> i64 {
+        let takings = self.holdings.takings.get(household);
+        takings.map_or(0, |months| months.iter().sum())
+    }
+
     /// The plots of a piece of ground.
     pub fn plots_at(&self, tile: usize) -> Vec<usize> {
         let all = self.holdings.all.iter().enumerate();

@@ -159,6 +159,18 @@ impl Campaign {
         }
     }
 
+    /// A household left for another town: its roof and its fields are no longer theirs to use.
+    pub(in super::super) fn leave_holdings(&mut self, home: usize) {
+        if !self.holdings.on {
+            return;
+        }
+        self.holdings.moving.remove(&home);
+        self.holdings.set_roof(home, Roof::Rough);
+        for id in self.homes[home].members.clone() {
+            self.leave_field(id);
+        }
+    }
+
     /// How soon a person is called away from the fields to other work: whoever has no field first,
     /// then the newest on common land, then tenants, then owners. All alike without the layer.
     pub(in super::super) fn rooted(&self, person: usize) -> (u8, u32) {
@@ -178,10 +190,18 @@ impl Campaign {
             return wage;
         }
         let home = self.lives[person].household;
+        let month = ((self.day - 1) / DAYS_PER_MONTH % 12) as usize;
+        let own = self.own_permille(home, &self.holdings.all[field]) > 0;
         let holding = &mut self.holdings.all[field];
         let due = wage * u64::from(holding.rent_permille) / 1_000;
-        // What it gives counts the same whether the owner or a tenant works it.
-        holding.earned[((self.day - 1) / DAYS_PER_MONTH % 12) as usize] += due as u32;
+        // What it gives counts whoever works it. Nobody pays rent to themselves, so whatever they
+        // say they would ask, their own work counts at the custom.
+        let given = if own {
+            wage * u64::from(usual_rent(HoldingKind::Field)) / 1_000
+        } else {
+            due
+        };
+        holding.earned[month] += given as u32;
         let (town, owners) = (holding.town, holding.parts.len());
         let mut left = wage;
         for n in 0..owners {
@@ -193,12 +213,25 @@ impl Campaign {
             }
             self.homes[home].coins -= share;
             match payee {
-                Some(owner) => self.homes[owner].coins += share,
+                Some(owner) => {
+                    self.homes[owner].coins += share;
+                    self.note_takings(owner, month, share as i64);
+                }
                 None => self.treasury[town] += share,
             }
+            self.holdings.all[field].paid[month] += share as u32;
             left -= share;
         }
         left
+    }
+
+    /// Writes down what a thing left or cost the household that owns it.
+    pub(super) fn note_takings(&mut self, home: usize, month: usize, coins: i64) {
+        let takings = &mut self.holdings.takings;
+        if takings.len() <= home {
+            takings.resize(self.homes.len(), [0; 12]);
+        }
+        takings[home][month] += coins;
     }
 
     /// The household whose purse an owner's coin goes to; `None` when it is a town's.
@@ -217,11 +250,17 @@ impl Campaign {
     /// The month's look at the land: it wears or rests, and then everyone finds their place on it.
     /// `overwork` is what each worked field loses to more hands than a town's usual, by town.
     pub(in super::super) fn monthly_fields(&mut self, world: &World, overwork: [u32; MAX_TOWNS]) {
+        let month = (self.day / DAYS_PER_MONTH % 12) as usize;
+        for holding in &mut self.holdings.all {
+            holding.paid[month] = 0;
+        }
+        for takings in &mut self.holdings.takings {
+            takings[month] = 0;
+        }
         self.wear_fields(overwork);
         for town in 0..self.town_count {
             self.place_workers(world, town);
         }
-        let month = (self.day / DAYS_PER_MONTH % 12) as usize;
         for holding in &mut self.holdings.all {
             holding.earned[month] = 0;
         }
@@ -253,12 +292,15 @@ impl Campaign {
 
     /// The first owner pays a month's care to the town's firm. False when they cannot.
     pub(super) fn keep_up(&mut self, owner: Owner, town: usize, cost: u64) -> bool {
-        let purse = match self.payee(owner) {
-            Some(home) if self.purse(home) >= cost => &mut self.homes[home].coins,
-            None if self.treasury[town] >= cost => &mut self.treasury[town],
+        match self.payee(owner) {
+            Some(home) if self.purse(home) >= cost => {
+                self.homes[home].coins -= cost;
+                let month = (self.day / DAYS_PER_MONTH % 12) as usize;
+                self.note_takings(home, month, -(cost as i64));
+            }
+            None if self.treasury[town] >= cost => self.treasury[town] -= cost,
             _ => return false,
-        };
-        *purse -= cost;
+        }
         self.markets[town].firm += cost;
         true
     }

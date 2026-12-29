@@ -52,7 +52,8 @@ impl Campaign {
         if coins > 0 {
             let day = self.day;
             let due = self.holdings.dues.entry(home).or_insert((0, day));
-            due.0 += coins;
+            // What is inherited later brings its own time to pay.
+            *due = (due.0 + coins, day);
         }
     }
 

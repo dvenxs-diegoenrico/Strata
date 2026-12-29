@@ -7,7 +7,7 @@ const ON: CampaignOptions = CampaignOptions {
     ..CampaignOptions::GAME
 };
 
-fn start(seed: u32) -> World {
+pub(in super::super) fn start(seed: u32) -> World {
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON);
     for _ in 0..7 {
         world.advance_day();
@@ -15,21 +15,24 @@ fn start(seed: u32) -> World {
     world
 }
 
-fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &World) -> T) -> T {
+pub(in super::super) fn with<T>(
+    world: &mut World,
+    act: impl FnOnce(&mut Campaign, &World) -> T,
+) -> T {
     let mut campaign = world.campaign.take().unwrap();
     let result = act(&mut campaign, world);
     world.campaign = Some(campaign);
     result
 }
 
-fn family(campaign: &Campaign, town: usize, n: usize) -> usize {
+pub(in super::super) fn family(campaign: &Campaign, town: usize, n: usize) -> usize {
     let homes = campaign.active_homes.iter().copied();
     let mut here = homes.filter(|&home| campaign.homes[home].town == town);
     here.nth(n).unwrap()
 }
 
 /// The first family rents its house from the head of the second. Returns tenant, owner, house.
-fn let_house(campaign: &mut Campaign, world: &World) -> (usize, usize, usize) {
+pub(in super::super) fn let_house(campaign: &mut Campaign, world: &World) -> (usize, usize, usize) {
     let (tenant, host) = (family(campaign, 0, 0), family(campaign, 0, 1));
     let owner = campaign.heads(world, host)[0];
     let Roof::Own(house) = campaign.roof(tenant) else {

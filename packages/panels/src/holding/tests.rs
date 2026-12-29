@@ -50,7 +50,7 @@ fn the_sheet_says_who_works_it_and_what_it_leaves() {
     let worker = campaign.workers_of(field)[0];
     assert!(text.contains(&world.person(worker).name(worker)), "{text}");
     assert!(text.contains(&world.person(owner).name(owner)), "{text}");
-    let month = campaign.holdings()[field].earned.iter().sum::<u32>() / 12;
+    let month = campaign.holdings()[field].paid() / 12;
     assert!(text.contains(&format!("{month} moneda")), "{text}");
     assert!(text.contains(&campaign.price(field).to_string()), "{text}");
     assert!(text.contains(campaign.ground(campaign.holdings()[field].tile)));
@@ -207,4 +207,52 @@ fn without_the_layer_nothing_is_added() {
         .iter()
         .any(|(_, a)| *a == Action::Show(Kind::Holding)));
     assert!(!read(&life).contains("Propiedad"));
+}
+
+/// The coin that is shown is the coin that came in.
+#[test]
+fn the_estate_counts_only_what_was_paid() {
+    let world = start(true, 26);
+    let campaign = world.campaign().unwrap();
+    let own = |id: usize| {
+        let standing = campaign.standing_of(id);
+        standing == Some(strata_sim::campaign::Standing::Own) && world.person(id).died.is_none()
+    };
+    let person = (0..world.people().len()).find(|&id| {
+        let field = campaign.field_of(id);
+        own(id)
+            && field.is_some_and(|f| campaign.holdings()[f].paid() < campaign.holdings()[f].year())
+    });
+    let person = person.expect("somebody works their own field");
+    let home = campaign.life(person).unwrap().household;
+    let year = campaign.property_year(home);
+    let page = estate(&world, person).unwrap();
+    assert!(
+        page.subtitle.contains(&format!("este año {year:+} moneda")),
+        "{}",
+        page.subtitle
+    );
+    let field = campaign.field_of(person).unwrap();
+    let month = campaign.holdings()[field].paid() / 12;
+    assert!(read(&page).contains(&format!("{month} al mes")));
+}
+
+#[test]
+fn a_towns_things_say_what_they_cost_and_to_whom() {
+    let world = start(true, 240);
+    let campaign = world.campaign().unwrap();
+    let towns = |kind| {
+        let mut all = campaign.holdings().iter();
+        all.position(|h| h.kind == kind && !h.gone && matches!(h.parts[0].owner, Owner::Town(_)))
+    };
+    let field = towns(HoldingKind::Field).expect("somebody died without heirs");
+    let text = read(&sheet(&world, field).unwrap());
+    assert!(
+        text.contains("Deja al pueblo") && !text.contains("nadie paga"),
+        "{text}"
+    );
+    if let Some(house) = towns(HoldingKind::House) {
+        let text = read(&sheet(&world, house).unwrap());
+        assert!(text.contains("el pueblo no cobra"), "{text}");
+    }
 }

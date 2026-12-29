@@ -66,8 +66,10 @@ pub struct Holding {
     pub rent_permille: u16,
     /// Houses: coins a month.
     pub rent: u64,
-    /// What it gave its owner in each of the last twelve months.
+    /// What it gave in each of the last twelve months, whoever used it: what its price counts.
     pub earned: [u32; 12],
+    /// The coin its owners were paid for it in each of them.
+    paid: [u32; 12],
     /// Its story, as events: twelve at most, and the first is always kept.
     pub history: Vec<usize>,
     /// A house that fell to pieces and is no more. Its record stays, for its history.
@@ -162,9 +164,11 @@ pub(super) struct Holdings {
     moving: BTreeMap<usize, usize>,
     /// What each household earned this month and the last.
     income: Vec<[u64; 2]>,
+    /// What each household was paid for what it owns, less its care, in the last twelve months.
+    takings: Vec<[i64; 12]>,
     arrears: BTreeMap<usize, rent::Arrears>,
-    /// The house each household was last put out of: they are not let in again.
-    barred: BTreeMap<usize, usize>,
+    /// The house each household was last put out of, where they are not let in again, and the day.
+    barred: BTreeMap<usize, (usize, u32)>,
     /// When each owner last put somebody out.
     put_out: BTreeMap<usize, u32>,
     /// A common household's month in each town.
@@ -205,12 +209,10 @@ impl Holding {
                 HoldingKind::Field => rules().fields.care.start,
                 HoldingKind::House => 1_000,
             },
-            rent_permille: match kind {
-                HoldingKind::Field => rules().owner_permille,
-                HoldingKind::House => 1_000,
-            },
+            rent_permille: usual_rent(kind),
             rent: 0,
             earned: [0; 12],
+            paid: [0; 12],
             history: Vec::new(),
             gone: false,
         }
@@ -222,6 +224,14 @@ impl Holding {
             self.history.remove(1);
         }
         self.history.push(event);
+    }
+}
+
+/// What is asked of whoever uses a thing, by custom, in permille (`Holding::rent_permille`).
+fn usual_rent(kind: HoldingKind) -> u16 {
+    match kind {
+        HoldingKind::Field => rules().owner_permille,
+        HoldingKind::House => 1_000,
     }
 }
 

@@ -199,20 +199,23 @@ fn who(world: &World, campaign: &Campaign, id: usize, out: &mut Vec<Item>) {
 
 /// What it leaves its owners.
 fn leaves(thing: &Holding, out: &mut Vec<Item>) {
-    if !matches!(thing.parts[0].owner, Owner::Person(_)) {
-        let text = "Nada: aquí nadie paga a un dueño.";
-        return told(out, "Deja a su dueño", text, Tone::Muted);
-    }
-    let month = coins(thing.year() / 12);
-    told(
-        out,
-        "Deja a su dueño",
-        &format!("{month} al mes"),
-        Tone::Accent,
-    );
+    let title = match (thing.parts[0].owner, thing.kind) {
+        (Owner::Common, _) => {
+            let text = "Nada: es de todos y aquí nadie paga.";
+            return told(out, "Deja a su dueño", text, Tone::Muted);
+        }
+        (Owner::Town(_), HoldingKind::House) => {
+            let text = "Nada: el pueblo no cobra por ella.";
+            return told(out, "Deja al pueblo", text, Tone::Muted);
+        }
+        (Owner::Town(_), HoldingKind::Field) => "Deja al pueblo",
+        (Owner::Person(_), _) => "Deja a su dueño",
+    };
+    let month = coins(thing.paid() / 12);
+    told(out, title, &format!("{month} al mes"), Tone::Accent);
     if thing.kind == HoldingKind::Field {
         let part = thing.rent_permille / 10;
-        let text = format!("De quien la trabaja y no es de casa, el {part} % de lo que gana.");
+        let text = format!("De quien la trabaja y no es de casa, el {part} % de lo que gana. Lo que trabajan los suyos se queda en casa.");
         say(out, &text, Tone::Muted);
     }
 }
@@ -318,9 +321,11 @@ fn orders(world: &World, campaign: &Campaign, id: usize, sheet: &mut Sheet) {
             ("Perdonar la deuda", Mercy::Forgive),
             ("Echarlos", Mercy::PutOut),
         ] {
-            sheet
-                .buttons
-                .push((label.into(), run(Command::Arrears(id, mercy))));
+            if world.can_answer(id, mercy).is_ok() {
+                sheet
+                    .buttons
+                    .push((label.into(), run(Command::Arrears(id, mercy))));
+            }
         }
     }
     sheet
@@ -358,7 +363,8 @@ fn buyers(world: &World, id: usize) -> Option<Sheet> {
         });
     }
     if sheet.left.is_empty() {
-        let text = "Nadie del pueblo puede pagarla ahora y seguir comiendo.";
+        let text =
+            "Nadie del pueblo puede pagarla ahora y seguir comiendo, o no quiere tratos contigo.";
         say(&mut sheet.left, text, Tone::Muted);
     }
     let text = "El dinero se reparte entre sus dueños, a cada uno por su parte.";
@@ -400,17 +406,12 @@ pub fn estate(world: &World, person: usize) -> Option<Sheet> {
     let home = campaign.life(person)?.household;
     let mut sheet = Sheet::new("Lo que es tuyo");
     let theirs = campaign.household_holdings(person);
-    let year: u64 = theirs
-        .iter()
-        .map(|&id| {
-            let thing = &campaign.holdings()[id];
-            thing.year() * u64::from(campaign.household_part(person, id)) / 1_000
-        })
-        .sum();
+    let year = campaign.property_year(home);
     sheet.subtitle = format!(
-        "La casa de {} · este año +{} · vale {}",
+        "La casa de {} · este año {:+} moneda{} · vale {}",
         name(world, person),
-        coins(year),
+        year,
+        if year.abs() == 1 { "" } else { "s" },
         coins(campaign.holdings_worth(home))
     );
     if theirs.is_empty() {
@@ -434,12 +435,17 @@ pub fn estate(world: &World, person: usize) -> Option<Sheet> {
         } else {
             String::new()
         };
-        let text = format!("{} al mes · {note}{part}", thing.year() / 12);
+        let text = format!("{} al mes · {note}{part}", thing.paid() / 12);
         sheet.left.push(row(campaign, id, text));
     }
     let right = &mut sheet.right;
     let roof = match campaign.roof(home) {
         Roof::Own(_) => "Vivís en casa propia.".to_string(),
+        Roof::Rented(house)
+            if matches!(campaign.holdings()[house].parts[0].owner, Owner::Town(_)) =>
+        {
+            "Vivís en una casa del pueblo, sin pagar.".into()
+        }
         Roof::Rented(house) => format!(
             "Vivís de alquiler: {} al mes.",
             coins(campaign.holdings()[house].rent)

@@ -79,9 +79,11 @@ pub fn update_legend(
     panels: Res<Panels>,
     clock: Res<SimClock>,
     map: Res<crate::deeds::MapBy>,
+    sim: Res<Sim>,
     mut lines: Query<&mut Text, With<Legend>>,
 ) {
-    let seen = time_label(&game, &panels, &clock).is_some();
+    let owned = sim.world().campaign().is_some_and(|c| c.holdings_enabled());
+    let seen = owned && time_label(&game, &panels, &clock).is_some();
     let text = if seen { map.legend() } else { "" };
     for mut line in &mut lines {
         if line.0 != text {

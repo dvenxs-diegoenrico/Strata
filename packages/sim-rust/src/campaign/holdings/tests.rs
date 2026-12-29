@@ -287,7 +287,8 @@ fn moving_hands_away_sends_labourers_first() {
 #[test]
 fn whoever_dies_or_goes_leaves_the_field_that_day() {
     let mut world = start(3);
-    live(&mut world, 336 * 6);
+    // In the middle of a month: on its first day everybody has just found their place.
+    live(&mut world, 336 * 6 + 15);
     let campaign = state(&world);
     for id in 0..campaign.lives.len() {
         if let Some(field) = campaign.field_of(id) {

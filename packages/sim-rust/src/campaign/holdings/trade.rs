@@ -44,19 +44,23 @@ impl Campaign {
         self.holdings.month[town]
     }
 
-    /// What a holding gives its owner in a month by custom, whoever uses it.
+    /// What a holding gives its owner in a month, whoever uses it, at what is asked for it.
     pub(super) fn customary(&self, holding: usize) -> u64 {
+        self.gives(holding, self.holdings.all[holding].rent_permille)
+    }
+
+    fn gives(&self, holding: usize, rent_permille: u16) -> u64 {
         let thing = &self.holdings.all[holding];
         let month = self.common_month(thing.town);
         match thing.kind {
             HoldingKind::House => {
                 let custom = month / rules().rents.custom_divisor;
-                custom * u64::from(thing.rent_permille) / 1_000
+                custom * u64::from(rent_permille) / 1_000
             }
             HoldingKind::Field => {
                 month * rules().prices.field_permille * u64::from(self.field_weight(holding))
                     / 1_000_000
-                    * u64::from(thing.rent_permille)
+                    * u64::from(rent_permille)
                     / u64::from(rules().owner_permille.max(1))
             }
         }
@@ -72,7 +76,8 @@ impl Campaign {
         let year = if thing.kind == HoldingKind::Field && all_year {
             given
         } else {
-            self.customary(holding) * 12
+            // Whatever its owner asks: nobody pays more for a thing because of that.
+            self.gives(holding, usual_rent(thing.kind)) * 12
         };
         let [buyers, sellers] = self.holdings.wanted[thing.town].map(u64::from);
         let wanted =
@@ -238,6 +243,16 @@ impl Campaign {
         let thing = &mut self.holdings.all[holding];
         thing.parts = shared(&heads);
         thing.tell(event);
+        // The new owner asks what is usual, and gives whoever owes rent time of their own.
+        if thing.rent_permille != usual_rent(thing.kind) {
+            thing.rent_permille = usual_rent(thing.kind);
+            self.rent_house(holding);
+        }
+        for owed in self.holdings.arrears.values_mut() {
+            if owed.house == holding {
+                owed.start_again();
+            }
+        }
         self.holdings.offers.remove(&holding);
         self.holdings.sales += 1;
         self.count_worth();
@@ -267,6 +282,12 @@ impl World {
         // Both must fit an order of the replay log.
         if thing.gone || holding > usize::from(u16::MAX) {
             return Err(NOT_HERE);
+        }
+        if self.finished() {
+            return Err("La historia de la isla ya terminó.");
+        }
+        if campaign.inputs.len() >= MAX_INPUTS {
+            return Err("Se alcanzó el límite de órdenes.");
         }
         let followed = campaign.followed.ok_or("No sigues a nadie.")?;
         if self.people[followed].died.is_some() {
@@ -387,12 +408,24 @@ impl World {
         Ok(())
     }
 
+    /// Whether the followed household can say so now to a tenant who owes it rent.
+    pub fn can_answer(&self, holding: usize, answer: Mercy) -> Result<(), &'static str> {
+        self.debtor(holding, answer).map(|_| ())
+    }
+
+    fn debtor(&self, holding: usize, answer: Mercy) -> Result<usize, &'static str> {
+        let (campaign, _) = self.own_property(holding)?;
+        let owing = campaign.owing(holding).into_iter().next();
+        let owing = owing.ok_or("Nadie te debe ese alquiler.")?;
+        if answer == Mercy::PutOut && owing.months < rules().rents.patience {
+            return Err("Todavía es pronto: por costumbre se esperan tres meses.");
+        }
+        Ok(owing.household)
+    }
+
     /// What the followed household does about a tenant who owes it rent.
     pub fn answer_arrears(&mut self, holding: usize, answer: Mercy) -> Result<(), &'static str> {
-        let (campaign, _) = self.own_property(holding)?;
-        let tenants = campaign.households_in(holding).into_iter();
-        let mut tenants = tenants.filter(|&home| campaign.owed(home) > 0);
-        let tenant = tenants.next().ok_or("Nadie te debe ese alquiler.")?;
+        let tenant = self.debtor(holding, answer)?;
         let mut campaign = self.campaign.take().expect("validated property");
         campaign.answered(tenant, answer);
         campaign.settle_arrears(self, tenant, holding, answer);
@@ -412,6 +445,12 @@ impl World {
         let followed = campaign.followed.expect("validated property");
         let home = campaign.lives[followed].household;
         campaign.holdings.minded.insert(home, campaign.day);
+        // Nothing of theirs is sold any more unless they say so.
+        let mut offers = std::mem::take(&mut campaign.holdings.offers);
+        offers.retain(|&id, _| {
+            campaign.payee(campaign.holdings.all[id].parts[0].owner) != Some(home)
+        });
+        campaign.holdings.offers = offers;
         campaign.inputs.push(input(tick));
     }
 }

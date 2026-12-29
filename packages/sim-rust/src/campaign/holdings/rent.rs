@@ -16,6 +16,8 @@ pub(super) struct Rents {
     pub pious_from: u8,
     /// An owner with less bread than this many days in the purse is in need.
     pub need_days: u64,
+    /// Days that nobody lets a house to a household that was put out.
+    pub closed_days: u32,
     pub put_out_opinion: i8,
     pub winter_opinion: i8,
     pub owes: String,
@@ -39,9 +41,17 @@ pub(super) struct HouseCare {
 pub(super) struct Arrears {
     pub coins: u64,
     pub months: u32,
+    pub house: usize,
     event: Option<usize>,
     /// What the owner has said they will do.
     told: Option<Mercy>,
+}
+
+impl Arrears {
+    /// The house has another owner: the coin is still owed, the wait begins anew.
+    pub(super) fn start_again(&mut self) {
+        (self.months, self.event, self.told) = (0, None, None);
+    }
 }
 
 /// What an owner does about it.
@@ -131,6 +141,7 @@ impl Campaign {
             return;
         }
         let mut arrears = (self.holdings.arrears.get(&home).copied()).unwrap_or_default();
+        arrears.house = house;
         let due = holding.rent + arrears.coins;
         let bread = self.bread_cost(home) * rules().rents.bread_days;
         let paid = due.min(self.purse(home).saturating_sub(bread));
@@ -147,9 +158,13 @@ impl Campaign {
         }
         self.holdings.arrears.insert(home, arrears);
         if arrears.months >= patience {
-            let mercy = arrears
-                .told
-                .unwrap_or_else(|| self.mercy(world, home, house));
+            // Whoever looks after their own things is waited for.
+            let minds = |id| self.minds_property(id);
+            let mercy = match arrears.told {
+                Some(told) => told,
+                None if self.landlord(house).is_some_and(minds) => Mercy::Wait,
+                None => self.mercy(world, home, house),
+            };
             self.settle_arrears(world, home, house, mercy);
         }
     }
@@ -186,7 +201,15 @@ impl Campaign {
     fn give_owners(&mut self, home: usize, house: usize, coins: u64) {
         let month = (self.day / DAYS_PER_MONTH % 12) as usize;
         let holding = &mut self.holdings.all[house];
-        holding.earned[month] = holding.earned[month].saturating_add(coins as u32);
+        for told in [&mut holding.earned, &mut holding.paid] {
+            told[month] = told[month].saturating_add(coins as u32);
+        }
+        for part in holding.parts.clone() {
+            if let Some(owner) = self.payee(part.owner) {
+                let share = coins * u64::from(part.permille) / 1_000;
+                self.note_takings(owner, month, share as i64);
+            }
+        }
         self.pay_parts(home, house, coins);
     }
 
@@ -230,9 +253,8 @@ impl Campaign {
         };
         self.tell_rent(world, home, house, &rule.puts_out, cause);
         self.holdings.evictions += 1;
-        self.holdings.arrears.remove(&home);
         self.holdings.set_roof(home, Roof::Rough);
-        self.holdings.barred.insert(home, house);
+        self.holdings.barred.insert(home, (house, self.day));
         self.holdings.put_out.insert(owner, self.day);
         let grown = |&id: &usize| world.people[id].age(world.month) >= 16;
         let adults: Vec<usize> = self.homes[home]
@@ -336,7 +358,11 @@ impl Campaign {
                 .checked_sub(cost + year)
                 .map(|left| (left, home))
         };
-        let Some((_, home)) = homes.iter().filter_map(spare).max() else {
+        let Some((_, home)) = (homes.iter())
+            .filter(|home| !self.holdings.minded.contains_key(home))
+            .filter_map(spare)
+            .max()
+        else {
             return;
         };
         if self.pay_works(home, town, false) {
@@ -346,3 +372,6 @@ impl Campaign {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

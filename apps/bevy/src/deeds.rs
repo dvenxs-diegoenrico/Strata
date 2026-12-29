@@ -3,6 +3,7 @@
 //! new shapes. Only with the property rules.
 use std::sync::Arc;
 
+use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use strata_panels::holding::Deed;
@@ -11,6 +12,7 @@ use strata_sim::campaign::{Campaign, HoldingKind, Owner};
 use strata_sim::demo_world::World;
 
 use crate::chunks::Island;
+use crate::game::TourRoot;
 use crate::look::Aim;
 use crate::palette::Swatch;
 use crate::panels::{Panels, Paper, Press};
@@ -206,36 +208,72 @@ pub fn tile_of(world: &World, deed: Deed) -> Option<usize> {
 /// the camera, in pixels.
 const STILL: f32 = 5.0;
 
+/// A press on the island that may turn out to be a click.
+#[derive(Default)]
+pub struct Click {
+    /// Where it began and where it was last seen: a finger is nowhere once it is lifted.
+    pressed: Option<(Vec2, Vec2)>,
+}
+
+impl Click {
+    /// One frame of the pointer, `at` where it is over the island. Returns where a click ended.
+    fn follow(
+        &mut self,
+        buttons: &ButtonInput<MouseButton>,
+        fingers: usize,
+        at: Option<Vec2>,
+    ) -> Option<Vec2> {
+        if buttons.just_pressed(MouseButton::Left) {
+            self.pressed = at.map(|at| (at, at));
+        }
+        // Two fingers move the island: whatever the first one began is no click.
+        if fingers > 1 {
+            self.pressed = None;
+        }
+        if let (Some((_, last)), Some(at)) = (&mut self.pressed, at) {
+            *last = at;
+        }
+        if !buttons.just_released(MouseButton::Left) {
+            return None;
+        }
+        let (from, to) = self.pressed.take()?;
+        (from.distance(to) <= STILL).then_some(to)
+    }
+}
+
 /// A click on the island, with nothing over it but this panel, opens what is there.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub fn open_deed(
     buttons: Res<ButtonInput<MouseButton>>,
     aim: Aim,
-    papers: Query<(&ComputedNode, &UiGlobalTransform), Or<(With<Paper>, With<Press>)>>,
+    touches: Option<Res<Touches>>,
+    papers: Query<
+        (&ComputedNode, &UiGlobalTransform),
+        Or<(With<Paper>, With<Press>, With<TourRoot>)>,
+    >,
     sim: Res<Sim>,
     shown: Res<Shown>,
     mut panels: ResMut<Panels>,
-    mut pressed: Local<Option<Vec2>>,
+    mut click: Local<Click>,
 ) {
+    let covered = |at: &Vec2| {
+        let mut nodes = papers.iter();
+        nodes.any(|(node, transform)| node.contains_point(*transform, *at))
+    };
+    let mut at = aim.on_paper();
     if buttons.just_pressed(MouseButton::Left) {
-        let covered = |at: Vec2| {
-            let mut nodes = papers.iter();
-            nodes.any(|(node, transform)| node.contains_point(*transform, at))
-        };
-        *pressed = aim.on_paper().filter(|&at| !covered(at));
+        at = at.filter(|at| !covered(at));
     }
-    if !buttons.just_released(MouseButton::Left) {
-        return;
-    }
-    let (Some(from), Some(to)) = (pressed.take(), aim.on_paper()) else {
+    let fingers = touches.map_or(0, |touches| touches.iter().count());
+    let Some(to) = click.follow(&buttons, fingers, at) else {
         return;
     };
     let other = |view: &View| view.kind != Kind::Holding;
-    if from.distance(to) > STILL || panels.view.as_ref().is_some_and(other) {
+    if panels.view.as_ref().is_some_and(other) {
         return;
     }
     let Some(deed) = aim
-        .ray()
+        .ray_through(to)
         .and_then(|ray| deed_under(sim.world(), &shown, ray))
     else {
         return;
@@ -300,6 +338,52 @@ mod tests {
         let sea = (0..terrain.tiles.len()).find(|&t| terrain.tiles[t].is_sea());
         let ray = down_on(scenery::tile_point(&terrain, sea.unwrap()));
         assert_eq!(deed_under(sim.world(), &shown, ray), None);
+    }
+
+    /// Where clicks ended, with fingers on the glass.
+    #[derive(Resource, Default)]
+    struct Clicked(Vec<Vec2>);
+
+    #[test]
+    fn a_tap_is_a_click_and_a_pinch_or_a_drag_is_not() {
+        use bevy::input::touch::{TouchInput, TouchPhase};
+        use bevy::window::PrimaryWindow;
+        let mut app = App::new();
+        app.add_plugins((bevy::input::InputPlugin, crate::touch::Pointing))
+            .init_resource::<Clicked>()
+            .add_systems(
+                Update,
+                |buttons: Res<ButtonInput<MouseButton>>,
+                 touches: Res<Touches>,
+                 windows: Query<&Window>,
+                 mut click: Local<Click>,
+                 mut clicked: ResMut<Clicked>| {
+                    let at = windows.single().unwrap().physical_cursor_position();
+                    let end = click.follow(&buttons, touches.iter().count(), at);
+                    clicked.0.extend(end);
+                },
+            );
+        app.world_mut().spawn((Window::default(), PrimaryWindow));
+        let mut send = |id, phase, x: f32| {
+            app.world_mut().write_message(TouchInput {
+                phase,
+                position: Vec2::new(x, 200.0),
+                window: Entity::PLACEHOLDER,
+                force: None,
+                id,
+            });
+            app.update();
+            app.world().resource::<Clicked>().0.len()
+        };
+        send(1, TouchPhase::Started, 300.0);
+        assert_eq!(send(1, TouchPhase::Ended, 300.0), 1, "a tap");
+        send(2, TouchPhase::Started, 300.0);
+        send(3, TouchPhase::Started, 400.0);
+        send(3, TouchPhase::Ended, 400.0);
+        assert_eq!(send(2, TouchPhase::Ended, 300.0), 1, "two fingers");
+        send(4, TouchPhase::Started, 300.0);
+        send(4, TouchPhase::Moved, 360.0);
+        assert_eq!(send(4, TouchPhase::Ended, 360.0), 1, "a drag");
     }
 
     #[test]
