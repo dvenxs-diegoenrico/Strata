@@ -294,7 +294,7 @@ pub(super) struct Psyche {
     /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
     /// By event: those it befell though it names nobody. Only for events not judged yet, too.
-    unnamed: BTreeMap<usize, Vec<usize>>,
+    unnamed: BTreeMap<usize, (Vec<usize>, Vec<usize>)>,
     /// By person and whom they think of: their opinion before the change that took it over the line
     /// of a friend or a rival. Only until the day is judged, too.
     before: BTreeMap<(usize, usize), i8>,

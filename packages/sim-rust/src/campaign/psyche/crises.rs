@@ -295,13 +295,15 @@ impl Memory {
         self.latest.amount >= from && self.is_recent(day)
     }
 
-    /// What they failed at themselves: passed over, a rank, a post or a seat lost, a debt not paid,
+    /// What they failed at themselves: passed over, a rank, a post or a seat lost, a debt or a rent not paid,
     /// a punishment. What is said of them in the street is not.
     fn is_failure(&self) -> bool {
         self.role == Role::Subject
             && match self.kind {
                 EventKind::Career | EventKind::Politics => true,
-                EventKind::Default | EventKind::Justice => self.feeling == Feeling::Shame,
+                EventKind::Default | EventKind::Justice | EventKind::Holding => {
+                    self.feeling == Feeling::Shame
+                }
                 _ => false,
             }
     }

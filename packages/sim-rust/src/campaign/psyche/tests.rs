@@ -22,6 +22,7 @@ mod lately;
 mod loves;
 mod memory;
 mod page;
+mod property;
 mod repeats;
 mod stress;
 mod tones;

@@ -27,6 +27,7 @@ struct Raw {
     #[serde(default)]
     note: String,
     names: RawNames,
+    own_home: String,
     character: RawCharacter,
     appraisal: appraisals::RawTuning,
     appraisals: Vec<appraisals::RawEntry>,
@@ -64,6 +65,8 @@ pub(super) enum Source {
 pub(super) struct Rules {
     pub(super) disposition_names: [String; 12],
     pub(super) feeling_names: [String; 10],
+    /// How the chronicle tells that a family begins a house of its own.
+    pub(super) own_home: String,
     /// By disposition: its sources and their weights in percent.
     pub(super) birth: [Vec<(Source, i32)>; 12],
     /// (age in years, percent), ascending from age 0.
@@ -110,6 +113,9 @@ fn parse(text: &str) -> Result<Rules, String> {
         return Err("character.plasticity: ages must rise from 0, percents stay under 1000".into());
     }
     let appraisals = appraisals::entries(raw.appraisals)?;
+    if !raw.own_home.contains("{nombre}") || !raw.own_home.contains("{pueblo}") {
+        return Err("ownHome: {nombre} and {pueblo} are missing".into());
+    }
     Ok(Rules {
         disposition_names: by_key("names.dispositions", &dispositions, raw.names.dispositions)?,
         feeling_names: by_key(
@@ -117,6 +123,7 @@ fn parse(text: &str) -> Result<Rules, String> {
             &Feeling::ALL.map(Feeling::key),
             raw.names.feelings,
         )?,
+        own_home: raw.own_home,
         birth: sources,
         plasticity,
         appraisal: appraisals::tuning(&raw.appraisal)?,

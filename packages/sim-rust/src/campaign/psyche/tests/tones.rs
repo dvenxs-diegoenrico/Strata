@@ -35,7 +35,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     let campaign = world.campaign().unwrap();
     assert!(campaign.psyche.tones.is_empty(), "judged, and dropped");
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 11];
+    let mut seen = [0; 14];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -75,6 +75,19 @@ fn the_emit_sites_tell_good_news_from_bad() {
                 (Some(-3), None)
             }
             // The truth of who fought, told at home.
+            // Bread given, a warning, a debt never paid and a wedding that was not to be.
+            EventKind::Choice if says(&[" nunca pagó a "]) => (Some(-3), None),
+            EventKind::Choice if says(&[" dio ", " avisó a "]) => (Some(1), None),
+            EventKind::Choice if says(&["no quiso casarse"]) => (Some(-5), None),
+            // Property: a sale only when it is somebody's first or takes what they used.
+            EventKind::Holding if says(&["levantar casa propia"]) => (Some(1), None),
+            EventKind::Holding if says(&["vende una casa"]) => (tone.and(Some(1)), Some(11)),
+            EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
+            EventKind::Holding if says(&["heredan"]) => (Some(3), None),
+            EventKind::Holding if says(&["perdona a"]) => (Some(4), None),
+            EventKind::Holding if says(&["debe tres meses"]) => (Some(-1), None),
+            EventKind::Holding if says(&["echa de casa"]) => (Some(-2), Some(13)),
+            EventKind::Holding if says(&["no pagó la herencia"]) => (Some(-3), None),
             EventKind::Choice if says(&["quien se peleó"]) => (Some(-4), None),
             EventKind::Choice if says(&["se quedó a cuidar", "cargó con la culpa"]) => {
                 (Some(1), None)
@@ -118,7 +131,7 @@ fn what_people_decide_about_others_is_told_as_news() {
             EventKind::Politics if says("se quedó sin el cargo") => (Some(-2), 2),
             EventKind::Politics if says(" gobierna ") => (Some(2), 3),
             EventKind::Choice if says(" no ayudó a ") => (Some(-1), 4),
-            EventKind::Choice if says(" ayudó a ") || says(" dio ") => (None, 5),
+            EventKind::Choice if says(" dio ") && says(", que no podía") => (Some(1), 5),
             _ => continue,
         };
         let told = given.get(&event.id).copied();

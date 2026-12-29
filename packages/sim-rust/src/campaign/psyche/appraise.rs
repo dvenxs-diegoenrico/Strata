@@ -38,14 +38,39 @@ impl Campaign {
 
     /// Says whom an event befell when it names nobody. Nothing with the layer off.
     pub(in super::super) fn psyche_befell(&mut self, event: usize, people: Vec<usize>) {
+        self.psyche_between(event, people, Vec::new());
+    }
+
+    /// Says whom an event befell and who else was in it, whatever the order it names them in.
+    pub(in super::super) fn psyche_between(
+        &mut self,
+        event: usize,
+        people: Vec<usize>,
+        others: Vec<usize>,
+    ) {
         if self.psyche.on {
-            self.psyche.unnamed.insert(event, people);
+            self.psyche.unnamed.insert(event, (people, others));
         }
+    }
+
+    /// Tells that somebody begins a house of their own, which only this layer has a use for.
+    pub(in super::super) fn psyche_own_home(
+        &mut self,
+        town: usize,
+        heads: &[usize],
+        name: &str,
+    ) -> Option<usize> {
+        let text = (self.psyche.on).then(|| rules().own_home.replace("{nombre}", name))?;
+        let text = text.replace("{pueblo}", TOWN_NAMES[town]);
+        Some(self.event_add(EventKind::Holding, Some(town), heads, None, text))
     }
 
     #[cfg(test)]
     pub(in super::super) fn psyche_unnamed(&self, event: usize) -> &[usize] {
-        self.psyche.unnamed.get(&event).map_or(&[], Vec::as_slice)
+        self.psyche
+            .unnamed
+            .get(&event)
+            .map_or(&[], |(people, _)| people)
     }
 
     /// The end of the day: everyone judges what has happened since the last one.
