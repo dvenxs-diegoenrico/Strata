@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, EventKind, Feeling};
+use strata_sim::campaign::{CampaignOptions, Crisis, Difficulty, Disposition, EventKind, Feeling};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity, PSYCHE_LEVEL};
@@ -357,7 +357,8 @@ fn the_layer_changes_the_island() {
 
 #[test]
 fn every_feeling_event_has_a_cause() {
-    let world = game(42, 40, ON);
+    // Long enough for stories of collapses to end.
+    let world = game(42, 60, ON);
     let campaign = world.campaign().unwrap();
     let told = campaign
         .events()
@@ -371,10 +372,18 @@ fn every_feeling_event_has_a_cause() {
         assert_eq!(event.actors.len(), 1);
     }
     // A crisis comes from something they remember, perhaps from long ago, that moved them.
+    let mut seen = [false; Crisis::ALL.len()];
     for event in &crises {
         let cause = campaign.event(event.cause.expect("a cause")).unwrap();
         assert!(cause.id < event.id && cause.kind != EventKind::Feeling);
-        assert!(matches!(event.actors.len(), 1 | 2));
+        let kind = campaign.crisis_told(&world, event.id).expect("a crisis");
+        let with = matches!(kind, Crisis::Vow | Crisis::Reconciliation);
+        assert_eq!(event.actors.len(), 1 + usize::from(with), "{kind:?}");
+        seen[kind as usize] = true;
+    }
+    use Crisis::{Acceptance, Collapse, GivingUp, Hardening, TurnToGod, Vow};
+    for kind in [Collapse, TurnToGod, Vow, GivingUp, Acceptance, Hardening] {
+        assert!(seen[kind as usize], "{kind:?}");
     }
     for (id, _) in world.people() {
         if let Some((_, event)) = campaign.mind(id).unwrap().crisis {

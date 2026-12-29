@@ -1,5 +1,25 @@
 # STRATA — progress log
 
+## Crisis distintas, y que acaban (capa `psyche`, apagada; pieza 1, tarea 8d) (2026-12-29)
+
+**Por qué.** De cada cien crisis, 96 eran «se vino abajo», y había quien se venía abajo diecinueve veces por la misma pena.
+
+**Construido** (`campaign/psyche/crises.rs`, sacado de `stress.rs`; datos en `crises` de `data/people/psyche.json`). Sin dados.
+- **Más maneras de quebrarse,** según quién es y qué carga: jurar no perdonar (al vivo que más daño le hizo, si aún le da rabia y sabe quién fue), hacer las paces con uno de los suyos que le hizo un mal,
+  renunciar a una ambición tras un fracaso propio, volverse hacia Dios, salir más fuerte. Nadie se quiebra dos veces seguidas igual si hay otra manera que le encaje.
+- **La historia acaba.** Tras dos derrumbes, el tercero es aprender a vivir con ello o, en desconfiados y frágiles, endurecerse. Lo que cargaba se recuerda, pero ya no pesa. Un golpe fuerte del
+  último año sí es otra historia: puede dar un derrumbe más antes del final y otro después. Tras ese último, si solo le quedara derrumbarse otra vez, lo aguanta.
+- **En la ficha,** junto a la causa: «Últimamente le pesaba: el duelo por Lorn y el miedo por el hambre.» Nunca dice lo que esa persona no puede saber.
+
+**Medido** (8 islas de un siglo; antes → ahora). Derrumbes: 96 → 58 % de las crisis. Vidas con cinco crisis o más, de las que se quiebran: 17 → 1,8 %. La racha más larga: 19 → 6. Crisis: 1 947 → 1 356;
+personas que se quiebran: 686 → 719. Todas las maneras salen al menos una vez por isla de media, salvo perder la fe (1 en ocho islas). **En otras ocho islas, que no se miraron al ajustar,** 56 %,
+3,4 % y 8: los derrumbes cumplen y los otros dos se pasan un poco. Ahí se quiebran 928 personas y antes 814. En 12 islas el amor es la razón del 43,8 % de los cambios de carácter, como antes, la
+deriva mayor es de 11,3 puntos (12,7), los motines pasan de 4,8 a 4,3 por isla y las protestas de 30,3 a 32,5, dentro de lo que cambia de una isla a otra.
+
+**Decisiones.** Volverse hacia Dios vale también para el muy devoto (140) aunque no rece, y una sola vez salvo que pierda la fe. Salir más fuerte pide 140 de entereza y no 170: casi nadie que se
+quiebra pasaba de 120. El juramento pide 140 de orgullo y no 150. Las paces piden saber qué mal se perdona: sin eso, la
+ficha daba por causa la viruela de un extraño, y salían más (18 y no 11 en ocho islas). **Falta:** la vocación y la huida.
+
 ## Amores, traiciones y logros pesan más (capa `psyche`, apagada; pieza 1, tarea 8b) (2026-12-29)
 
 **Decisión de Diego:** «Dont tone down, just give more weight». Enfermedad, hambre y muerte pesan lo mismo que antes (`psyche/tests/weight.rs` guarda sus valores y una

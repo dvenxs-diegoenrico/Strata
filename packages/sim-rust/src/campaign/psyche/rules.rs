@@ -14,7 +14,7 @@ mod weights;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
 pub(super) use memories::Bend;
 pub(super) use sight::{About, Lines, Sight};
-pub(super) use strain::{Level, Tilts};
+pub(super) use strain::{Breaking, Level, Tilts};
 pub(super) use weights::{Mark, Weighing};
 
 const GENES: usize = 7;
@@ -319,6 +319,29 @@ mod tests {
                 "\"newLife\": {",
                 "crises.kinds.secondWind",
             ),
+            (
+                "{nombre} hizo las paces con {otro}.",
+                "{nombre} hizo las paces.",
+                "crises.kinds.reconciliation.text",
+            ),
+            (
+                "\"secondWind\", \"collapse\"]",
+                "\"collapse\", \"secondWind\"]",
+                "crises.order: must end in collapse",
+            ),
+            (
+                "\"order\": [\"lossOfFaith\", ",
+                "\"order\": [",
+                "crises: lossOfFaith must be listed once",
+            ),
+            (
+                "[\"hardening\", \"acceptance\"]",
+                "[\"forgetting\", \"acceptance\"]",
+                "crises.endings",
+            ),
+            ("\"pride\": [0, 100]", "\"pride\": [100, 0]", "any.pride"),
+            ("\"peace\": 20", "\"peace\": 0", "crises.peace"),
+            ("\"grief\": \"el duelo\", ", "", "view.weighs.grief"),
             ("\"load\": [300, 500]", "\"load\": [500, 300]", "view.load"),
             ("[0, \"leve\"]", "[1, \"leve\"]", "view.strengths"),
             (

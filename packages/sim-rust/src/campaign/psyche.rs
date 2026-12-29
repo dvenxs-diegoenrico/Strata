@@ -7,8 +7,8 @@
 //! coming from somebody dear (`ties.rs`).
 //! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
 //! bends the character. On each person's weekly turn what they feel fades, weighs on them and tilts
-//! what they choose to do, and whoever carries too much breaks (`stress.rs`). A marked change and a
-//! crisis are told in the chronicle (`EventKind::Feeling`). What a page shows of all this is a view of
+//! what they choose to do (`stress.rs`), and whoever carries too much breaks (`crises.rs`). A marked
+//! change and a crisis are told in the chronicle (`EventKind::Feeling`). What a page shows of all this is a view of
 //! it (`view.rs`). The weights are in
 //! `data/people/psyche.json`. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
@@ -17,6 +17,7 @@ use super::*;
 
 mod appraise;
 mod character;
+mod crises;
 mod memory;
 mod reach;
 mod rules;
@@ -27,10 +28,11 @@ mod ties;
 mod told;
 mod view;
 use character::birth_character;
+pub use crises::Crisis;
 use reach::Role;
 use rules::rules;
+pub use stress::Coping;
 pub(super) use stress::{laid_low, BARRED};
-pub use stress::{Coping, Crisis};
 pub use told::{MindPart, Told};
 pub use view::{Again, FeelingLine, Load, MemoryLine, MindView};
 
@@ -170,6 +172,10 @@ pub struct Memory {
     apart: u8,
     /// The kind of `event`.
     kind: EventKind,
+    /// They have come to terms with it: remembered, it weighs no more unless it comes back.
+    settled: bool,
+    /// They have sworn never to forgive it.
+    sworn: bool,
     /// The last day it hurt again, if it is a wound that has.
     reopened: Option<u32>,
     latest: Latest,
@@ -233,6 +239,7 @@ pub struct Mind {
     pub coping: Option<Coping>,
     /// The last time it broke them, and the event that told it.
     pub crisis: Option<(Crisis, usize)>,
+    fall: crises::Fall,
     /// Weeks of rest a collapse still asks for.
     resting: u8,
     pub memories: Vec<Memory>,
@@ -259,6 +266,7 @@ impl Mind {
             stress: 0,
             coping: None,
             crisis: None,
+            fall: crises::Fall::default(),
             resting: 0,
             memories: Vec::new(),
             wounds: 0,

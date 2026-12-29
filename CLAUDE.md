@@ -313,7 +313,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   born from their traits and values and bent by what they remember, ten feelings, stress, twelve memories. `psyche_day` runs last in the day
   and judges each event for whom it reaches (role, weight, expectation, blame); an event's tone is tagged where it is emitted
   (`psyche_tone`). Once a week feelings fade, stress is weighed and the pull goes to `choose`; heavy stress breaks into a crisis from the
-  age of 13. Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
+  age of 13. Nine ways to break (`psyche/crises.rs`, `crises` in the data): the first of `order` that fits who they are and what they carry, and not the one of last time
+  (loss of faith, a vow, making peace, giving up an ambition, turning to God, a second wind; collapse is for the rest). Whoever has collapsed twice does not a third time, unless a
+  blow of `heavyFrom` fell on them within the year: they come to terms or harden (`endings`), what they carried is `settled` (remembered, weighs nothing) and only a blow like that breaks
+  them again. `Memory::settled` comes undone when it befalls them again. A new way to break needs its row, its place in `order`, a label in `view.crises` and tests in `tests/breaks.rs`.
+  `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
   learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by

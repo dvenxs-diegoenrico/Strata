@@ -82,7 +82,7 @@ impl Campaign {
             .any(|cause| cause.kind == EventKind::Crime && cause.actors.first() == Some(&person))
     }
 
-    fn were_friends(&self, person: usize, other: usize) -> bool {
+    pub(super) fn were_friends(&self, person: usize, other: usize) -> bool {
         let mut memories = self.psyche.minds[person].memories.iter();
         memories.any(|memory| {
             memory.kind == EventKind::Bond
@@ -154,4 +154,21 @@ impl Campaign {
         }
         (all, apart)
     }
+}
+
+/// Whether two people are of one family: no further apart than cousins, or married to someone who is.
+pub(super) fn is_family(world: &World, one: usize, other: usize) -> bool {
+    let parents = |id: usize| world.people[id].parents.into_iter().flatten();
+    let line = |id: usize| -> Vec<usize> {
+        let up = parents(id).flat_map(|parent| std::iter::once(parent).chain(parents(parent)));
+        std::iter::once(id).chain(up).collect()
+    };
+    let blood = |one: usize, other: usize| {
+        let of = line(other);
+        line(one).iter().any(|id| of.contains(id))
+    };
+    let partner = |id: usize| world.people[id].partner;
+    blood(one, other)
+        || partner(one).is_some_and(|partner| blood(partner, other))
+        || partner(other).is_some_and(|partner| blood(one, partner))
 }

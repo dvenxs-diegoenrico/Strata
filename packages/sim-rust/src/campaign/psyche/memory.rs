@@ -10,6 +10,8 @@ pub(super) struct Reason {
     peer: usize,
     event: usize,
     change: u8,
+    /// Whether it was for the worse.
+    ill: bool,
 }
 
 impl Psyche {
@@ -64,7 +66,7 @@ impl Campaign {
         }
         let tuning = &rules().memory;
         for memory in &mut mind.memories {
-            if memory.weight >= tuning.wound_from
+            if memory.is_wound(tuning.wound_from)
                 && memory.kind == struck.kind
                 && memory.day < struck.day
                 && memory.reopened != Some(self.day)
@@ -127,6 +129,8 @@ impl Campaign {
             memory.dear = memory.dear.or(judgement.dear);
             if own {
                 memory.latest = latest;
+                // Come back to them, it is as any other.
+                memory.settled = false;
             }
             memory.formative |= for_life(memory.weight, &age);
             mind.make_room();
@@ -157,6 +161,8 @@ impl Campaign {
             dear: judgement.dear,
             apart: judgement.apart,
             kind,
+            settled: false,
+            sworn: false,
             reopened: None,
             latest,
             then,
@@ -182,20 +188,21 @@ impl Campaign {
             -(change as i8)
         };
         self.move_opinion(judgement.person, peer, signed);
-        self.give_reason(judgement.person, peer, judgement.event, change);
+        self.give_reason(judgement.person, peer, judgement.event, signed);
     }
 
     /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
     /// something moved it more.
-    fn give_reason(&mut self, person: usize, peer: usize, event: usize, change: u8) {
+    fn give_reason(&mut self, person: usize, peer: usize, event: usize, change: i8) {
         let reasons = &mut self.psyche.minds[person].reasons;
         let reason = Reason {
             peer,
             event,
-            change,
+            change: change.unsigned_abs(),
+            ill: change < 0,
         };
         match reasons.iter_mut().find(|known| known.peer == peer) {
-            Some(known) if known.change < change => *known = reason,
+            Some(known) if known.change < reason.change => *known = reason,
             Some(_) => {}
             None => reasons.push(reason),
         }
@@ -206,7 +213,25 @@ impl Campaign {
         // From the best opinion, one step only gets half the way.
         self.move_opinion(person, peer, -100);
         self.move_opinion(person, peer, -100);
-        self.give_reason(person, peer, event, u8::MAX);
+        self.give_reason(person, peer, event, i8::MIN);
+    }
+
+    /// They make their peace with somebody: this, and no longer what came between them, is why they
+    /// think well of them again.
+    pub(super) fn forgive(&mut self, person: usize, peer: usize, event: usize) {
+        let now = self.opinion(person, peer).unwrap_or(0);
+        let change = i32::from(rules().crises.peace) - i32::from(now);
+        self.move_opinion(person, peer, change.clamp(0, 127) as i8);
+        let reasons = &mut self.psyche.minds[person].reasons;
+        reasons.retain(|reason| reason.peer != peer);
+        self.give_reason(person, peer, event, i8::MAX);
+    }
+
+    /// What somebody did that moved this person's opinion of them the most, if it was for the worse.
+    pub(super) fn wronged_by(&self, person: usize, peer: usize) -> Option<usize> {
+        let mut reasons = self.psyche.minds[person].reasons.iter();
+        let reason = reasons.find(|reason| reason.peer == peer && reason.ill)?;
+        self.known(person, reason.event)
     }
 }
 
@@ -253,12 +278,24 @@ impl Mind {
         let from = rules().memory.wound_from;
         let (mut wounds, mut names) = (0, 0);
         for memory in &self.memories {
-            if memory.weight >= from {
+            if memory.is_wound(from) {
                 wounds |= bit(memory.kind);
             }
             names += u8::from(named(memory.blame).is_some());
         }
         (self.wounds, self.names) = (wounds, names);
+    }
+}
+
+impl Memory {
+    /// Whether it is of those that hurt (`stress.burdens`).
+    pub(super) fn is_burden(&self) -> bool {
+        rules().stress.burdens.contains(&self.feeling)
+    }
+
+    /// Whether it hurts again when the same happens in their town.
+    fn is_wound(&self, from: u8) -> bool {
+        self.weight >= from && !self.settled
     }
 }
 

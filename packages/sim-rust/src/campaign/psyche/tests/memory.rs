@@ -33,6 +33,8 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
         dear: None,
         apart: 0,
         kind: EventKind::Weather,
+        settled: false,
+        sworn: false,
         reopened: None,
         latest: Latest {
             event,

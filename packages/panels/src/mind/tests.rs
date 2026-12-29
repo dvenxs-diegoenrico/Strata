@@ -230,6 +230,28 @@ fn sheet_of(world: &World, id: usize, event: Option<usize>) -> Sheet {
     page(world, id, event, life)
 }
 
+/// Beside what caused a crisis, what weighed on them that year; and only for whoever broke.
+#[test]
+fn a_crisis_says_what_weighed_lately() {
+    let mut said = 0;
+    for (id, _) in island().people() {
+        let Some((_, event)) = campaign().mind(id).unwrap().crisis else {
+            continue;
+        };
+        let open = sheet_of(island(), id, Some(event));
+        let weighed = campaign().weighed_lately(island(), id, event);
+        assert_eq!(says(&open, " le pesaba: "), weighed.is_some());
+        if let Some(line) = weighed {
+            assert_eq!(told(&open.left, &line), [("", None)]);
+            said += 1;
+        }
+        // What the crisis came from is something else, and opens without the line.
+        let cause = campaign().event(event).unwrap().cause.unwrap();
+        assert!(!says(&sheet_of(island(), id, Some(cause)), " le pesaba: "));
+    }
+    assert!(said > 0);
+}
+
 #[test]
 fn a_child_has_a_page_without_a_character_yet() {
     let age = |id: usize| island().person(id).age(island().month());

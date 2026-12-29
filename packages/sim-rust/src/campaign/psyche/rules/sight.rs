@@ -1,7 +1,8 @@
 //! What the page of a mind shows, and in what words (`view` in the data).
-use super::super::stress::{Coping, Crisis, MOST};
+use super::super::crises::Crisis;
+use super::super::stress::{Coping, MOST};
 use super::super::ties::Tie;
-use super::super::Disposition;
+use super::super::{Disposition, Feeling};
 use super::appraisals::{candidates, event_kind, feeling, Candidate, Entry};
 use super::by_key;
 use super::strain::{level, Level};
@@ -28,6 +29,7 @@ pub(super) struct RawSight {
     loads: [String; 3],
     coping: BTreeMap<String, String>,
     crises: BTreeMap<String, String>,
+    weighs: BTreeMap<String, String>,
     traits: BTreeMap<String, RawTrait>,
     blamed: BTreeMap<String, BTreeMap<String, String>>,
     ties: BTreeMap<String, [String; 2]>,
@@ -119,6 +121,9 @@ pub(in super::super) struct Lines {
     pub(in super::super) built: String,
     /// A feeling towards someone, or a change, and the reason.
     pub(in super::super) why: String,
+    /// Beside a crisis, what weighed on them; and two things together.
+    pub(in super::super) lately: String,
+    pub(in super::super) and: String,
 }
 
 #[derive(Debug)]
@@ -148,6 +153,8 @@ pub(in super::super) struct Sight {
     pub(in super::super) loads: [String; 3],
     pub(in super::super) coping: [String; Coping::ALL.len()],
     pub(in super::super) crises: [String; Crisis::ALL.len()],
+    /// By feeling, what weighs on someone: «el duelo».
+    pub(in super::super) weighs: [String; 10],
     /// By disposition: [low, high], each [of a man, of a woman].
     pub(in super::super) traits: [[[String; 2]; 2]; 12],
     /// By feeling, whom it is about when someone is answerable.
@@ -233,6 +240,7 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         loads: raw.loads,
         coping: by_key("view.coping", &Coping::ALL.map(Coping::key), raw.coping)?,
         crises: by_key("view.crises", &Crisis::ALL.map(Crisis::key), raw.crises)?,
+        weighs: by_key("view.weighs", &Feeling::ALL.map(Feeling::key), raw.weighs)?,
         traits: by_key("view.traits", &dispositions, raw.traits)?
             .map(|words| [words.low, words.high]),
         blamed,
@@ -280,6 +288,8 @@ impl Lines {
             ("againFriend", &self.again_friend, &["{cuando}", "{luego}"]),
             ("forLife", &self.for_life, &["{cuando}"]),
             ("why", &self.why, &["{texto}", "{motivo}"]),
+            ("lately", &self.lately, &["{texto}"]),
+            ("and", &self.and, &["{uno}", "{otro}"]),
         ] {
             has(&format!("view.{of}.{field}"), words, gaps)?;
         }

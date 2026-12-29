@@ -304,6 +304,7 @@ fn a_crisis_can_be_told_from_a_change() {
     for (text, crisis) in [
         ("se vino abajo.", Some(Crisis::Collapse)),
         ("se volvió hacia Dios.", Some(Crisis::TurnToGod)),
+        ("se endureció por dentro.", Some(Crisis::Hardening)),
         ("se ha vuelto más valiente.", None),
     ] {
         let event = tell(&mut world, EventKind::Feeling, 0, &[person]);
