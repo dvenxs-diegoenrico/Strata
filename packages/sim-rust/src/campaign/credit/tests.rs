@@ -5,9 +5,10 @@ use super::{rules, CreditTotals, Lender, Loan, Purpose};
 
 const DAYS_PER_YEAR: u32 = 336;
 
-fn settled() -> (World, Campaign) {
+pub(super) fn settled() -> (World, Campaign) {
     let options = CampaignOptions {
         credit: true,
+        temper: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
@@ -29,7 +30,7 @@ fn settled() -> (World, Campaign) {
 }
 
 /// Holds every town at one way of lending.
-fn pin(campaign: &mut Campaign, id: &str) {
+pub(super) fn pin(campaign: &mut Campaign, id: &str) {
     let stage = rules().stages.iter().position(|s| s.id == id).unwrap();
     campaign.lending.stage = [stage; MAX_TOWNS];
     campaign.lending.staged = true;
@@ -38,7 +39,7 @@ fn pin(campaign: &mut Campaign, id: &str) {
 }
 
 /// Two households of town 0 with members: (poor, rich).
-fn pair(campaign: &Campaign) -> (usize, usize) {
+pub(super) fn pair(campaign: &Campaign) -> (usize, usize) {
     let mut homes =
         campaign.active_homes.iter().copied().filter(|&home| {
             campaign.homes[home].town == 0 && campaign.homes[home].members.len() > 1
@@ -47,7 +48,7 @@ fn pair(campaign: &Campaign) -> (usize, usize) {
 }
 
 /// Makes `home` hungry, penniless and with wages, in a town whose treasury gives no alms.
-fn needy(campaign: &mut Campaign, home: usize) {
+pub(super) fn needy(campaign: &mut Campaign, home: usize) {
     campaign.homes[home].coins = 0;
     campaign.treasury[0] = 0;
     campaign.lending.earned_last[home] = 100_000;
@@ -68,6 +69,7 @@ fn lend(campaign: &mut Campaign, borrower: usize, lender: Lender, owed: u64, ter
         opened: campaign.day,
         due: campaign.day + term,
         defaulted: None,
+        forborne: false,
         event,
         vault: 0,
     });

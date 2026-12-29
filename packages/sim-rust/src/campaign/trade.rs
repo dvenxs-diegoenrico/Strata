@@ -295,6 +295,7 @@ impl Campaign {
                 freight,
                 ceiling,
             }),
+            for_poor: 0,
         });
         self.trade_book.entry(person).or_default().voyages += 1;
         self.trade_totals.sailings += 1;

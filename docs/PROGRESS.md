@@ -27,6 +27,212 @@ boda y el primer oficio (salvo a quien se le pregunta). Darles un suceso cambiar
 **Sabido.** La alegría casi nunca es lo más fuerte que se siente, aunque lo es más que antes. En las partidas nuevas las traiciones son pocas: ascensos, cargos y decisiones compartidas,
 que dan la mayoría, siguen apagados. No hay partida congelada con la capa, así que cambiar sus datos no rompe ninguna. **Siguiente:** las 50 semillas tras la unión.
 
+## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El pan y la cerveza están en todas las partidas nuevas y se veían con edificios prestados: el horno era una casa cualquiera y la cervecería, la
+posada. Dentro no había nada que ver. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Trece edificios** (`kit/shops.rs`, grupo `hornos`): el horno y la cervecería de cada era, del horno de barro bajo su tejadillo a la cúpula del lúpulo.
+- **Las obras se ven.** Un taller sube en el mapa al paso de su cuadrilla y está entero el día que abre; antes aparecía al abrir y «se construía» después.
+- **Escenas** (`seats/pantry.rs`), las mismas para una vida y para un pueblo: el molino, el horno y la cervecería con quien trabaja allí, quien compra y
+  tanto pan o tanta cerveza como hay; cerrados, quemados o en obras si lo están; y el pan de cada casa: grano hervido, horno propio, prestado, de un vecino
+  o del pueblo. En casa se ve su horno y su molino de mano, y la mesa sin pan lleva la olla.
+- **En Gobierno**, «El pan de cada casa» pone juntas las maneras de comer pan, con cuántas casas usa cada una. Con la página «Del campo a la mesa»
+  abierta solo se turnan estas escenas.
+- Consultas nuevas que solo leen: `Campaign::{bread_way, oven_guests, raising_shop, raising_thing}`.
+- Capturas: `--panel talleres`; `--panel gobierno --escena molino|horno|cerveceria|panes`; `--panel vida --escena pan`; `--catalogo hornos`.
+
+**Decisiones.** El juego no guarda a qué vecino compra cada casa cuando hay varios que hornean, así que no se nombra a ninguno. Tampoco dice quién bebe: en la
+cervecería solo sale quien trabaja.
+
+## Las decisiones, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuando la vida seguida tenía algo que decidir, al lado de la carta se veía una escena cualquiera de su día. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena para cada situación y otra para cada opción** (`apps/bevy/src/seats/choice.rs`: 18 asuntos, 50 opciones). Las tres cartas de necesidad, que
+  salen en todas las partidas (hambre, enfermedad, puesto perdido), y los momentos de `--decisiones` (tentación, pedida, plaza que se da, plaza que se
+  ofrece, acusación, gravamen, vecino a la puerta, marcharse, alzamiento y primer oficio), y las cinco sorpresas de la infancia (`choice/young.rs`:
+  padre enfermo, culpa de un hermano, reto, burla y amistad que se va).
+- **El cursor las enseña.** Al pasarlo por una opción de la carta se ve lo que sería elegirla; si no, se turnan. Lo que no se puede hacer no tiene escena.
+- **Lo elegido se queda unos segundos**, con lo que la partida cuenta de ello. Lo que decide el carácter no se enseña como elegido.
+- **La página del año** hace lo mismo con lo que se marca en ella: marcar «Rezar» lleva a la capilla.
+- Alguien puede ir a un sitio y quedarse allí (`Actor::going`), en vez de pasear sin fin.
+- `World::concern` dice de quién y de qué trata la carta que espera. Solo lee, y no incluye lo que ninguna carta dice.
+- Capturas: `--decisiones --panel tentacion --escena tentacion:1` (sin número, la situación). Nuevas: `hambre`, `dolencia`, `puesto-perdido`,
+  `tentacion`, `pedida` y `plaza`.
+
+**Decisiones.** Ninguna escena enseña cómo acabaría: se ve coger las monedas, no si alguien mira. En un alzamiento solo quien lo encabeza y quien gobierna
+tienen bando; los demás están en medio. Quien tuvo más mérito y se quedó sin la plaza no sale, porque la carta tampoco lo dice.
+
+## Abasto: el grano viaja según quién gobierna; y el carácter, encendido (2026-12-28)
+
+**Decisión de Diego:** encender la codicia al fiar (`temper`), hacerla más compleja, y que un pueblo sin grano lo compre fuera
+«dependiendo de las políticas de los pueblos». Las dos capas quedan **encendidas en el juego y en «all»**.
+
+**Lo que se descubrió antes de construir** (8 islas, 200 años, 2 013 muertos en pueblos sin grano):
+- En el 97 % de los casos **otro pueblo sin guerra tenía grano para más de 90 días**; los graneros solían estar llenos.
+- El dinero no falta: está en las casas (medio millón de monedas por pueblo). La tesorería está a cero y el negocio guarda 15 000-30 000.
+- Los mercaderes solo venden si al negocio de destino le quedan 100 monedas por vecino, y en esos pueblos no le quedan. Por eso
+  no iba nadie. (No se ha tocado `trade.json`; queda apuntado: esa cantidad no se indexa.)
+
+**Abasto** (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`; opción `provision`, bit 11 de la segunda palabra; `temper` va en el 13: `drive` y `era_steps` llegaron antes al 9 y al 10, sin dados).
+Cada 14 días, un pueblo escaso de grano lo compra a quien le sobra, primero al más barato y nunca al enemigo:
+
+| Gobiernan | Compra si quedan | Paga | Vende |
+|---|---|---|---|
+| Propietarios | menos de 30 días | el negocio y la tesorería | lo que pasa de 90 días, un 20 % más caro, y solo fía a amigos |
+| El pueblo | menos de 60 | una derrama del 10 % a la quinta parte más rica | lo que pasa de 150 |
+| Los devotos | menos de 45 | limosnas de los ricos devotos | lo que pasa de 100, fía casi a todos y regala pan a un pueblo hambriento |
+
+La paciencia del gobernante adelanta la compra, su codicia encarece la venta, y cuentan el arancel, los pactos y la guerra. Cada trato
+acerca a los dos pueblos; negarse ante un hambriento o no pagar los enemista. Las deudas entre pueblos se pagan del negocio en 24 meses.
+El panel de Gobierno tiene un apartado «Abasto».
+
+**Carácter más complejo** (`temper`): el acreedor amable da tres meses más, una vez; el codicioso deja solo tres días de pan; el generoso
+regala pan a quien no tiene jornal que empeñar; los impagos encarecen la usura hasta que se repara; prestar con usura cuesta buen
+nombre; y la vida cambia a la gente: perder un préstamo endurece, recibir ayuda ablanda, y las dos cosas se pasan con el tiempo.
+
+**Medido** sobre el main del día, ya con `drive`, `goods`, `hands` y `era_steps` (misma semilla con y sin las dos capas; media por isla ± error típico):
+
+| | 100 años, 50 islas | 200 años, islas 1-24 |
+|---|---|---|
+| Muertes sin grano | 161 → 6 | 259 → 4 |
+| Muertes sin poder pagar | −2 ± 11 | +36 ± 44 |
+| Motines | −3,0 ± 0,9 | −4,2 ± 1,4 |
+| Habitantes | +101 ± 36 | +49 ± 53 |
+| Riqueza mediana | 1 830 → 1 669 | 1 618 → 1 530 |
+| Gini (‰) | +11 ± 10 | +3 ± 13 |
+| Acaban en continuidad | 45 → 45 | 22 → 23 |
+
+(Antes de `goods` y `hands` el resultado era parecido y la riqueza mediana a 100 años bajaba más, un 24 %. Informes `*_with_drive_*` antes y `*_today_*` ahora.)
+
+**Lo malo, claro:** el hogar mediano es algo más pobre (a 100 años, un 9 %) y las muertes totales no bajan: hay más gente viva y muere más
+tarde de otra cosa. Los pueblos se parecen algo más: al año 50 la diferencia media entre el mayor y el menor baja de 623 a 562 ‰ (72 islas).
+La prueba M2 pasa con el listón de siempre, pero con menos margen.
+
+**El precio del pan, con el acuerdo de Diego (2026-12-28).** Con grano de fuera el pan está barato más tiempo: por encima del mínimo el 36 % de los
+meses, antes el 42 % (24 islas); la peor isla pasa de 30 a 24. `economy.rs` pedía un 30 % en cada isla: ahora lo pide a la media, y ninguna isla por debajo del 20 %.
+
+**Errores corregidos por el camino.** La primera versión pagaba con la tesorería, que es la que da la limosna diaria de pan: subían las
+muertes de quien no puede pagar (+117 ± 50). Y repartir gratis lo comprado dejaba al negocio sin con qué pagar jornales. Ahora lo
+comprado se vende y solo lo regalado va al pósito.
+
+**Pruebas cambiadas y por qué.** Solo la del precio exige menos, con su acuerdo. Las fijadas a islas «de antes de X» (`surprises*`, `story_lives`, `hands`, `necessity`,
+`save_format`, `discoveries`, `balance_revision`) apagan también estas capas; `surprises`, `districts` y `length` empiezan en otra isla
+donde ocurre el suceso raro que buscan, igual que `goods`, `surprises_delegated` y el año de partida en `years`; `charters` apaga estas
+capas como ya hacía con `credit`; `moments` contesta todas las cartas del día y no solo la primera; `economy` pide las dos causas de hambre
+sin el abasto, y que con él la primera casi desaparezca, que es lo que se pidió; `childhood` y `era_steps` empiezan en otra isla (con o sin estas capas, una tentación o una boda espera un día a la vida seguida); la de los gobernantes que nombran parientes pasa de 5 a 12 islas (con 20: 65 frente a 24).
+Partida congelada nueva: `game_provision.save`. Las partidas guardadas antes cargan sin estas capas y no cambian.
+
+**Preguntas abiertas:** ¿indexar lo que el negocio debe guardar antes de pagar a un mercader (`trade.json`)? Los mercaderes volverían a
+competir con el concejo.
+
+## Codicia y prudencia al fiar el pan (capa `temper`, primera versión) (2026-12-28)
+
+**Por qué.** Con crédito, a 200 años, se morían menos por no poder pagar y probablemente más por falta de grano. Diego pidió
+proteger el granero y que contaran la avaricia y la psicología de la gente.
+
+**Construido** (`campaign/credit/temper.rs`, `data/world/temper.json`; bit 9 de la segunda palabra de banderas; sin dados):
+- **Granero:** no se fía pan si el grano en venta cubre menos de 20 días del pueblo.
+- **Quien presta:** la cabeza de cada casa. El codicioso (riqueza, poca justicia, poca amabilidad) cobra por el pan hasta un 30 %
+  al año donde las deudas se apuntan, y donde se fía de palabra solo presta a su parentela. El justo no cobra. Nadie presta a
+  quien aborrece.
+- **Quien pide:** el orgulloso aguanta más hambre antes de pedir, salvo que la pase un niño; el previsor pide menos días.
+- **Lo que queda:** el deudor agradece el pan sin interés y guarda rencor por la usura.
+`greed`, `shame` y `patience` son los únicos sitios que leen el carácter: ahí se enchufará la vida interior (`psyche`), que está en
+otra rama. La ficha de una persona dice cómo presta su casa; `strata-report --temper` cuenta lo demás.
+
+**Actúa:** en tres islas, un 23-32 % de los hogares es codicioso y entre un 21 y un 44 % de los préstamos lleva usura.
+
+**Medido** (diferencia media por isla ± error típico frente a las reglas del juego):
+
+| | Todo, 100 años (24) | Solo granero (24) | Solo carácter (24) | Todo, 200 años (24) | Carácter y pósito doble, 200 (24) |
+|---|---|---|---|---|---|
+| Muertes sin grano | −25 ± 26 | −12 ± 21 | +13 ± 17 | −41 ± 60 | −18 ± 43 |
+| Muertes sin poder pagar | +1 ± 12 | +10 ± 11 | +4 ± 10 | +7 ± 22 | −2 ± 26 |
+| Motines | +3,4 ± 1,6 | +1,4 ± 1,1 | +0,2 ± 1,2 | +2,7 ± 2,3 | +4,4 ± 2,6 |
+| Gini (‰) | −8 ± 10 | +13 ± 10 | +8 ± 10 | −8 ± 9 | −4 ± 11 |
+| Acaban en continuidad (de 24; sin la capa, 24) | 20 | 18 | 22 | 22 | 22 |
+
+**Lo que dice.** Ni negar el pan ni guardar el doble en el pósito salva vidas que se puedan medir, y menos islas acaban en paz
+(parte puede ser azar: se partía de 24 de 24). Negar préstamos con el granero bajo reparte el mismo grano de otra manera. La
+codicia y el orgullo, en cambio, dan carácter sin mover los totales: es lo que tiene sentido conservar.
+
+**Queda apagada** en el juego y fuera de «all». **Pregunta para Diego:** ¿encender solo el carácter? Habría que medirlo con 50
+semillas. Contra el hambre de grano queda traer grano de fuera (comprar con la tesorería al pueblo que le sobra) o pudrir menos.
+
+## Infancia: medida de las dos capas (2026-12-28)
+
+Tarea 7 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. 24 islas (semillas 1-24), 100 años, `choices` puesto en las dos ramas;
+«con» añade `childhood` y `childhood_surprises`. Diferencia por isla con su error. Nada ajustado después de medir. Medido antes de que el pan, la cerveza y los brazos
+entraran en las partidas nuevas. Entra en main apagado, por decisión de Diego (2026-12-28); partida congelada: `game_childhood_surprises.save`.
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2704 | 2698 | −6 ± 53 |
+| Adultos que leen, por mil | 427 | 466 | +39 ± 38 |
+| Muertes de 5 a 15 años, por mil y año | 15,6 | 15,9 | +0,3 ± 0,6 |
+| Oficio de cada adulto (los cuatro) | | | igual, ± 0,3 puntos |
+| De 5 a 15 años con un amigo de otra casa, por mil | 23 | 623 | +600 ± 2 |
+| Mayores de 16 con un amigo de otra casa, por mil | 574 | 555 | **−19 ± 4** |
+| Finales (`strata-audit --rules all,choices[,childhood,childhood_surprises]`) | 22 continuidad, 2 motines | 23 continuidad, 1 guerra civil | |
+
+La única pega clara es la amistad de los mayores, 2 puntos menos. La causa probable, sin comprobar: cada persona recuerda como mucho a ocho
+conocidos (`change_opinion`), y la infancia ocupa parte de esos sitios. Sorpresas por infancia: padre enfermo 1,5, culpa 5,0, reto 4,5, burla 1,7,
+despedida 0,009.
+
+**Vidas leídas** (islas 1-9, nacimiento en el año 15, todo al carácter): cinco de las nueve no llegan a los 8 años (dos por mortalidad infantil
+antes de los 3, una a los 4, una por enfermedad a los 5, una por hambre a los 7). Las tres primeras que crecen: Osric (isla 3) tiene 17 preguntas de niño
+y dos de mayor, y muere a los 75; Torin (isla 6) cuida a Arne, uno de sus padres, que muere; comercia por mar, se arruina al enviudar y muere de hambre a los 45; Knut
+(isla 8) acaba de prestamista y muere a los 76. Entre el primer oficio y la muerte apenas se pregunta nada: la infancia es ahora la parte más viva.
+
+## Infancia: empezar al nacer, las pantallas (2026-12-28)
+
+Tarea 6 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Todo solo con `--decisiones`; el juego normal no cambia.
+
+- **Menú de inicio.** «Tu vida empieza»: con una persona adulta (como siempre), con alguien joven (11-14 años, cerca de su primer oficio) o al
+  nacer. Al nacer, tras fundar Puerto se abre la página de las casas en vez de la bienvenida.
+- **La próxima vida que nazca.** En los primeros meses ninguna casa espera un hijo, así que empezar al nacer no tenía dónde elegir. Orden nueva
+  `World::expect_next(town)` (223): espera el siguiente nacimiento de ese pueblo, sea de quien sea. Quien no la usa repite su partida igual.
+- **La espera.** La línea de estado dice «Esperando a nacer en …». Al nacer, los días paran y se abre la vida; si ese hijo ya no puede llegar, se
+  vuelve a ofrecer casa.
+- **Los más pequeños.** Hasta los 5 años la página de la vida dice quién está a su lado: sus padres o, si faltan, alguien mayor de su casa.
+- Capturas: `--panel cuna|espera|nacido`.
+
+## Infancia: cinco sorpresas (2026-12-28)
+
+Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 12 de la segunda palabra, orden
+222, dados `campaign.young`, necesita `childhood`), **apagada en el juego y fuera de `all`**; se prueba con `--decisiones`. Va aparte de
+`childhood`, y no dentro como decía el plan, porque esa capa sale antes a main y sus partidas tienen que repetirse igual; por eso también
+tiene dados propios.
+
+- **Un padre enferma:** cuidarlo (la enfermedad dura hasta tres días menos) o seguir con lo suyo.
+- **Culpa de un hermano:** el hermano se ha peleado y en casa creen que fue otro: decirlo, callar o cargar con la culpa.
+- **Un reto:** aceptarlo puede acabar en herida; reírse no.
+- **Quien se burla** (de otra casa, y con una pelea reciente): plantar cara (respeto o herida; peor si es mayor), contarlo en casa o no acercarse.
+- **Un amigo se va:** despedirse, prometer cartas (si alguien escribe en las dos casas) o no salir.
+
+Le pasan a cualquier niño de 5 a 15 años; los demás responden según su carácter y con los mismos efectos. Los hijos de los fundadores no tienen
+padres conocidos, así que en los primeros años faltan las dos primeras.
+
+**Medido** (semillas 1-9, 100 años, 351 664 años de infancia; una infancia son 11 años, de los 5 a los 15):
+
+| Sorpresa | veces por infancia |
+|---|---|
+| Un padre enferma | 1,6 |
+| Culpa de un hermano | 5,1 |
+| Un reto | 4,6 |
+| Quien se burla | 1,7 |
+| Un amigo se va | 0,014 (una de cada 70) |
+
+Entre retos y peleas con quien se burla hay dos heridas cada tres infancias. Con la capa la población final cambia +52 ± 88, los lectores
++13 ± 48 por mil y las muertes de 5 a 15 años +0,4 ± 1,2 por mil y año (sin ella, 16,5): con nueve islas, nada claro en ninguna.
+
+**Decidido por Diego (2026-12-28):** los números se quedan como están, aunque culpas y retos se repitan. La despedida casi nunca llega porque
+casi ninguna familia se marcha (se pregunta siempre que pasa).
+
 ## Lo que cambia la vida interior, medido (capa `psyche`, apagada; pieza 1, tarea 8 y última) (2026-12-28)
 
 **Construido.** La ficha avisa con «sigue más abajo» cuando no cabe entera (todas las que van al lado, no solo «Mente»), un suceso se abre por su

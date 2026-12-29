@@ -1,6 +1,8 @@
 //! La ficha de la vida seguida: quién es, cómo está, su oficio y la actividad de su próxima
 //! jornada. Es el modo Vida del juego de macroquad, con las mismas palabras.
-use strata_sim::campaign::{rank_title, track_name, Activity, Campaign, EventKind, Life, Relation};
+use strata_sim::campaign::{
+    rank_title, track_name, Activity, Campaign, EventKind, Life, Manner, Relation,
+};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
@@ -93,6 +95,15 @@ fn ledger(campaign: &Campaign, id: usize) -> Option<String> {
     if campaign.moneylender(home) {
         parts.push("casa de prestamistas".to_string());
     }
+    if owed > 0 {
+        parts.extend(campaign.lending_manner(home).map(|manner| {
+            match manner {
+                Manner::Fair => "fía el pan sin interés",
+                Manner::Greedy => "saca provecho de quien pide",
+            }
+            .to_string()
+        }));
+    }
     if owes > 0 {
         parts.push(format!("debe {owes} monedas"));
     }
@@ -125,6 +136,9 @@ pub struct Draft {
     pub cradles: bool,
     /// What is marked on it, a bit per leaning; `None` while it is as the world has it.
     pub leanings: Option<u32>,
+    /// How many cards have been answered from this panel, and the last answer: whoever shows the
+    /// card shows then what was chosen.
+    pub answered: Option<(u32, usize)>,
 }
 
 pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
@@ -198,6 +212,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         ),
         Tone::Muted,
     );
+    if let Some(text) = crate::cradle::cared_by(world, id) {
+        sheet.line(text, Tone::Accent);
+    }
     if let Some(text) = table(world, campaign, id) {
         sheet.line(text, Tone::Muted);
     }

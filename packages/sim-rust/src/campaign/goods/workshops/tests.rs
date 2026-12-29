@@ -455,3 +455,62 @@ fn whoever_bakes_best_takes_over_an_oven_left_to_helpers() {
     let shop = shop(&world, WorkshopKind::Bakery).unwrap();
     assert_eq!(shop.workers[0], next);
 }
+
+#[test]
+fn a_building_site_tells_how_far_it_has_got() {
+    let (mut world, _) = ready();
+    let site = |world: &World| {
+        let campaign = world.campaign().unwrap();
+        campaign.raising_shop(0, WorkshopKind::Bakery)
+    };
+    assert_eq!(site(&world), None);
+    month(&mut world);
+    month(&mut world);
+    let first = site(&world).unwrap();
+    assert!(first.left <= first.of && first.left > 0);
+    // Whoever knows how and those who help are living people of that town, each once.
+    let mut crew = first.helpers.clone();
+    crew.push(first.builder);
+    assert!(crew.iter().all(|&id| world.living.contains(&id)));
+    assert!(crew.iter().all(|&id| world.people[id].town == 0));
+    crew.sort_unstable();
+    crew.dedup();
+    assert_eq!(crew.len(), first.helpers.len() + 1);
+    days(&mut world, 3);
+    assert!(site(&world).unwrap().left < first.left);
+    assert_eq!(campaign_shops(&world), 0);
+    days(&mut world, 28 * 5);
+    assert_eq!((site(&world), campaign_shops(&world)), (None, 1));
+}
+
+fn campaign_shops(world: &World) -> usize {
+    world.campaign().unwrap().workshops(0).len()
+}
+
+#[test]
+fn how_a_home_gets_its_bread_is_told_one_way() {
+    let (mut world, _) = ready();
+    // Before the town's oven opens, with somebody baking for the street, and once it is open.
+    for _ in 0..2 {
+        let campaign = world.campaign().unwrap();
+        let mut told = std::collections::BTreeMap::new();
+        for home in 0..campaign.homes.len() {
+            let lived = &campaign.homes[home].members;
+            if lived.iter().any(|&id| world.people[id].town == 0) {
+                *told.entry(campaign.bread_way(home)).or_insert(0) += 1;
+            }
+            for guest in campaign.oven_guests(home) {
+                assert_eq!(campaign.bakes_in(guest), Some(home));
+                assert_ne!(guest, home);
+            }
+        }
+        let ways = campaign.bread_ways(0);
+        let count = |way| told.get(&way).copied().unwrap_or(0);
+        assert_eq!(count(BreadWay::Boiled), ways.boiled);
+        assert_eq!(count(BreadWay::OwnOven), ways.own_oven);
+        assert_eq!(count(BreadWay::LentOven), ways.lent_oven);
+        assert_eq!(count(BreadWay::Neighbour), ways.neighbour);
+        assert_eq!(count(BreadWay::TownOven), ways.town_oven);
+        world = open().0;
+    }
+}

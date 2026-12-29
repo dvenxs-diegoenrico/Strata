@@ -176,12 +176,21 @@ pub struct CampaignOptions {
     /// Surprises (`data/people/surprises.json`, needs `choices`): suspicion, the levy, hungry
     /// neighbours, leaving town and risings are decided person by person.
     pub surprises: bool,
+    /// Greed and prudence (`data/world/temper.json`, needs `credit`): bread is not lent when the
+    /// granary is low, and people lend and ask by their character.
+    pub temper: bool,
+    /// Provision (`data/world/provision.json`, needs `state` and `polity`): a town short of grain
+    /// buys it from others, as its rulers see fit.
+    pub provision: bool,
     /// The inner life of every resident (`campaign/psyche.rs`): character, feelings and memories
     /// moved by what happens to them.
     pub psyche: bool,
     /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
     /// make friends and rivals by playing. Needs choices, careers and letters.
     pub childhood: bool,
+    /// Surprises of childhood (`data/people/childhood_surprises.json`, needs `childhood`): an ill
+    /// parent, the blame for what a sibling did, a dare, a bully and a friend who leaves.
+    pub childhood_surprises: bool,
     /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
     /// comfort only lifts their mood.
     pub drive: bool,
@@ -254,6 +263,8 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         credit: true,
+        temper: true,
+        provision: true,
         necessity: true,
         drive: true,
         era_steps: true,
@@ -524,6 +535,12 @@ impl World {
             }
             if options.credit {
                 campaign.credit_turn_on();
+                if options.temper {
+                    campaign.temper_turn_on();
+                }
+            }
+            if options.provision {
+                campaign.provision_turn_on();
             }
             campaign.choices_on = options.choices;
             if options.surprises && options.choices {
@@ -543,6 +560,9 @@ impl World {
             }
             campaign.childhood.on =
                 options.childhood && options.choices && options.careers && options.letters;
+            if options.childhood_surprises && campaign.childhood.on {
+                campaign.young_turn_on();
+            }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();

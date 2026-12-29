@@ -1,6 +1,30 @@
 //! What the panels tell of the way from the field to the table. Nothing here writes state.
 use super::*;
 
+/// How a home gets its bread.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum BreadWay {
+    /// Grain boiled at home, without bread.
+    Boiled,
+    OwnOven,
+    /// In the oven of family or friends.
+    LentOven,
+    /// From a neighbour who bakes for the street.
+    Neighbour,
+    TownOven,
+}
+
+/// Something being built: a workshop of the town, or an oven or a hand mill for a home.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Raising {
+    /// Days of work left, of how many.
+    pub left: u32,
+    pub of: u32,
+    /// Whoever knows how, and those who help.
+    pub builder: usize,
+    pub helpers: Vec<usize>,
+}
+
 /// How the homes of a town get their bread this month, in homes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BreadWays {
@@ -15,24 +39,42 @@ pub struct BreadWays {
 }
 
 impl Campaign {
+    /// How a home gets its bread this month.
+    pub fn bread_way(&self, home: usize) -> BreadWay {
+        if self.order(home) == Order::Bread {
+            return if self.bought_in_shop(home) {
+                BreadWay::TownOven
+            } else {
+                BreadWay::Neighbour
+            };
+        }
+        match self.bakes_in(home) {
+            Some(host) if host == home => BreadWay::OwnOven,
+            Some(_) => BreadWay::LentOven,
+            None => BreadWay::Boiled,
+        }
+    }
+
+    /// The homes that bake in this one's oven, in ascending order.
+    pub fn oven_guests(&self, household: usize) -> Vec<usize> {
+        let guests = self.goods.homes.guests.keys().copied();
+        guests
+            .filter(|&guest| guest != household && self.bakes_in(guest) == Some(household))
+            .collect()
+    }
+
     pub fn bread_ways(&self, town: usize) -> BreadWays {
         let mut ways = BreadWays::default();
         for &home in &self.active_homes {
             if self.homes[home].town != town || self.homes[home].members.is_empty() {
                 continue;
             }
-            let way = if self.order(home) == Order::Bread {
-                if self.bought_in_shop(home) {
-                    &mut ways.town_oven
-                } else {
-                    &mut ways.neighbour
-                }
-            } else {
-                match self.bakes_in(home) {
-                    Some(host) if host == home => &mut ways.own_oven,
-                    Some(_) => &mut ways.lent_oven,
-                    None => &mut ways.boiled,
-                }
+            let way = match self.bread_way(home) {
+                BreadWay::Boiled => &mut ways.boiled,
+                BreadWay::OwnOven => &mut ways.own_oven,
+                BreadWay::LentOven => &mut ways.lent_oven,
+                BreadWay::Neighbour => &mut ways.neighbour,
+                BreadWay::TownOven => &mut ways.town_oven,
             };
             *way += 1;
         }

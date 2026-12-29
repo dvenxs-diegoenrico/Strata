@@ -1,6 +1,6 @@
-//! What can be on the stage: a scene of the life that is followed, of the
-//! family it plays for, of the town that is ruled, of a story the island tells or of the last day.
-use super::{farewell, life, line, rule, tale};
+//! What can be on the stage: a scene of the life that is followed, of what it has to decide, of
+//! the family it plays for, of the town that is ruled, of a story the island tells or of the last day.
+use super::{choice, farewell, life, line, rule, tale};
 
 /// Who the stage is about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +20,8 @@ pub enum Seat {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Act {
     Life(life::Scene),
+    /// What the followed person has to decide.
+    Choice(choice::Scene),
     Line(line::Scene),
     Rule(rule::Scene),
     /// A story, and the number that tells it from the others (`strata_panels::stories::number`).
@@ -50,6 +52,7 @@ impl Act {
     pub fn title(self) -> &'static str {
         match self {
             Self::Life(scene) => scene.title(),
+            Self::Choice(scene) => scene.title(),
             Self::Line(scene) => scene.title(),
             Self::Rule(scene) => scene.title(),
             Self::Tale(scene, _) => scene.title(),
@@ -61,7 +64,8 @@ impl Act {
     /// government, a story or the last day.
     pub fn from_key(key: &str) -> Option<Self> {
         let life = life::Scene::from_key(key).map(Self::Life);
-        life.or_else(|| line::Scene::from_key(key).map(Self::Line))
+        life.or_else(|| choice::Scene::from_key(key).map(Self::Choice))
+            .or_else(|| line::Scene::from_key(key).map(Self::Line))
             .or_else(|| rule::Scene::from_key(key).map(Self::Rule))
             .or_else(|| tale::Scene::from_key(key).map(|scene| Self::Tale(scene, 0)))
             .or_else(|| farewell::Scene::from_key(key).map(Self::End))
@@ -72,6 +76,8 @@ impl Act {
     pub fn presses(self) -> bool {
         match self {
             Self::Life(scene) => scene != life::Scene::Home,
+            // The situation goes first and each option waits for its turn.
+            Self::Choice(scene) => scene.option.is_none(),
             Self::Line(_) | Self::Tale(..) | Self::End(_) => false,
             Self::Rule(scene) => scene.presses(),
         }

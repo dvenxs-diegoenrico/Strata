@@ -339,12 +339,16 @@ impl View {
                 Command::Decide(..) => self.draft = life::Draft::default(),
                 Command::Card(..) | Command::Answer(..) | Command::Delegate(..) => {
                     self.draft.card = false;
+                    if let Command::Card(_, option) | Command::Answer(_, Some(option)) = command {
+                        let before = self.draft.answered.map_or(0, |(count, _)| count);
+                        self.draft.answered = Some((before + 1, option));
+                    }
                 }
                 Command::Year(..) => {
                     self.draft.year = false;
                     self.draft.leanings = None;
                 }
-                Command::Expect(_) => self.draft.cradles = false,
+                Command::Expect(_) | Command::ExpectNext(_) => self.draft.cradles = false,
                 Command::Turn(_) => {
                     self.draft.activity = None;
                     self.draft.result = turn_day;
@@ -863,6 +867,10 @@ mod tests {
         let before = world.card(id);
         assert!(view.run(&mut world, pick), "{:?}", view.notice);
         assert!(!view.draft.card);
+        let Command::Card(_, option) = pick else {
+            unreachable!()
+        };
+        assert_eq!(view.draft.answered, Some((1, option)), "the stage shows it");
         assert_ne!(world.card(id), before, "the answered card is gone");
     }
 

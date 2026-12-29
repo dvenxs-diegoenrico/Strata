@@ -1,7 +1,7 @@
 //! The followed person and those around them, as the scenes ask for them.
 use std::cmp::Reverse;
 
-use strata_sim::campaign::{track_name, Campaign, EventKind, Life};
+use strata_sim::campaign::{track_name, BreadWay, Campaign, EventKind, Life};
 use strata_sim::demo_world::World;
 
 use super::super::set::{Actor, Gesture};
@@ -249,6 +249,12 @@ impl<'a> Seen<'a> {
             (_, 150..) => 3,
             _ => 2,
         }
+    }
+
+    /// Whether the home eats its grain boiled, for want of an oven (the `goods` rules).
+    pub fn boils(&self) -> bool {
+        self.campaign.goods_enabled()
+            && self.campaign.bread_way(self.life.household) == BreadWay::Boiled
     }
 
     pub fn hungry(&self) -> bool {

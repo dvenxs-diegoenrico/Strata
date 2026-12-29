@@ -367,6 +367,18 @@ pub const LAYERS: &[Layer] = &[
         ["choices"]
     ),
     layer!(
+        "temper",
+        temper,
+        "Codicia y prudencia: no se fía pan si el granero está bajo, el codicioso cobra usura, el justo no, y el orgulloso tarda en pedir",
+        ["credit"]
+    ),
+    layer!(
+        "provision",
+        provision,
+        "Abasto: el pueblo sin grano lo compra a otros; los propietarios con el negocio, el pueblo con una derrama a los ricos, los devotos con limosnas",
+        ["state", "polity"]
+    ),
+    layer!(
         "drive",
         drive,
         "Empeño: se trabaja por necesidad y ambición; y se gasta cuando la bolsa está llena; vivir cómodo alegra, y nada más",
@@ -389,6 +401,12 @@ pub const LAYERS: &[Layer] = &[
         childhood,
         "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
         ["choices", "careers", "letters"]
+    ),
+    layer!(
+        "childhood_surprises",
+        childhood_surprises,
+        "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
+        ["childhood"]
     ),
 ];
 
@@ -448,8 +466,11 @@ impl CampaignOptions {
         goods: false,
         promotions: false,
         surprises: false,
+        temper: false,
+        provision: false,
         psyche: false,
         childhood: false,
+        childhood_surprises: false,
         drive: false,
         era_steps: false,
         codes: false,
@@ -496,6 +517,8 @@ impl CampaignOptions {
         climate: true,
         diet: true,
         credit: true,
+        temper: true,
+        provision: true,
         necessity: true,
         drive: true,
         era_steps: true,

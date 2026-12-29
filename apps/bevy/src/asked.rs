@@ -2,9 +2,10 @@
 //! kind of moment by its name). The game then stops the days and opens the sheet on its own, as it
 //! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
-use strata_sim::campaign::{Difficulty, EventKind, Feeling, Load, MomentKind};
+use strata_sim::campaign::{Concern, Difficulty, EventKind, Feeling, Load, MomentKind};
 use strata_sim::demo_world::World;
 
+use crate::seats::choice::Matter;
 use crate::sim::{first_adult, Sim};
 
 const MONTH: u32 = 28;
@@ -17,6 +18,14 @@ pub enum Ask {
     /// Whatever comes first.
     Moment,
     Kind(MomentKind),
+    /// A seat of their trade to give, not one they are given.
+    Seat,
+    /// A card of need: whoever has it is followed.
+    Need(Matter),
+    /// The seat waits for a birth, or the birth has come.
+    Cradle {
+        born: bool,
+    },
 }
 
 impl Ask {
@@ -24,8 +33,21 @@ impl Ask {
         Some(match key {
             "anio" => Self::Year,
             "momento" => Self::Moment,
+            "hambre" => Self::Need(Matter::Hunger),
+            "dolencia" => Self::Need(Matter::Illness),
+            "puesto-perdido" => Self::Need(Matter::Fall),
+            "tentacion" => Self::Kind(MomentKind::Temptation),
+            "pedida" => Self::Kind(MomentKind::Match),
+            "plaza" => Self::Seat,
+            "espera" => Self::Cradle { born: false },
+            "nacido" => Self::Cradle { born: true },
             "ascenso" => Self::Kind(MomentKind::Promotion),
             "oficio" => Self::Kind(MomentKind::FirstTrade),
+            "enfermo" => Self::Kind(MomentKind::SickParent),
+            "culpa" => Self::Kind(MomentKind::Blamed),
+            "reto" => Self::Kind(MomentKind::Dare),
+            "burla" => Self::Kind(MomentKind::Bully),
+            "despedida" => Self::Kind(MomentKind::Goodbye),
             "acusacion" => Self::Kind(MomentKind::Accusation),
             "gravamen" => Self::Kind(MomentKind::Levy),
             "vecino" => Self::Kind(MomentKind::Plea),
@@ -49,11 +71,22 @@ pub fn live_until(sim: &mut Sim, ask: Ask) -> bool {
 }
 
 fn live_here(sim: &mut Sim, ask: Ask) -> bool {
+    if let Ask::Cradle { born } = ask {
+        return wait_for_birth(sim, born);
+    }
     if ask == Ask::Kind(MomentKind::FirstTrade) {
         return live_childhood(sim);
     }
+    if let Ask::Need(matter) = ask {
+        return find_need(sim, matter);
+    }
+    if let Ask::Kind(kind) = ask {
+        if MomentKind::YOUNG.contains(&kind) {
+            return live_small(sim, kind);
+        }
+    }
     follow(sim, first_adult(sim.world()));
-    if ask == Ask::Kind(MomentKind::Promotion) {
+    if matches!(ask, Ask::Seat | Ask::Kind(MomentKind::Promotion)) {
         // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
         sim.skip_days(40);
         follow(sim, leader(sim.world()));
@@ -72,7 +105,8 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             continue;
         }
         if let Some(kind) = sim.world().moment_kind(id) {
-            if ask == Ask::Moment || ask == Ask::Kind(kind) {
+            let gives = matches!(sim.world().concern(id), Some(Concern::Seat { .. }));
+            if ask == Ask::Moment || ask == Ask::Kind(kind) || ask == Ask::Seat && gives {
                 return true;
             }
             let _ = Command::Answer(id, None).run(sim.world_mut());
@@ -95,6 +129,49 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         sim.skip_days(1);
     }
     false
+}
+
+/// Lives on until someone of the island has a card of need, and follows them.
+fn find_need(sim: &mut Sim, matter: Matter) -> bool {
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let mut lives = (0..world.people().len()).filter(|&id| world.alive(id));
+        let found = lives.find(|&id| {
+            let concern = world.concern(id);
+            concern.is_some_and(|concern| Matter::of(&concern) == matter)
+        });
+        if follow(sim, found) {
+            let id = found.expect("they are followed");
+            // The page of the year would come first.
+            if sim.world().year_due(id) {
+                let _ = Command::Year(id, 0).run(sim.world_mut());
+            }
+            return true;
+        }
+        sim.skip_days(MONTH / 4);
+    }
+    false
+}
+
+/// Picks a home that expects a child and, for `born`, lives until the eve of the birth: the days of
+/// the capture then bring it, as a player sees it.
+fn wait_for_birth(sim: &mut Sim, born: bool) -> bool {
+    while sim.world().cradles(0).is_empty() {
+        sim.skip_days(MONTH);
+    }
+    let cradle = sim.world().cradles(0)[0];
+    if Command::Expect(cradle.mother).run(sim.world_mut()).is_err() {
+        return false;
+    }
+    while born && sim.world().expecting().is_some() {
+        let mut tomorrow = sim.world().clone();
+        tomorrow.advance_day();
+        if tomorrow.expecting().is_none() {
+            break;
+        }
+        sim.skip_days(1);
+    }
+    sim.world().expecting().is_some()
 }
 
 /// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
@@ -130,6 +207,60 @@ fn live_childhood(sim: &mut Sim) -> bool {
         }
     }
     false
+}
+
+/// Follows one child of six after another, each until sixteen, until something of childhood happens
+/// to them.
+fn live_small(sim: &mut Sim, kind: MomentKind) -> bool {
+    let mut child = None;
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let age = |id: usize| world.person(id).age(world.month());
+        let there = child.filter(|&id| world.alive(id) && age(id) < 16);
+        let leaving = (kind == MomentKind::Goodbye).then(|| left_behind(world));
+        let next = leaving.flatten().or(there).or_else(|| {
+            let mut lives = (0..world.town_count()).flat_map(|town| world.residents(town));
+            lives.find(|&id| age(id) == 6 && world.person(id).parents.is_some())
+        });
+        let Some(id) = next else {
+            sim.skip_days(MONTH);
+            continue;
+        };
+        if child != next {
+            follow(sim, next);
+            child = next;
+        }
+        while let Some(asked) = sim.world().moment_kind(id) {
+            if asked == kind {
+                return true;
+            }
+            let _ = Command::Answer(id, None).run(sim.world_mut());
+        }
+        if sim.world().year_due(id) {
+            let _ = Command::Year(id, 0).run(sim.world_mut());
+        }
+        sim.skip_days(1);
+    }
+    false
+}
+
+/// The child who tonight sees a friend's family go: few leave, so a copy of the island lives the
+/// last day of the month first.
+fn left_behind(world: &World) -> Option<usize> {
+    if !(world.tick() / 24 + 1).is_multiple_of(MONTH) {
+        return None;
+    }
+    let mut night = world.clone();
+    night.advance_day();
+    let campaign = night.campaign()?;
+    let mut told = campaign.events().skip(world.campaign()?.events().count());
+    let answers = |event: &strata_sim::campaign::Event| {
+        let cause = event.cause.and_then(|cause| campaign.event(cause));
+        event.kind == EventKind::Choice
+            && cause.is_some_and(|cause| cause.kind == EventKind::Relocation)
+    };
+    told.find(|event| answers(event))
+        .and_then(|event| event.actors.first().copied())
 }
 
 /// Whose mind a capture shows.
@@ -254,9 +385,30 @@ mod tests {
 
     #[test]
     fn a_capture_can_wait_for_every_kind_that_has_a_name() {
+        let needs = ["hambre", "dolencia", "puesto-perdido"].map(|key| {
+            std::thread::spawn(move || {
+                let mut sim = Sim::with_choices(SEED, true);
+                assert!(live_until(&mut sim, Ask::from_key(key).unwrap()), "{key}");
+                let world = sim.world();
+                let id = world.campaign().unwrap().followed().unwrap();
+                let concern = world.concern(id).expect("a card waits");
+                assert_eq!(Matter::of(&concern).key(), key);
+                assert!(!world.waiting() && world.card(id).is_some(), "{key}");
+            })
+        });
+        for life in needs {
+            life.join().unwrap();
+        }
         let keys = [
+            "tentacion",
+            "pedida",
             "ascenso",
             "oficio",
+            "enfermo",
+            "culpa",
+            "reto",
+            "burla",
+            "despedida",
             "acusacion",
             "gravamen",
             "vecino",

@@ -67,6 +67,10 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Un niño juega (`childhood`) | con otro de su edad: sube la **opinión** de ambos, y a veces acaba en **pelea** y baja → amistades y rivalidades en la **crónica**; de mayores se apagan casi todas, porque la opinión se olvida un punto por semana |
 | Un niño aprende (`childhood`) | entre los 5 y los 12, cada semana sube la probabilidad de **leer** que ya dan la escuela y los padres; sin una ni otros no hay nada que subir |
 | Un niño ayuda en casa desde los 8 (`childhood`) | la mitad de esas semanas las pasa en el **trabajo del padre o la madre** que más sabe de su oficio → **habilidad** de partida si a los 16 toma ese oficio, y con ella un **ascenso** más temprano |
+| Padre o madre que enferma (`childhood_surprises`) | sus hijos de 5 a 15 lo cuidan o no: **la enfermedad dura menos** (y con ella el jornal perdido), mejor **opinión**, menos **energía** y convivencia del niño |
+| Pelea entre niños (`childhood_surprises`) | a veces culpan al hermano: decir la verdad, callar o cargar con ella mueve **opiniones** entre hermanos y con los padres |
+| Reto o burla (`childhood_surprises`) | **opinión** del otro niño, y a veces una **herida** (capa de enfermedades: puede matar) |
+| Mudanza de una familia (`childhood_surprises`) | los niños que dejan amigos se despiden, prometen **cartas** (si alguien **lee** en las dos casas) o no salen → cuánto dura la **amistad** |
 | Hogar con hambre que no puede pagar el pan y no recibe limosna (`credit`) | **préstamo** de una semana de pan del quinto más rico del pueblo (o de la tesorería, o de la ceca): monedas del rico al pobre y de ahí a la casa del pueblo; **retención del jornal** por encima del pan del día | jornales que respalden la deuda; sin dados |
 | Préstamo vencido sin pagar (`credit`) | **embargo** por encima de unos días de pan y de parte del jornal, **opinión** del acreedor y **fama** del deudor, sin crédito un año, **descontento** del pueblo por hogares embargados; lo que no se cobra lo **pierde el acreedor** (riqueza del rico al pobre) |
 | Motín (`credit`) | **arden las deudas** de los hogares pobres del pueblo |
@@ -77,6 +81,9 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Gremio de comercio (`credit` + `careers`) | desde las tarjas sus hogares son los **prestamistas** del pueblo: se les pide antes que a nadie, cobran el interés y cargan con los impagos |
 | Banca en el pueblo (`credit` + `discoveries`) | **banco**: los que pueden prestar **depositan**, el banco presta por encima de su reserva y abona interés; hay **más dinero que moneda**; el ahorrador sin pan **retira** antes de endeudarse |
 | Retiro que el banco no puede pagar, o pérdidas de un quinto de los depósitos (`credit`) | **corrida**: los ahorradores se reparten la caja y pierden el resto, los préstamos pasan a la **tesorería**, sube el **descontento**, el banco cierra tres años |
+| Carácter de quien presta y de quien pide (`temper` + `credit`) | **interés** del pan (usura), **quién consigue** préstamo, **hambre** que aguanta el orgulloso, **opinión** del deudor sobre su acreedor |
+| Grano comprado entre pueblos (`provision`) | **granero** de los dos, **negocio** del que compra (jornales) y del que vende, **riqueza** de los ricos (derrama o limosna), **pósito** (lo regalado), **relaciones**, pactos y guerras |
+| Granero bajo (`temper` + `credit`) | **no se fía pan** hasta que haya grano |
 | Préstamo de la ceca y su devolución (`credit` + `mint`) | **más moneda en circulación** al prestar y **menos** al devolver: los precios siguen |
 | Año planeado de la vida seguida (`choices`) | llena sus **semanas libres** con actividades que ya existen: jornal, habilidad, saber, ánimo, limosna, opinión; sin efectos propios |
 | Tentación de robar (`choices` + `justice`) | la misma tirada para todos; quien tiene escrúpulos se contiene y puede **avisar al dueño** (opinión); los demás roban como siempre |

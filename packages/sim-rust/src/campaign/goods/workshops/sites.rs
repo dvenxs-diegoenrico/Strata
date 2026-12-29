@@ -65,6 +65,19 @@ struct Bill {
 const SITE_DAYS: [u32; 2] = [1, 4];
 
 impl Campaign {
+    /// How far a workshop that a town is building has got.
+    pub fn raising_shop(&self, town: usize, kind: WorkshopKind) -> Option<Raising> {
+        let mut sites = self.goods.shops.sites.iter();
+        let site = sites.find(|site| site.town == town && site.kind == kind)?;
+        let rule = rules().workshops.of(kind);
+        Some(Raising {
+            left: site.days,
+            of: rule.gather_days + rule.build_days,
+            builder: site.leader,
+            helpers: site.crew.clone(),
+        })
+    }
+
     /// What a workshop costs today: days of a crew and a month of its wages.
     pub(in super::super) fn site_cost(&self, town: usize, kind: WorkshopKind) -> u64 {
         let rule = rules().workshops.of(kind);
