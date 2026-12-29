@@ -20,6 +20,8 @@ pub enum Ask {
     /// Whatever comes first.
     Moment,
     Kind(MomentKind),
+    /// A neighbour who has asked them for bread before.
+    Back,
     /// Nothing: a year begun, with friends to look at on the page of its people, one of them just
     /// talked to if so.
     People {
@@ -62,6 +64,7 @@ impl Ask {
             "acusacion" => Self::Kind(MomentKind::Accusation),
             "gravamen" => Self::Kind(MomentKind::Levy),
             "vecino" => Self::Kind(MomentKind::Plea),
+            "vecino-vuelve" => Self::Back,
             "marcharse" => Self::Kind(MomentKind::Leaving),
             "alzamiento" => Self::Kind(MomentKind::Rising),
             "gente" => Self::People { talked: false },
@@ -124,6 +127,9 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             let about = match sim.world().concern(id) {
                 Some(Concern::Seat { .. }) => Some(Ask::Seat),
                 Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
+                _ if ask == Ask::Back && kind == MomentKind::Plea => {
+                    remembers(sim.world(), id).then_some(Ask::Back)
+                }
                 _ => None,
             };
             if ask == Ask::Moment || ask == Ask::Kind(kind) || about == Some(ask) {
@@ -160,6 +166,12 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         sim.skip_days(1);
     }
     false
+}
+
+/// Whether the card that waits tells how the last visit of the same person ended.
+fn remembers(world: &World, id: usize) -> bool {
+    let card = world.moment(id);
+    card.is_some_and(|card| card.situation.contains("La última vez"))
 }
 
 /// Lives on until someone of the island has a card of need, and follows them.
@@ -461,7 +473,7 @@ mod tests {
     fn a_capture_can_wait_for_every_kind_that_has_a_name() {
         let needs = ["hambre", "dolencia", "puesto-perdido"].map(|key| {
             std::thread::spawn(move || {
-                let mut sim = Sim::with_choices(SEED, true);
+                let mut sim = Sim::new(SEED);
                 assert!(live_until(&mut sim, Ask::from_key(key).unwrap()), "{key}");
                 let world = sim.world();
                 let id = world.campaign().unwrap().followed().unwrap();
@@ -493,7 +505,7 @@ mod tests {
         let lived = keys.map(|key| {
             std::thread::spawn(move || {
                 let ask = Ask::from_key(key).unwrap();
-                let mut sim = Sim::with_choices(SEED, true);
+                let mut sim = Sim::new(SEED);
                 assert!(live_until(&mut sim, ask), "{key}");
                 let world = sim.world();
                 let id = world.campaign().unwrap().followed().unwrap();
@@ -503,13 +515,21 @@ mod tests {
         for life in lived {
             life.join().unwrap();
         }
+        let mut sim = Sim::new(SEED);
+        assert!(live_until(
+            &mut sim,
+            Ask::from_key("vecino-vuelve").unwrap()
+        ));
+        let id = sim.world().campaign().unwrap().followed().unwrap();
+        assert_eq!(sim.world().moment_kind(id), Some(MomentKind::Plea));
+        assert!(remembers(sim.world(), id));
         assert_eq!(Ask::from_key("cronica"), None);
     }
 
     #[test]
     fn a_capture_can_show_the_people_of_a_life() {
         for talked in [false, true] {
-            let mut sim = Sim::with_choices(SEED, true);
+            let mut sim = Sim::new(SEED);
             assert!(live_until(&mut sim, Ask::People { talked }));
             let world = sim.world();
             let campaign = world.campaign().unwrap();

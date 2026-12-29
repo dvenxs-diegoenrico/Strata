@@ -1,5 +1,5 @@
 //! What the game is started with: the words of the command line or, in a browser, those the page
-//! writes in its canvas (`<canvas id="strata" data-opciones="--decisiones --mente">`).
+//! writes in its canvas (`<canvas id="strata" data-opciones="--mente --gobierno">`).
 
 /// The start flags a page may ask for. The rest of the command line is for captures, which a
 /// browser cannot save.

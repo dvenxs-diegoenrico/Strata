@@ -19,9 +19,6 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// The followed life plans its years and is asked things, surprises,
-    /// promotions and the people they know included (`--decisiones`).
-    pub choices: bool,
     /// People head each post of a town (`--gobierno`).
     pub govern: bool,
     /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
@@ -36,16 +33,8 @@ pub struct Extras {
 /// game keeps the length it was started with.
 fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
-        choices: extras.choices,
-        // On trial with `choices`: five more things people decide, and who rises in a trade.
-        surprises: extras.choices,
-        promotions: extras.choices,
         posts: extras.govern,
-        // Also on trial: being born, and what childhood leaves behind.
-        childhood: extras.choices,
-        childhood_surprises: extras.choices,
-        // Why each thinks what they do of whom they know, which only the inner life keeps.
-        psyche: extras.mind || extras.choices,
+        psyche: extras.mind,
         land: extras.careers,
         offices: extras.careers,
         holdings: extras.property || CampaignOptions::GAME.holdings,
@@ -71,19 +60,7 @@ pub struct Sim {
 impl Sim {
     /// A new campaign on the generated world, with every rule set the game uses.
     pub fn new(seed: u32) -> Self {
-        Self::with_choices(seed, false)
-    }
-
-    /// The same, saying whether the followed life decides (the `choices`, `surprises` and
-    /// `promotions` rules).
-    pub fn with_choices(seed: u32, choices: bool) -> Self {
-        Self::with(
-            seed,
-            Extras {
-                choices,
-                ..default()
-            },
-        )
+        Self::with(seed, Extras::default())
     }
 
     /// The same, with the rules on trial that new games are to have.

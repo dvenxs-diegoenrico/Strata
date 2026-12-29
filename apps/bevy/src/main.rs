@@ -11,11 +11,11 @@
 //! island's first adult, `fundar` picks the first site for Puerto and `obras` founds it there. `--menu si`
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
 //! on the start menu.
-//! `--decisiones` starts games where the life you follow plans each year and is asked when it is
-//! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
-//! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
-//! `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente` shows whom that life knows, and
-//! `gente:charla` after a word with one of them.
+//! The life you follow plans each year and is asked when it is tempted, accused, could marry, or a seat
+//! of its trade is to be filled: a capture's `--panel` also takes `anio`, `momento` and one kind of
+//! moment, such as `ascenso`, `acusacion`, `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente`
+//! shows whom that life knows, and `gente:charla` after a word with one of them.
+//! `--decisiones`, which used to turn that on, is still accepted and does nothing.
 //! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
@@ -107,7 +107,7 @@ struct Capture {
     ask: Option<Ask>,
     /// Open the government on who runs what (`--panel brazos`).
     hands: bool,
-    /// Show the homes that expect a child (`--panel cuna`, with `--decisiones`).
+    /// Show the homes that expect a child (`--panel cuna`).
     cradles: bool,
     /// Follow someone of this ladder (`--sigue Judicatura`).
     calling: Option<&'static str>,
@@ -190,16 +190,12 @@ fn main() -> AppExit {
         args.retain(|arg| arg != flag);
         args.len() < before
     };
-    let (choices, govern) = (given("--decisiones"), given("--gobierno"));
+    // Every new game asks the followed life: old commands that ask for it still work.
+    given("--decisiones");
+    let govern = given("--gobierno");
     let (mind, careers) = (given("--mente"), given("--carreras"));
     let property = given("--propiedad");
     let capture = match capture_from_args(args) {
-        Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
-            eprintln!(
-                "Strata: --panel cuna, anio, momento y las decisiones por su nombre van con --decisiones"
-            );
-            std::process::exit(2);
-        }
         Ok(Some(capture)) if capture.mind.is_some() && !mind => {
             eprintln!("Strata: --panel mente va con --mente");
             std::process::exit(2);
@@ -226,7 +222,6 @@ fn main() -> AppExit {
     .add_plugins((
         StrataPlugin {
             title: capture.is_none(),
-            choices,
             govern,
             mind,
             careers,
@@ -567,7 +562,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--mente] [--carreras] [--propiedad] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--gobierno] [--mente] [--carreras] [--propiedad] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }

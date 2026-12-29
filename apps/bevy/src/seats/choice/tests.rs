@@ -39,7 +39,7 @@ const KEYS: [&str; 20] = [
 
 /// An island whose followed life has this to decide.
 fn asked(key: &str, seed: u32) -> (World, usize) {
-    let mut sim = Sim::with_choices(seed, true);
+    let mut sim = Sim::new(seed);
     assert!(live_until(&mut sim, Ask::from_key(key).unwrap()), "{key}");
     let world = sim.world().clone();
     let id = world.campaign().unwrap().followed().unwrap();
