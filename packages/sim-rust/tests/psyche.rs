@@ -190,7 +190,7 @@ fn a_bad_second_word_or_level_is_refused() {
     // The first word promises a second one that says nothing: no game writes that.
     let empty = with_word(&bytes, OPTIONAL, 0);
     assert_eq!(replay::restore(&empty).err(), Some(OTHER_VERSION));
-    for level in [0, 2, u32::MAX] {
+    for level in [0, 1, PSYCHE_LEVEL + 1, u32::MAX] {
         let forged = with_word(&bytes, OPTIONAL + 4, level);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_LEVEL), "{level}");
     }
