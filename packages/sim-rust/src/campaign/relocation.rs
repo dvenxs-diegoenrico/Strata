@@ -81,6 +81,7 @@ impl World {
         campaign.homes[home].town = destination;
         campaign.moments.left_town(home);
         campaign.home_moved(home, origin);
+        campaign.young_left(&members, origin, destination);
         self.towns[origin].population -= plan.members;
         self.towns[destination].population += plan.members;
         for &id in &members {

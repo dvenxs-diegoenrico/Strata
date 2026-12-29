@@ -273,7 +273,7 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
         live(&mut world, 12 * DAYS);
         let totals = world.campaign().unwrap().choice_totals();
         assert_eq!(
-            totals.asked,
+            totals.asked[..MomentKind::ALL.len()],
             [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0]
         );
         matches += totals.matches;
