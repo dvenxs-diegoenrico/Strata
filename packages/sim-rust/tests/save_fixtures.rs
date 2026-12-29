@@ -403,6 +403,15 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    worlds.push(("game_provision", {
+        // Greedy and kind lenders and grain bought, given and owed between towns, saved in year 80.
+        let mut world =
+            World::new_seeded_campaign(28, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..80 * DAYS + 100 {
+            world.advance_day();
+        }
+        replay::encode(&world)
+    }));
     worlds.push(("game_drive", {
         // Work by need and ambition, not for want of comfort, saved in year 21.
         let options = CampaignOptions {
@@ -436,13 +445,14 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     worlds.push(("game_era_steps", {
+        // The frozen file is seed 8, written before provision joined the game; now it is seed 13.
         // A long game whose island holds the last era's techniques too soon, saved in year 104, when it
         // has climbed the seven eras one at a time.
         let options = CampaignOptions {
             era_steps: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(8, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(13, 1_100, Difficulty::Gentle, options);
         world.use_end_month(LONG_END_MONTH).unwrap();
         for _ in 0..104 * DAYS {
             world.advance_day();

@@ -746,6 +746,33 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 t.written_off, t.forgiven, t.from_vault, t.retired
             );
             println!("  Libros: se debe {debts} · se reclama {claims}");
+            if campaign.temper_enabled() {
+                let (mut greedy, mut homes) = (0, 0);
+                for home in 0.. {
+                    if campaign.household(home).is_none() {
+                        break;
+                    }
+                    if let Some(manner) = campaign.lending_manner(home) {
+                        homes += 1;
+                        greedy += u32::from(manner == strata_sim::campaign::Manner::Greedy);
+                    }
+                }
+                println!(
+                    "  Codicia y prudencia · {greedy} de {homes} hogares codiciosos · pan con usura {} préstamos, {} monedas · días sin fiar por el granero {} · días de hambre sin atreverse a pedir {}",
+                    t.usury_loans, t.usury_lent, t.guarded_days, t.proud_days
+                );
+                println!(
+                    "  Plazos concedidos {} · pan regalado {} veces, {} monedas",
+                    t.forborne, t.gifts, t.given
+                );
+            }
+            if campaign.provision_enabled() {
+                let p = campaign.provision_totals();
+                println!(
+                    "Abasto · {} tratos entre pueblos · grano comprado {} y regalado {} · pagó la tesorería {}, el negocio {}, la derrama {}, las limosnas {} · fiado {} (devuelto {}, perdido {}) · negativas {}",
+                    p.deals, p.bought, p.given, p.from_treasury, p.from_firm, p.levied, p.alms, p.on_trust, p.repaid, p.unpaid, p.refusals
+                );
+            }
             let h = campaign.hunger_deaths();
             println!(
                 "  Muertes de hambre · sin grano {} · sin poder pagar {} | días de hogar con hambre y sin crédito · embargado {} · sin jornal {} · en el tope {} · sin prestamista {}",

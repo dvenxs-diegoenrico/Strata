@@ -273,7 +273,7 @@ fn a_plan_never_moves_the_luck_of_others() {
     let (mut extra, mut same, mut dropped) = (0, 0, 0);
     // Years after the founding, when purses let some of them seek company by themselves.
     let mut settled = island(1_100);
-    for _ in 0..5 * 12 * DAYS_PER_MONTH {
+    for _ in 0..4 * 12 * DAYS_PER_MONTH {
         settled.advance_day();
     }
     for person in adults(&settled) {

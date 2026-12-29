@@ -68,6 +68,8 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         promotions: true,
         // With credit, drive or goods no rising comes to these lives.
         credit: false,
+        temper: false,
+        provision: false,
         drive: false,
         goods: false,
         hands: false,

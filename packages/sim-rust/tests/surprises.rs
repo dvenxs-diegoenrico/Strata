@@ -142,9 +142,10 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_still_spoken_for_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, goods, drive and era steps, on in every new game, its bits 0, 1, 4, 9 and 10.
+    // and necessity, hands, goods, drive, era steps, provision and temper, on in every new
+    // game, its bits 0, 1, 4, 9, 10, 11 and 13.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
+    const FLAGS: u32 = 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
@@ -320,6 +321,8 @@ fn a_save_with_choices_alone_keeps_its_digest() {
     let options = CampaignOptions {
         necessity: false,
         credit: false,
+        temper: false,
+        provision: false,
         drive: false,
         goods: false,
         hands: false,
@@ -360,6 +363,8 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
         promotions: true,
         // As in `common/every_kind.rs`: the islands are of the game before hands, goods and era
         // steps.
+        temper: false,
+        provision: false,
         goods: false,
         hands: false,
         era_steps: false,

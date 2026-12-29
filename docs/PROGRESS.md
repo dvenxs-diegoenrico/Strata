@@ -1,5 +1,102 @@
 # STRATA — progress log
 
+## Abasto: el grano viaja según quién gobierna; y el carácter, encendido (2026-12-28)
+
+**Decisión de Diego:** encender la codicia al fiar (`temper`), hacerla más compleja, y que un pueblo sin grano lo compre fuera
+«dependiendo de las políticas de los pueblos». Las dos capas quedan **encendidas en el juego y en «all»**.
+
+**Lo que se descubrió antes de construir** (8 islas, 200 años, 2 013 muertos en pueblos sin grano):
+- En el 97 % de los casos **otro pueblo sin guerra tenía grano para más de 90 días**; los graneros solían estar llenos.
+- El dinero no falta: está en las casas (medio millón de monedas por pueblo). La tesorería está a cero y el negocio guarda 15 000-30 000.
+- Los mercaderes solo venden si al negocio de destino le quedan 100 monedas por vecino, y en esos pueblos no le quedan. Por eso
+  no iba nadie. (No se ha tocado `trade.json`; queda apuntado: esa cantidad no se indexa.)
+
+**Abasto** (`campaign/provision.rs`, `provision/deals.rs`, `data/world/provision.json`; opción `provision`, bit 11 de la segunda palabra; `temper` va en el 13: `drive` y `era_steps` llegaron antes al 9 y al 10, sin dados).
+Cada 14 días, un pueblo escaso de grano lo compra a quien le sobra, primero al más barato y nunca al enemigo:
+
+| Gobiernan | Compra si quedan | Paga | Vende |
+|---|---|---|---|
+| Propietarios | menos de 30 días | el negocio y la tesorería | lo que pasa de 90 días, un 20 % más caro, y solo fía a amigos |
+| El pueblo | menos de 60 | una derrama del 10 % a la quinta parte más rica | lo que pasa de 150 |
+| Los devotos | menos de 45 | limosnas de los ricos devotos | lo que pasa de 100, fía casi a todos y regala pan a un pueblo hambriento |
+
+La paciencia del gobernante adelanta la compra, su codicia encarece la venta, y cuentan el arancel, los pactos y la guerra. Cada trato
+acerca a los dos pueblos; negarse ante un hambriento o no pagar los enemista. Las deudas entre pueblos se pagan del negocio en 24 meses.
+El panel de Gobierno tiene un apartado «Abasto».
+
+**Carácter más complejo** (`temper`): el acreedor amable da tres meses más, una vez; el codicioso deja solo tres días de pan; el generoso
+regala pan a quien no tiene jornal que empeñar; los impagos encarecen la usura hasta que se repara; prestar con usura cuesta buen
+nombre; y la vida cambia a la gente: perder un préstamo endurece, recibir ayuda ablanda, y las dos cosas se pasan con el tiempo.
+
+**Medido** sobre el main del día, ya con `drive`, `goods`, `hands` y `era_steps` (misma semilla con y sin las dos capas; media por isla ± error típico):
+
+| | 100 años, 50 islas | 200 años, islas 1-24 |
+|---|---|---|
+| Muertes sin grano | 161 → 6 | 259 → 4 |
+| Muertes sin poder pagar | −2 ± 11 | +36 ± 44 |
+| Motines | −3,0 ± 0,9 | −4,2 ± 1,4 |
+| Habitantes | +101 ± 36 | +49 ± 53 |
+| Riqueza mediana | 1 830 → 1 669 | 1 618 → 1 530 |
+| Gini (‰) | +11 ± 10 | +3 ± 13 |
+| Acaban en continuidad | 45 → 45 | 22 → 23 |
+
+(Antes de `goods` y `hands` el resultado era parecido y la riqueza mediana a 100 años bajaba más, un 24 %. Informes `*_with_drive_*` antes y `*_today_*` ahora.)
+
+**Lo malo, claro:** el hogar mediano es algo más pobre (a 100 años, un 9 %) y las muertes totales no bajan: hay más gente viva y muere más
+tarde de otra cosa. Los pueblos se parecen algo más: al año 50 la diferencia media entre el mayor y el menor baja de 623 a 562 ‰ (72 islas).
+La prueba M2 pasa con el listón de siempre, pero con menos margen.
+
+**El precio del pan, con el acuerdo de Diego (2026-12-28).** Con grano de fuera el pan está barato más tiempo: por encima del mínimo el 36 % de los
+meses, antes el 42 % (24 islas); la peor isla pasa de 30 a 24. `economy.rs` pedía un 30 % en cada isla: ahora lo pide a la media, y ninguna isla por debajo del 20 %.
+
+**Errores corregidos por el camino.** La primera versión pagaba con la tesorería, que es la que da la limosna diaria de pan: subían las
+muertes de quien no puede pagar (+117 ± 50). Y repartir gratis lo comprado dejaba al negocio sin con qué pagar jornales. Ahora lo
+comprado se vende y solo lo regalado va al pósito.
+
+**Pruebas cambiadas y por qué.** Solo la del precio exige menos, con su acuerdo. Las fijadas a islas «de antes de X» (`surprises*`, `story_lives`, `hands`, `necessity`,
+`save_format`, `discoveries`, `balance_revision`) apagan también estas capas; `surprises`, `districts` y `length` empiezan en otra isla
+donde ocurre el suceso raro que buscan, igual que `goods`, `surprises_delegated` y el año de partida en `years`; `charters` apaga estas
+capas como ya hacía con `credit`; `moments` contesta todas las cartas del día y no solo la primera; `economy` pide las dos causas de hambre
+sin el abasto, y que con él la primera casi desaparezca, que es lo que se pidió; `childhood` y `era_steps` empiezan en otra isla (con o sin estas capas, una tentación o una boda espera un día a la vida seguida); la de los gobernantes que nombran parientes pasa de 5 a 12 islas (con 20: 65 frente a 24).
+Partida congelada nueva: `game_provision.save`. Las partidas guardadas antes cargan sin estas capas y no cambian.
+
+**Preguntas abiertas:** ¿indexar lo que el negocio debe guardar antes de pagar a un mercader (`trade.json`)? Los mercaderes volverían a
+competir con el concejo.
+
+## Codicia y prudencia al fiar el pan (capa `temper`, primera versión) (2026-12-28)
+
+**Por qué.** Con crédito, a 200 años, se morían menos por no poder pagar y probablemente más por falta de grano. Diego pidió
+proteger el granero y que contaran la avaricia y la psicología de la gente.
+
+**Construido** (`campaign/credit/temper.rs`, `data/world/temper.json`; bit 9 de la segunda palabra de banderas; sin dados):
+- **Granero:** no se fía pan si el grano en venta cubre menos de 20 días del pueblo.
+- **Quien presta:** la cabeza de cada casa. El codicioso (riqueza, poca justicia, poca amabilidad) cobra por el pan hasta un 30 %
+  al año donde las deudas se apuntan, y donde se fía de palabra solo presta a su parentela. El justo no cobra. Nadie presta a
+  quien aborrece.
+- **Quien pide:** el orgulloso aguanta más hambre antes de pedir, salvo que la pase un niño; el previsor pide menos días.
+- **Lo que queda:** el deudor agradece el pan sin interés y guarda rencor por la usura.
+`greed`, `shame` y `patience` son los únicos sitios que leen el carácter: ahí se enchufará la vida interior (`psyche`), que está en
+otra rama. La ficha de una persona dice cómo presta su casa; `strata-report --temper` cuenta lo demás.
+
+**Actúa:** en tres islas, un 23-32 % de los hogares es codicioso y entre un 21 y un 44 % de los préstamos lleva usura.
+
+**Medido** (diferencia media por isla ± error típico frente a las reglas del juego):
+
+| | Todo, 100 años (24) | Solo granero (24) | Solo carácter (24) | Todo, 200 años (24) | Carácter y pósito doble, 200 (24) |
+|---|---|---|---|---|---|
+| Muertes sin grano | −25 ± 26 | −12 ± 21 | +13 ± 17 | −41 ± 60 | −18 ± 43 |
+| Muertes sin poder pagar | +1 ± 12 | +10 ± 11 | +4 ± 10 | +7 ± 22 | −2 ± 26 |
+| Motines | +3,4 ± 1,6 | +1,4 ± 1,1 | +0,2 ± 1,2 | +2,7 ± 2,3 | +4,4 ± 2,6 |
+| Gini (‰) | −8 ± 10 | +13 ± 10 | +8 ± 10 | −8 ± 9 | −4 ± 11 |
+| Acaban en continuidad (de 24; sin la capa, 24) | 20 | 18 | 22 | 22 | 22 |
+
+**Lo que dice.** Ni negar el pan ni guardar el doble en el pósito salva vidas que se puedan medir, y menos islas acaban en paz
+(parte puede ser azar: se partía de 24 de 24). Negar préstamos con el granero bajo reparte el mismo grano de otra manera. La
+codicia y el orgullo, en cambio, dan carácter sin mover los totales: es lo que tiene sentido conservar.
+
+**Queda apagada** en el juego y fuera de «all». **Pregunta para Diego:** ¿encender solo el carácter? Habría que medirlo con 50
+semillas. Contra el hambre de grano queda traer grano de fuera (comprar con la tesorería al pueblo que le sobra) o pudrir menos.
+
 ## Las sorpresas, cuando importan (capa `surprises`, nivel 1) (2026-12-28, rama `claude/eager-bell-i2dk8m`)
 
 **Qué pidió Diego.** Preguntar por el gravamen solo cuando pesa; residentes algo más amables con el vecino que pasa hambre; que la sospecha y el
@@ -32,6 +129,7 @@ abajo, que se juzgaron en las 1-16; los valores no cambiaron después. Salidas c
 50 islas van sin ninguna de las tres, y la columna con `goods` y `hands` es una comprobación aparte, sin `era_steps` y con el consuelo de entonces. Con el juego de
 hoy (semillas 17-32, 256 vidas): media 0,42 al año, mediana 0, 73,3 % de años sin ninguna y 4,5 % de vidas que llegan a una al año. De todas las preguntas, vecino 33,3 %, tentación 27,3 %,
 ascenso 19,4 %, boda 8,8 %, sospecha 6,7 %, gravamen 3,9 %, marcharse y alzarse 0,3 % cada una. Nada se ha vuelto a ajustar.
+Tampoco cuentan `temper` ni `provision` (entrada de arriba), que cambian cuántas casas se quedan sin pan y quién les fía: el vecino hay que volver a medirlo con ellas.
 
 | | Semillas 1-16: antes → ahora | Semillas 17-32: antes → ahora | 17-32 con `goods` y `hands` |
 |---|---|---|---|

@@ -14,8 +14,10 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         choices: true,
         surprises: true,
         promotions: true,
-        // The islands that meet every kind were found before hands, goods and era steps joined the
-        // game; `surprises_goods.rs` lives hands and goods together.
+        // The islands that meet every kind were found before hands, goods, era steps and the grain
+        // layers joined the game; `surprises_goods.rs` lives today's game.
+        temper: false,
+        provision: false,
         goods: false,
         hands: false,
         era_steps: false,

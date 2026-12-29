@@ -67,6 +67,8 @@ fn every_moment_is_told_by_its_kind() {
     let options = CampaignOptions {
         surprises: true,
         promotions: true,
+        temper: false,
+        provision: false,
         goods: false,
         hands: false,
         era_steps: false,
@@ -125,6 +127,8 @@ fn what_a_life_is_asked_is_counted_by_year_and_kind() {
         surprises: true,
         promotions: true,
         // The island was found before these joined the game.
+        temper: false,
+        provision: false,
         goods: false,
         hands: false,
         era_steps: false,
@@ -190,6 +194,8 @@ fn a_first_trade_is_no_surprise_and_stops_no_count() {
         childhood: true,
         surprises: true,
         // Short years on an island of the game before these joined it.
+        temper: false,
+        provision: false,
         goods: false,
         hands: false,
         era_steps: false,

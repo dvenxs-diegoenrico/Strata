@@ -688,6 +688,10 @@ struct Save<'a> {
     promotions: bool,
     /// Surprises (needs choices); only layout 2 can record it.
     surprises: bool,
+    /// Greed and prudence (needs credit); only layout 2 can record it.
+    temper: bool,
+    /// Provision (needs the state and the polity); only layout 2 can record it.
+    provision: bool,
     /// The inner life of every resident; only layout 2 can record it.
     psyche: bool,
     /// Childhood; only layout 2 can record it.
@@ -862,6 +866,8 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         goods: false,
         promotions: false,
         surprises: false,
+        temper: false,
+        provision: false,
         psyche: false,
         childhood: false,
         childhood_surprises: false,
@@ -921,6 +927,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         goods,
         promotions,
         surprises,
+        temper,
+        provision,
         psyche,
         childhood,
         childhood_surprises,
@@ -1070,6 +1078,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             goods,
             promotions,
             surprises,
+            temper,
+            provision,
             psyche,
             childhood,
             childhood_surprises,
