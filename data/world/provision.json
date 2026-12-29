@@ -1,0 +1,19 @@
+{
+  "note": "Abasto (capa provision, necesita state y polity; bit 10 de la segunda palabra de banderas): lo que hace un pueblo cuando su grano escasea, según el grupo de quien gobierna (council.rs: propietarios, pueblo, devotos; sin gobernante, el pueblo). Cada everyDays días, si el grano en venta y en camino cubre menos de actBelow días de sus vecinos, compra hasta fillTo a los pueblos que tienen más de su propio keepDays, primero al más barato y nunca al enemigo. La paciencia de quien gobierna adelanta o retrasa la compra (patienceDays días por cada 50 puntos). Paga con treasuryPermille de la tesorería, firmPermille del negocio del pueblo, una derrama de levyPermille de lo que tiene el topPercent más rico (propietarios: nada) o las limosnas de giftPermille de esos mismos ricos que sean devotos (faithFrom). Quien vende pone su precio de mercado por sellPermille y le suma su arancel salvo pacto; la codicia de su gobernante lo sube greedPermille por punto por encima de 50. Fía hasta trustDays días de pan si su relación con el comprador es de trustFrom o más, a pagar en debtMonths meses con repayPermille del negocio cada mes. A un pueblo con menos de hungryDays días de grano, quien tenga charityDays se los regala. Cada trato cuenta como un viaje entre los dos pueblos (diplomacy.json); un regalo suma gratitude a la relación, negarle todo a un hambriento le resta refused, y una deuda sin pagar unpaid. Lo regalado va al pósito, abierto un mes gratis a quien no puede pagar; lo comprado se vende en el mercado, porque regalarlo deja sin jornales al pueblo. La tesorería paga la limosna diaria de pan: solo los propietarios la tocan (Medido: gastarla en grano subía las muertes de quien no puede pagar). Sin dados; ninguna moneda se crea.",
+  "everyDays": 14,
+  "hungryDays": 10,
+  "topPercent": 20,
+  "faithFrom": 55,
+  "patienceDays": 10,
+  "greedPermille": 10,
+  "debtMonths": 24,
+  "repayPermille": 50,
+  "gratitude": 120,
+  "refused": 60,
+  "unpaid": 300,
+  "groups": [
+    {"id": "owners", "actBelow": 30, "fillTo": 60, "keepDays": 90, "treasuryPermille": 300, "firmPermille": 100, "levyPermille": 0, "giftPermille": 0, "sellPermille": 1200, "trustFrom": 60, "trustDays": 30, "charityDays": 0},
+    {"id": "people", "actBelow": 60, "fillTo": 90, "keepDays": 150, "treasuryPermille": 0, "firmPermille": 50, "levyPermille": 100, "giftPermille": 0, "sellPermille": 1000, "trustFrom": 0, "trustDays": 30, "charityDays": 0},
+    {"id": "faithful", "actBelow": 45, "fillTo": 75, "keepDays": 100, "treasuryPermille": 0, "firmPermille": 50, "levyPermille": 0, "giftPermille": 120, "sellPermille": 1000, "trustFrom": -300, "trustDays": 45, "charityDays": 10}
+  ]
+}

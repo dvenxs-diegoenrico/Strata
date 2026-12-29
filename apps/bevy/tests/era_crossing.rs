@@ -13,10 +13,10 @@ use strata_bevy::yard::{self, Yards};
 use strata_bevy::{atlas::Atlas, palette::Palette};
 use strata_sim::calendar::DAYS_PER_MONTH;
 
-/// Lives the seven eras in years 20, 34, 68, 85, 98 and 103, without losing one on the way and with
-/// time to rebuild between crossings. Every new rule writes other histories, so the seed has moved
+/// Lives the seven eras without losing one while the towns rebuild after a crossing, as 17 of the
+/// first 24 islands do (provision, 2026-12-28). Every new rule writes other histories, so the seed has moved
 /// with each: when this test fails after one, look first for another island that does the same.
-const SEED: u32 = 8;
+const SEED: u32 = 1;
 
 /// What each era puts out and the next takes away, from the first to the sixth.
 const GONE: [[&str; 4]; 6] = [

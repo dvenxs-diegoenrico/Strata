@@ -99,6 +99,8 @@ fn tool(rule: &str) -> &'static str {
         "largesse" | "diet" | "necessity" => "prop_sacks",
         "drive" => "tool_sickle",
         "credit" => "tool_scale",
+        "temper" => "tool_scale",
+        "provision" => "prop_sacks",
         "goods" => "building_bakery",
         // Whose it is: the fence at the edge of a field.
         "holdings" => "prop_fence",

@@ -41,12 +41,14 @@ mod collect;
 mod estate;
 mod lend;
 mod stages;
+mod temper;
 #[cfg(test)]
 mod tests;
 pub use bank::BankView;
 pub(super) use book::Book;
 pub use book::{Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
 use stages::Stage;
+pub use temper::Manner;
 
 #[derive(Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -191,7 +193,7 @@ impl Campaign {
     }
 
     /// The first member, who signs for the household in the chronicle.
-    fn head(&self, home: usize) -> Option<usize> {
+    pub(super) fn head(&self, home: usize) -> Option<usize> {
         self.homes[home].members.first().copied()
     }
 }
