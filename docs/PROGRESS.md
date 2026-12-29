@@ -41,6 +41,9 @@ suben de 55 a 84 en total en las 1-12 y bajan de 61 a 34 en las 33-44: los ponen
 **Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
 todo lo que se contaba de una vida. Los límites no se han tocado.
 
+**Al encenderla fallará `economy::prices_leave_the_floor`:** con `ALL` y `psyche`, el pan está por encima del precio mínimo el 27 % del tiempo (islas 1-12 y 13-24; mínimo, la 17 con 19 %); el límite es 30 y 20, y sin
+`psyche` está justo en él (30 y 30 %, mínimo 20). Lo que las emociones hacen con la semana lo explica casi todo: sin eso son 29 y 30 %. Va menos gente al mercado (156 semanas de cada mil en vez de 169), y la cosecha y las reservas no bajan. El límite no se ha tocado.
+
 **Siguiente.** Encender la capa en las partidas nuevas y congelar una partida con ella.
 
 ## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
