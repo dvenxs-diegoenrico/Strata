@@ -25,7 +25,7 @@ use crate::look::ToonMaterial;
 use crate::panels::{Panels, Pointed};
 use crate::seasons::Season;
 use crate::sim::Sim;
-use crate::{lab, Paints};
+use crate::{lab, wind, Paints};
 
 mod act;
 mod caption;
@@ -843,7 +843,13 @@ fn draw(
         }) else {
             continue;
         };
-        let mut place = on_stage(prop.at, prop.yaw, prop.scale);
+        // A scene has the wind of the island, whichever way its things are set.
+        let yaw = match prop.what {
+            What::Smoke | What::Kit("disaster_smoke" | "disaster_smoulder") => -wind::plume(n),
+            What::Kit("prop_flag") => -wind::yaw(),
+            _ => prop.yaw,
+        };
+        let mut place = on_stage(prop.at, yaw, prop.scale);
         if set::stands(&prop.what) {
             place.scale.y *= opening(stage.since, n);
         }
@@ -872,11 +878,8 @@ fn draw(
         let (at, yaw) = actor.place(clock);
         let mut place = on_stage(at, yaw, 1.0);
         place.scale *= opening(stage.since, 2 + n);
-        if set.indoors {
-            inside.push(Copy { shape, place });
-        } else {
-            outside.push(Copy { shape, place });
-        }
+        // No snow settles on whoever moves.
+        inside.push(Copy { shape, place });
     }
     stage.casts[0].show(&mut commands, &Staged, &open, outside);
     stage.casts[1].show(&mut commands, &Staged, &dry, inside);

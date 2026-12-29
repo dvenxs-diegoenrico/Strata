@@ -71,6 +71,11 @@ Los gestos de la gente están en `kit/gestures.rs`: cada uno es un puñado de di
 usan los mismos. Una figura se dobla por la cintura (`bow`), inclina y gira la cabeza (`nod`, `look`), gira los hombros (`turn`) y
 cierra los ojos (`shut`).
 
+### El viento
+
+Todo lo que mueve el aire pregunta a `wind.rs`: `yaw()` para lo que ondea hacia +x (una bandera), `against()` para una veleta y `plume(n)` para un humo. Un modelo nuevo de
+humo o de tela se hace hacia +x y se coloca con uno de los tres, nunca con el giro de su casa. Si cambia el viento, cambian también las constantes `WIND` de `toon.wesl`.
+
 ## En la isla
 
 `crisis.rs` lee de la simulación lo que le pasa a cada pueblo y pone el modelo que corresponde en el suelo libre del
@@ -586,6 +591,11 @@ tronco traicion robos inocente ladron tronos libros`; del final: `ultimo-dia epo
 `--decisiones --captura tentacion.png --panel tentacion --escena tentacion:1 --cuadros 110` (sin `:1`, la situación). Panel y clave de escena:
 `hambre dolencia puesto-perdido tentacion pedida plaza acusacion gravamen marcharse alzamiento` son iguales; `ascenso` enseña `oferta` o `plaza`, la que llegue antes, `vecino`
 enseña `a-la-puerta` y `oficio` enseña `primer-oficio`.
+
+## Las escenas de las personas
+
+`seats/company.rs` pone a quien se sigue con la persona elegida en el panel de su gente. Para verlas: `--captura consolar.png --panel gente --escena trato:consolar
+--cuadros 110`. Claves: `trato` y `trato:` con `hablar confiar consolar regalar pedir cortejar casarse discutir rumor`.
 
 ## Las imágenes del menú
 

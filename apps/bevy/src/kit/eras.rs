@@ -390,7 +390,6 @@ fn hall(b: &mut Builder, look: u8) {
                 pane(b, x, 0.105, [0.03, 0.04], z);
             }
             portico(b, 0.13, z + 0.012, 0.12, 6);
-            flag(b, [0.0, 0.37, z - 0.03], 0.08, "cloth_madder");
         }
         3 => {
             // Concrete and a wall of glass, a canopy on thin posts and a row of flags.
@@ -497,7 +496,6 @@ fn hall(b: &mut Builder, look: u8) {
                     panel,
                 );
             }
-            flag(b, [0.0, 0.18, 0.0], 0.09, "water_foam");
         }
     }
 }

@@ -384,11 +384,18 @@ pub fn name(what: &What, season: Season, step: Option<u32>) -> String {
     }
 }
 
+/// Flowers and vegetables, which winter dries.
+fn blooms(id: &str) -> bool {
+    matches!(id, "nature_flowers" | "nature_vegetables")
+}
+
 /// Whether a prop looks different from one season to another: leaves and the ground.
 pub fn turns(what: &What) -> bool {
     match what {
         // Pines are green all year, here as on the island.
-        What::Kit(id) => (scenery::is_tree(id) && !id.contains("pine")) || id.contains("bush"),
+        What::Kit(id) => {
+            (scenery::is_tree(id) && !id.contains("pine")) || id.contains("bush") || blooms(id)
+        }
         What::Ground(_) | What::Terrace => true,
         _ => false,
     }
@@ -454,7 +461,12 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
                 None => kit::build(model, palette).0,
             };
             if turns(what) {
-                kit::repaint(&mut mesh, palette, scenery::foliage(season));
+                let coat = if blooms(id) {
+                    scenery::garden(season)
+                } else {
+                    scenery::foliage(season)
+                };
+                kit::repaint(&mut mesh, palette, coat);
             }
             return mesh;
         }

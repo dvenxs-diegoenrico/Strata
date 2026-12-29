@@ -1,5 +1,35 @@
 # STRATA — progress log
 
+## Un solo mundo: el mismo viento, la misma nieve y los mismos colores (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El usuario pidió que gráficos, animaciones, efectos y mundo vayan juntos. Se miraron dieciocho capturas de todo el juego y el código que las dibuja, y se
+corrigió donde dos partes se contradecían. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Un viento** (`wind.rs`: hacia dónde, a qué velocidad y con qué ráfagas). Antes las nubes, la niebla y las ráfagas de los árboles iban contra la hierba, y cada humo y cada bandera hacia donde
+  mirase su casa. Ahora lo siguen nubes, niebla, agua, hierba, árboles, humos, banderas, hojas y nieve en el aire, también en las escenas; las veletas miran de dónde viene. La misma ráfaga dobla el árbol
+  y la hierba de su pie. Los sombreadores no pueden leer ese archivo: repiten los números y una prueba los compara.
+- **El humo de una casa en llamas** es un modelo aparte (`disaster_pall`): las llamas siguen a la casa y el humo al viento.
+- **Los campos en invierno**: la nieve se queda en los surcos y deja los caballones al aire, en el mapa como en la escena; antes el mapa los pintaba pardos en medio de la nieve.
+- **La nieve** ya no cuaja en la gente, el fuego, el humo, el cristal ni el agua.
+- **Huertos y flores en invierno**: tallos secos y tierra desnuda en las escenas, en vez de flores abiertas sobre la nieve.
+- **El otoño**: rojizos y ocres apagados, del tono de la tierra que tienen debajo; una hoja que cambia de color sigue brillando como hoja y no como teja o latón.
+- **El agua cerca de la cámara**: destellos pequeños en vez de una mancha blanca.
+- **Los colores de lo escrito** (`theme.rs`): paneles, menús, rótulos, nombres del mapa y laboratorio toman los mismos; una prueba impide inventar otros en esos archivos.
+
+**Prueba cambiada a propósito.** La de los árboles pedía que el viento los empujara igual de fuerte a los dos lados. Ahora sopla hacia uno: se doblan del todo a favor y apenas vuelven atrás.
+
+**Ya coincidían**: la luz (toda sale del cielo), las doce poses por segundo y la tinta.
+
+**Pendiente.** En el mapa la nieve aún cuaja en los animales, que comparten pintura con los enseres. El modelo de la turbina y las banderas que forman parte de un edificio giran con él.
+
+## Las personas de una vida, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Las visitas y amistades (`ties`) se elegían en un panel sin verse. Solo vista.
+
+**Construido.** `seats/company.rs`: `trato` enseña a quien se sigue con la persona elegida, y hay una escena por cada cosa que se puede hacer con ella (hablar, confiar, consolar, regalar, pedir, cortejar,
+pedir matrimonio, discutir, contar un rumor). Al pasar el ratón por una se ve antes de elegirla; hecha, se lee cómo acabó. Gestos nuevos en `kit/gestures.rs`: consolar, susurrar, suplicar, cortejar, pedir la mano y enfurruñarse.
+
 ## Los fiados y el banco, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El crédito y los bancos llevaban un día encendidos y solo se leían en el panel. Solo vista: ninguna regla cambia.
@@ -12,8 +42,6 @@
 
 **Arreglado de paso.** Al cambiar de estación con una escena abierta, el cuarto se vaciaba y volvía a llenarse, porque todo se dibujaba otra vez. Ahora solo se rehace lo que
 cambia con el año (hojas y suelo), y lo que sigue en escena conserva su dibujo cuando cambia lo demás. También gasta menos memoria: un mueble tiene un dibujo y no cuatro.
-
-**Pendiente.** Las visitas y amistades (`ties`) aún tienen pocas escenas.
 
 ## Los oficios de la tierra y los cargos, encendidos: lo que enseñan (capa `lore`) (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 

@@ -68,6 +68,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Disasters and war on the map: `blows.rs` reads what each house, field and wood suffered (never longer than the simulation says),
   `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
   `--hasta incendio|volcan|guerra|alzamiento|mudanza` makes a capture wait until it really happens.
+  `company.rs` does it for the followed life with one of its people (panel Gente, `--panel gente --escena trato:consolar`): one scene per deed of `ties`.
+  One wind (`wind.rs`): smoke, cloth, vanes, plants and what drifts take their way from it, never from their building's turn; the shaders repeat its numbers (tested).
+  One set of colors for words (`theme.rs`): no file that writes over the game makes up its own (tested). What turns with the season keeps its finish (`surface::leafy`).
   Between towns: `roads.rs` works out the roads (painted by `relief.rs`, a bridge at each crossing) and keeps plants off them; `journeys.rs`
   walks each household of a `Relocation` event along them. `scenery::grove` gathers the open land's wood into groves that `Climate::woods` thins.
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`

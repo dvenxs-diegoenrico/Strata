@@ -57,11 +57,13 @@ pub mod streets;
 pub mod sun;
 pub mod surface;
 pub mod telling;
+pub mod theme;
 pub mod touch;
 pub mod until;
 pub mod wardrobe;
 pub mod warnings;
 pub mod wild;
+pub mod wind;
 pub mod woods;
 pub mod yard;
 
@@ -422,8 +424,10 @@ fn build_world(
         ground,
         water,
     );
-    commands.insert_resource(Matte(matte.clone()));
-    people::spawn_crowd(commands, meshes, MeshMaterial3d(matte), palette);
+    commands.insert_resource(Matte(matte));
+    // Snow lies on roofs and boughs, never on whoever walks about.
+    let folk = materials.add(toon(Vec4::ONE).without_snow());
+    people::spawn_crowd(commands, meshes, MeshMaterial3d(folk), palette);
     commands.insert_resource(shown);
     commands.insert_resource(Built(sim.generation()));
     // Open sea beyond the map, just under the sea tiles.
