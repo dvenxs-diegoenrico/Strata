@@ -35,6 +35,12 @@ impl Campaign {
             rule.opinion
         };
         self.young_played(id, mate, fought);
+        self.onlooker.saw_play(PlaySeen {
+            day: self.day,
+            child: id,
+            mate,
+            fought,
+        });
         let mut crossed = false;
         for (child, other) in [(id, mate), (mate, id)] {
             let (old, now) = self.move_opinion(child, other, change);
