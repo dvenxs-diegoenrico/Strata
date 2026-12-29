@@ -1183,15 +1183,8 @@ fn a_death_shows_the_farewell_first() {
     assert!(panel_words(&mut app)
         .iter()
         .any(|text| text.starts_with("Despedida")));
-    // Whoever carries the line on gets a page of their own. With a birthday next month nothing fits in
-    // what is left of the year, which then begins without asking: take one with half a year ahead.
-    let world = app.world().resource::<Sim>().world();
-    let heir = world
-        .lineage_candidates(id)
-        .iter()
-        .map(|candidate| candidate.id)
-        .find(|&heir| (world.month() as i32 - world.person(heir).born).rem_euclid(12) <= 6)
-        .expect("an heir with half a year ahead");
+    // Whoever carries the line on gets a page of their own.
+    let heir = app.world().resource::<Sim>().world().lineage_candidates(id)[0].id;
     press(&mut app, Action::Run(Command::Follow(heir)));
     // It opens before another day goes by, or on a birthday so near that the year left has no room
     // for a plan.

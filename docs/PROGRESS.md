@@ -90,8 +90,6 @@ que es cambiar los rumores.
 a la semilla 47 y el alzamiento de `surprises_delegated.rs` a la 7; la de los alzamientos sigue la guerra hasta el final, que en su isla ya dura más de dos meses; la de las
 marchas comprueba además que unos niños solos se van sin que se pregunte; las del vecino y la deuda dicen los números nuevos y, con el nivel 0, los de antes.
 
-La despedida de `headless.rs` elige a un heredero con medio año por delante: en su isla de hoy el primero cumplía años al mes siguiente, y ese año empieza sin preguntar.
-
 **Pendiente.** Si se enciende en el juego: sigue **apagada y fuera de `all`**. Volver a medir vecinos, sus respuestas, muertes sin poder pagar e impagos cuando lleguen
 las capas que cambian cuántas casas se quedan sin pan (prestamistas que se niegan, orgullosos que esperan, pueblos que compran grano y dan limosna).
 
