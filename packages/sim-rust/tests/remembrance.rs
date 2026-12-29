@@ -28,7 +28,7 @@ fn a_save_remembers_the_layer() {
     for (options, on) in [(ON, true), (OFF, false)] {
         let world = game(5, DAYS, options);
         let bytes = replay::encode(&world);
-        assert_eq!(word(&bytes) >> 18 & 1 == 1, on);
+        assert_eq!(word(&bytes) >> 20 & 1 == 1, on);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         assert_eq!(restored.campaign().unwrap().remembrance_enabled(), on);

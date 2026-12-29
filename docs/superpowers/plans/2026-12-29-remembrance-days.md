@@ -10,7 +10,7 @@ open *spells* per town and kind; a closed spell heavy enough becomes a `Kept` da
 
 ## Global constraints
 
-- Second flag word, bit 18. No dice, no coin, no grain. Off means the same bytes. Independent of `psyche`.
+- Second flag word, bit 20. No dice, no coin, no grain. Off means the same bytes. Independent of `psyche`.
 - Numbers in `data/world/remembrance.json`, listed in `rule_files.rs`. Texts in Spanish.
 - New `EventKind::Remembrance`, after `Talk`. Ascending ids everywhere; no unordered collections.
 - `Mind`, `remember`, `psyche_day` are not touched. Opinions only through `move_opinion`.
@@ -44,7 +44,7 @@ impl Campaign {
 
 ## Tasks
 
-- [ ] **1. The layer, off.** Option, flag bit 18, `Lab` row and `tool`, rule file, empty state, event kind and its matches. Tests
+- [ ] **1. The layer, off.** Option, flag bit 20, `Lab` row and `tool`, rule file, empty state, event kind and its matches. Tests
   (`tests/remembrance.rs`): `a_save_remembers_the_layer`; `off_nothing_changes` (three years, digest against `NONE` of the field).
 - [ ] **2. The toll.** `note_toll(world, person, cause)` from `die`; `note_homes(town, homes, event)` from the flood; `close_spells` monthly. Tests in
   the module: a spell too small leaves nothing; the worst week gives the date; one kind once per town, the heavier wins; the fourth

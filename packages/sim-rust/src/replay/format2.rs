@@ -124,7 +124,7 @@ const DEALS: u32 = 1 << 16;
 /// How very old rent debts end (`CampaignOptions::landlords`).
 const LANDLORDS: u32 = 1 << 17;
 /// Days of remembrance (`CampaignOptions::remembrance`).
-const REMEMBRANCE: u32 = 1 << 18;
+const REMEMBRANCE: u32 = 1 << 20;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
