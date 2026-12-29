@@ -144,6 +144,11 @@ pub fn matte(palette: &Palette) -> ToonMaterial {
     ToonMaterial::new(Vec4::ONE, palette.ink, cool).with_snow(snow)
 }
 
+/// Whether a model is something that lives and moves: it shakes the snow off.
+pub fn alive(model: &str) -> bool {
+    model.starts_with("animal_") || matches!(model, "wild_heron" | "wild_butterflies")
+}
+
 /// What a system that shows things works with.
 #[derive(SystemParam)]
 pub struct Stage<'w, 's> {
@@ -169,6 +174,8 @@ pub struct Troupe {
     /// The drawings somebody in view is waiting for.
     behind: BTreeSet<(usize, u32)>,
     material: Option<Handle<ToonMaterial>>,
+    /// The same paint for what is alive: snow does not settle on it.
+    dry: Option<Handle<ToonMaterial>>,
     season: Option<Season>,
     /// Some shapes are no longer in use: let go of them once their things are gone.
     dropped: bool,
@@ -189,9 +196,16 @@ impl Troupe {
         let material = self
             .material
             .get_or_insert_with(|| stage.materials.add(make(&paints.0)));
+        let dry = self.dry.get_or_insert_with(|| {
+            let same = stage.materials.get(&*material).cloned();
+            let same = same.unwrap_or_else(|| matte(&paints.0));
+            stage.materials.add(same.without_snow())
+        });
         if self.season != Some(season) {
-            if let Some(mut material) = stage.materials.get_mut(&*material) {
-                material.set_season(season);
+            for paint in [&*material, &*dry] {
+                if let Some(mut material) = stage.materials.get_mut(paint) {
+                    material.set_season(season);
+                }
             }
             self.season = Some(season);
         }
@@ -262,7 +276,11 @@ impl Troupe {
                     made
                 });
             let copy = Copy::at(shape, now.at, now.yaw, stand.scale);
-            self.cast.put(&mut stage.commands, kind, &material, n, copy);
+            let paint = match &self.dry {
+                Some(dry) if alive(form.model) => dry,
+                _ => &material,
+            };
+            self.cast.put(&mut stage.commands, kind, paint, n, copy);
             self.acts[n].1 = true;
         }
     }
@@ -402,6 +420,19 @@ mod tests {
         let (houses, climate) = (Houses::of(world), Climate::of(world));
         let pieces = super::super::pieces(terrain, &climate, &houses, &Scene::of(world));
         super::super::settled(terrain, &pieces)
+    }
+
+    #[test]
+    fn snow_settles_on_things_and_not_on_animals() {
+        let animals = kit::Group::ALL
+            .iter()
+            .flat_map(|group| group.models())
+            .filter(|model| model.id.starts_with("animal_"));
+        assert!(animals.clone().count() > 5);
+        assert!(animals.into_iter().all(|model| alive(model.id)));
+        for id in ["prop_well", "wild_sea_rock", "nature_oak_bare"] {
+            assert!(!alive(id), "{id}");
+        }
     }
 
     #[test]

@@ -75,6 +75,8 @@ cierra los ojos (`shut`).
 
 Todo lo que mueve el aire pregunta a `wind.rs`: `yaw()` para lo que ondea hacia +x (una bandera), `against()` para una veleta y `plume(n)` para un humo. Un modelo nuevo de
 humo o de tela se hace hacia +x y se coloca con uno de los tres, nunca con el giro de su casa. Si cambia el viento, cambian también las constantes `WIND` de `toon.wesl`.
+La turbina mira hacia él (`wind::facing`). Un edificio no lleva banderas propias: estandartes que cuelgan (`eras::banner`); solo vuela `prop_flag`, que la escena o la calle giran.
+Lo que se mueve en los sombreadores usa `beat()`, el reloj de doce dibujos por segundo; `globals.time` solo se lee ahí (hay prueba).
 
 ## En la isla
 
@@ -114,7 +116,7 @@ borde del pueblo, animado. Solo lee el mundo (regla 9).
 | Bosque | Pino (nevado en invierno por encima de la cota de nieve) | ~8 m, por encima de los tejados (casa: 5,9 m) |
 | Selva | Árbol de la selva, de hoja perenne | ~9 m |
 | Pantano | Roble o juncos | ~6 m / 3,2 m |
-| Llanura | Roble o arbusto sueltos | ~6,5 m / 1,6 m |
+| Llanura | Roble o arbusto sueltos (sin hoja en invierno: `nature_oak_bare`, `nature_bush_bare`) | ~6,5 m / 1,6 m |
 | Estepa | Roble o matorral sueltos | ~5,5 m / 1,7 m |
 | Desierto | Cactus de vez en cuando | 3,4 m |
 
