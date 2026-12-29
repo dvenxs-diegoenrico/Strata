@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use crate::kit::buildings::{cylinder, front, Drum};
 use crate::kit::disasters::flame;
 use crate::kit::shapes::{ball, tube};
-use crate::kit::shops::{cask, kettle, loaf};
+use crate::kit::shops::{cask, half_ball, kettle, loaf};
 use crate::scenery::{Builder, Point};
 
 use super::tables::{legs, top};
@@ -186,13 +186,7 @@ fn deck_oven(b: &mut Builder, make: &Make, lit: bool, part: u8) {
     if make.look == 6 {
         // Round again: a white dome on a foot of wood, with a ring of light for a mouth.
         Drum::new([0.0; 3], [0.03, 0.044], 0.026, 20).draw(b, make.top, Some(make.top));
-        ball(
-            b,
-            [0.0, 0.028, 0.0],
-            [0.044, 0.042, 0.042],
-            0.0,
-            [b.shade(body), body, body],
-        );
+        half_ball(b, [0.0, 0.026, 0.0], [0.044, 0.044], [body, body]);
         b.soft(
             [0.0, 0.027, 0.032],
             0.0,
@@ -230,7 +224,14 @@ fn deck_oven(b: &mut Builder, make: &Make, lit: bool, part: u8) {
         front(b, [-0.036, 0.036], [y, y + 0.018], 0.0318, dark);
         if lit {
             let warm = if n == 1 { b.color("pale_gold") } else { glow };
-            front(b, [-0.033, 0.033], [y + 0.003, y + 0.007], 0.0322, warm);
+            let high = 0.0045 + 0.0015 * b.wave(n as f32 * 0.31);
+            front(
+                b,
+                [-0.033, 0.033],
+                [y + 0.003, y + 0.003 + high],
+                0.0322,
+                warm,
+            );
         }
         b.beam(
             [-0.026, y + 0.021, 0.0345],
@@ -249,6 +250,9 @@ fn deck_oven(b: &mut Builder, make: &Make, lit: bool, part: u8) {
         gauge,
         Some(gauge),
     );
+    if lit {
+        steam(b, [-0.026, 0.152, -0.012], 0.9);
+    }
     cylinder(
         b,
         [-0.026, 0.1, -0.012],

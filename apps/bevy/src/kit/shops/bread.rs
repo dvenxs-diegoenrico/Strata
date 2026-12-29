@@ -22,7 +22,12 @@ fn row(b: &mut Builder, from: Point, long: f32, count: usize, r: f32) {
 
 /// The dome of an oven: half a ball as wide and as high as `size`, in rings that lean in more and
 /// more, its crown of the second tone.
-fn half_ball(b: &mut Builder, at: Point, [wide, high]: [f32; 2], [side, crown]: [[f32; 4]; 2]) {
+pub(crate) fn half_ball(
+    b: &mut Builder,
+    at: Point,
+    [wide, high]: [f32; 2],
+    [side, crown]: [[f32; 4]; 2],
+) {
     let turn = |k: usize| k as f32 * TAU / 4.0 / 6.0;
     for k in 0..6 {
         let (low, up) = (turn(k), turn(k + 1));

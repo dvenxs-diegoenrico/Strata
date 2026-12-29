@@ -5,6 +5,7 @@
 use super::buildings::{card, cylinder, Drum};
 use super::shapes::{ball, leafy, tube};
 use super::{Builder, Model, Point};
+pub(crate) use bread::half_ball;
 
 mod beer;
 mod bread;
