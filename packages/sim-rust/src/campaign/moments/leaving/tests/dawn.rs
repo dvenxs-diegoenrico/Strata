@@ -68,6 +68,7 @@ const SETTINGS: [(&str, Setting, usize); 10] = [
                 About::Plea {
                     asker: p.inside,
                     amount: 50,
+                    days: 7,
                     home,
                 },
             )
@@ -88,6 +89,7 @@ const SETTINGS: [(&str, Setting, usize); 10] = [
                 origin: event,
                 believers: 0,
                 event,
+                taken: 50,
             });
             let tale = campaign.tales.len() - 1;
             campaign.learn(accuser, tale, 70);
@@ -95,7 +97,7 @@ const SETTINGS: [(&str, Setting, usize); 10] = [
                 suspect,
                 About::Accusation {
                     tale,
-                    taken: 50,
+                    asker: accuser,
                     believed: true,
                 },
             )

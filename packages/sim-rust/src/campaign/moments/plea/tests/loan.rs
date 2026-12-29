@@ -102,11 +102,15 @@ fn a_home_where_anyone_owes_is_not_lent_to() {
     }
 }
 
+/// It went hungry with the loan and all, so it asks: at first it did not, and neither does it in
+/// a game from then.
 #[test]
-fn a_home_that_owes_the_lenders_does_not_ask() {
+fn a_home_that_owes_the_lenders_asks_as_well() {
     let mut case = indebted(None);
     let poor = case.homes[0];
     let pleader = |case: &Case| case.campaign().pleader(&case.world, poor);
+    assert_eq!(pleader(&case), Some(case.asker));
+    case.edit().surprise_level = 0;
     assert_eq!(pleader(&case), None);
     case.edit().lending.debt[poor] = 0;
     assert_eq!(pleader(&case), Some(case.asker));

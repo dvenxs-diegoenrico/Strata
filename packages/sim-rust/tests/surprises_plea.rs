@@ -8,8 +8,8 @@ const MONTH: u32 = 28;
 const PLEA: usize = MomentKind::Plea as usize;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit, drive, hands, goods and ties joined it
-    // (PROGRESS.md, 2026-12-28).
+    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties and
+    // the grain layers joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
     provision: false,
@@ -17,6 +17,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     goods: false,
     hands: false,
     ties: false,
+    era_steps: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

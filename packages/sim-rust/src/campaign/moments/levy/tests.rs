@@ -220,6 +220,98 @@ fn no_chance_no_question() {
     }
 }
 
+/// The coins with which the levy and its fine are worth a day of the home's bread, or just not.
+fn on_the_edge(case: &Case) -> [u64; 2] {
+    let bread = case.campaign().day_cost(case.home, &case.world);
+    // Forty of every ten thousand above fifteen thousand are due, and three times that is the fine.
+    let worth = |coins: u64| (coins - 15_000) * 40 / 10_000 * 4 >= bread;
+    let enough = (15_000..).step_by(10).find(|&coins| worth(coins));
+    enough.map(|coins| [coins, coins - 260]).unwrap()
+}
+
+impl Case {
+    /// The next month's end with so many coins at home; what is left.
+    fn month_with(&mut self, coins: u64) -> u64 {
+        let home = self.home;
+        self.edit().watch = [0; MAX_TOWNS];
+        self.edit().homes[home].coins = coins;
+        self.with(|campaign, world| {
+            campaign.day = (campaign.day / MONTH + 1) * MONTH;
+            campaign.monthly_state(world);
+        });
+        self.coins()
+    }
+}
+
+/// A levy that is not worth a day's bread is never asked about: whoever is followed does what a
+/// resident would, with the same dice, and no answer is noted.
+#[test]
+fn small_change_is_left_to_character_without_a_word() {
+    for hides in [false, true] {
+        let mut seat = case(hides, 0);
+        let [enough, less] = on_the_edge(&seat);
+        let mut resident = Case {
+            world: seat.world.clone(),
+            ..seat
+        };
+        resident.edit().followed = None;
+        let mut hidden = 0;
+        for _ in 0..36 {
+            let left = seat.month_with(less);
+            assert_eq!(left, resident.month_with(less));
+            hidden += u32::from(left == less);
+            assert_eq!((seat.asked(), seat.waits()), (0, false));
+            assert!(seat.campaign().moments.levy_word.is_none());
+            for name in ["campaign.crime", "campaign.seat"] {
+                let dice = [&seat, &resident]
+                    .map(|case| case.world.clone().rng.stream(name).unwrap().state());
+                assert_eq!(dice[0], dice[1], "{name}");
+            }
+        }
+        assert_eq!(hidden > 0, hides);
+        // The next chance that is worth it is asked about.
+        let mut months = 0;
+        while !seat.waits() {
+            seat.month_with(enough);
+            months += 1;
+            assert!(months < 60);
+        }
+        assert_eq!(seat.asked(), 1);
+    }
+}
+
+/// The card says that the answer is good for a year, so it covers small amounts too.
+#[test]
+fn an_answer_covers_the_small_months_of_its_year() {
+    for (hides, option) in [(false, HIDE), (true, PAY)] {
+        let mut case = case(hides, 0);
+        case.until_asked(0);
+        let until = case.campaign().day + YEAR;
+        case.answer(option);
+        let less = on_the_edge(&case)[1];
+        let mut hidden = 0;
+        while case.campaign().day + MONTH < until {
+            hidden += u32::from(case.month_with(less) == less);
+            assert!(!case.waits());
+        }
+        assert_eq!(hidden > 0, option == HIDE);
+    }
+}
+
+#[test]
+fn a_game_from_before_asks_whatever_is_owed() {
+    let mut case = case(true, 0);
+    case.edit().surprise_level = 0;
+    let less = on_the_edge(&case)[1];
+    let mut months = 0;
+    while !case.waits() {
+        case.month_with(less);
+        months += 1;
+        assert!(months < 60);
+    }
+    assert_eq!(case.asked(), 1);
+}
+
 #[test]
 fn either_of_the_couple_is_asked() {
     for hides in [false, true] {

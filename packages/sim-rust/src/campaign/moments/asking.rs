@@ -15,26 +15,28 @@ impl Campaign {
         members.any(|&id| self.unpaid_hunger(id))
     }
 
-    /// Asks `peer` for the coin a plea asks for. Whoever does not think well of them, has little to
+    /// Asks `peer` for the coin a plea asks for: the days of bread they can spare. Whoever does not think well of them, has little to
     /// spare or was asked lately says no.
     pub(in super::super) fn ask_coin(&mut self, world: &mut World, person: usize, peer: usize) {
-        let rule = &rules::surprises().plea;
+        let rule = &self.surprise_rules().plea;
         let home = self.lives[person].household;
-        let amount = rule.bread_days * self.day_cost(home, world);
+        let bread = self.day_cost(home, world);
+        let owes = self.in_debt(home);
         let dice = seat_throw(world);
         let asked = self.lives[peer].household;
+        let days = self.spare_days(asked, bread);
         let resting = self.moments.asked_until.get(&asked);
         let willing = self.opinion_of(peer, person) > 0
-            && self.purse(asked) >= amount * rule.purse_times
+            && days >= rule.least_days()
             && resting.is_none_or(|&until| self.day >= until);
         let option = if willing {
-            self.usual_help(peer, dice)
+            self.usual_help(peer, owes, dice)
         } else {
             plea::REFUSE
         };
         let until = self.day + rule.season_days;
         self.moments.asked_until.insert(asked, until);
-        self.act_plea(world, peer, person, amount, option);
+        self.act_plea(world, peer, person, days * bread, option);
     }
 
     /// Asks `peer` to marry. They answer as one of any couple does.

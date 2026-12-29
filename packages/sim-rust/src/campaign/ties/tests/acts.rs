@@ -152,6 +152,103 @@ fn coin_is_asked_only_for_bread() {
     assert_eq!(case.coins(id), had);
 }
 
+/// The rules of a life that decides, surprises included.
+const DECIDES: CampaignOptions = CampaignOptions {
+    ties: true,
+    choices: true,
+    surprises: true,
+    ..CampaignOptions::GAME
+};
+
+/// A home without bread or coin asking, one after another, neighbours who think the world of them.
+/// Each holds twice the bread of three days, so three days is what they can spare.
+fn asked_for_bread(options: CampaignOptions, owes: bool) -> (u64, Vec<(u64, u64)>) {
+    let first = seat_with(options);
+    let id = first.id;
+    let home = first.campaign().lives[id].household;
+    let day = first.campaign().day_cost(home, &first.world);
+    let ask = |&peer: &usize| {
+        let mut case = Case {
+            world: first.world.clone(),
+            others: Vec::new(),
+            id,
+        };
+        case.regard(peer, 80, 80);
+        case.set_coins(id, 0);
+        case.set_coins(peer, 6 * day);
+        let campaign = case.edit();
+        campaign.lives[id].hunger = 30;
+        campaign.lives[id].unfed_unaffordable = 5;
+        if owes {
+            let terms = crate::campaign::cards::neighbour_loan();
+            campaign.owe(id, peer, 10, 0, terms);
+        }
+        case.talk(peer, Act::AskCoin).unwrap();
+        let owed = case.campaign().obligations.get(&id);
+        (case.coins(id), owed.map_or(0, |debt| debt.amount))
+    };
+    (day, first.others.iter().take(40).map(ask).collect())
+}
+
+#[test]
+fn a_neighbour_gives_the_days_of_bread_they_can_spare() {
+    let (day, told) = asked_for_bread(DECIDES, false);
+    assert!(told.iter().any(|(got, _)| *got > 0), "{told:?}");
+    assert!(
+        told.iter().all(|(got, _)| [0, 3 * day].contains(got)),
+        "{told:?}"
+    );
+}
+
+#[test]
+fn a_home_in_debt_can_ask_and_is_given_or_refused_but_never_lent() {
+    let (_, told) = asked_for_bread(DECIDES, true);
+    assert!(told.iter().any(|(got, _)| *got > 0), "{told:?}");
+    assert!(told.iter().all(|(_, owed)| *owed == told[0].1), "{told:?}");
+}
+
+#[test]
+fn whoever_is_the_fifth_to_believe_a_tale_told_by_the_seat_asks_about_it() {
+    // Most keep quiet, which nothing tells: among forty outgoing people somebody denies it.
+    let first = seat_with(DECIDES);
+    let answered = |believers: u32| {
+        (2..42).any(|place| {
+            let thief = first.others[place];
+            let mut case = Case {
+                world: first.world.clone(),
+                others: Vec::new(),
+                id: first.id,
+            };
+            let (peer, robbed) = (first.others[0], first.others[1]);
+            // Other dice for each.
+            let own = case.world.rng.stream("campaign.surprises").unwrap();
+            for _ in 0..place {
+                roll(own, 1_000);
+            }
+            case.regard(peer, 10, 10);
+            let campaign = case.edit();
+            campaign.lives[thief].traits[2] = 255;
+            let who = [robbed];
+            let event = campaign.event_add(EventKind::Crime, Some(TOWN), &who, None, String::new());
+            campaign.tales.push(Tale {
+                subject: thief,
+                culprit: thief,
+                origin: 0,
+                believers,
+                event,
+                taken: 100,
+            });
+            campaign.learn(first.id, 0, 100);
+            let before = case.campaign().events().count();
+            case.talk(peer, Act::Gossip).unwrap();
+            let mut news = case.campaign().events().skip(before);
+            news.any(|event| event.kind == EventKind::Choice && event.actors == [thief, peer])
+        })
+    };
+    assert!(answered(3));
+    assert!(!answered(2), "four believe it: nobody asks yet");
+}
+
 #[test]
 fn a_wedding_takes_courting_and_affection() {
     let mut case = seat();
@@ -212,6 +309,7 @@ fn a_tale_never_heard_cannot_be_told() {
         origin: 0,
         believers: 0,
         event: 0,
+        taken: 0,
     });
     campaign.learn(id, 0, 100);
     // Nobody is told a tale about themselves.

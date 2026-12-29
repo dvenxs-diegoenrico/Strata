@@ -95,7 +95,7 @@ impl Campaign {
 
     fn plain_act(&mut self, world: &mut World, person: usize, peer: usize, act: Act) {
         let coins = self.gain(person, peer, act);
-        let mut cause = None;
+        let (mut cause, mut asks) = (None, None);
         if act != Act::Comfort {
             let mut text = told(world, person, peer, act).replace("{coins}", &amount(coins));
             if act == Act::Gossip {
@@ -104,11 +104,17 @@ impl Campaign {
                 text = text.replace("{subject}", &world.people[subject].name(subject));
                 let seat = world.rng.stream("campaign.seat").expect("seat stream");
                 let dice = roll(seat, 100);
-                self.retell(&world.people, peer, news, dice);
+                // They ask whoever it names, as anyone who comes to believe it does.
+                let believed = self.retell(&world.people, peer, news, dice);
+                let grown = world.people[peer].age(world.month) >= 16;
+                asks = (believed && grown && self.believer_asks(news.tale)).then_some(news.tale);
             }
             let town = Some(world.people[person].town);
             let event = self.event_add(EventKind::Decision, town, &[person, peer], None, text);
             cause = Some(event);
+            if let Some(tale) = asks {
+                self.ask_the_accused(world, vec![(tale, peer)]);
+            }
         }
         self.after(world, person, peer, act, cause);
     }
@@ -193,7 +199,9 @@ impl Campaign {
                 .unaffordable(self.homes[home].coins)
                 .then_some(&*texts.coin),
             Act::AskCoin if !self.lacks_bread(home) => Some(&texts.bread),
-            Act::AskCoin if self.household_debt(home) > 0 => Some(&texts.debt),
+            Act::AskCoin if self.household_debt(home) > 0 && !self.debtors_ask() => {
+                Some(&texts.debt)
+            }
             Act::Court | Act::Propose => self.match_blocked(world, person, peer, act),
             Act::Gossip if self.news_for(person, peer).is_none() => Some(&texts.tale),
             _ => None,

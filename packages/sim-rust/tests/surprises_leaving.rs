@@ -12,8 +12,8 @@ const GO: usize = 0;
 const STAY: usize = 1;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit, drive, hands, goods and ties joined it
-    // (PROGRESS.md, 2026-12-28).
+    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties and
+    // the grain layers joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
     provision: false,
@@ -21,6 +21,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     goods: false,
     hands: false,
     ties: false,
+    era_steps: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -119,6 +120,12 @@ fn an_answer_does_what_the_resident_did() {
         for (head, option) in leavings(evening, count(eve)) {
             let mut seat = seat(eve, head);
             seat.advance_day();
+            if eve.person(head).age(eve.month()) < 16 {
+                // Children left alone go as character says, whoever is followed.
+                assert_eq!(seat.moment_kind(head), None);
+                assert_eq!(outcome(&seat), outcome(evening), "{head}");
+                continue;
+            }
             assert_eq!(seat.moment_kind(head), Some(MomentKind::Leaving));
             seat.answer(head, Some(option)).unwrap();
             assert_eq!(outcome(&seat), outcome(evening), "{head}");

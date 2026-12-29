@@ -44,6 +44,7 @@ fn case(guilty: bool) -> Case {
         origin: event,
         believers: 0,
         event,
+        taken: TAKEN,
     });
     let tale = campaign.tales.len() - 1;
     for id in [accuser, heard[0], heard[1]] {
@@ -71,7 +72,7 @@ impl Case {
             usual,
             about: About::Accusation {
                 tale: self.tale,
-                taken: TAKEN,
+                asker: self.accuser,
                 believed,
             },
         };
@@ -138,9 +139,9 @@ fn nobody_answers_to_someone_of_their_own_home() {
         let before = case.after();
         for _ in 0..40 {
             let mut campaign = case.world.campaign.take().unwrap();
-            campaign.accused(&mut case.world, case.tale, TAKEN);
+            campaign.accused(&mut case.world, case.tale, case.accuser);
             campaign.followed = Some(case.suspect);
-            campaign.accused(&mut case.world, case.tale, TAKEN);
+            campaign.accused(&mut case.world, case.tale, case.accuser);
             assert_eq!(campaign.moments.waiting.is_empty(), together);
             campaign.moments.waiting.clear();
             campaign.followed = None;

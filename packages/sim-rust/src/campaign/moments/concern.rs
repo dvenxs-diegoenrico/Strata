@@ -108,9 +108,10 @@ impl Campaign {
                 judge: seat.judge,
                 next,
             },
-            About::Accusation { tale, taken, .. } => Concern::Accusation {
-                accuser: self.accuser(tale),
-                coins: taken,
+            // Whoever asks: the one robbed, or a neighbour who believes the tale.
+            About::Accusation { tale, asker, .. } => Concern::Accusation {
+                accuser: asker,
+                coins: self.tales[tale].taken,
             },
             About::Levy(ref levy) => Concern::Levy {
                 town: levy.town,

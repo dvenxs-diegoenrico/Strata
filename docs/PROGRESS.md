@@ -68,6 +68,9 @@ Números de guardado: bit 14 de la segunda palabra y órdenes 228-230 (visitas, 
 `tests/common/every_kind.rs` busca otra isla: hay un tipo de pregunta más y tienen que salir todos. La prueba de `years` que compara dados empieza en el quinto año: en el cuarto, una semana de ayuda
 cambiada por el plan deja a un vecino sin las monedas que le abrían otra actividad, y lo que no se puede pagar no tira dado (ya era así antes).
 
+**Con las reglas nuevas de las sorpresas** (nivel 1): quien sigues pide a un conocido los días de pan que este pueda dar (de dos a siete), puede pedir aunque deba (se le da o se le niega, nunca se le presta),
+y si le cuenta un rumor al quinto que lo cree, ese va a preguntar al acusado, igual que cuando se lo cuenta un vecino.
+
 **En escena.** Las visitas tienen las suyas, como las demás decisiones (`seats/choice/visit.rs`): la situación y cada respuesta. Capturas: `--decisiones --panel consuelo|rival --escena consuelo:1`.
 
 **En el navegador** la página puede decir con qué empieza el juego (`data-opciones` en su lienzo, `apps/bevy/src/start.rs`); la del repositorio no dice nada.
@@ -211,6 +214,100 @@ codicia y el orgullo, en cambio, dan carácter sin mover los totales: es lo que 
 
 **Queda apagada** en el juego y fuera de «all». **Pregunta para Diego:** ¿encender solo el carácter? Habría que medirlo con 50
 semillas. Contra el hambre de grano queda traer grano de fuera (comprar con la tesorería al pueblo que le sobra) o pudrir menos.
+
+## Las sorpresas, cuando importan (capa `surprises`, nivel 1) (2026-12-28, rama `claude/eager-bell-i2dk8m`)
+
+**Qué pidió Diego.** Preguntar por el gravamen solo cuando pesa; residentes algo más amables con el vecino que pasa hambre; que la sospecha y el
+vecino lleguen más a la vida seguida; marcharse y alzarse siguen siendo raros, sin tocar. Los dados son los mismos para todos: nada sale más por seguir a alguien.
+
+**Reglas nuevas** (`data/people/surprises.json`; valen igual para los residentes).
+- *Gravamen* (`askFromBreadDays`: 1): se pregunta si lo que se debe y la multa juntos valen al menos **un día del pan de la casa**. Por menos decide el
+  carácter en silencio, como el de cualquiera: no cuenta como respuesta ni la gasta. Una respuesta ya dada vale su año entero, también para los meses de
+  calderilla, que es lo que dice la tarjeta.
+- *Vecino*: piden también las casas que ya deben a un prestamista (`debtorsAsk`): con `credit` son tres de cada cuatro de las que pasan hambre, y callaban. Quien no puede
+  prescindir de una semana de pan recibe la petición de los días enteros que sí puede, dos como poco (`leastBreadDays`), y la tarjeta dice cuántos. Dar pasa
+  de 200 a 600 ‰ para quien es todo bondad y prestar de 200 a 300 ‰. A quien ya debe nadie le presta: de quienes lo harían, la mitad da (`giveDebtorPermille`) y la otra se niega.
+- *Sospecha* (`askerBelievers`: 5): quien se cree en quinto lugar el rumor de un hurto que nadie vio pide cuentas también, una vez por rumor. Se cuenta a quien fue
+  robado, y dos veces a quien lo olvida y se lo vuelve a creer; si a ese quinto le toca ser un niño, o deja de creerlo ese mismo día, no pregunta nadie. Negar
+  convence o no a quien pregunta; pagar va a quien fue robado y acaba el rumor. No hay más hurtos ni más rumores.
+
+**Partidas guardadas.** La partida apunta con qué nivel de reglas se juega (segundo byte de la palabra de la revisión de equilibrio, que estaba a cero; sin bandera
+nueva). Las de antes dicen 0 y se repiten con `data/people/archive/surprises.v1.json`: `game_surprises.save` no se ha tocado y llega a su misma huella.
+`game_surprises_1.save` congela el nivel 1. Sin la capa, la historia y la cabecera son las mismas; en la partida solo cambia la huella de los archivos de reglas (y la suma de control).
+
+**Dos rumores en una tarde.** Si alguien pregunta la misma tarde a la misma persona por dos hurtos, lo que pesa es la opinión de antes de responder a ninguno, la siga el jugador
+o no (el nivel 0 sigue como estaba). Se arregló después de medir: ninguna de las 50 islas cambia, así que valen los números de abajo.
+
+**Cómo se mide.** `strata-report --live N --islands M` (`lives/rates.rs`): N vidas que cumplen 16 el año 1 y el 41 en M islas, todo respondido por su carácter; años
+enteros de 16 a 60, lo que hay en juego en cada tarjeta y qué responden los residentes. Reglas del juego con `choices`, `promotions` y `surprises`, 100 años, 256 vidas.
+Valores elegidos en las semillas 1-16; las 17-32 solo confirman. Las 17-32 se miraron con los valores elegidos antes de probar las dos variantes descartadas de más
+abajo, que se juzgaron en las 1-16; los valores no cambiaron después. Salidas completas, también con `goods` y `hands`: `docs/audit/surprise_rates_2026-12-28.txt`.
+
+**Medido sin el pan ni los brazos.** Las tablas son del juego de antes de que `goods`, `hands` y `era_steps` entraran en las partidas nuevas (entrada de abajo): las de 16 y las de
+50 islas van sin ninguna de las tres, y la columna con `goods` y `hands` es una comprobación aparte, sin `era_steps` y con el consuelo de entonces. Con el juego de
+hoy (semillas 17-32, 256 vidas): media 0,42 al año, mediana 0, 73,3 % de años sin ninguna y 4,5 % de vidas que llegan a una al año. De todas las preguntas, vecino 33,3 %, tentación 27,3 %,
+ascenso 19,4 %, boda 8,8 %, sospecha 6,7 %, gravamen 3,9 %, marcharse y alzarse 0,3 % cada una. Nada se ha vuelto a ajustar.
+Tampoco cuentan `temper` ni `provision` (entrada de arriba), que cambian cuántas casas se quedan sin pan y quién les fía: el vecino hay que volver a medirlo con ellas.
+
+| | Semillas 1-16: antes → ahora | Semillas 17-32: antes → ahora | 17-32 con `goods` y `hands` |
+|---|---|---|---|
+| Al año, mediana | 0 → 0 | 0 → 0 | 0 → 0 |
+| Al año, media | 0,38 → 0,42 | 0,40 → 0,44 | 0,38 → 0,45 |
+| Años sin ninguna | 69,1 → 72,4 % | 69,9 → 71,8 % | 70,6 → 70,6 % |
+| Por vida, mediana al año | 0,34 → 0,38 | 0,32 → 0,37 | 0,33 → 0,38 |
+| Vidas que llegan a una al año | 2,7 → 3,1 % | 1,9 → 5,5 % | 3,6 → 7,6 % |
+
+| Clase (semillas 17-32) | De todas | Por vida | Vidas con alguna |
+|---|---|---|---|
+| Tentación | 29,6 → 26,2 % | 3,30 → 3,11 | 75 → 72 % |
+| Boda | 10,4 → 9,3 % | 1,15 → 1,11 | 84 → 87 % |
+| Ascenso | 19,4 → 15,2 % | 2,15 → 1,80 | 43 → 40 % |
+| Sospecha | 4,4 → 7,6 % | 0,49 → 0,90 | 35 → 34 % |
+| Gravamen | 32,1 → 4,8 % | 3,57 → 0,57 | 42 → 8 % |
+| Vecino | 3,8 → 36,6 % | 0,42 → 4,35 | 19 → 68 % |
+| Marcharse | 0,2 → 0,1 % | 0,02 → 0,01 | 2 → 1 % |
+| Alzamiento | 0,2 → 0,2 % | 0,02 → 0,03 | 2 → 3 % |
+
+La mediana de lo que pide el gravamen pasa de 14 monedas a 192. La del vecino, de 3 640 a 2 820: 4,6 días del pan de quien responde y un 42 % de su bolsa.
+
+**Qué responden los residentes** (semillas 17-32, por isla). Al vecino: 1 138 → 13 897 peticiones; da 3,8 → 23,4 %, presta 19,9 → 6,7 %, se niega 76,2 → 69,9 %.
+Presta menos porque casi todo el que pide ya debe. A la sospecha: 1 580 → 2 630, con las mismas respuestas (calla 96 %).
+
+**Qué le hace al mundo.** Mismas semillas con las reglas de antes y las de ahora (`docs/audit/game_map_surprises_{before,level1}_100y_2026-12-28.json`, y con `_goods_hands` las de 24), de `all` con
+`choices`, `promotions` y `surprises`; ± son dos errores de la diferencia por semilla y «suerte» la prueba del laboratorio con 20 000 repartos,
+que trata las islas como sueltas: no aprovecha que van por parejas de la misma semilla, y por eso ve menos.
+
+| Por isla | 50 × 100 años: antes → ahora | Diferencia | Suerte | 24 × 100 con `goods` y `hands` | Diferencia | Suerte |
+|---|---|---|---|---|---|---|
+| Población | 2 645 → 2 678 | +33 ± 83 | 64 % | 2 751 → 2 648 | −103 ± 171 | 46 % |
+| Muertes por hambre | 433 → 431 | −2 ± 36 | 98 % | 324 → 324 | 0 ± 33 | 56 % |
+| de ellas, sin poder pagar | 267 → 240 | −27 ± 15 | 4 % | 227 → 217 | −11 ± 19 | 58 % |
+| Alzamientos | 1,2 → 1,1 | −0,1 ± 0,4 | 47 % | 1,1 → 1,2 | 0,0 ± 0,7 | 100 % |
+| Hurtos | 6 375 → 6 033 | −342 ± 215 | 5 % | 6 550 → 6 343 | −207 ± 309 | 77 % |
+| Gini (‰) | 536 → 534 | −3 ± 16 | 45 % | 543 → 548 | +5 ± 21 | 58 % |
+| Hogar mediano (monedas) | 2 035 → 1 988 | −47 ± 272 | 70 % | 1 950 → 2 237 | +287 ± 780 | 72 % |
+| En manos del 10 % más rico | 36,3 → 36,1 % | −0,1 ± 1,3 | 69 % | 36,7 → 37,2 % | +0,5 ± 1,5 | 45 % |
+| Impagos | 9 932 → 8 691 | −1 240 ± 562 | menos del 1 % | 9 788 → 8 560 | −1 228 ± 695 | 1 % |
+
+Finales (50 islas): continuidad 42 → 39, hambruna 1 → 3, guerra civil 3 → 2, deposición 1 → 3, motines 3 → 3. Con `goods` y `hands` (24): continuidad 23 → 23.
+Lo único que se ve en los dos grupos son **menos impagos**: el pan regalado paga el pan que se habría dejado a deber. Los impagos no estaban entre las medidas fijadas de antemano.
+Las **muertes sin poder pagar** y los **hurtos** bajan con claridad en las 50 islas (cambiando al azar el signo de cada pareja, una diferencia así sale el 0,05 % y el 0,25 % de las
+veces; la de los impagos, el 0,006 %). En las 24 con `goods` y `hands` van en la misma dirección, pero no se confirman. El total de muertes por hambre no se mueve.
+La moneda solo cambia de casa: ni la desigualdad ni el hogar mediano se distinguen de la suerte.
+
+**Sigue sin llegar a una al año, y dos clases pasan del 25 %.** El vecino queda en el 34-37 % y la tentación en el 26-28 %. Sumar más vecinos subiría la
+media a costa de una sola clase. Se probó dejar en paz medio año, y no una estación, a quien ya se le pidió: el vecino bajaba solo al 31 % y la media a 0,37, menos que
+antes; pedir tres días como poco, al 32 % y 0,38. **La sospecha** llega el doble de veces, pero a las mismas vidas (un tercio): los rumores vuelven sobre quienes ya tienen mala fama.
+**El gravamen** se queda casi solo para ricos: lo encuentra el 8 % de las vidas, cuando antes era el 42 %. Si es demasiado raro, `askFromBreadDays` es el
+número, pero un día de pan ya es poco. Para acercarse a una al año harían falta más clases de momentos, o que quien es robado y no sospecha de nadie también empiece un rumor,
+que es cambiar los rumores.
+
+**Pruebas que cambian porque cambia la regla:** las que esperaban gravamen de cualquiera siguen a la casa más rica (`every_kind::richest`); `every_kind` pasa
+a la semilla 47 y el alzamiento de `surprises_delegated.rs` a la 7; la de los alzamientos sigue la guerra hasta el final, que en su isla ya dura más de dos meses; la de las
+marchas comprueba además que unos niños solos se van sin que se pregunte; las del vecino y la deuda dicen los números nuevos y, con el nivel 0, los de antes.
+
+**Pendiente.** Si se enciende en el juego: sigue **apagada y fuera de `all`**. Volver a medir vecinos, sus respuestas, muertes sin poder pagar e impagos cuando lleguen
+las capas que cambian cuántas casas se quedan sin pan (prestamistas que se niegan, orgullosos que esperan, pueblos que compran grano y dan limosna).
 
 ## Infancia: medida de las dos capas (2026-12-28)
 
@@ -787,7 +884,7 @@ años suben en 17 islas y bajan en 5. Lo seguro es que hay menos motines y más 
 banco. La ficha de una persona ya enseñaba las cuentas de su casa.
 
 **Junto a las sorpresas de una vida** (`surprises`, llegadas a `main` a la vez): la multa por esconder el gravamen y el
-gravamen contestado tarde también cuentan los ahorros del banco. Quien debe al crédito no pide a un vecino (regla de esa capa):
+gravamen contestado tarde también cuentan los ahorros del banco. Quien debe al crédito no pedía a un vecino (regla de esa capa, que cambió el mismo día: «Las sorpresas, cuando importan»):
 las súplicas siguen llegando (vistas en 25 de 72 islas de 30 años; no medí cuántas había sin crédito).
 
 **Pruebas que daban por fijo lo que ahora se mueve.** Partida congelada nueva, `game_credit.save` (año 99, con bancos). Las
@@ -902,7 +999,7 @@ respondido según el carácter y sin plan de año).
 **No llega a lo que pedía el diseño** (una sorpresa al año de mediana y ninguna clase por encima del 25 %). La mediana es **0**: el 70 % de los años no trae
 ninguna, el 23 % una, el 6 % dos y el 2 % tres o más (media 0,40; el que más, 9). Solo de las nuevas, el 84 % de los años no trae ninguna (media 0,19).
 Por vida, la mediana es 0,34 al año, y solo el 5 % de las vidas llega a una. El gravamen (30 %) y la tentación (29 %) pasan del 25 %. Entre las vidas que
-cumplen 16 hacia el año 41 el gravamen sube al 37 % y la tentación baja al 22 %. **No se ha cambiado ninguna frecuencia**: es decisión de Diego.
+cumplen 16 hacia el año 41 el gravamen sube al 37 % y la tentación baja al 22 %. Estos números son de las primeras reglas (nivel 0); Diego decidió después y las nuevas están en «Las sorpresas, cuando importan».
 
 **Qué responden los residentes** cuando nadie es seguido (50 islas de 100 años; en 24 de 200 sale lo mismo con menos de un punto de diferencia):
 
@@ -946,7 +1043,7 @@ Todas las monedas se conservan. Ocho islas de 100 años con `goods`, `hands`, `p
 - Un adulto sin padres vivos puede acabar en otra casa tras una boda respondida tarde (visto dos veces en la semilla 8). La prueba de las marchas se
   llama ahora `answers_of_character_leave_these_islands_as_residents_do`, que es lo que comprueba.
 - Con los alzamientos dejados al carácter, la crónica dice de qué lado se pone la vida seguida; sin seguirla no se escribe. Es una línea, no cambia nada más: `surprises_delegated.rs`
-  lo comprueba en la semilla 1 con `promotions` (20 años; crónica, personas, hogares, monedas, opiniones y muertes) y, sin `promotions`, historia idéntica en las semillas 1-3.
+  lo comprueba en la semilla 7 con `promotions` (20 años; crónica, personas, hogares, monedas, opiniones y muertes) y, sin `promotions`, historia idéntica en las semillas 1-3.
 - El tutor de un menor que deja solo una boda tardía se arregla solo con `surprises`: las partidas de `choices` tienen que repetirse igual.
 
 **Capturas y arreglos.** Mirando las cinco tarjetas en el juego: «debe 1 monedas» (ahora la cantidad trae su nombre), el consejo de la pareja cortado por el borde
@@ -962,8 +1059,7 @@ mala fama; y la casa que debía responder por el gravamen podía gastarlo esa no
 de lo que hay en casa. El vecino pide mucho: 3 920 monedas de mediana, un 35 % de la bolsa. Se responde a menudo a lo que no importa y poco a lo que sí. Un 80 % que
 esconde los ahorros y un 96 % que calla dejan casi iguales a los residentes. Marcharse casi no se verá: 2 preguntas en 252 vidas.
 
-**Pendiente.** La respuesta de Diego: ¿se quiere una sorpresa al año, y cómo (más ocasiones de las que ya hay, o más clases)?, ¿el gravamen se pregunta solo cuando pesa
-en la casa?, y ¿se enciende en el juego? Hasta entonces, **apagada en el juego y fuera de `all`**. No hay captura de una tarjeta con dos opciones cerradas (dar y prestar
+**Pendiente.** ¿Se enciende en el juego? (Cuántas llegan y cuándo se pregunta el gravamen ya está decidido: «Las sorpresas, cuando importan».) Hasta entonces, **apagada en el juego y fuera de `all`**. No hay captura de una tarjeta con dos opciones cerradas (dar y prestar
 se cierran juntas si faltan monedas, y no salió sola). `campaign/cards.rs` pasa de 1 200 líneas.
 
 ## Las imágenes del menú: una escena viva de cada modo (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)

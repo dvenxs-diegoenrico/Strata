@@ -4,6 +4,8 @@
 use crate::campaign::{CampaignOptions, Difficulty, MomentKind};
 use crate::demo_world::World;
 
+pub mod rates;
+
 const FOUNDERS: u32 = 1_100;
 const START_AGE: u32 = 16;
 /// What the chronicle calls a friendship: someone who thinks this well of the person.
