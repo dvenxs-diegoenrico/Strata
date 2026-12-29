@@ -22,14 +22,14 @@ pub enum Calamity { Hunger, Epidemic, War, Fire, Eruption, Flood }
 pub struct KeptDay { pub town, pub kind, pub event: usize, pub since: u32 /*day*/, pub of_year: u32 /*0..336*/,
                      pub dead: u32, pub homes: u32, pub feast: bool, pub times: u32 }
 pub struct Held { pub event: usize, pub lived: bool, pub loss: bool, pub from: Option<usize>, pub strength: u8 }
-pub enum Part { Mourns, Attends, Hears }
+pub enum DayPart { Mourns, Attends, Hears }
 impl Campaign {
   pub fn remembrance_enabled(&self) -> bool;
-  pub fn days_kept(&self, town: usize) -> &[KeptDay];
+  pub fn days_kept(&self, town: usize) -> impl Iterator<Item = &KeptDay>;
   pub fn special_day(&self, town: usize) -> Option<&KeptDay>;          // today
   pub fn next_kept(&self, town: usize) -> Option<(&KeptDay, u32)>;      // and the days to it
-  pub fn holds(&self, person: usize) -> &[Held];
-  pub fn part_in(&self, world: &World, person: usize, day: &KeptDay) -> Option<Part>;
+  pub fn holds_of(&self, person: usize) -> &[Held];
+  pub fn part_in(&self, world: &World, person: usize, day: &KeptDay) -> Option<DayPart>;
   pub fn who_remember(&self, world: &World, day: &KeptDay) -> Remembering; // { of, hold, lived }
 }
 ```

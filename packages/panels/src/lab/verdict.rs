@@ -1,4 +1,5 @@
 //! Un veredicto: qué le pasó a una medida al cambiar la regla, y cuánto de eso lo explicaría la suerte.
+use crate::text::capital;
 use strata_sim::lab::trial::{luck_percent, median, Measure, Reading};
 
 /// How sure a verdict is.
@@ -145,14 +146,6 @@ impl Verdict {
 /// The two islands of the table while they live.
 pub fn so_far(changed: u64, usual: u64) -> String {
     format!("Va: {} frente a {}", thousands(changed), thousands(usual))
-}
-
-fn capital(text: &str) -> String {
-    let mut letters = text.chars();
-    letters
-        .next()
-        .map(|first| first.to_uppercase().chain(letters).collect())
-        .unwrap_or_default()
 }
 
 /// A number with a thin gap every three digits, from five digits on: `12 345`, `1234`.

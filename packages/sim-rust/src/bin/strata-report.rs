@@ -868,6 +868,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.hands_enabled() {
             print_hands(&world, campaign);
         }
+        if campaign.remembrance_enabled() {
+            print_days_kept(&world, campaign);
+        }
         if campaign.goods_enabled() {
             println!("Del campo a la mesa:");
             for line in goods.lines(&world) {
@@ -1143,6 +1146,33 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Who works where in each town and who is at the head of it, with the ability no panel shows.
+/// The days each town keeps and who still remembers them.
+fn print_days_kept(world: &World, campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.remembrance_totals();
+    println!(
+        "Días de recuerdo: {} empezados, {} hechos fiesta, {} olvidados",
+        totals.begun.iter().sum::<u32>(),
+        totals.feasts,
+        totals.ended
+    );
+    for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
+        for day in campaign.days_kept(town) {
+            let count = campaign.who_remember(world, day);
+            println!(
+                "  {name} · {}{} · {} muertos, {} plazas · {} veces · lo recuerdan {} de {}, {} lo vivieron",
+                day.title(),
+                if day.feast { " (fiesta)" } else { "" },
+                day.dead,
+                day.homes,
+                day.times,
+                count.hold,
+                count.of,
+                count.lived
+            );
+        }
+    }
+}
+
 fn print_hands(world: &World, campaign: &strata_sim::campaign::Campaign) {
     use strata_sim::campaign::Post;
     println!("Brazos (‰ en campo, mar, monte, obras y guardia · tierra ‰):");

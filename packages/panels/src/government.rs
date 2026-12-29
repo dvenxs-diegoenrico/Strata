@@ -7,7 +7,7 @@ use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
-use crate::text::wrap;
+use crate::text::{capital, wrap};
 
 /// The warnings a town is under (floods, outbreaks, eruptions, fires), each with whether it is
 /// urgent. Days are shown within the year, as the native panel does.
@@ -219,6 +219,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         right.push(Item::Line("En paz.".into(), Tone::Muted));
     }
     knowledge(world, campaign, town, right);
+    memory(world, campaign, town, right);
     for (label, allowed, command) in [
         (
             "Levantar diques",
@@ -371,6 +372,55 @@ fn provisions(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Ite
     }
 }
 
+/// The days the town keeps: the next one, what it has become and who still remembers.
+fn memory(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+    let Some((next, to)) = campaign.next_kept(town) else {
+        return;
+    };
+    out.push(Item::Gap);
+    out.push(Item::Heading("Memoria".into()));
+    let mut line = |text: String, tone| {
+        for line in wrap(&text, 46) {
+            out.push(Item::Line(line, tone));
+        }
+    };
+    let when = |to: u32| match to {
+        1 => "mañana".to_owned(),
+        _ => format!("dentro de {to} días"),
+    };
+    if let Some(today) = campaign.special_day(town) {
+        line(format!("Hoy recuerda {}.", today.title()), Tone::Accent);
+    } else {
+        let what = if next.feast {
+            format!("hace fiesta por haber salido {}", next.of_title())
+        } else {
+            format!("recuerda {}", next.title())
+        };
+        let text = format!("{} {what}.", capital(&when(to)));
+        line(text, Tone::Accent);
+    }
+    for day in campaign.days_kept(town) {
+        let count = campaign.who_remember(world, day);
+        let took = match (day.dead, day.homes) {
+            (0, homes) => format!("{homes} plazas de vivienda perdidas"),
+            (1, _) => "1 muerto".to_owned(),
+            (dead, _) => format!("{dead} muertos"),
+        };
+        let lived = match count.lived {
+            0 => "nadie lo vivió ya".to_owned(),
+            1 => "1 lo vivió".to_owned(),
+            many => format!("{many} lo vivieron"),
+        };
+        let feast = if day.feast { " Hoy es una fiesta." } else { "" };
+        let share = count.hold * 100 / count.of.max(1);
+        let title = capital(&day.title());
+        line(
+            format!("{title}: {took}. Lo recuerda el {share} % del pueblo; {lived}.{feast}"),
+            Tone::Plain,
+        );
+    }
+}
+
 /// The island's era and what this town knows, when the discovery layer is on: a bar per field
 /// towards its next technique, the share of adults who read (letters ladder), and the
 /// techniques the town holds.
@@ -468,6 +518,50 @@ mod tests {
         };
         let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
         assert!(!sheet_of(&world).contains(&Item::Heading("Saber".into())));
+    }
+
+    #[test]
+    fn the_government_shows_the_days_the_town_keeps() {
+        let options = CampaignOptions {
+            remembrance: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
+        let heading = Item::Heading("Memoria".into());
+        assert!(!sheet_of(&world).contains(&heading));
+        let next = |world: &World| world.campaign().unwrap().next_kept(0).map(|(_, to)| to);
+        while next(&world).is_none() {
+            world.advance_day();
+            assert!(
+                world.month() < 40 * 12,
+                "forty years with nothing to remember"
+            );
+        }
+        let lines = |world: &World| {
+            let lines = sheet(world, 0)
+                .right
+                .into_iter()
+                .filter_map(|item| match item {
+                    Item::Line(text, _) => Some(text),
+                    _ => None,
+                });
+            lines.collect::<Vec<_>>().join(" ")
+        };
+        assert!(sheet_of(&world).contains(&heading));
+        while next(&world) != Some(1) {
+            world.advance_day();
+        }
+        assert!(
+            lines(&world).contains("Mañana recuerda "),
+            "{}",
+            lines(&world)
+        );
+        world.advance_day();
+        let text = lines(&world);
+        assert!(
+            text.contains("Hoy recuerda ") && text.contains(" % del pueblo"),
+            "{text}"
+        );
     }
 
     #[test]

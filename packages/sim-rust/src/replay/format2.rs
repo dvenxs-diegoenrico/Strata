@@ -123,6 +123,8 @@ const LORE: u32 = 1 << 15;
 const DEALS: u32 = 1 << 16;
 /// How very old rent debts end (`CampaignOptions::landlords`).
 const LANDLORDS: u32 = 1 << 17;
+/// Days of remembrance (`CampaignOptions::remembrance`).
+const REMEMBRANCE: u32 = 1 << 18;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -140,7 +142,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | TIES
     | LORE
     | DEALS
-    | LANDLORDS;
+    | LANDLORDS
+    | REMEMBRANCE;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one.
 pub const PSYCHE_LEVEL: u32 = 1;
@@ -276,7 +279,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.ties_enabled(), TIES)
         | bit(campaign.lore_enabled(), LORE)
         | bit(campaign.deals_enabled(), DEALS)
-        | bit(campaign.landlords_enabled(), LANDLORDS);
+        | bit(campaign.landlords_enabled(), LANDLORDS)
+        | bit(campaign.remembrance_enabled(), REMEMBRANCE);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -440,6 +444,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         ties: more & TIES != 0,
         deals: more & DEALS != 0,
         landlords: more & LANDLORDS != 0,
+        remembrance: more & REMEMBRANCE != 0,
         lore: more & LORE != 0,
         revision,
         surprise_level,

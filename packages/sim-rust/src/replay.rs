@@ -758,6 +758,8 @@ struct Save<'a> {
     holdings: bool,
     deals: bool,
     landlords: bool,
+    /// Days of remembrance; only layout 2 can record it.
+    remembrance: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Lore; only layout 2 can record it.
@@ -937,6 +939,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         holdings: false,
         deals: false,
         landlords: false,
+        remembrance: false,
         ties: false,
         lore: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -1003,6 +1006,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         holdings,
         deals,
         landlords,
+        remembrance,
         ties,
         lore,
         revision,
@@ -1162,6 +1166,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             holdings,
             deals,
             landlords,
+            remembrance,
             ties,
             lore,
         };
