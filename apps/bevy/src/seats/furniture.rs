@@ -2,6 +2,7 @@
 //! tube or a white shell; what lies on it says how the home is doing.
 use crate::scenery::Builder;
 
+mod bakehouse;
 mod hearth;
 mod home;
 mod realm;
@@ -9,6 +10,8 @@ mod rites;
 mod rule;
 mod tables;
 
+use bakehouse::{boiler, casks, hand_mill, millstones, oven, rack, trough, tub};
+pub use bakehouse::{CELLAR, RACK, RISING};
 use hearth::{hanging, hearth};
 use home::{bed, chest, cradle, rug, shelf};
 use realm::{books, lore, map, peak, tide};
@@ -24,6 +27,8 @@ type Color = [f32; 4];
 pub enum Thing {
     /// A table for four: 0 bare bowls, 1 a heel of bread, 2 bread and stew, 3 a feast.
     Table(u8),
+    /// The same in a home without bread: the pot of boiled grain in the middle.
+    Gruel(u8),
     Stool,
     /// A long seat for three, with no back.
     Form,
@@ -62,6 +67,23 @@ pub enum Thing {
     Books(u8),
     /// The sea come close, with its edge at the front of the scene.
     Tide,
+    /// An oven for bread, lit or cold.
+    Oven(bool),
+    /// An oven that is being made: 0 the first stones, up to one less than `RISING`.
+    OvenRising(u8),
+    /// A mill turned by hand, at work or not.
+    HandMill(bool),
+    /// The stones of the town's mill, turning or not.
+    Millstones(bool),
+    Trough,
+    /// Shelves with so many loaves, up to `RACK`.
+    Rack(u8),
+    /// Where the beer is boiled, lit or cold.
+    Boiler(bool),
+    /// Where it works, full or empty.
+    Tub(bool),
+    /// So many casks, up to `CELLAR`.
+    Casks(u8),
     /// The volcano, as it is seen from the houses.
     Peak,
 }
@@ -135,7 +157,16 @@ impl Thing {
     pub fn moves(self) -> bool {
         matches!(
             self,
-            Thing::Hearth | Thing::Cradle(_) | Thing::Candle | Thing::Books(_)
+            Thing::Hearth
+                | Thing::Cradle(_)
+                | Thing::Candle
+                | Thing::Books(_)
+                | Thing::Oven(true)
+                | Thing::HandMill(true)
+                | Thing::Millstones(true)
+                | Thing::Trough
+                | Thing::Boiler(true)
+                | Thing::Tub(true)
         )
     }
 
@@ -150,7 +181,17 @@ impl Thing {
             metal: b.color(style.metal),
         };
         match self {
-            Thing::Table(food) => table(b, &make, food),
+            Thing::Table(food) => table(b, &make, food, true),
+            Thing::Gruel(food) => table(b, &make, food, false),
+            Thing::Oven(lit) => oven(b, &make, lit, RISING),
+            Thing::OvenRising(part) => oven(b, &make, false, part.min(RISING - 1)),
+            Thing::HandMill(works) => hand_mill(b, &make, works),
+            Thing::Millstones(works) => millstones(b, &make, works),
+            Thing::Trough => trough(b, &make),
+            Thing::Rack(loaves) => rack(b, &make, loaves),
+            Thing::Boiler(lit) => boiler(b, &make, lit),
+            Thing::Tub(full) => tub(b, &make, full),
+            Thing::Casks(count) => casks(b, &make, count),
             Thing::Stool => stool(b, &make),
             Thing::Form => form(b, &make),
             Thing::Bed => bed(b, &make),

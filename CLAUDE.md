@@ -48,10 +48,14 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Light has one source, the sky (`sky.rs`, `shaders/sky.wesl`): sun, moon, stars and eclipses follow the island's date, on a slow day of
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
-  (props, actors, eye) read from the world; `life.rs` picks among 22 for the followed person. `--panel vida --escena KEY` previews one.
+  (props, actors, eye) read from the world; `life.rs` picks among 26 for the followed person. `--panel vida --escena KEY` previews one.
+  `choice.rs` does it for what that person has to decide (a card open, or the page of the year): a scene for the situation and one per option,
+  laid out from `World::concern`, which never says what the card does not; a new kind of moment needs a `Matter` there (`--panel tentacion --escena tentacion:1`).
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
   living, houses, trades and graves. `rule.rs` does it for a town (panel Gobierno, `--panel gobierno --escena sala`): hall, street,
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
+  `pantry.rs` holds what a life and a town share of the `goods` rules (mill, oven, brewery, how a home gets its bread; `--panel talleres`, `--panel gobierno --escena horno`,
+  `--panel vida --escena pan`): a shop is drawn open, shut, burnt or as far up as its site is. Its buildings are `kit/shops.rs`, one form per look.
   `tale.rs` does it for the stories (panel Historias, `--panel historias --escena libros`): one scene per pattern of the sifter, on the day it
   happened, with who lived then at the age they had (`Told`, `people::Kit::on`); a new pattern needs a line in `scenes!` (tested). `farewell.rs` does
   it for the closing page (`--panel fin --escena ultimo-dia|epocas|gente`). A scene never shows a motive nor an amount the events do not say.
@@ -326,10 +330,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   the visitor until that is `enough`, then to the next; warmth fades half as fast as a grudge; nobody visits a rival. A week with someone is
   an `Act` (talk, confide, comfort a real trouble, gift...): residents take the one that fits (`week_act`), and the followed life orders them with
   `World::talk`, each paid with a week of its year (`choices` needed), and picks up to three with `World::see`, who come first until each is
-  won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`):
+  won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`; the two visits on the stage, `--panel consuelo|rival`):
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
-  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-28, by the user's decision; the player's side comes with `--decisiones`.
+  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; the player's side comes with `--decisiones`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the

@@ -3,8 +3,9 @@
 //! their days, and home. Nothing is made up: who is there, what they do, what is on the table
 //! and what is in the chest are read from the world.
 
-use strata_sim::campaign::{Activity, Condition};
+use strata_sim::campaign::{Activity, Condition, WorkshopKind};
 
+use super::pantry;
 use super::set::Set;
 use crate::kit::figures::Trade;
 
@@ -14,6 +15,7 @@ pub(in crate::seats) mod props;
 mod seen;
 mod turns;
 
+pub(in crate::seats) use home::{furnished, in_bed, COT, COT_YAW};
 pub use seen::Seen;
 
 /// How many days a wedding, a birth or a loss is what the life is about.
@@ -45,12 +47,18 @@ pub enum Scene {
     Play,
     School,
     Chores,
+    /// At work in the town's mill, its oven or its brewery.
+    Miller,
+    Baker,
+    Brewer,
+    /// How the home gets its bread.
+    Bread,
     /// The table, the hearth and whoever lives there.
     Home,
 }
 
 impl Scene {
-    pub const ALL: [Scene; 22] = [
+    pub const ALL: [Scene; 26] = [
         Self::Farewell,
         Self::Mourning,
         Self::Wedding,
@@ -72,6 +80,10 @@ impl Scene {
         Self::Play,
         Self::School,
         Self::Chores,
+        Self::Miller,
+        Self::Baker,
+        Self::Brewer,
+        Self::Bread,
         Self::Home,
     ];
 
@@ -99,6 +111,10 @@ impl Scene {
             Self::Play => "Juego",
             Self::School => "Escuela",
             Self::Chores => "En el patio",
+            Self::Miller => "En el molino",
+            Self::Baker => "En el horno",
+            Self::Brewer => "En la cervecería",
+            Self::Bread => "El pan de casa",
             Self::Home => "En casa",
         }
     }
@@ -127,12 +143,25 @@ impl Scene {
             Self::Play => "juego",
             Self::School => "escuela",
             Self::Chores => "patio",
+            Self::Miller => "molinero",
+            Self::Baker => "panadero",
+            Self::Brewer => "cervecero",
+            Self::Bread => "pan",
             Self::Home => "casa",
         }
     }
 
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|scene| scene.key() == key)
+    }
+
+    /// Where somebody works who has a place in one of the town's workshops.
+    pub fn of_shop(kind: WorkshopKind) -> Self {
+        match kind {
+            WorkshopKind::Mill => Self::Miller,
+            WorkshopKind::Bakery => Self::Baker,
+            WorkshopKind::Brewery => Self::Brewer,
+        }
     }
 
     /// Where an activity is done, which for work depends on the trade.
@@ -182,7 +211,11 @@ pub fn reel(seen: &Seen) -> Vec<Scene> {
     }
     // Nobody with a fever is out in the field; a bandaged arm does not stop a day's work.
     if ill.is_none_or(|condition| condition == Condition::Wound) {
+        out.extend(seen.campaign.workplace(seen.id).map(Scene::of_shop));
         out.push(Scene::of_activity(seen.life.activity, seen.trade(seen.id)));
+    }
+    if seen.campaign.goods_enabled() {
+        out.push(Scene::Bread);
     }
     out.push(Scene::Home);
     out
@@ -209,6 +242,10 @@ pub fn set(seen: &Seen, scene: Scene) -> Set {
         Scene::Help => days::help(seen),
         Scene::Play => days::play(seen),
         Scene::Chores => days::chores(seen),
+        Scene::Miller => pantry::shop(seen, WorkshopKind::Mill, Some(seen.id), None),
+        Scene::Baker => pantry::shop(seen, WorkshopKind::Bakery, Some(seen.id), None),
+        Scene::Brewer => pantry::shop(seen, WorkshopKind::Brewery, Some(seen.id), None),
+        Scene::Bread => pantry::bread(seen),
     }
 }
 
@@ -235,10 +272,15 @@ pub fn caption(seen: &Seen, scene: Scene) -> String {
             None => format!("{me} guarda cama."),
         },
         Scene::Home => {
+            let bread = if seen.boils() {
+                "Hay grano hervido y guiso."
+            } else {
+                "Hay pan y guiso."
+            };
             let table = [
                 "No hay nada que comer.",
                 "Hay poco en la mesa.",
-                "Hay pan y guiso.",
+                bread,
                 "La mesa está llena.",
             ][usize::from(seen.food())];
             match seen.household().len() {
@@ -264,5 +306,24 @@ pub fn caption(seen: &Seen, scene: Scene) -> String {
         Scene::Play => format!("{me} juega."),
         Scene::School => format!("{me} aprende las letras."),
         Scene::Chores => format!("{me} ayuda en casa."),
+        Scene::Miller => shop(seen, WorkshopKind::Mill),
+        Scene::Baker => shop(seen, WorkshopKind::Bakery),
+        Scene::Brewer => shop(seen, WorkshopKind::Brewery),
+        Scene::Bread => pantry::bread_caption(seen),
     }
+}
+
+/// Who works in a shop, and how the shop goes.
+fn shop(seen: &Seen, kind: WorkshopKind) -> String {
+    let told = pantry::shop_caption(seen, kind);
+    if seen.campaign.workplace(seen.id) != Some(kind) {
+        return told;
+    }
+    let trade = match kind {
+        WorkshopKind::Mill => "muele el grano",
+        WorkshopKind::Bakery => "hornea el pan",
+        WorkshopKind::Brewery => "hace la cerveza",
+    };
+    let me = seen.world.person(seen.id).name(seen.id);
+    format!("{me} {trade} del pueblo. {told}")
 }

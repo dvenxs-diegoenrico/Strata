@@ -80,7 +80,7 @@ pub(super) fn top(b: &mut Builder, make: &Make, [w, d]: [f32; 2], y: f32) {
     }
 }
 
-pub(super) fn table(b: &mut Builder, make: &Make, food: u8) {
+pub(super) fn table(b: &mut Builder, make: &Make, food: u8, bread: bool) {
     let size = [0.125, 0.062];
     legs(b, make, size, TABLE - 0.005);
     top(b, make, size, TABLE - 0.005);
@@ -138,13 +138,36 @@ pub(super) fn table(b: &mut Builder, make: &Make, food: u8) {
             [crust, crust, crumb],
         );
     };
-    loaf(b, 0.0, 0.0, if food == 1 { 0.006 } else { 0.0115 });
+    if bread {
+        loaf(b, 0.0, 0.0, if food == 1 { 0.006 } else { 0.0115 });
+    } else {
+        // The pot of grain, as full as the day.
+        let (iron, grain) = (b.color("rock_dark"), b.color("pale_gold"));
+        Drum::new([0.0, y, 0.0], [0.0082, 0.0112], 0.0085, 16).draw(b, iron, Some(inside));
+        if food >= 2 {
+            ball(
+                b,
+                [0.0, y + 0.0078, 0.0],
+                [0.0096, 0.0026, 0.0096],
+                0.0,
+                [grain; 3],
+            );
+        }
+        b.beam(
+            [0.004, y + 0.008, 0.0],
+            [0.0135, y + 0.018, -0.003],
+            0.0018,
+            make.leg,
+        );
+    }
     if food >= 2 {
         Drum::new([-0.014, y, -0.016], [0.0042, 0.0052], 0.009, 12).draw(b, jug, Some(inside));
         Drum::new([-0.014, y + 0.009, -0.016], [0.0052, 0.003], 0.004, 12).draw(b, jug, Some(jug));
     }
     if food >= 3 {
-        loaf(b, 0.013, 0.017, 0.009);
+        if bread {
+            loaf(b, 0.013, 0.017, 0.009);
+        }
         Drum::new([0.016, y, -0.015], [0.011, 0.0135], 0.0028, 16).draw(b, clay, Some(clay));
         ball(
             b,

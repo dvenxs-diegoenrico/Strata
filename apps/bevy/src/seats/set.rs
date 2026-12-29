@@ -158,7 +158,12 @@ pub struct Actor {
     pub yaw: f32,
     /// Where they walk to and back from, and in how many seconds.
     pub path: Option<(Point, f32)>,
+    /// Where they go to and stay, what they do once there and which way they face.
+    pub goes: Option<(Point, Gesture, f32)>,
 }
+
+/// How far someone goes in a second.
+const PACE: f32 = 0.045;
 
 /// How high a seat is for a grown person: a child on the same bench sits as high.
 const HIP: f32 = 0.0175;
@@ -177,7 +182,32 @@ impl Actor {
             at: [at[0], at[1] + lift, at[2]],
             yaw,
             path: None,
+            goes: None,
         }
+    }
+
+    /// Goes to `to` as the scene begins, and is then seen doing `there`.
+    pub fn going(mut self, to: Point, there: Gesture, yaw: f32) -> Self {
+        let lift = if there.seated() {
+            HIP * (1.0 - self.who.size)
+        } else {
+            0.0
+        };
+        self.goes = Some(([to[0], to[1] + lift, to[2]], there, yaw));
+        self
+    }
+
+    /// What they are doing `seconds` into the scene.
+    pub fn doing(&self, seconds: f32) -> Gesture {
+        match self.goes {
+            Some((to, there, _)) if seconds >= self.long(to) => there,
+            _ => self.gesture,
+        }
+    }
+
+    /// How long they take to get to a place.
+    fn long(&self, to: Point) -> f32 {
+        Vec3::from_array(self.at).distance(Vec3::from_array(to)) / PACE
     }
 
     /// Goes to `to` and comes back, for ever.
@@ -194,6 +224,14 @@ impl Actor {
 
     /// Where they are `seconds` into the scene, and which way they face.
     pub fn place(&self, seconds: f32) -> (Point, f32) {
+        if let Some((to, _, yaw)) = self.goes {
+            let part = seconds / self.long(to).max(0.1);
+            if part >= 1.0 {
+                return (to, yaw);
+            }
+            let at = std::array::from_fn(|k| self.at[k] + (to[k] - self.at[k]) * part.max(0.0));
+            return (at, toward(self.at, to));
+        }
         let Some((to, long)) = self.path else {
             return (self.at, self.yaw);
         };

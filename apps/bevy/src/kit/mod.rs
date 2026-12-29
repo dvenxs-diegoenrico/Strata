@@ -26,6 +26,7 @@ pub mod origins;
 pub mod props;
 pub mod scorched;
 pub mod shapes;
+pub(crate) mod shops;
 pub mod stages;
 pub mod terrain;
 pub mod tools;
@@ -69,10 +70,12 @@ pub enum Group {
     Scorched,
     Levies,
     Journeys,
+    /// The town's oven and its brewery in every era.
+    Shops,
 }
 
 impl Group {
-    pub const ALL: [Group; 22] = [
+    pub const ALL: [Group; 23] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -95,6 +98,7 @@ impl Group {
         Group::Scorched,
         Group::Levies,
         Group::Journeys,
+        Group::Shops,
     ];
 
     /// The name used on the command line and in file names.
@@ -122,6 +126,7 @@ impl Group {
             Group::Scorched => "quemados",
             Group::Levies => "levas",
             Group::Journeys => "mudanzas",
+            Group::Shops => "hornos",
         }
     }
 
@@ -153,6 +158,7 @@ impl Group {
             Group::Scorched => scorched::MODELS,
             Group::Levies => levies::MODELS,
             Group::Journeys => journey::MODELS,
+            Group::Shops => shops::MODELS,
         }
     }
 }
@@ -214,7 +220,7 @@ impl Group {
             Group::Levies => (1.4, 3.2),
             // A loaded cart comes up to the chest of whoever pulls it.
             Group::Journeys => (0.8, 2.6),
-            Group::Stages => (0.3, 16.0),
+            Group::Stages | Group::Shops => (0.3, 16.0),
         }
     }
 }

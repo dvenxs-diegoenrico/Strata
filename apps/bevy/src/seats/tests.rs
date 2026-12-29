@@ -66,6 +66,11 @@ fn everything_a_day_can_be_spent_on_has_its_scene() {
         Scene::Birth,
         Scene::Sickbed,
         Scene::Home,
+        // And what the town's workshops and the home's bread are about.
+        Scene::Miller,
+        Scene::Baker,
+        Scene::Brewer,
+        Scene::Bread,
     ];
     for scene in Scene::ALL {
         assert_ne!(seen.contains(&scene), turns.contains(&scene), "{scene:?}");

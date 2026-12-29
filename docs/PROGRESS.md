@@ -34,6 +34,10 @@ a ver a un rival. De 0,15-0,75 amistades por persona y cumpleaños se pasa a 1,4
 Las semillas 1-50 daban de 45 a 37 islas en continuidad y de 2 a 6 en hambruna; antes de que entraran goods y hands daban lo contrario (de 40 a 47 y de 5 a 0). Por eso se decidió con cien islas
 no usadas, fijando antes la regla: apagarla si la continuidad volvía a caer con claridad. Con unas cuarenta magnitudes comparadas, dos o tres saldrían «seguras» por azar. A vigilar: algo más de protestas.
 
+Otra vez con el abasto y el carácter al fiar, que llegaron la misma noche (50 islas nuevas, 151-200, 100 años): población −3 ± 57, hambre sin grano +3 ± 7 y sin poder pagar +10 ± 21,
+motines −0,1 ± 1,6; continuidad 43 → 44, hambruna 2 → 2. Nacen y mueren unas 90 personas más por siglo (+90 ± 108 y +94 ± 79): hay más relevo, no menos gente. En 36 islas el pan está por encima
+del mínimo el 39 % de los meses frente al 41 % (la peor isla, 26 frente a 30; antes del abasto).
+
 **La cosecha.** Encenderla llevaba la cosecha de las doce islas de `tests/economy.rs` al 113,3 % de lo comido (tope 112). La causa: confiarle algo a alguien daba además compañía
 (+20), así que se visitaba menos (16,6 → 15,6 % de las semanas) y se trabajaba más. Confiar ya no da esa compañía de más: 112,6, frente a 112,3 sin la capa; en doce islas
 no usadas para elegirlo, 112,5 y 112,4. El tope no se ha tocado.
@@ -64,11 +68,52 @@ Números de guardado: bit 14 de la segunda palabra y órdenes 228-230 (visitas, 
 `tests/common/every_kind.rs` busca otra isla: hay un tipo de pregunta más y tienen que salir todos. La prueba de `years` que compara dados empieza en el quinto año: en el cuarto, una semana de ayuda
 cambiada por el plan deja a un vecino sin las monedas que le abrían otra actividad, y lo que no se puede pagar no tira dado (ya era así antes).
 
+**En escena.** Las visitas tienen las suyas, como las demás decisiones (`seats/choice/visit.rs`): la situación y cada respuesta. Capturas: `--decisiones --panel consuelo|rival --escena consuelo:1`.
+
 **En el navegador** la página puede decir con qué empieza el juego (`data-opciones` en su lienzo, `apps/bevy/src/start.rs`); la del repositorio no dice nada.
 
 **Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas.
 
 **Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos, que siguen siendo raras (una de cada cien).
+
+## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El pan y la cerveza están en todas las partidas nuevas y se veían con edificios prestados: el horno era una casa cualquiera y la cervecería, la
+posada. Dentro no había nada que ver. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Trece edificios** (`kit/shops.rs`, grupo `hornos`): el horno y la cervecería de cada era, del horno de barro bajo su tejadillo a la cúpula del lúpulo.
+- **Las obras se ven.** Un taller sube en el mapa al paso de su cuadrilla y está entero el día que abre; antes aparecía al abrir y «se construía» después.
+- **Escenas** (`seats/pantry.rs`), las mismas para una vida y para un pueblo: el molino, el horno y la cervecería con quien trabaja allí, quien compra y
+  tanto pan o tanta cerveza como hay; cerrados, quemados o en obras si lo están; y el pan de cada casa: grano hervido, horno propio, prestado, de un vecino
+  o del pueblo. En casa se ve su horno y su molino de mano, y la mesa sin pan lleva la olla.
+- **En Gobierno**, «El pan de cada casa» pone juntas las maneras de comer pan, con cuántas casas usa cada una. Con la página «Del campo a la mesa»
+  abierta solo se turnan estas escenas.
+- Consultas nuevas que solo leen: `Campaign::{bread_way, oven_guests, raising_shop, raising_thing}`.
+- Capturas: `--panel talleres`; `--panel gobierno --escena molino|horno|cerveceria|panes`; `--panel vida --escena pan`; `--catalogo hornos`.
+
+**Decisiones.** El juego no guarda a qué vecino compra cada casa cuando hay varios que hornean, así que no se nombra a ninguno. Tampoco dice quién bebe: en la
+cervecería solo sale quien trabaja.
+
+## Las decisiones, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuando la vida seguida tenía algo que decidir, al lado de la carta se veía una escena cualquiera de su día. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena para cada situación y otra para cada opción** (`apps/bevy/src/seats/choice.rs`: 18 asuntos, 50 opciones). Las tres cartas de necesidad, que
+  salen en todas las partidas (hambre, enfermedad, puesto perdido), y los momentos de `--decisiones` (tentación, pedida, plaza que se da, plaza que se
+  ofrece, acusación, gravamen, vecino a la puerta, marcharse, alzamiento y primer oficio), y las cinco sorpresas de la infancia (`choice/young.rs`:
+  padre enfermo, culpa de un hermano, reto, burla y amistad que se va).
+- **El cursor las enseña.** Al pasarlo por una opción de la carta se ve lo que sería elegirla; si no, se turnan. Lo que no se puede hacer no tiene escena.
+- **Lo elegido se queda unos segundos**, con lo que la partida cuenta de ello. Lo que decide el carácter no se enseña como elegido.
+- **La página del año** hace lo mismo con lo que se marca en ella: marcar «Rezar» lleva a la capilla.
+- Alguien puede ir a un sitio y quedarse allí (`Actor::going`), en vez de pasear sin fin.
+- `World::concern` dice de quién y de qué trata la carta que espera. Solo lee, y no incluye lo que ninguna carta dice.
+- Capturas: `--decisiones --panel tentacion --escena tentacion:1` (sin número, la situación). Nuevas: `hambre`, `dolencia`, `puesto-perdido`,
+  `tentacion`, `pedida` y `plaza`.
+
+**Decisiones.** Ninguna escena enseña cómo acabaría: se ve coger las monedas, no si alguien mira. En un alzamiento solo quien lo encabeza y quien gobierna
+tienen bando; los demás están en medio. Quien tuvo más mérito y se quedó sin la plaza no sale, porque la carta tampoco lo dice.
 
 ## Abasto: el grano viaja según quién gobierna; y el carácter, encendido (2026-12-28)
 

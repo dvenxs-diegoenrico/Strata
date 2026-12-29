@@ -8,7 +8,7 @@ use crate::seats::room::Use;
 use crate::seats::set::{toward, Actor, Gesture, Prop, Set};
 
 /// The walls, the hearth, the chest with what is in it and the shelf: every home has them.
-fn furnished(seen: &Seen) -> Vec<Prop> {
+pub(in crate::seats) fn furnished(seen: &Seen) -> Vec<Prop> {
     let mut out = walls(seen, Use::Home);
     out.extend([
         thing(seen, Thing::Hearth, [0.165, 0.0, -0.118], 0.0),
@@ -16,6 +16,7 @@ fn furnished(seen: &Seen) -> Vec<Prop> {
         thing(seen, Thing::Shelf(false), [0.06, 0.0, -0.138], 0.0),
         thing(seen, Thing::Hanging, [-0.035, 0.088, -0.147], 0.0),
     ]);
+    out.extend(crate::seats::pantry::kitchen(seen));
     out
 }
 
@@ -45,7 +46,12 @@ const SEATS: [Point; 6] = [
 pub fn table(seen: &Seen) -> Set {
     let mut props = furnished(seen);
     props.push(thing(seen, Thing::Rug, MIDDLE, 0.0));
-    props.push(thing(seen, Thing::Table(seen.food()), MIDDLE, 0.0));
+    let table = if seen.boils() {
+        Thing::Gruel(seen.food())
+    } else {
+        Thing::Table(seen.food())
+    };
+    props.push(thing(seen, table, MIDDLE, 0.0));
     if seen.food() == 3 {
         props.push(thing(
             seen,
@@ -108,11 +114,11 @@ fn family_has(seen: &Seen, ages: std::ops::RangeInclusive<u32>) -> bool {
 
 /// Where the bed stands, across the room, and how whoever lies in it is laid down: the head on
 /// the pillow at the left, the feet to the right.
-const COT: Point = [-0.02, 0.0, 0.0];
-const COT_YAW: f32 = std::f32::consts::FRAC_PI_2;
+pub(in crate::seats) const COT: Point = [-0.02, 0.0, 0.0];
+pub(in crate::seats) const COT_YAW: f32 = std::f32::consts::FRAC_PI_2;
 
 /// Someone lying in a bed set at `at` and turned by `yaw`.
-pub fn in_bed(seen: &Seen, id: usize, at: Point, yaw: f32) -> Actor {
+pub(in crate::seats) fn in_bed(seen: &Seen, id: usize, at: Point, yaw: f32) -> Actor {
     // A figure lies with its head to where it faces, and the pillow is at the far end.
     let head = yaw + std::f32::consts::PI;
     seen.plain(id, Gesture::Sleep, [at[0], BED + 0.001, at[2]], head)

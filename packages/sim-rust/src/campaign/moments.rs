@@ -22,6 +22,7 @@ mod about;
 mod accusation;
 mod asking;
 mod card;
+mod concern;
 pub(super) use card::coins as amount;
 mod leaving;
 mod levy;
@@ -41,6 +42,7 @@ use self::card::{coins, Face};
 use self::leaving::Leaving;
 use self::rules::rules;
 
+pub use concern::Concern;
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
 pub(super) use theft::STEAL;

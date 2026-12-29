@@ -9,6 +9,9 @@ pub const NO_DAYS: &str = "No te quedan días.";
 pub struct LeaningOption {
     pub index: usize,
     pub label: &'static str,
+    /// What its weeks are spent on, and whether at a parent's work.
+    pub activity: Activity,
+    pub at_work: bool,
     pub gives: String,
     /// What it takes besides the days; empty when nothing.
     pub costs: String,
@@ -92,6 +95,8 @@ impl Campaign {
                 LeaningOption {
                     index,
                     label: &leaning.label,
+                    activity: leaning.activity(),
+                    at_work: leaning.at_work,
                     gives: match work.filter(|_| leaning.at_work) {
                         Some((parent, track)) => format!(
                             "{} con {} ({})",

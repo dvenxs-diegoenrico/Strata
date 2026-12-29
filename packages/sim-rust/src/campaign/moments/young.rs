@@ -68,6 +68,22 @@ impl Young {
         }
     }
 
+    /// What its card says of it.
+    pub(super) fn concern(&self) -> Concern {
+        match *self {
+            Self::SickParent { parent } => Concern::SickParent { parent },
+            Self::Blamed {
+                sibling, parent, ..
+            } => Concern::Blamed { sibling, parent },
+            Self::Dare { mate, .. } => Concern::Dare { mate },
+            Self::Bully { rival, .. } => Concern::Bully { rival },
+            Self::Goodbye { friend, to, .. } => Concern::Goodbye {
+                friend,
+                destination: to,
+            },
+        }
+    }
+
     /// Who it is about.
     pub(super) fn other(&self) -> usize {
         match *self {

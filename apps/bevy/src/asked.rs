@@ -2,9 +2,12 @@
 //! kind of moment by its name). The game then stops the days and opens the sheet on its own, as it
 //! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
-use strata_sim::campaign::{Acquaintance, Act, Difficulty, EventKind, Feeling, Load, MomentKind};
+use strata_sim::campaign::{
+    Acquaintance, Act, Concern, Difficulty, EventKind, Feeling, Load, MomentKind,
+};
 use strata_sim::demo_world::World;
 
+use crate::seats::choice::Matter;
 use crate::sim::{first_adult, Sim};
 
 const MONTH: u32 = 28;
@@ -22,6 +25,14 @@ pub enum Ask {
     People {
         talked: bool,
     },
+    /// A seat of their trade to give, not one they are given.
+    Seat,
+    /// Someone at the door for comfort, or to argue.
+    Door {
+        quarrel: bool,
+    },
+    /// A card of need: whoever has it is followed.
+    Need(Matter),
     /// The seat waits for a birth, or the birth has come.
     Cradle {
         born: bool,
@@ -33,6 +44,12 @@ impl Ask {
         Some(match key {
             "anio" => Self::Year,
             "momento" => Self::Moment,
+            "hambre" => Self::Need(Matter::Hunger),
+            "dolencia" => Self::Need(Matter::Illness),
+            "puesto-perdido" => Self::Need(Matter::Fall),
+            "tentacion" => Self::Kind(MomentKind::Temptation),
+            "pedida" => Self::Kind(MomentKind::Match),
+            "plaza" => Self::Seat,
             "espera" => Self::Cradle { born: false },
             "nacido" => Self::Cradle { born: true },
             "ascenso" => Self::Kind(MomentKind::Promotion),
@@ -50,6 +67,8 @@ impl Ask {
             "gente" => Self::People { talked: false },
             "gente:charla" => Self::People { talked: true },
             "visita" => Self::Kind(MomentKind::Visit),
+            "consuelo" => Self::Door { quarrel: false },
+            "rival" => Self::Door { quarrel: true },
             _ => return None,
         })
     }
@@ -74,13 +93,16 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
     if ask == Ask::Kind(MomentKind::FirstTrade) {
         return live_childhood(sim);
     }
+    if let Ask::Need(matter) = ask {
+        return find_need(sim, matter);
+    }
     if let Ask::Kind(kind) = ask {
         if MomentKind::YOUNG.contains(&kind) {
             return live_small(sim, kind);
         }
     }
     follow(sim, first_adult(sim.world()));
-    if ask == Ask::Kind(MomentKind::Promotion) {
+    if matches!(ask, Ask::Seat | Ask::Kind(MomentKind::Promotion)) {
         // Whoever leads a trade gives its seats: once the founders have theirs, follow one.
         sim.skip_days(40);
         follow(sim, leader(sim.world()));
@@ -99,7 +121,12 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             continue;
         }
         if let Some(kind) = sim.world().moment_kind(id) {
-            if ask == Ask::Moment || ask == Ask::Kind(kind) {
+            let about = match sim.world().concern(id) {
+                Some(Concern::Seat { .. }) => Some(Ask::Seat),
+                Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
+                _ => None,
+            };
+            if ask == Ask::Moment || ask == Ask::Kind(kind) || about == Some(ask) {
                 return true;
             }
             let _ = Command::Answer(id, None).run(sim.world_mut());
@@ -124,7 +151,32 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         if let Ask::Kind(kind @ (MomentKind::Leaving | MomentKind::Rising)) = ask {
             follow(sim, about_to_be_asked(sim.world(), kind));
         }
+        if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
+            follow(sim, most_disliked(sim.world()));
+        }
         sim.skip_days(1);
+    }
+    false
+}
+
+/// Lives on until someone of the island has a card of need, and follows them.
+fn find_need(sim: &mut Sim, matter: Matter) -> bool {
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let mut lives = (0..world.people().len()).filter(|&id| world.alive(id));
+        let found = lives.find(|&id| {
+            let concern = world.concern(id);
+            concern.is_some_and(|concern| Matter::of(&concern) == matter)
+        });
+        if follow(sim, found) {
+            let id = found.expect("they are followed");
+            // The page of the year would come first.
+            if sim.world().year_due(id) {
+                let _ = Command::Year(id, 0).run(sim.world_mut());
+            }
+            return true;
+        }
+        sim.skip_days(MONTH / 4);
     }
     false
 }
@@ -339,6 +391,21 @@ fn leader(world: &World) -> Option<usize> {
         })
 }
 
+/// The adult whom most neighbours of their own town cannot stand: rivals come to argue.
+fn most_disliked(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let mut against = vec![0; world.people().len()];
+    for id in (0..world.town_count()).flat_map(|town| world.residents(town)) {
+        for &(peer, opinion) in &campaign.life(id)?.opinions {
+            let near = world.alive(peer) && world.person(peer).town == world.person(id).town;
+            against[peer] += u32::from(near && opinion <= -50);
+        }
+    }
+    let grown = |id: &usize| against[*id] > 0 && world.person(*id).age(world.month()) >= 18;
+    let found = (0..against.len()).filter(grown);
+    found.max_by_key(|&id| (against[id], std::cmp::Reverse(id)))
+}
+
 /// Few homes leave and few towns rise, so no single life would do: on the last day of a month a
 /// copy of the island lives it first and says who leads a home that goes, or lives where a town
 /// rises.
@@ -377,7 +444,23 @@ mod tests {
 
     #[test]
     fn a_capture_can_wait_for_every_kind_that_has_a_name() {
+        let needs = ["hambre", "dolencia", "puesto-perdido"].map(|key| {
+            std::thread::spawn(move || {
+                let mut sim = Sim::with_choices(SEED, true);
+                assert!(live_until(&mut sim, Ask::from_key(key).unwrap()), "{key}");
+                let world = sim.world();
+                let id = world.campaign().unwrap().followed().unwrap();
+                let concern = world.concern(id).expect("a card waits");
+                assert_eq!(Matter::of(&concern).key(), key);
+                assert!(!world.waiting() && world.card(id).is_some(), "{key}");
+            })
+        });
+        for life in needs {
+            life.join().unwrap();
+        }
         let keys = [
+            "tentacion",
+            "pedida",
             "ascenso",
             "oficio",
             "enfermo",
