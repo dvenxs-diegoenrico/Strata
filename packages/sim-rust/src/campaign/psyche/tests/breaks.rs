@@ -62,7 +62,13 @@ const WRONG: (EventKind, Feeling, u8) = (EventKind::Justice, Feeling::Anger, 60)
 fn wronged(world: &mut World, person: usize, other: usize) -> usize {
     let (kind, feeling, weight) = WRONG;
     let how = (feeling, weight, Blame::Person(other), Role::Other);
-    burden(world, person, kind, &[other, person], how)
+    let wrong = burden(world, person, kind, &[other, person], how);
+    let text = format!(
+        "La guardia sorprendió a {}.",
+        super::view::name(world, other)
+    );
+    campaign(world).events[wrong].text = text;
+    wrong
 }
 
 #[test]
@@ -100,6 +106,53 @@ fn the_proud_swear_against_who_wronged_them_over_a_heavier_grief() {
             let campaign = world.campaign().unwrap();
             assert_eq!(campaign.opinion(person, foe), Some(-100));
             assert_eq!(campaign.opinion_reason(person, foe), Some(wrong));
+        }
+    }
+}
+
+/// The guards' sentence does not say who was robbed: the vow comes from the suspicion, which does.
+/// With nothing that names them, nobody swears, for whoever reads it could not tell why.
+#[test]
+fn a_vow_comes_from_what_names_who_it_is_against() {
+    for named in [true, false] {
+        let mut world = island(1_100);
+        let (person, robbed, _) = mourner(&mut world);
+        make(&mut world, person, Disposition::Pride, 255);
+        feel(&mut world, person, Feeling::Anger, 255);
+        let mut say = |kind, actors: &[usize], cause, text: String| {
+            campaign(&mut world).event_add(kind, Some(0), actors, cause, text)
+        };
+        let theft = say(EventKind::Crime, &[person, robbed], None, "Un robo.".into());
+        let fine = say(
+            EventKind::Justice,
+            &[person, robbed],
+            Some(theft),
+            "La guardia le impuso una multa.".into(),
+        );
+        let robbed_name = super::view::name(&world, robbed);
+        // Somebody whose number only begins like theirs is somebody else.
+        let who = if named {
+            robbed_name.clone()
+        } else {
+            format!("{robbed_name}0")
+        };
+        let suspicion = campaign(&mut world).event_add(
+            EventKind::Rumor,
+            Some(0),
+            &[robbed, person],
+            Some(theft),
+            format!("{who} sospecha de alguien por el hurto."),
+        );
+        let how = (Feeling::Anger, 60, Blame::Person(robbed), Role::Subject);
+        burden(&mut world, person, EventKind::Justice, &[], how);
+        let memory = &mut campaign(&mut world).psyche.minds[person].memories[1];
+        (memory.event, memory.latest.event) = (fine, fine);
+        let (kind, cause, with) = breaks(&mut world, person);
+        assert_eq!(kind == Crisis::Vow, named, "{kind:?}");
+        if named {
+            assert_eq!((cause, with), (suspicion, vec![robbed]));
+            let campaign = world.campaign().unwrap();
+            assert_eq!(campaign.opinion_reason(person, robbed), Some(suspicion));
         }
     }
 }

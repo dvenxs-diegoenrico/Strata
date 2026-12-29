@@ -80,15 +80,17 @@ impl Campaign {
     }
 
     /// Keeps a judgement strong enough to be remembered, and says what it weighs in them and whether
-    /// it only renewed what they remembered; one that finds no room leaves its mark all the same. Another of the same
-    /// kind and feeling renews the memory there is, unless one of them is laid at someone's door and
-    /// the other is not, or at someone else's, or stands apart. It keeps the event it began with, and
-    /// the latest that was theirs to feel (`own`), not a stranger's.
+    /// it only renewed what they remembered. One that finds no room leaves its mark all the same the
+    /// first of the `times` they live it, and from then on what a renewed memory would. Another of
+    /// the same kind and feeling renews the memory there is, unless one of them is laid at someone's
+    /// door and the other is not, or at someone else's, or stands apart: that is only renewed by
+    /// what they were the same in. It keeps the event it began with, and the latest that was theirs
+    /// to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
         judgement: &Appraised,
-        (role, then): (Role, Then),
-        own: bool,
+        (role, then, first): (Role, Then, bool),
+        (own, times): (bool, u8),
         age: impl Fn() -> u32,
     ) -> Option<(u32, bool)> {
         let tuning = &rules().memory;
@@ -123,6 +125,7 @@ impl Campaign {
             memory.kind == kind
                 && memory.feeling == judgement.feeling
                 && memory.apart == judgement.apart
+                && (memory.apart == 0 || memory.role == role)
                 && named(memory.blame) == named(judgement.blame)
         }) {
             memory.weight = memory.weight.saturating_add(more as u8);
@@ -146,6 +149,7 @@ impl Campaign {
                 .min_by_key(|&i| memories[i].weight);
             match faint.filter(|&i| memories[i].weight < weight) {
                 Some(faint) => memories.remove(faint),
+                None if times > 1 => return Some((more, true)),
                 None => return Some((weight.into(), false)),
             };
         }
@@ -166,6 +170,7 @@ impl Campaign {
             reopened: None,
             latest,
             then,
+            first,
         });
         mind.make_room();
         mind.tally();

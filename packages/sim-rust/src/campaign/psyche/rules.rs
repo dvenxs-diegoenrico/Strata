@@ -402,6 +402,36 @@ mod tests {
                 "view.about.Hunger.other: {nombre} missing",
             ),
             (
+                "\"from\": 16, \"before\": 45, \"temper\": { \"belonging\": [128",
+                "\"from\": 45, \"before\": 45, \"temper\": { \"belonging\": [128",
+                "from: under before",
+            ),
+            (
+                "\"-2\": { \"own\": \"por el puesto",
+                "\"-3\": { \"own\": \"por el puesto",
+                "view.about.Career.tones.-3: nothing is told in that tone",
+            ),
+            (
+                "contra {nombre}",
+                "contra {nombre} {motivo}",
+                "view.blamed.anger.person: {motivo}",
+            ),
+            (
+                "\"built\": \"que se ha ido acumulando con el tiempo\"",
+                "\"built\": \" \"",
+                "view.lines.built: empty",
+            ),
+            (
+                "\"built\": \"que se fue acumulando con el tiempo\"",
+                "\"built\": \"\"",
+                "view.gone.built: empty",
+            ),
+            (
+                "\"wronged\": \"por el robo\"",
+                "\"wronged\": \"\"",
+                "view.about.Justice.wronged: empty",
+            ),
+            (
                 "contra {nombre}",
                 "contra alguien",
                 "view.blamed.anger.person: {nombre} missing",

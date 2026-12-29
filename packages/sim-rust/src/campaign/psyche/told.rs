@@ -341,11 +341,17 @@ impl Campaign {
         match self.unseen(person, event) {
             Some(words) => words.to_owned(),
             None => {
-                let text = event.text.strip_suffix('.').unwrap_or(&event.text);
-                let said = |text: String, (from, to): &(String, String)| text.replace(from, to);
-                sight().reworded.iter().fold(text.to_owned(), said)
+                let text = Self::reworded(event);
+                text.strip_suffix('.').unwrap_or(&text).to_owned()
             }
         }
+    }
+
+    /// What the chronicle says of an event, as a page says it: without the noughts and ones of its
+    /// sums.
+    pub fn reworded(event: &Event) -> String {
+        let said = |text: String, (from, to): &(String, String)| text.replace(from, to);
+        sight().reworded.iter().fold(event.text.clone(), said)
     }
 
     /// Who did what a memory tells and what they were to whoever remembers it, if they were dear.

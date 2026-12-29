@@ -252,6 +252,31 @@ fn a_crisis_says_what_weighed_lately() {
     assert!(said > 0);
 }
 
+/// What the chronicle tells with a nought is said otherwise here, wherever it comes: what is open
+/// and what caused it.
+#[test]
+fn no_nought_reaches_the_page_through_what_it_opens() {
+    let nought = |event: usize| {
+        let text = &campaign().event(event).unwrap().text;
+        text.contains("le embargan 0 monedas")
+    };
+    let (mut opened, mut caused) = (0, 0);
+    for event in campaign().events() {
+        let Some(&person) = event.actors.first() else {
+            continue;
+        };
+        let cause = event.cause.is_some_and(nought);
+        if !cause && !nought(event.id) {
+            continue;
+        }
+        let page = sheet_of(island(), person, Some(event.id));
+        assert!(!says(&page, "embargan 0 monedas"), "{:?}", page.words());
+        opened += u32::from(nought(event.id));
+        caused += u32::from(cause && says(&page, "Causa"));
+    }
+    assert!(opened > 0 && caused > 0, "{opened} {caused}");
+}
+
 #[test]
 fn a_child_has_a_page_without_a_character_yet() {
     let age = |id: usize| island().person(id).age(island().month());

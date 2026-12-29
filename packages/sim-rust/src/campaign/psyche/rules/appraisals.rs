@@ -141,7 +141,7 @@ pub(in super::super) struct Effect {
 pub(in super::super) struct Entry {
     pub(in super::super) kind: EventKind,
     /// 0 for the kinds that are always the same sort of news; 2 and -2 are a second sort of good
-    /// and of bad news of the same kind, and 3 and -3 a third.
+    /// and of bad news of the same kind, 3 and -3 a third, and -4 a fourth of bad.
     pub(in super::super) tone: i8,
     pub(in super::super) subject: Subject,
     pub(in super::super) thanks: bool,
@@ -199,8 +199,8 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
     for row in raw {
         let field = format!("appraisals.{}", row.kind);
         let kind = event_kind(&row.kind).ok_or(format!("{field}: no such kind of event"))?;
-        if !(-3..=3).contains(&row.tone) {
-            return Err(format!("{field}.tone: from -3 to 3"));
+        if !(-4..=3).contains(&row.tone) {
+            return Err(format!("{field}.tone: from -4 to 3"));
         }
         if entries.iter().any(|e| e.kind == kind && e.tone == row.tone) {
             return Err(format!("{field}: listed twice"));

@@ -112,7 +112,12 @@ impl Campaign {
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
         let first = self.psyche.minds[person].is_first(entry.kind, judgement);
-        let left = self.remember(judgement, (role, then), entry.is_own_news(role), age);
+        let left = self.remember(
+            judgement,
+            (role, then, first),
+            (entry.is_own_news(role), times),
+            age,
+        );
         let mind = &mut self.psyche.minds[person];
         if let Some((weight, again)) = left {
             let lesson = Lesson {

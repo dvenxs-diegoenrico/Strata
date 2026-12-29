@@ -230,11 +230,7 @@ impl Campaign {
                 role: memory.role,
                 proud,
                 betrayed: memory.dear.is_some(),
-                first: (1..u8::MAX).contains(&memory.apart)
-                    || !mind.memories.iter().any(|other| {
-                        (other.kind, other.feeling) == (memory.kind, memory.feeling)
-                            && other.event < memory.event
-                    }),
+                first: memory.first,
                 times: 1,
                 age,
                 born: mind.born,

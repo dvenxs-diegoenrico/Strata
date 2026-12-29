@@ -211,6 +211,11 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
         role.ok_or(format!("{field}.who: nobody is {name}"))
     });
     let feel = raw.feel.iter().map(|name| feeling(field, name));
+    if let Some((from, before)) = raw.from.zip(raw.before) {
+        if from >= before {
+            return Err(format!("{field}.from: under before, or it fits nobody"));
+        }
+    }
     let proud = raw.proud.map(|proud| {
         if proud.share > 100 {
             return Err(format!("{field}.proud.share: a percent up to 100"));

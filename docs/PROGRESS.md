@@ -34,7 +34,7 @@ prueba los compara); lo demás sube.
 - La alegría se apaga más despacio (12 → 5 por semana).
 - El suceso dice cómo de bueno o malo es, de −3 a 3 (`psyche_tone`), donde se emite.
 
-**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0] (después, en la segunda ronda, 17 solo en los inseguros). Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
 88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
 
 **Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre

@@ -4,7 +4,7 @@ use super::memory::weights;
 use super::*;
 
 /// A couple who share a home, and another of the house.
-fn couple(world: &mut World) -> [usize; 3] {
+pub(super) fn couple(world: &mut World) -> [usize; 3] {
     let first = neighbours(world, 0, 1)[0];
     let home = world.campaign().unwrap().lives[first].household;
     let members = world.campaign().unwrap().homes[home].members.clone();
@@ -175,14 +175,14 @@ fn a_change_names_the_partner_who_died() {
 }
 
 /// Someone's temper at birth, which says how a love bends them.
-fn born(world: &mut World, person: usize, temper: &[(Disposition, u8)]) {
+pub(super) fn born(world: &mut World, person: usize, temper: &[(Disposition, u8)]) {
     for &(side, level) in temper {
         campaign(world).psyche.minds[person].born[side as usize] = level;
     }
 }
 
 /// How far each disposition of someone who stood at 128 has gone.
-fn bent(world: &World, person: usize) -> impl Fn(Disposition) -> i32 {
+pub(super) fn bent(world: &World, person: usize) -> impl Fn(Disposition) -> i32 {
     let now = mind(world, person).character;
     move |side| i32::from(now[side as usize]) - 128
 }
@@ -196,7 +196,7 @@ fn size(world: &World, person: usize) -> i32 {
         .sum()
 }
 
-fn is_born(world: &mut World, mother: usize, father: usize, child: usize) {
+pub(super) fn is_born(world: &mut World, mother: usize, father: usize, child: usize) {
     for parent in [mother, father] {
         campaign(world).lives[parent].children.push(child);
     }
@@ -205,7 +205,7 @@ fn is_born(world: &mut World, mother: usize, father: usize, child: usize) {
     campaign(world).day += 1;
 }
 
-fn wed(world: &mut World, couple: [usize; 2]) {
+pub(super) fn wed(world: &mut World, couple: [usize; 2]) {
     tell(world, EventKind::Marriage, 0, &couple);
     day_ends(world);
     campaign(world).day += 1;

@@ -45,6 +45,7 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
             tone: 0,
         },
         then: Then::default(),
+        first: true,
     }
 }
 

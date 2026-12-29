@@ -202,14 +202,29 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         for (who, words) in row {
             let who = candidates(&format!("view.blamed.{name}"), &[who])?;
             if who[0] == Candidate::Person {
-                has(&format!("view.blamed.{name}.person"), &words, &["{nombre}"])?;
+                let field = format!("view.blamed.{name}.person");
+                has(&field, &words, &["{nombre}"])?;
+                // Why is said after a name, never inside its words (`Campaign::about`).
+                if words.contains("{motivo}") {
+                    return Err(format!("{field}: {{motivo}} has no place here"));
+                }
             }
             whom.push((who[0], words));
         }
     }
     let about = raw.about.into_iter().map(|(name, about)| {
         let kind = event_kind(&name).ok_or(format!("view.about.{name}: no such kind of event"))?;
-        about.check(&format!("view.about.{name}"), kind)?;
+        let field = format!("view.about.{name}");
+        about.check(&field, kind)?;
+        let told = |tone: i8| {
+            let mut entries = appraisals.iter();
+            entries.any(|entry| (entry.kind, entry.tone) == (kind, tone))
+        };
+        if let Some(tone) = about.tones.keys().find(|&&tone| !told(tone)) {
+            return Err(format!(
+                "{field}.tones.{tone}: nothing is told in that tone"
+            ));
+        }
         Ok((kind, about))
     });
     let about = about.collect::<Result<Vec<_>, String>>()?;
@@ -259,6 +274,13 @@ fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
     }
 }
 
+fn not_empty(field: &str, words: &str) -> Result<(), String> {
+    if words.trim().is_empty() {
+        return Err(format!("{field}: empty"));
+    }
+    Ok(())
+}
+
 impl Lines {
     fn read(field: &str, raw: Map<String, Value>) -> Result<Self, String> {
         let lines: Self = serde_json::from_value(Value::Object(raw))
@@ -268,6 +290,7 @@ impl Lines {
     }
 
     fn check(&self, of: &str) -> Result<(), String> {
+        not_empty(&format!("view.{of}.built"), &self.built)?;
         for (field, words, gaps) in [
             ("now", &self.now, &["{texto}"][..]),
             ("load", &self.load, &["{texto}"]),
@@ -314,6 +337,9 @@ impl About {
             _ => (&[], &[]),
         };
         // Money can be owed to a treasury or a bank, which are nobody.
+        if let Some(words) = &self.wronged {
+            not_empty(&format!("{field}.wronged"), words)?;
+        }
         let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
         for (tone, words) in &self.tones {

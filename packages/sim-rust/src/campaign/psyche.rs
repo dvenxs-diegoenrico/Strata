@@ -180,6 +180,8 @@ pub struct Memory {
     reopened: Option<u32>,
     latest: Latest,
     then: Then,
+    /// They remembered no other of the kind when it came, or it stood out among them.
+    first: bool,
 }
 
 impl Memory {
