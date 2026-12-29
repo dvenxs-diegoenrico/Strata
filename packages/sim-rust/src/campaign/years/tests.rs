@@ -285,7 +285,17 @@ fn a_plan_never_moves_the_luck_of_others() {
     };
     let (mut extra, mut same, mut dropped) = (0, 0, 0);
     // Years after the founding, when purses let some of them seek company by themselves.
-    let mut settled = island(1_100);
+    // Without the other decisions, on since 2026-12-29: with them none of these adults would have
+    // spent that week in company anyway, which is one of the three cases tried here.
+    let options = CampaignOptions {
+        choices: true,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        ..CampaignOptions::GAME
+    };
+    let mut settled = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
     for _ in 0..5 * 12 * DAYS_PER_MONTH {
         settled.advance_day();
     }

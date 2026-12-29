@@ -3,8 +3,11 @@ use crate::campaign::{CampaignOptions, Difficulty};
 use crate::replay;
 
 fn followed(seed: u32) -> (World, usize) {
-    // These lives were chosen because a card comes back to them soon. Ties change whom they meet.
+    // These lives were chosen because a card comes back to them soon. Ties change whom they meet,
+    // and so do owners for the land and named posts.
     let options = CampaignOptions {
+        holdings: false,
+        posts: false,
         ties: false,
         ..CampaignOptions::GAME
     };

@@ -12,7 +12,7 @@ use strata_bevy::game::Game;
 use strata_bevy::hud::TimeButton;
 use strata_bevy::panels::{Panels, Scrolls};
 use strata_bevy::preview::Preview;
-use strata_bevy::sim::{Extras, Sim, SimClock};
+use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
 use strata_panels::menu::Order;
 use strata_panels::tutorial::Stage;

@@ -27,9 +27,14 @@ fn it_is_in_the_game_and_needs_somebody_who_rules() {
 #[test]
 fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
     // Island 40 as it was found: a town there gives grain away, which few islands see, and with
-    // owners for the land its history is another.
+    // owners for the land or with the decisions its history is another.
     let plain = CampaignOptions {
         holdings: false,
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     let mut world = game(40, plain);

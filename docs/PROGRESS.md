@@ -3,7 +3,7 @@
 ## Las decisiones, encendidas en el juego (2026-12-29, rama `claude/eager-bell-i2dk8m`)
 
 **Decisión de Diego:** toda partida nueva empieza con decisiones, y se juzga por si divierte. Quedan **encendidas en el juego y en «all»** `choices`,
-`promotions`, `surprises`, `childhood` y `childhood_surprises`. `posts` y `psyche` siguen apagadas. Las partidas guardadas conservan sus reglas.
+`promotions`, `surprises`, `childhood` y `childhood_surprises`. `psyche` sigue apagada. Las partidas guardadas conservan sus reglas.
 
 **Construido**
 - El menú ofrece «Tu vida empieza» sin argumentos: lo dice la partida (`childhood_enabled()`), no un extra. `--decisiones` se acepta y no hace nada.
@@ -51,7 +51,7 @@ prueba): cada tirada copiaba el nombre de su serie de dados, cada niño que juga
 la isla. Quedaron en 11,7 s sin ellas y 15,9 con ellas. Con `ties`, que también cuesta, son **14,4 y 18,9 s: +32 %**. Lo que queda se reparte en muchas
 partes pequeñas.
 
-**Dos límites que no se cumplen.** Quedan fallando a propósito, para decidir (48 islas de 100 años con las reglas de «all»):
+**Dos límites que no se cumplían** antes de unir la propiedad y los cargos (48 islas de 100 años con las reglas de «all» de entonces):
 - `economy.rs`, la cosecha frente a lo que se come (tope: 112 %, redondeando hacia abajo, en las islas 1-12): **113,30 % con las cinco capas y 112,25 % sin
   ellas**. No es solo suerte: en 48 islas suben la cosecha 0,57 ± 0,35 puntos (de 112,28 a 112,84). Ya se estaba al borde.
 - `divergence.rs`, que los pueblos se distingan en gente en el año 50 (23 de 24 islas): **22 de 24** (fallan la 4 y la 24, con 240 y 288 de los 300 por mil que
@@ -78,10 +78,17 @@ partes pequeñas.
   tres pueblos de cinco en vez de cuatro). Esas reglas son las de antes de goods y hands, y sin `ties`; ahí la
   media de 24 islas era 111,35 % con ellas y 111,25 % sin ellas. Con las reglas de hoy sí suben algo: ver arriba.
 - `price_signal.rs`: una crecida se lleva 60 días de grano el último día de un mes y el precio sube una moneda, como debe.
-## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 14) (2026-12-29, rama `claude/relaxed-volta-qg0ad0`)
 
-**Siguiente.** Decidir los dos límites, el mínimo de reputación de los ascensos y si `psyche` acompaña a las decisiones. Después: algo que un niño con hambre
+**Unidas a la propiedad y los cargos** (`holdings` y `posts`, encendidas en main el mismo día). Los dos límites de arriba **se cumplen con las reglas de hoy, sin haberlos tocado**; tampoco
+sobra margen. Las 50 islas, las vidas y los tiempos de esta entrada son de antes de esa unión y no se han repetido. Partida congelada nueva: `game_decisions_1.save`, con todo lo que
+lleva una partida nueva; `game_decisions.save` queda como estaba, sin propiedad ni cargos. Pruebas que siguen en las islas para las que se escribieron, apagando capas por su nombre y sin
+cambiar límites ni semillas: las cuentas de `provision` (isla 40), el gravamen que se vuelve a preguntar, las cartas que vuelven, la suerte de los demás ante un plan, y la de los gobernantes
+apegados a su familia: con las decisiones nombran 45 parientes frente a 24, más pero sin llegar al doble que pide la prueba. No se ha mirado por qué.
+
+**Siguiente.** El mínimo de reputación de los ascensos y si `psyche` acompaña a las decisiones. Después: algo que un niño con hambre
 pueda hacer, y menos peticiones del mismo vecino.
+
+## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 14) (2026-12-29, rama `claude/relaxed-volta-qg0ad0`)
 
 Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. **El lado de los vecinos está encendido en las partidas nuevas y en
 `all`**: Diego lo aprobó si las pruebas no enseñaban daño, y no lo enseñan. El lado de quien juega va con `--decisiones`, que ahora enciende también `psyche` (sin ella no hay porqués).
