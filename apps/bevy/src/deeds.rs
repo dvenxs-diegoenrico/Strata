@@ -288,11 +288,10 @@ mod tests {
     use super::*;
     use crate::scenery::Houses;
     use crate::seasons::Climate;
-    use crate::sim::Extras;
     use strata_sim::campaign::{CampaignOptions, Difficulty};
 
     fn island(property: bool) -> (Sim, Shown) {
-        let mut sim = Sim::with(3, Extras::default());
+        let mut sim = Sim::new(3);
         if !property {
             // As a save of before the rules.
             let rules = CampaignOptions {

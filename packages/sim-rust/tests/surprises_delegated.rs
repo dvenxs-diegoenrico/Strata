@@ -37,10 +37,11 @@ fn live(world: &mut World, days: u32) {
 }
 
 /// A life with every kind left to character. Only one, for to follow the next is told as an event;
-/// so is the side the followed life takes in a rising, but none of these three lives to see one.
+/// so is the side the followed life takes in a rising, but none of these three lives to see one,
+/// nor comes to rule: whoever rules a town while followed names its posts themself (seed 6).
 #[test]
 fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
-    let lived = [4, 6, 8].map(|seed| {
+    let lived = [4, 5, 8].map(|seed| {
         std::thread::spawn(move || {
             let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
             let id = follow_young(&mut seat);
@@ -164,12 +165,15 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
             levy(world, id)
         })
     };
-    // These islands were chosen without the rest of the decisions: with them the
+    // These islands were chosen without the rest of the decisions or the land and office careers: with them the
     // home of the first is not asked again within the year.
     let options = CampaignOptions {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        land: false,
+        offices: false,
+        lore: false,
         ..ON
     };
     // Only a levy worth a day's bread is asked about: whoever is richest once the island has

@@ -49,7 +49,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
   The fifteen land and office ladders are dressed by one table, `kit/callings.rs` (`dress(trade, era)`: hat, cloth, tool, extras), which
   `figures.rs` reads up close and `wardrobe.rs` far away; a new ladder needs a `Trade`, a row there and a place in `seats/life/callings.rs`
-  (tested) and a way of working in `kit/labors.rs` (`labor(trade, era)`: key poses of a loop, shared by scenes and map). `--carreras` starts a game with those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
+  (tested) and a way of working in `kit/labors.rs` (`labor(trade, era)`: key poses of a loop, shared by scenes and map). Every new game has those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
   Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
   settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
@@ -106,11 +106,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Gobierno panel shows a «Saber» section and the status line the era.
 - Land careers (`campaign/careers.rs` + `data/world/careers_land.json`): five land ladders after the four base ones, chosen
   with town terrain; farming/fishing skill raise food (`land_food`). Layout-2 extra flag bit 4, needs `careers`; career
-  choices use tag 204. Off in the game and out of `all`; without it careers behave exactly as before.
+  choices use tag 204. **On in the game and in `all`** since 2026-12-29, with `offices` and `lore`, by the user's decision; without it careers behave exactly as before.
 - Office careers (`campaign/offices.rs` + `data/world/careers_offices.json`): ten State and Force ladders after the land
   ones, seats capped per town and open only with the layer they serve; guards raise the watch, tax collectors the catch of
-  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`. Measured 2026-12-29: with both on
-  no island reaches the electric era in a century (probably because `field_points` counts only craft, trade and faith); fix that before turning them on.
+  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. **On in the game and in `all`** since 2026-12-29. Without `lore`
+  no island reaches the electric era in a century: an experiment that turns `lore` off must turn both off too.
+- Lore (`campaign/discoveries/lore.rs`, `data/world/lore.json`, option `lore`, second flag word, bit 15, needs discoveries and `land` or `offices`): the skill of
+  the land and office ladders earns their town knowledge (`field_points`): farmers, herders and fishers agriculture; foresters, miners and
+  soldiers craft; sailors, collectors and diplomats trade; clerks, judges and politicians letters. No dice, no coin. **On in the game and in `all`** since
+  2026-12-29, by the user's decision (PROGRESS): a change to its rules or to `lore.json` needs its own flag or version.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 200 (`MAX_YEARS`; 100 by default). With promoted towns it adds a census
@@ -385,7 +389,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper` and 14 `ties`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties` and 15 `lore`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

@@ -15,11 +15,10 @@
 //! of its trade is to be filled: a capture's `--panel` also takes `anio`, `momento` and one kind of
 //! moment, such as `ascenso`, `acusacion`, `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente`
 //! shows whom that life knows, and `gente:charla` after a word with one of them.
-//! `--decisiones`, which used to turn that on, is still accepted and does nothing.
+//! `--decisiones` and `--carreras` (the trades of the land and the posts of a town), which used to turn on
+//! what every game now has, are still accepted and do nothing.
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
-//! `--carreras` starts games where people also follow the ladders of the land and of the posts of a
-//! town: shepherds, miners, judges, soldiers... (off by default).
 //! Everyone has an inner life too, with a tab in the sheet of the life you follow: a capture's `--panel`
 //! also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
@@ -183,15 +182,9 @@ impl LabShot {
 
 fn main() -> AppExit {
     let mut args = strata_bevy::start::arguments();
-    let mut given = |flag: &str| {
-        let before = args.len();
-        args.retain(|arg| arg != flag);
-        args.len() < before
-    };
-    // Every new game has both: old commands that ask for them still work.
-    given("--decisiones");
-    given("--mente");
-    let careers = given("--carreras");
+    // Every new game asks the followed life, has every trade and an inner life for everyone: old
+    // commands that ask for them still work.
+    args.retain(|arg| !["--decisiones", "--carreras", "--mente"].contains(&arg.as_str()));
     let capture = match capture_from_args(args) {
         Ok(capture) => capture,
         Err(message) => {
@@ -215,7 +208,6 @@ fn main() -> AppExit {
     .add_plugins((
         StrataPlugin {
             title: capture.is_none(),
-            careers,
             ..default()
         },
         LookPlugin,
@@ -552,7 +544,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }

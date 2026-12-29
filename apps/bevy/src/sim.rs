@@ -16,21 +16,10 @@ pub const MAX_DAYS_PER_FRAME: u32 = 12;
 pub const MAX_FRAME: f32 = 0.25;
 pub const FOUNDERS: u32 = 1_100;
 
-/// Rules on trial that a new game can add to the ones every game has.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Extras {
-    /// People also follow the ladders of the land and of the posts of a town (`--carreras`).
-    pub careers: bool,
-}
-
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
-fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
-    let options = CampaignOptions {
-        land: extras.careers,
-        offices: extras.careers,
-        ..CampaignOptions::GAME
-    };
+fn new_world(seed: u32, difficulty: Difficulty) -> World {
+    let options = CampaignOptions::GAME;
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
     world
         .use_end_month(LONG_END_MONTH)
@@ -44,22 +33,14 @@ pub struct Sim {
     /// Counts the worlds this game has had: a new game or a loaded one is a new world, and the 3D
     /// island is rebuilt for it.
     generation: u32,
-    /// What new games add to the usual rules.
-    extras: Extras,
 }
 
 impl Sim {
     /// A new campaign on the generated world, with every rule set the game uses.
     pub fn new(seed: u32) -> Self {
-        Self::with(seed, Extras::default())
-    }
-
-    /// The same, with the rules on trial that new games are to have.
-    pub fn with(seed: u32, extras: Extras) -> Self {
         Self {
-            world: new_world(seed, Difficulty::Gentle, extras),
+            world: new_world(seed, Difficulty::Gentle),
             generation: 0,
-            extras,
         }
     }
 
@@ -82,7 +63,7 @@ impl Sim {
     /// The life is followed once Puerto is founded ([`Sim::founded`]): following is an order, and
     /// Puerto can only be founded before the first one.
     pub fn start(&mut self, seed: u32, difficulty: Difficulty) {
-        self.replace(new_world(seed, difficulty, self.extras));
+        self.replace(new_world(seed, difficulty));
     }
 
     /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is
