@@ -71,6 +71,10 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Duelo, enfermedad o hambre de alguien (`ties`) | sus amistades lo **consuelan**, o va él a buscarlas: sube la **opinión**, da **sentido**, y a veces unas **monedas** de casa a casa; quien lo deja «para otro día» pierde algo de su aprecio |
 | Rival en la puerta (`ties`) | discutir baja la **opinión** de los dos, dejar hablar la sube y cansa, marcharse no cambia nada |
 | Ratos con la gente (`ties` + `choices`) | cada acto gasta una **semana del año** de la vida seguida: menos días para el trabajo, el estudio o el descanso |
+| Padre o madre que enferma (`childhood_surprises`) | sus hijos de 5 a 15 lo cuidan o no: **la enfermedad dura menos** (y con ella el jornal perdido), mejor **opinión**, menos **energía** y convivencia del niño |
+| Pelea entre niños (`childhood_surprises`) | a veces culpan al hermano: decir la verdad, callar o cargar con ella mueve **opiniones** entre hermanos y con los padres |
+| Reto o burla (`childhood_surprises`) | **opinión** del otro niño, y a veces una **herida** (capa de enfermedades: puede matar) |
+| Mudanza de una familia (`childhood_surprises`) | los niños que dejan amigos se despiden, prometen **cartas** (si alguien **lee** en las dos casas) o no salen → cuánto dura la **amistad** |
 | Hogar con hambre que no puede pagar el pan y no recibe limosna (`credit`) | **préstamo** de una semana de pan del quinto más rico del pueblo (o de la tesorería, o de la ceca): monedas del rico al pobre y de ahí a la casa del pueblo; **retención del jornal** por encima del pan del día | jornales que respalden la deuda; sin dados |
 | Préstamo vencido sin pagar (`credit`) | **embargo** por encima de unos días de pan y de parte del jornal, **opinión** del acreedor y **fama** del deudor, sin crédito un año, **descontento** del pueblo por hogares embargados; lo que no se cobra lo **pierde el acreedor** (riqueza del rico al pobre) |
 | Motín (`credit`) | **arden las deudas** de los hogares pobres del pueblo |
@@ -96,7 +100,11 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Hambre del año (`discoveries`) | empuja el saber **agrícola** del pueblo |
 | Guerra o mala relación entre pueblos (`discoveries`) | corta la **difusión del saber** entre ellos: el pueblo aislado se queda atrás en técnicas |
 | Pueblo que se vacía o pierde a sus maestros (`discoveries`) | el saber **decae**, las técnicas se **pierden** y la era puede **retroceder**; condiciones `discovery` de las leyes de era |
-| Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos** → pesan en **la semana** que elige (trabajo, visitas, culto, estudio); **opinión** de aquel a quien culpa o agradece, que no se enfría mientras lo recuerda; **carácter** que cambia; mucha carga → **crisis** (semanas sin trabajar) |
+| Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos**, que con los años cambian el **carácter** |
+| Lo que alguien siente (`psyche`) | la **semana** que elige: el miedo ahorra y no va al mercado, la culpa y la gratitud ayudan, el duelo descansa y reza, la rabia pelea → **menos protestas y motines** (el ahorro y la ayuda son la mayor parte conocida; por qué camino, solo se sabe en parte) y menos gente con hambre |
+| A quién culpa o agradece (`psyche`) | su **opinión** de esa persona, que no se enfría mientras lo recuerda → amistades que duran más y vuelven a contarse menos |
+| Demasiada carga (`psyche`) | **crisis**: semanas sin trabajar, más fe o menos, o no perdonar nunca a alguien |
+| Impago o caída de un banco (`credit` + `psyche`) | **vergüenza** de quien debía y de su casa, algo de **rabia** en sus acreedores, **miedo** en quien tenía ahorros |
 
 ## Huecos conocidos (aún sin conectar)
 

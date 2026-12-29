@@ -5,7 +5,8 @@
 //! more nor less often than anyone else is tried.
 //!
 //! Option `promotions` adds `Promotion`, a free seat of a trade (`careers/promotions.rs`), and
-//! option `surprises` five kinds from `Accusation` on (`data/people/surprises.json`).
+//! option `surprises` five kinds from `Accusation` on (`data/people/surprises.json`). Option
+//! `childhood_surprises` adds the five of `young.rs`, which only come to children.
 //!
 //! Option `ties` adds `Visit` (`data/people/visits.json`), with the dice of `campaign.ties`.
 //!
@@ -34,6 +35,7 @@ mod tests;
 mod theft;
 mod trade;
 mod visit;
+mod young;
 use self::about::{About, Moment};
 use self::card::{coins, Face};
 use self::leaving::Leaving;
@@ -42,6 +44,7 @@ use self::rules::rules;
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
 pub(super) use theft::STEAL;
+pub use young::YoungTotals;
 
 /// Saved by position: add new kinds at the end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,13 +61,21 @@ pub enum MomentKind {
     Rising,
     /// Someone at the door (option `ties`).
     Visit,
+    /// From here on, those of childhood (option `childhood_surprises`): a parent falls ill.
+    SickParent,
+    /// A parent thinks they did what a sibling did.
+    Blamed,
+    Dare,
+    Bully,
+    /// A friend's family leaves the town.
+    Goodbye,
     /// The first trade of someone who comes of age (option `childhood`). It happens once in a life,
     /// so it is never left to character for good, and it stays last: no save keeps its position.
     FirstTrade,
 }
 
 impl MomentKind {
-    /// Every kind that can be left to character, by position.
+    /// Every kind of a grown life that can be left to character, by position.
     pub const ALL: [Self; 9] = [
         Self::Temptation,
         Self::Match,
@@ -77,9 +88,24 @@ impl MomentKind {
         Self::Visit,
     ];
 
+    /// Those that only come to children, by position after [`Self::ALL`].
+    pub const YOUNG: [Self; 5] = [
+        Self::SickParent,
+        Self::Blamed,
+        Self::Dare,
+        Self::Bully,
+        Self::Goodbye,
+    ];
+
+    /// How many kinds can be left to character.
+    pub const COUNT: usize = Self::ALL.len() + Self::YOUNG.len();
+
     /// Whether a game has this kind, with or without option `surprises`. Promotions and
     /// visits can be left to character even where nobody will ask about them: saves made so must load.
-    fn in_a_game(self, surprises: bool) -> bool {
+    fn in_a_game(self, surprises: bool, childhood_surprises: bool) -> bool {
+        if Self::YOUNG.contains(&self) {
+            return childhood_surprises;
+        }
         surprises
             || matches!(
                 self,
@@ -98,7 +124,7 @@ pub struct ChoiceTotals {
     pub trades: u32,
     pub warned: u32,
     /// Moments of the followed life by `MomentKind`, asked or left to character.
-    pub asked: [u32; MomentKind::ALL.len()],
+    pub asked: [u32; MomentKind::COUNT],
     /// Weeks given to a leaning in the years closed so far, and those nothing came of.
     pub planned_weeks: u32,
     pub lost_weeks: u32,
@@ -109,7 +135,7 @@ pub(super) struct Moments {
     /// Oldest first.
     waiting: Vec<Moment>,
     /// Kinds this seat leaves to character.
-    delegated: [bool; MomentKind::ALL.len()],
+    delegated: [bool; MomentKind::COUNT],
     pub(super) totals: ChoiceTotals,
     /// Thefts of an answer, for the next day's gossip.
     pub(super) offences: Vec<Offence>,
@@ -131,6 +157,8 @@ pub(super) struct Moments {
     bound: leaving::Bound,
     /// Who took a side in the rising of each town.
     stances: rising::Stances,
+    /// What the day brought to children.
+    young: young::YoungDays,
 }
 
 impl Moments {
@@ -336,7 +364,7 @@ impl Campaign {
         if kind == MomentKind::FirstTrade {
             return Err("Eso solo se elige una vez.");
         }
-        if !kind.in_a_game(self.surprises_on) {
+        if !kind.in_a_game(self.surprises_on, self.childhood_surprises_enabled()) {
             return Err("Esta partida no tiene esa decisión.");
         }
         if self.delegated(kind) == on {

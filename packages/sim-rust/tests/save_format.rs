@@ -106,9 +106,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // Bits 0-18: traits, codes, era rules, discoveries, land, offices, later eras, letters,
     // politics, learned health, treasury, pósito, hamlets, building, husbandry, wounds, largesse,
     // charters, price signal. Bit 20 is the length of a long game, 21 `mint`, 22 ecology, 23
-    // districts, 24 diseases, 25 indexation, 26 empty hamlets, 27 climate, 28 diet, 29 credit and 30
-    // choices; 19 waits for its layer. Bit 31 means "another flag word follows" (necessity is
-    // its first flag), and a game carries it.
+    // districts, 24 diseases, 25 indexation, 26 empty hamlets, 27 climate, 28 diet, 29 credit and
+    // 30 choices; 19 waits for its layer. Bit 31 means "another flag word follows" (necessity is its
+    // first flag), and a game carries it.
     assert_eq!(word(&bytes, EXTRA) >> 31, 1);
     for bit in (19..31).filter(|bit| !(20..=30).contains(bit)) {
         let forged = with_word(&bytes, EXTRA, word(&bytes, EXTRA) | 1 << bit);
@@ -142,8 +142,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
     // goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
-    // surprises, 8 childhood, 9 drive, 10 era steps and 11 ties are known.
-    for bit in [3].into_iter().chain(12..32) {
+    // surprises, 8 childhood, 9 drive, 10 era steps, 12 the surprises of childhood and 14 ties are known.
+    for bit in [3, 11, 13].into_iter().chain(15..32) {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

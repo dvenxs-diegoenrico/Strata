@@ -87,6 +87,8 @@ fn tool(rule: &str) -> &'static str {
         "posts" => "tool_staff",
         "promotions" => "prop_bench",
         "childhood" => "prop_laundry",
+        // The highest thing about, to jump from.
+        "childhood_surprises" => "prop_haystack",
         // Whoever comes to the door with a question.
         "surprises" => "tool_torch",
         // Where people stop to talk.

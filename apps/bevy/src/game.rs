@@ -10,7 +10,7 @@ use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
-use strata_panels::menu::{self, Choice, Order, Title};
+use strata_panels::menu::{self, Beginning, Choice, Order, Title};
 use strata_panels::save::{self, Loading, Progress, Slot};
 use strata_panels::tutorial::{Stage, Step};
 use strata_panels::{Action, Kind, View};
@@ -149,6 +149,16 @@ impl Game {
         self.notice = Some((text, now + 4.0));
     }
 
+    /// Puerto stands: the first life begins, as old as the menu says. The guide greets it, unless it
+    /// is still to be born: then the player picks where, on the page this gives back.
+    pub(crate) fn begin(&mut self, sim: &mut Sim) -> Option<View> {
+        let beginning = self.title.beginning();
+        sim.founded_with(beginning);
+        self.founding = false;
+        self.tour = (beginning != Beginning::Birth).then_some(Stage::Welcome);
+        (beginning == Beginning::Birth).then(panels::cradles)
+    }
+
     /// Carry out what the menu or a key asked for.
     pub fn carry_out(&mut self, order: Order, sim: &mut Sim, panels: &mut Panels, now: f64) {
         match order {
@@ -168,9 +178,7 @@ impl Game {
                     self.tour = None;
                     panels.view = Some(View::new(Kind::Works, 0));
                 } else {
-                    sim.founded();
-                    self.tour = Some(Stage::Welcome);
-                    panels.view = None;
+                    panels.view = self.begin(sim);
                 }
             }
             Order::Load => {
@@ -511,6 +519,12 @@ pub fn draw_title(
         return;
     };
     let font = font.map(|f| f.0.clone()).unwrap_or_default();
+    // One more choice has to fit in the same window: everything sits closer.
+    let (edge, gap, apart) = if title.births {
+        (28, 8, 10)
+    } else {
+        (80, 12, 22)
+    };
     let column = commands
         .spawn((
             TitleRoot,
@@ -519,8 +533,8 @@ pub fn draw_title(
                 width: px(MENU_WIDTH),
                 height: percent(100),
                 flex_direction: FlexDirection::Column,
-                padding: UiRect::axes(px(64), px(80)),
-                row_gap: px(12),
+                padding: UiRect::axes(px(64), px(edge)),
+                row_gap: px(gap),
                 border: UiRect::right(px(1)),
                 ..default()
             },
@@ -545,7 +559,7 @@ pub fn draw_title(
     commands.spawn((
         words(&font, menu::LINES[1], 18.0, MUTED),
         Node {
-            margin: UiRect::bottom(px(22)),
+            margin: UiRect::bottom(px(apart)),
             ..default()
         },
         ChildOf(column),
@@ -562,7 +576,7 @@ pub fn draw_title(
     commands.spawn((
         words(&font, "SEMILLA DEL MUNDO", 14.0, GOLD),
         Node {
-            margin: UiRect::top(px(24)),
+            margin: UiRect::top(px(apart + 2)),
             ..default()
         },
         ChildOf(column),
@@ -607,6 +621,19 @@ pub fn draw_title(
             pick(&font, "Guía de juego".into(), Choice::Guide, false, 162.0),
         ],
     ));
+    if title.births {
+        commands.spawn((words(&font, "TU VIDA EMPIEZA", 14.0, GOLD), ChildOf(column)));
+        commands.spawn((
+            pick(
+                &font,
+                title.beginning().name().into(),
+                Choice::Beginning,
+                false,
+                312.0,
+            ),
+            ChildOf(column),
+        ));
+    }
     let hint = if title.started {
         "Intro o Esc: volver a la isla"
     } else {

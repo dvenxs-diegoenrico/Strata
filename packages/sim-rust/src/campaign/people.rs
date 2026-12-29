@@ -4,6 +4,9 @@ use super::{
 };
 use crate::rng::Rng;
 
+/// What the chronicle says of two people who become friends; the audit counts them by it.
+pub(crate) const MADE_FRIENDS: &str = "hicieron amistad";
+
 /// Where comfort stands among a person's needs.
 const COMFORT: usize = 3;
 
@@ -90,6 +93,11 @@ pub struct Life {
 }
 
 impl Life {
+    /// What told of the illness they have, or of the last one.
+    pub(super) fn illness_event(&self) -> Option<usize> {
+        self.illness_event
+    }
+
     pub(super) fn founder(home: usize, id: usize, age: u32, rng: &mut Rng) -> Self {
         let quirks = roll(rng, 1_000);
         let count = [600, 900, 980].partition_point(|&threshold| threshold <= quirks);

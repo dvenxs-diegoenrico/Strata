@@ -1,5 +1,6 @@
 //! What a moment is about, and which rule each kind answers to: a new kind is named here and has
 //! its own file.
+use super::young::Young;
 use super::*;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -48,6 +49,8 @@ pub(super) enum About {
         other: Option<usize>,
         skill: u16,
     },
+    /// What happened to a child.
+    Young(Young),
 }
 
 /// Printing a game must not tell the player what no card does: whether the watch will notice, the
@@ -96,6 +99,7 @@ impl std::fmt::Debug for About {
                 .field("home", home)
                 .finish(),
             Self::Leaving(leaving) => leaving.fmt(f),
+            Self::Young(what) => what.fmt(f),
             Self::Rising { town, event } => f
                 .debug_struct("Rising")
                 .field("town", town)
@@ -153,6 +157,7 @@ impl Moment {
             About::Rising { .. } => MomentKind::Rising,
             About::Visit { .. } => MomentKind::Visit,
             About::Trade { .. } => MomentKind::FirstTrade,
+            About::Young(what) => what.kind(),
         }
     }
 }
@@ -186,6 +191,7 @@ impl Campaign {
                     self.visit_stands(world, moment.person, visitor, quarrel)
                 }
                 About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
+                About::Young(what) => self.young_stands(world, moment.person, what),
             }
     }
 
@@ -202,6 +208,7 @@ impl Campaign {
                 About::Accusation { tale, .. } => lives(self.accuser(tale)),
                 About::Plea { asker, .. } => lives(asker),
                 About::Visit { visitor, .. } => lives(visitor),
+                About::Young(what) => lives(what.other()),
                 About::Levy(_) | About::Leaving(_) | About::Rising { .. } | About::Trade { .. } => {
                     false
                 }
@@ -247,6 +254,7 @@ impl Campaign {
                 let track = [None, home, other][option];
                 self.act_trade(world, moment.person, track, skill, chosen);
             }
+            About::Young(what) => self.act_young(world, moment.person, what, option),
         }
     }
 
@@ -286,6 +294,7 @@ impl Campaign {
             About::Trade {
                 home, other, skill, ..
             } => self.trade_face(world, moment.person, home, other, skill),
+            About::Young(what) => self.young_face(world, moment.person, what),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());
         debug_assert_eq!(face.blocked.len(), face.choices.len());

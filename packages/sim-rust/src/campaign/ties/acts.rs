@@ -210,7 +210,7 @@ impl Campaign {
             return;
         }
         let (bond, tone) = if old < 50 && now >= 50 {
-            ("hicieron amistad", 1)
+            (MADE_FRIENDS, 1)
         } else if old > -50 && now <= -50 {
             ("se volvieron rivales", -1)
         } else {

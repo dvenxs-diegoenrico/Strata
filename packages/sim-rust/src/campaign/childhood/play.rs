@@ -32,6 +32,7 @@ impl Campaign {
         } else {
             rule.opinion
         };
+        self.young_played(id, mate, fought);
         let mut crossed = false;
         for (child, other) in [(id, mate), (mate, id)] {
             let (old, now) = self.move_opinion(child, other, change);

@@ -68,11 +68,8 @@ impl Campaign {
     pub(in super::super) fn fade_opinions(&mut self, id: usize) {
         let week = self.day / DAYS_PER_WEEK;
         let warm = !self.ties.on || week.is_multiple_of(rules().warm_fade_weeks);
-        for (peer, opinion) in &mut self.lives[id].opinions {
-            if (warm || *opinion < 0) && self.psyche.opinion_fades(id, *peer) {
-                *opinion -= opinion.signum();
-            }
-        }
+        self.psyche
+            .fade_opinions(id, &mut self.lives[id].opinions, warm);
     }
 
     /// Whether either holds the other for a rival.

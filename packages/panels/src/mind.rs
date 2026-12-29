@@ -59,6 +59,7 @@ pub fn items(world: &World, person: usize) -> Option<Vec<Item>> {
     let mut feelings = page.feelings.iter();
     let mut out = Vec::with_capacity(told.len() + 8);
     let mut last = None;
+    let alive = world.alive(person);
     for said in told {
         let first = last.replace(said.part) != Some(said.part);
         // The load and the character are a line each, together and beside their names.
@@ -69,7 +70,7 @@ pub fn items(world: &World, person: usize) -> Option<Vec<Item>> {
         if first && !beside {
             // Counted when they are many: the last ones may be further down than the sheet shows.
             let many = count(said.part);
-            out.push(Item::Heading(match said.part.name() {
+            out.push(Item::Heading(match said.part.name(alive) {
                 name if many > FEW => format!("{name} · {many}"),
                 name => name.into(),
             }));
@@ -87,7 +88,7 @@ pub fn items(world: &World, person: usize) -> Option<Vec<Item>> {
                 action: said.event.map(Action::Open),
             },
             (part, _) if beside => Item::Named {
-                name: part.name().into(),
+                name: part.name(alive).into(),
                 text: said.text,
                 tone: match (part, page.load) {
                     (MindPart::Load, Load::Mid) => Tone::Accent,

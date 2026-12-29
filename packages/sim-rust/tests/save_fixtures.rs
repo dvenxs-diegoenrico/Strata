@@ -225,13 +225,15 @@ fn ties(seed: u32) -> Option<World> {
                 if !one.picked && world.see(id, one.id, true).is_ok() {
                     picks += 1;
                 }
-                // What was done least goes first, so that all kinds of act are in the file.
+                // What was done least goes first, so that all kinds of act are in the file. One
+                // argument is enough: more would leave them nobody to confide in.
                 let mut free: Vec<Act> = one
                     .acts
                     .iter()
                     .filter(|x| x.1.is_none())
                     .map(|x| x.0)
                     .collect();
+                free.retain(|act| *act != Act::Argue || !acts.contains(act));
                 free.sort_by_key(|act| acts.iter().filter(|done| *done == act).count());
                 if free
                     .first()
@@ -250,6 +252,54 @@ fn ties(seed: u32) -> Option<World> {
     acts.sort_by_key(|&act| act as usize);
     acts.dedup();
     (acts.len() >= 7 && picks > 0 && visits > 0).then_some(world)
+}
+
+/// Waits for the town's next birth and grows up answering what only children are asked, until the
+/// first trade; one kind is left to character on the way.
+fn childhood_surprises(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        childhood: true,
+        childhood_surprises: true,
+        choices: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.expect_next(0).unwrap();
+    let mut answered = Vec::new();
+    for _ in 0..40 * DAYS {
+        let followed = world.campaign().and_then(|campaign| campaign.followed());
+        if let Some(id) = followed {
+            if !world.alive(id) {
+                world.carry_on().ok()?;
+                continue;
+            }
+            if world.year_due(id) {
+                world.begin_year(id).unwrap();
+            }
+            match world.moment_kind(id) {
+                Some(MomentKind::FirstTrade) => break,
+                Some(kind) => {
+                    if world.answer(id, Some(1)).is_err() {
+                        world.answer(id, None).unwrap();
+                    }
+                    if answered.contains(&kind) && kind == MomentKind::Blamed {
+                        world.delegate(id, kind, true).unwrap();
+                    }
+                    answered.push(kind);
+                }
+                None => {}
+            }
+        }
+        world.advance_day();
+    }
+    let usual = [
+        MomentKind::SickParent,
+        MomentKind::Blamed,
+        MomentKind::Dare,
+        MomentKind::Bully,
+    ];
+    let whole = world.moment_kind(world.campaign()?.followed()?) == Some(MomentKind::FirstTrade);
+    (whole && usual.iter().all(|kind| answered.contains(kind))).then_some(world)
 }
 
 #[test]
@@ -490,9 +540,9 @@ fn write_save_fixtures() {
     }));
     worlds.push(("game_surprises", {
         // The rules of `--decisiones` with every kind of moment answered, saved in year 28.
-        // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 4 that
+        // The frozen file is seed 12, written before credit and drive joined the game; now it is seed 34 that
         // meets them all, visits included.
-        let (mut world, asked) = every_kind::play(4, 64);
+        let (mut world, asked) = every_kind::play(34, 38);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();
@@ -520,6 +570,10 @@ fn write_save_fixtures() {
         .find_map(childhood)
         .expect("an island that shows it all");
     worlds.push(("game_childhood", replay::encode(&world)));
+    let world = (1..=30)
+        .find_map(childhood_surprises)
+        .expect("a childhood that is asked it all");
+    worlds.push(("game_childhood_surprises", replay::encode(&world)));
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

@@ -12,6 +12,7 @@ use bevy::window::PrimaryWindow;
 use strata_panels::menu::Order;
 use strata_panels::tutorial::{self, Step};
 use strata_panels::{Action, Command, Item, Kind, Sheet, Tone, View};
+use strata_sim::campaign::Expecting;
 use strata_sim::demo_world::{World, MAX_TOWNS};
 
 use crate::camera::Orbit;
@@ -21,7 +22,7 @@ use crate::hud::UiFont;
 use crate::people::Folk;
 use crate::sim::{Call, Sim, SimClock};
 
-const PANEL: Color = Color::srgb_u8(24, 36, 35);
+pub const PANEL: Color = Color::srgb_u8(24, 36, 35);
 pub(crate) const EDGE: Color = Color::srgb_u8(55, 72, 63);
 pub(crate) const TEXT: Color = Color::srgb_u8(244, 235, 207);
 pub(crate) const MUTED: Color = Color::srgb_u8(180, 194, 176);
@@ -36,6 +37,9 @@ const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.68);
 /// how many people are on the watched list.
 type Drawn = (Option<View>, bool, u32, u32, usize, bool);
 
+/// Which panel, which tab of a life, and which of the events it leads to.
+type Page = (Kind, usize, Option<usize>);
+
 /// The panel being read, if any, and what it was last drawn for.
 #[derive(Resource, Default)]
 pub struct Panels {
@@ -43,14 +47,40 @@ pub struct Panels {
     /// The stage shows what the panel is about (`seats`): the panel moves aside for it.
     pub staged: bool,
     drawn: Option<Drawn>,
-    /// Which panel was last laid out, and which tab of a life, to keep the place where it was being
-    /// read.
-    read: Option<(Kind, usize)>,
+    /// Which page was last laid out, to keep the place where it was being read.
+    read: Option<Page>,
+    /// The page an event was opened from, and the place in it, to go back to.
+    left: Option<(Page, f32)>,
     /// What came of the last thing the followed life decided, for the status line.
     decided: Option<String>,
 }
 
 impl Panels {
+    /// Where to begin reading `page`, when the last one was being read at `scrolled`. The same page
+    /// drawn again, for a new day or a choice made on it, stays where it was; an event is read from
+    /// its top, and the page that led to it, from where it was left.
+    fn place(&mut self, page: Option<Page>, scrolled: f32) -> f32 {
+        let last = std::mem::replace(&mut self.read, page);
+        if last == page {
+            return scrolled;
+        }
+        let event_of = |page: Page| page.2.map(|_| (page.0, page.1, None));
+        match (last, page) {
+            (Some(last), Some(page)) if event_of(page) == Some(last) => {
+                self.left = Some((last, scrolled));
+                0.0
+            }
+            // From one event to what caused it: the way back is still to the page.
+            (Some(last), Some(page)) if page.2.is_some() && event_of(last) == event_of(page) => 0.0,
+            (last, page) => {
+                let left = self.left.take();
+                let back = last.and_then(event_of);
+                left.filter(|(from, _)| back == Some(*from) && page == back)
+                    .map_or(0.0, |(_, at)| at)
+            }
+        }
+    }
+
     pub fn is_open(&self) -> bool {
         self.view.is_some()
     }
@@ -119,9 +149,9 @@ impl Panels {
                     // Puerto moved: the island is built again, a life is followed, and the
                     // guide greets the game once the player closes the planner.
                     view.open = None;
-                    sim.founded();
-                    game.founding = false;
-                    game.tour = Some(tutorial::Stage::Welcome);
+                    if let Some(next) = game.begin(sim) {
+                        *view = next;
+                    }
                 }
                 if let Command::Year(..) | Command::Answer(..) | Command::Delegate(_, _, true) =
                     command
@@ -167,6 +197,54 @@ pub fn farewell(
     *shown = Some(id);
     clock.set_speed(0);
     panels.view = Some(View::new(Kind::Life, person.town));
+}
+
+/// The life panel open on the homes where a life can begin.
+pub(crate) fn cradles() -> View {
+    let mut view = View::new(Kind::Life, 0);
+    view.draft.cradles = true;
+    view
+}
+
+/// When the life waited for is born, stop the days and show it; when it no longer can be, offer the
+/// homes again.
+pub fn birth(
+    sim: Res<Sim>,
+    mut clock: ResMut<SimClock>,
+    mut panels: ResMut<Panels>,
+    mut waited: Local<Option<(u32, Expecting)>>,
+) {
+    let world = sim.world();
+    let now = world.expecting().map(|life| (sim.generation(), life));
+    let Some((island, life)) = std::mem::replace(&mut *waited, now) else {
+        return;
+    };
+    if now.is_some() || island != sim.generation() {
+        return;
+    }
+    let seated = world.campaign().and_then(|campaign| campaign.followed());
+    let (mut view, text) = match seated {
+        Some(id) => {
+            let person = world.person(id);
+            let name = person.name(id);
+            let text = if person.age(world.month()) == 0 {
+                format!("Ha nacido {name}. Esta vida es la tuya.")
+            } else if life.after.is_some() {
+                format!("La familia sigue con {name}.")
+            } else {
+                // The player went to follow someone else.
+                return;
+            };
+            (View::new(Kind::Life, person.town), text)
+        }
+        None => (
+            cradles(),
+            "Ese hijo ya no nacerá. Elige otra casa.".to_string(),
+        ),
+    };
+    view.notice = Some((text, false));
+    clock.set_speed(0);
+    panels.view = Some(view);
 }
 
 /// Shows what the followed life has to decide when the days stop for it, and lets them go on once
@@ -505,14 +583,12 @@ pub fn draw_panels(
     };
     let font = font.map(|f| f.0.clone()).unwrap_or_default();
     let docked = panels.docked();
-    // The same page drawn again, for a new day or a choice made on it, stays where it was read.
-    let page = panels.view.as_ref().map(|view| {
-        let tab = if view.kind == Kind::Life { view.tab } else { 0 };
-        (view.kind, tab)
+    let page = panels.view.as_ref().map(|view| match view.kind {
+        Kind::Life => (view.kind, view.tab, view.open),
+        _ => (view.kind, 0, None),
     });
     let scrolled = bodies.iter().next().map_or(0.0, |at| at.0.y);
-    let scrolled = if panels.read == page { scrolled } else { 0.0 };
-    panels.read = page;
+    let scrolled = panels.place(page, scrolled);
     spawn_sheet(
         &mut commands,
         &sheet,
@@ -748,6 +824,9 @@ pub fn spawn_sheet(
         for item in items.iter() {
             spawn_item(commands, side, item, font, icons, docked);
         }
+    }
+    if docked {
+        commands.spawn((entries::below(font), ChildOf(paper)));
     }
     let foot = commands
         .spawn((

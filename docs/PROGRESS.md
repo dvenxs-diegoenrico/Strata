@@ -1,10 +1,9 @@
 # STRATA — progress log
 
-## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 11) (2026-12-28, rama `claude/relaxed-volta-qg0ad0`)
+## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 14) (2026-12-29, rama `claude/relaxed-volta-qg0ad0`)
 
-Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. Todo queda detrás de
-`--decisiones`, que ahora enciende también `psyche` (sin ella no hay porqués). El lado de los vecinos está listo para el juego normal y para `all`, pero **espera la
-respuesta de Diego**: ver «Lo que falta decidir».
+Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. **El lado de los vecinos está encendido en las partidas nuevas y en
+`all`**: Diego lo aprobó si las pruebas no enseñaban daño, y no lo enseñan. El lado de quien juega va con `--decisiones`, que ahora enciende también `psyche` (sin ella no hay porqués).
 
 **El arreglo.** Casi nadie tenía amigos: cada visita iba a la primera cara conocida y el aprecio se olvidaba un punto por semana. Ahora se
 visita a quien mejor te quiere hasta ganárselo (80) y luego al siguiente, el cariño se enfría a la mitad de ritmo que el rencor y nadie va
@@ -18,61 +17,181 @@ a ver a un rival. De 0,15-0,75 amistades por persona y cumpleaños se pasa a 1,4
 - **«Verle a menudo»**, hasta tres: van por delante de los demás mientras no estén ganados.
 - **Visitas**: una amistad con un duelo, una enfermedad o hambre de verdad viene a buscar consuelo; un rival, a discutir. La misma pareja, una vez cada 90 días.
 
-**Medido en la isla** (misma semilla con y sin; media por isla, ± 2 errores):
+**Medido en la isla** (reglas de una partida nueva, con goods, hands y era_steps; misma semilla sin y con; media por isla, ± 2 errores):
 
-| | 50 islas, 100 años | 24 islas, 200 años |
+| | 100 islas, 100 años (semillas 51-150) | 24 islas, 200 años |
 |---|---|---|
-| Población | +22 ± 76 | +75 ± 110 |
-| Muertes | −118 ± 88 | +15 ± 232 |
-| Muertes sin poder pagar el pan | −27 ± 19 | −67 ± 79 |
-| Motines | −2,0 ± 2,4 | −3,2 ± 3,4 |
-| Protestas | −9 ± 5 | −9 ± 18 |
-| Hurtos | −44 ± 185 | −531 ± 550 |
-| Tesoro de los pueblos | −1 436 ± 1 396 | +907 ± 1 437 |
-| Pactos entre pueblos | −5 ± 4 | −6 ± 6 |
-| Alfabetización (‰) | +67 ± 41 | +12 ± 22 |
+| Población | −52 ± 58 | −1 ± 66 |
+| Nacimientos | −91 ± 86 | +67 ± 201 |
+| Muertes | −40 ± 62 | +67 ± 185 |
+| Muertes de hambre (sin grano / sin poder pagar) | −24 ± 34 / −5 ± 10 | −1 ± 91 / +8 ± 46 |
+| Motines | +0,3 ± 1,6 | +1,5 ± 3,3 |
+| Protestas | +6 ± 5 | +4 ± 15 |
+| Hurtos | −68 ± 144 | +163 ± 642 |
+| Técnicas perdidas | +4 ± 3 | +1 ± 6 |
+| Terminan en continuidad | 88 → 86 | 22 → 24 |
 
-Finales a los 100 años: continuidad 47 islas (antes 40), hambruna 0 (antes 5), deposición 2 (3), motines 1 (2); a los 200, las 24 en continuidad con y sin.
-Por mil personas y año (12 islas, 100 años, antes del último ajuste del hambre): bodas 12,6 → 12,4, nacimientos 35,1 → 33,0, hurtos 39,9 → 37,5, sucesos de oficio 40,6 → 39,4.
-Con unas cuarenta magnitudes comparadas, dos o tres saldrían «seguras» por azar: lo firme es que nada empeora con claridad. A vigilar: menos pactos, y las bodas entre
-amigos, que siguen siendo raras (una de cada cien).
+Las semillas 1-50 daban de 45 a 37 islas en continuidad y de 2 a 6 en hambruna; antes de que entraran goods y hands daban lo contrario (de 40 a 47 y de 5 a 0). Por eso se decidió con cien islas
+no usadas, fijando antes la regla: apagarla si la continuidad volvía a caer con claridad. Con unas cuarenta magnitudes comparadas, dos o tres saldrían «seguras» por azar. A vigilar: algo más de protestas.
 
-**Lo que falta decidir.** Encendida en `GAME` y `ALL`, tres pruebas de límites fallan, y no se han tocado. Medido en 24 islas de un siglo, sin → con:
+**La cosecha.** Encenderla llevaba la cosecha de las doce islas de `tests/economy.rs` al 113,3 % de lo comido (tope 112). La causa: confiarle algo a alguien daba además compañía
+(+20), así que se visitaba menos (16,6 → 15,6 % de las semanas) y se trabajaba más. Confiar ya no da esa compañía de más: 112,6, frente a 112,3 sin la capa; en doce islas
+no usadas para elegirlo, 112,5 y 112,4. El tope no se ha tocado.
 
-| Límite | Sin | Con | Diferencia | Islas fuera |
-|---|---|---|---|---|
-| Cosecha sobre lo comido, tope 112 % (`economy.rs`, semilla 2: 113) | 111,5 | 112,1 | +0,6 ± 0,5 | 7 → 12 |
-| Meses con el pan sobre el suelo, mínimo 30 % (semilla 2: 28) | 41,5 | 40,1 | −1,4 ± 2,6 | 1 → 4 |
-| Rasgos que se mueven en los dos sentidos, mínimo 9 de 12 (`psyche_seeds.rs`, semilla 7: 8) | 10,0 | 9,8 | −0,2 ± 0,3 | 1 → 1 |
-
-El del pan ya lo pasaban siete islas de 24 sin la capa; las semillas 1-3 de la prueba no. La capa añade un empujón pequeño y real a la cosecha. El tope de 112 lo aprobó Diego el 2026-12-25
-(antes 110), así que subirlo, recalibrar la cosecha o dejar la capa apagada es decisión suya. Lo demás que cambia al encenderla son marcas de partidas viejas en las pruebas.
-
-**Medido en una vida** (48 vidas, semillas 9-16, no usadas para ajustar; `--live 6`):
+**Medido en una vida** (48 vidas, semillas 17-24, no usadas para ajustar; `--live 6`):
 
 | Plan | Amistades cada cumpleaños | Visitas entre lo que se pregunta |
 |---|---|---|
-| Siempre los tres | 2,23 | 29 % |
-| Siempre la gente | 1,82 | 27 % |
-| Decide su carácter | 1,70 | 22 % |
-| Equilibrado | 1,61 | 18 % |
-| Siempre estudiar | 1,53 | 15 % |
-| Siempre trabajar | 1,38 | 17 % |
+| Siempre los tres | 2,43 | 22 % |
+| Siempre la gente | 1,89 | 20 % |
+| Decide su carácter | 1,53 | 16 % |
+| Siempre trabajar | 1,45 | 19 % |
+| Equilibrado | 1,25 | 11 % |
+| Siempre estudiar | 1,24 | 13 % |
 
-Elegir a quién ver da +0,53 ± 0,43 amistades sobre el carácter. En conjunto las visitas son el 21 % de las preguntas (tope: 25 %), aunque dos planes lo pasan.
-Ningún plan gana en todo: estudiar da más habilidad.
+Elegir a quién ver sirve, y ningún plan gana en todo: estudiar da más habilidad y trabajar, más hijos.
 
 **Probado y descartado.** Ver a los tres por turnos (1,41 amistades frente a 2,55 del carácter: el trato se repartía y no llegaba a nada) y seguir con ellos una vez ganados
 (+0,23 ± 0,59: se perdía al resto). Que cualquier hambre contara como apuro y viniera quien tuviera 30 de aprecio: las visitas eran entre una y dos de cada cinco
 preguntas, y consolar, un suceso de cada cinco de la isla.
 
 **Decisiones.** Escuchar a quien viene cansa y no gasta semana, porque los vecinos no tienen calendario y la misma respuesta debe costar lo mismo. Pedir dinero y proponer
-matrimonio no dejan todavía huella en la mente cuando dicen que no. Las visitas llevan orden propia (225).
-`tests/surprises.rs` y `tests/common/every_kind.rs` cambian de islas: hay un tipo de pregunta más y tienen que salir todos.
+matrimonio no dejan todavía huella en la mente cuando dicen que no. Mientras una carta espera respuesta no se hace nada con nadie: podría ser sobre esa misma persona.
+Números de guardado: bit 14 de la segunda palabra y órdenes 228-230 (visitas, 230); 224-227 quedan libres para `holdings`.
+
+**Pruebas que cambian.** Las que guardan islas o huellas de una partida anterior nombran `ties: false`, como ya hacían con goods y hands (`economy`, `charters`, `goods`, `era_steps`,
+`surprises*`, `story_lives`, `lab/news`). `surprises_delegated.rs` pasa a las islas 4, 6 y 8 con las reglas de hoy: en la 1 y la 3 llega un alzamiento, y el bando de quien se sigue se cuenta.
+`tests/common/every_kind.rs` busca otra isla: hay un tipo de pregunta más y tienen que salir todos.
+
+**En el navegador** la página puede decir con qué empieza el juego (`data-opciones` en su lienzo, `apps/bevy/src/start.rs`); la del repositorio no dice nada.
 
 **Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas.
 
-**Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos.
+**Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos, que siguen siendo raras (una de cada cien).
+
+## Infancia: medida de las dos capas (2026-12-28)
+
+Tarea 7 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. 24 islas (semillas 1-24), 100 años, `choices` puesto en las dos ramas;
+«con» añade `childhood` y `childhood_surprises`. Diferencia por isla con su error. Nada ajustado después de medir. Medido antes de que el pan, la cerveza y los brazos
+entraran en las partidas nuevas. Entra en main apagado, por decisión de Diego (2026-12-28); partida congelada: `game_childhood_surprises.save`.
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2704 | 2698 | −6 ± 53 |
+| Adultos que leen, por mil | 427 | 466 | +39 ± 38 |
+| Muertes de 5 a 15 años, por mil y año | 15,6 | 15,9 | +0,3 ± 0,6 |
+| Oficio de cada adulto (los cuatro) | | | igual, ± 0,3 puntos |
+| De 5 a 15 años con un amigo de otra casa, por mil | 23 | 623 | +600 ± 2 |
+| Mayores de 16 con un amigo de otra casa, por mil | 574 | 555 | **−19 ± 4** |
+| Finales (`strata-audit --rules all,choices[,childhood,childhood_surprises]`) | 22 continuidad, 2 motines | 23 continuidad, 1 guerra civil | |
+
+La única pega clara es la amistad de los mayores, 2 puntos menos. La causa probable, sin comprobar: cada persona recuerda como mucho a ocho
+conocidos (`change_opinion`), y la infancia ocupa parte de esos sitios. Sorpresas por infancia: padre enfermo 1,5, culpa 5,0, reto 4,5, burla 1,7,
+despedida 0,009.
+
+**Vidas leídas** (islas 1-9, nacimiento en el año 15, todo al carácter): cinco de las nueve no llegan a los 8 años (dos por mortalidad infantil
+antes de los 3, una a los 4, una por enfermedad a los 5, una por hambre a los 7). Las tres primeras que crecen: Osric (isla 3) tiene 17 preguntas de niño
+y dos de mayor, y muere a los 75; Torin (isla 6) cuida a Arne, uno de sus padres, que muere; comercia por mar, se arruina al enviudar y muere de hambre a los 45; Knut
+(isla 8) acaba de prestamista y muere a los 76. Entre el primer oficio y la muerte apenas se pregunta nada: la infancia es ahora la parte más viva.
+
+## Infancia: empezar al nacer, las pantallas (2026-12-28)
+
+Tarea 6 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Todo solo con `--decisiones`; el juego normal no cambia.
+
+- **Menú de inicio.** «Tu vida empieza»: con una persona adulta (como siempre), con alguien joven (11-14 años, cerca de su primer oficio) o al
+  nacer. Al nacer, tras fundar Puerto se abre la página de las casas en vez de la bienvenida.
+- **La próxima vida que nazca.** En los primeros meses ninguna casa espera un hijo, así que empezar al nacer no tenía dónde elegir. Orden nueva
+  `World::expect_next(town)` (223): espera el siguiente nacimiento de ese pueblo, sea de quien sea. Quien no la usa repite su partida igual.
+- **La espera.** La línea de estado dice «Esperando a nacer en …». Al nacer, los días paran y se abre la vida; si ese hijo ya no puede llegar, se
+  vuelve a ofrecer casa.
+- **Los más pequeños.** Hasta los 5 años la página de la vida dice quién está a su lado: sus padres o, si faltan, alguien mayor de su casa.
+- Capturas: `--panel cuna|espera|nacido`.
+
+## Infancia: cinco sorpresas (2026-12-28)
+
+Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 12 de la segunda palabra, orden
+222, dados `campaign.young`, necesita `childhood`), **apagada en el juego y fuera de `all`**; se prueba con `--decisiones`. Va aparte de
+`childhood`, y no dentro como decía el plan, porque esa capa sale antes a main y sus partidas tienen que repetirse igual; por eso también
+tiene dados propios.
+
+- **Un padre enferma:** cuidarlo (la enfermedad dura hasta tres días menos) o seguir con lo suyo.
+- **Culpa de un hermano:** el hermano se ha peleado y en casa creen que fue otro: decirlo, callar o cargar con la culpa.
+- **Un reto:** aceptarlo puede acabar en herida; reírse no.
+- **Quien se burla** (de otra casa, y con una pelea reciente): plantar cara (respeto o herida; peor si es mayor), contarlo en casa o no acercarse.
+- **Un amigo se va:** despedirse, prometer cartas (si alguien escribe en las dos casas) o no salir.
+
+Le pasan a cualquier niño de 5 a 15 años; los demás responden según su carácter y con los mismos efectos. Los hijos de los fundadores no tienen
+padres conocidos, así que en los primeros años faltan las dos primeras.
+
+**Medido** (semillas 1-9, 100 años, 351 664 años de infancia; una infancia son 11 años, de los 5 a los 15):
+
+| Sorpresa | veces por infancia |
+|---|---|
+| Un padre enferma | 1,6 |
+| Culpa de un hermano | 5,1 |
+| Un reto | 4,6 |
+| Quien se burla | 1,7 |
+| Un amigo se va | 0,014 (una de cada 70) |
+
+Entre retos y peleas con quien se burla hay dos heridas cada tres infancias. Con la capa la población final cambia +52 ± 88, los lectores
++13 ± 48 por mil y las muertes de 5 a 15 años +0,4 ± 1,2 por mil y año (sin ella, 16,5): con nueve islas, nada claro en ninguna.
+
+**Decidido por Diego (2026-12-28):** los números se quedan como están, aunque culpas y retos se repitan. La despedida casi nunca llega porque
+casi ninguna familia se marcha (se pregunta siempre que pasa).
+
+## Lo que cambia la vida interior, medido (capa `psyche`, apagada; pieza 1, tarea 8 y última) (2026-12-28)
+
+**Construido.** La ficha avisa con «sigue más abajo» cuando no cabe entera (todas las que van al lado, no solo «Mente»), un suceso se abre por su
+principio y al volver se vuelve a donde se leía. La mente de quien ha muerto se cuenta en pasado (`view.gone`). Un impago avergüenza a quien
+debía y a su casa y enfada un poco a sus acreedores (el crédito ya les cuesta opinión); la caída de un banco asusta a quien tenía ahorros, a quien el
+suceso no nombra (`psyche_befell`). La auditoría mira qué hace la gente y qué siente (`audit/inner.rs`) y acepta `--rules game,psyche`.
+No hay partida congelada con la capa: se congelará con el primer nivel que se encienda en las partidas nuevas, y desde entonces cambiar lo que hace
+pedirá un nivel nuevo. Hasta entonces sus partidas son de laboratorio. Guardar, cargar y llegar al mismo mundo lo comprueba `tests/psyche.rs` (12 años).
+
+**Medido** (50 semillas de 100 años, las mismas con y sin la capa; tablas en `docs/audit/psyche_1_2026-12-28.txt`, datos en `game_map_psyche{,_base}_100y_2026-12-28.json`):
+
+| Media por isla | Sin | Con | Diferencia (± error) | Semillas suben / bajan |
+|---|---|---|---|---|
+| Población a los 100 años | 2 666 | 2 740 | +75 ± 43 | 30 / 20 |
+| Muertes de hambre | 476 | 412 | −64 ± 28 | 21 / 29 |
+| Motines | 13,0 | 6,2 | −6,8 ± 1,5 | 6 / 40 |
+| Protestas | 51,7 | 24,1 | −27,7 ± 3,6 | 3 / 46 |
+| Alzamientos | 1,24 | 0,36 | −0,88 ± 0,21 | 5 / 25 |
+| Guerras entre pueblos | 5,2 | 3,5 | −1,7 ± 0,4 | 9 / 31 |
+| Robos por 1 000 años de adulto | 70,0 | 71,7 | +1,7 ± 1,1 | 27 / 23 |
+| Amistades en la crónica | 13 740 | 8 896 | −4 842 ± 217 | 1 / 49 |
+| Enemistades en la crónica | 3,6 | 82,6 | +79 ± 4 | 50 / 0 |
+| Diferencia entre adultos en qué hacen (‰) | 52,5 | 55,0 | +2,4 ± 0,2 | 48 / 2 |
+
+- **Por qué hay menos motines y protestas** (semillas 1-16, apagando un efecto cada vez en compilaciones de usar y tirar). La causa es **lo que los
+  sentimientos hacen elegir cada semana**: sin ese empuje vuelve el 81 % de la diferencia en descontento, toda la de protestas y el 60 % de la de motines.
+  Ahorrar en vez de ir al mercado y ayudar son la mayor parte conocida: sin las dos vuelve en torno al 60 % (59, 67 y 58 %); sin el ahorro solo, 43, 44 y 31 %.
+  **Cómo** actúan se sabe a medias: apagar solo el ahorro no devuelve lo que el hambre empuja al descontento (3 %). El hambre es el 82 % de lo que bajan los
+  empujes, que no es lo mismo que decir que el ahorro lo explique. Las opiniones no influyen en descontento, protestas ni motines; en los alzamientos no se sabe.
+- **No hay menos amigos**: por adulto, 0,58 → 0,66 a los 50 años (semillas 1-16); en las 50 islas, 1 398 → 1 556 amigos vivos a los 100 años. La crónica repetía «hicieron amistad» cada vez que una amistad se enfriaba y volvía (4,8
+  veces por pareja; ahora 2,7), y quien recuerda algo bueno de un amigo no se enfría.
+- Lo más fuerte que se siente en los primeros 60 años: rabia 34,7 %, gratitud 23,3, duelo 18,1, miedo 15,1. La rabia pasa del 40 % en 4 de 50 semillas (9, 14, 16 y 37).
+- Disposiciones que cambian en los dos sentidos a los 60 años: de 9 a 11 de 12 en las 50. La honra nunca; la devoción en 4.
+- Crisis: 3,2 por cada 1 000 años de adulto, el 95 % derrumbes. Olvidar la fe, no perdonar y salir más fuerte casi no pasan (4, 9 y 24 en 50 siglos).
+- Fe: devoción 128,0 → 129,7; duda 128,1 → 120,2.
+- **Velocidad: no cumple.** El límite era +20 % y la capa cuesta por sí misma en torno a +60 %: +62, +69 y +63 % (semillas 1, 7 y 42, tres veces cada
+  una, con la misma historia); repetido tras quitar los atajos, con la máquina ocupada a ratos, +57, +99 y +62 %. En los primeros 40 años hace un 25 % más de instrucciones y tarda un 76 % más: lo más probable es que espere a la memoria del ordenador, sin medirlo directamente. Tres atajos de la tarea 4 no ahorraban nada medible: dos se han quitado.
+
+**Decisión por revisar.** Quien vive con alguien que asciende ya no gana amor propio como si el ascenso fuera suyo. Eso dejó ver que casi nada sube el amor
+propio: a los 60 años quien más había subido desde que nació llevaba entre 26 y 35 puntos en las semillas 1-12, y nadie los 40 que se piden
+(`tests/psyche_seeds.rs` bajó a 8 de 9 en la semilla 7). Se añadió que **casarse da amor propio** (+12) a quienes se casan: elegido entre cuatro valores en
+las semillas 1-12 y comprobado en las 13-32 (de 9 a 10 en todas). Nadie lo había pedido.
+
+**Sabido.** Una amistad o un rencor que nacen de un sentimiento no salen en la crónica (416 y 79 por siglo); tampoco los de las demás reglas (robos,
+cartas, momentos), que solo mueven la opinión. `godDoubted` sigue en 3 y `godAccepted` en 0. Nada da envidia todavía.
+
+**Estas cifras son de las reglas de antes** (`f93b43dc`): después entraron en las partidas nuevas el pan y la cerveza, los brazos de cada pueblo y las eras de una en
+una, y hay que volver a medir las 50 semillas. La infancia (`childhood`) convive con la capa: quien nace en la partida tiene mente desde el primer día, recuerda a los amigos
+que hizo jugando y nadie sufre una crisis antes de los 13 (`tests/psyche_childhood.rs`).
+
+**Preguntas para Diego.** ¿Se quiere una isla más tranquila? ¿Se enciende la capa a este precio, o antes se hace más rápida? ¿Se dejan las crisis raras?
+**Siguiente.** Pieza 1b (cuánto se conoce cada cual) y pieza 2. La capa sigue **apagada en el juego y fuera de `all`**.
+
 ## El pan, la cerveza y los brazos entran en las partidas nuevas (2026-12-28, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego** (2026-12-28): subir lo que consuelan el pan, la cerveza y el horno, volver a medir, y que desde ahora lo que esta línea

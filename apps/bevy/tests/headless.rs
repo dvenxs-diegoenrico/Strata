@@ -1083,6 +1083,77 @@ fn play_does_not_drop_what_is_marked_on_the_page() {
     assert_eq!(app.world().resource::<Panels>().view, marked);
 }
 
+/// The app on its menu with the followed life deciding, after founding Puerto in a new game that
+/// begins as the menu's button says after `presses`.
+fn begun(presses: usize) -> App {
+    let mut app = app_with(StrataPlugin {
+        seed: 3,
+        title: true,
+        choices: true,
+        ..default()
+    });
+    app.update();
+    for _ in 0..presses {
+        let mut game = app.world_mut().resource_mut::<Game>();
+        game.title.press(strata_panels::menu::Choice::Beginning, 0);
+    }
+    carry_out(
+        &mut app,
+        Order::Start {
+            seed: 3,
+            difficulty: Difficulty::Gentle,
+        },
+    );
+    app.update();
+    let campaign = app.world().resource::<Sim>().world().campaign().unwrap();
+    let site = strata_panels::settlement::sites(campaign, strata_sim::campaign::WorkKind::Farm)[0];
+    press(&mut app, Action::Run(Command::Found(site)));
+    app
+}
+
+fn life_in_play(app: &App) -> Option<usize> {
+    let campaign = app.world().resource::<Sim>().world().campaign();
+    campaign.unwrap().followed()
+}
+
+#[test]
+fn a_new_game_begins_with_an_adult_or_with_someone_young() {
+    let app = begun(0);
+    let id = life_in_play(&app).unwrap();
+    assert!(age(app.world().resource::<Sim>().world(), id) >= 18);
+    let app = begun(1);
+    let id = life_in_play(&app).unwrap();
+    assert!((11..15).contains(&age(app.world().resource::<Sim>().world(), id)));
+}
+
+#[test]
+fn a_new_game_can_begin_at_birth_and_the_days_stop_when_it_comes() {
+    let mut app = begun(2);
+    assert_eq!(life_in_play(&app), None);
+    assert!(app.world().resource::<Game>().tour.is_none());
+    assert!(panel_words(&mut app).iter().any(|text| text == "Nacer"));
+    press(&mut app, Action::Run(Command::ExpectNext(1)));
+    app.update();
+    let line = |app: &App| {
+        let clock = app.world().resource::<SimClock>();
+        let scale = strata_bevy::camera::Scale::Region;
+        strata_bevy::hud::status(app.world().resource::<Sim>(), clock, scale)
+    };
+    assert!(
+        line(&app).contains("Esperando a nacer en "),
+        "{}",
+        line(&app)
+    );
+    run_until_stopped(&mut app, 600);
+    let id = life_in_play(&app).expect("somebody was born");
+    let sim = app.world().resource::<Sim>().world();
+    assert_eq!((age(sim, id), sim.person(id).town), (0, 1));
+    assert!(!line(&app).contains("Esperando"));
+    let words = panel_words(&mut app);
+    assert!(words.iter().any(|text| text.starts_with("Ha nacido")));
+    assert!(words.iter().any(|text| text.starts_with("A su lado")));
+}
+
 #[test]
 fn a_death_shows_the_farewell_first() {
     let (mut app, id) = choosing(42, |world, id| age(world, id) >= 60);
@@ -1115,7 +1186,12 @@ fn a_death_shows_the_farewell_first() {
     // Whoever carries the line on gets a page of their own.
     let heir = app.world().resource::<Sim>().world().lineage_candidates(id)[0].id;
     press(&mut app, Action::Run(Command::Follow(heir)));
-    assert_eq!(run_until_stopped(&mut app, 3), 0);
+    // It opens before another day goes by, or on a birthday so near that the year left has no room
+    // for a plan.
+    let due = app.world().resource::<Sim>().world().year_due(heir);
+    let days = run_until_stopped(&mut app, 3);
+    assert_eq!(days == 0, due);
+    assert!(days < 28, "{days}");
     assert_eq!(asked(&app), Some((true, false)));
 }
 
@@ -1249,6 +1325,49 @@ fn each_tab_of_a_life_keeps_its_own_place() {
         place(&mut app).0,
         Vec2::Y * 60.0,
         "a new day leaves it there"
+    );
+}
+
+/// An event of a life is read from its top, and the way back leads to where the page was left, also
+/// from the cause of the event.
+#[test]
+fn an_event_starts_at_its_top_and_the_way_back_keeps_the_place() {
+    let mut app = app_with(StrataPlugin {
+        mind: true,
+        ..default()
+    });
+    app.update();
+    let mut sim = app.world_mut().resource_mut::<Sim>();
+    let id = strata_bevy::sim::first_adult(sim.world()).unwrap();
+    sim.world_mut().follow(id).unwrap();
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    let mut view = View::new(Kind::Life, 0);
+    view.tab = strata_panels::mind::TAB;
+    app.world_mut().resource_mut::<Panels>().view = Some(view);
+    app.update();
+    fn place(app: &mut App) -> Mut<'_, ScrollPosition> {
+        let world = app.world_mut();
+        let mut bodies = world.query_filtered::<&mut ScrollPosition, With<Scrolls>>();
+        bodies.single_mut(world).unwrap()
+    }
+    let at = |app: &mut App, action, read_to: f32| {
+        press(app, action);
+        app.update();
+        let found = place(app).0.y;
+        place(app).0.y = read_to;
+        found
+    };
+    place(&mut app).0.y = 90.0;
+    let founding = Action::Open(0);
+    assert_eq!(at(&mut app, founding, 25.0), 0.0);
+    assert_eq!(at(&mut app, Action::Open(1), 15.0), 0.0);
+    assert_eq!(at(&mut app, Action::Back, 70.0), 90.0);
+    assert_eq!(at(&mut app, founding, 25.0), 0.0);
+    // Leaving for the life forgets it: the page is then opened anew.
+    assert_eq!(at(&mut app, Action::Tab(0), 30.0), 0.0);
+    assert_eq!(
+        at(&mut app, Action::Tab(strata_panels::mind::TAB), 0.0),
+        0.0
     );
 }
 

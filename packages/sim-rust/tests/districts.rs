@@ -5,8 +5,11 @@ use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
+/// The islands of these tests were chosen before ties joined the game: seed 42 is one where a
+/// daughter town goes to war.
 const CHARTERS: CampaignOptions = CampaignOptions {
     charters: true,
+    ties: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

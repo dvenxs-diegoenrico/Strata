@@ -10,7 +10,7 @@ use strata_sim::lab;
 
 const USAGE: &str = "strata-crisis [--seeds 4] [--first-seed 1] [--years 100] [--historical]
               [--rules REGLAS] [--threads 8] [--json] [--no-repeat]
-REGLAS: como en strata-lab (all | none | capas por coma; -capa quita una). Por defecto: all.
+REGLAS: como en strata-lab (all | none | game | capas por coma; -capa quita una). Por defecto: all.
 --json imprime solo las líneas JSON. --no-repeat omite la segunda pasada de determinismo.
 Las partidas acaban a los 200 años: más años se recortan a 200.";
 

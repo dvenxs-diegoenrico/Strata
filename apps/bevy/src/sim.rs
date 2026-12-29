@@ -3,6 +3,7 @@
 //! The world is pure (`strata-sim`); Bevy only passes elapsed time in. View systems read it as
 //! `Res<Sim>`. Only `advance_sim` and player commands take `ResMut<Sim>` (CLAUDE.md, rule 9).
 use bevy::prelude::*;
+use strata_panels::menu::Beginning;
 use strata_sim::calendar::Calendar;
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
@@ -38,6 +39,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         posts: extras.govern,
         // Also on trial: being born, and what childhood leaves behind.
         childhood: extras.choices,
+        childhood_surprises: extras.choices,
         // Whom they know, and why each thinks what they do, which only the inner life keeps.
         ties: extras.choices,
         psyche: extras.mind || extras.choices,
@@ -112,12 +114,23 @@ impl Sim {
     /// Puerto stands (or the game had no founding): follow one of the first adults if nobody is
     /// followed yet, and build the island again, since founding moves Puerto on the map.
     pub fn founded(&mut self) {
+        self.founded_with(Beginning::Grown);
+    }
+
+    /// The same, with a first life of the age the player asked for: nobody at all when it is still
+    /// to be born.
+    pub fn founded_with(&mut self, beginning: Beginning) {
         if self
             .world
             .campaign()
             .is_some_and(|campaign| campaign.followed().is_none())
         {
-            if let Some(id) = first_adult(&self.world) {
+            let first = match beginning {
+                Beginning::Grown => first_adult(&self.world),
+                Beginning::Young => first_young(&self.world),
+                Beginning::Birth => None,
+            };
+            if let Some(id) = first {
                 let _ = self.world.follow(id);
             }
         }
@@ -160,6 +173,14 @@ pub fn first_adult(world: &World) -> Option<usize> {
         .residents(0)
         .find(|&id| (18..65).contains(&world.person(id).age(world.month())))
         .or_else(|| world.villager(0, None))
+}
+
+/// Someone of Puerto a few years short of their first trade, or an adult when there is nobody.
+fn first_young(world: &World) -> Option<usize> {
+    world
+        .residents(0)
+        .find(|&id| (11..15).contains(&world.person(id).age(world.month())))
+        .or_else(|| first_adult(world))
 }
 
 /// How fast the host feeds days to the world.

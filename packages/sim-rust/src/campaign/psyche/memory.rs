@@ -13,13 +13,23 @@ pub(super) struct Reason {
 }
 
 impl Psyche {
-    /// Whether a person's opinion of another wears away this week: always with the layer off, and
-    /// with it on unless they still remember something they lay at that person's door.
-    pub(in super::super) fn opinion_fades(&self, person: usize, peer: usize) -> bool {
-        self.minds.get(person).is_none_or(|mind| {
-            let about = |memory: &Memory| memory.blame == Blame::Person(peer);
-            mind.names == 0 || !mind.memories.iter().any(about)
-        })
+    /// A person's opinions wear away with the week: all of them with the layer off, and with it on
+    /// those of anyone they do not still remember something they lay at the door of. Without `warm`
+    /// only grudges do this week (`ties/friends.rs`).
+    pub(in super::super) fn fade_opinions(
+        &self,
+        person: usize,
+        opinions: &mut [(usize, i8)],
+        warm: bool,
+    ) {
+        let mind = self.minds.get(person).filter(|mind| mind.names > 0);
+        for (peer, opinion) in opinions {
+            let about = |memory: &Memory| memory.blame == Blame::Person(*peer);
+            let wears = warm || *opinion < 0;
+            if wears && !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
+                *opinion -= opinion.signum();
+            }
+        }
     }
 
     /// Forgets the reasons of the opinions a person no longer has. After every change to them, for
@@ -220,11 +230,10 @@ impl Mind {
     }
 }
 
-/// The place of a kind of event in `Mind::wounds`.
+/// The place of a kind of event in `Mind::wounds`. Past the last place there is, every one of them:
+/// whoever carries a wound of such a kind is asked about all, and nobody is passed over by mistake.
 pub(super) fn bit(kind: EventKind) -> u128 {
-    // `Talk` is the last kind.
-    const { assert!((EventKind::Talk as u32) < u128::BITS) };
-    1 << kind as u32
+    1_u128.checked_shl(kind as u32).unwrap_or(u128::MAX)
 }
 
 /// The person someone holds answerable, if it is one.

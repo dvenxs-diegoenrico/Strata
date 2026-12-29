@@ -1,0 +1,200 @@
+50 semillas de 100 años, mapa juego: --rules game (sin) contra --rules game,psyche (con). Diferencias por parejas de semillas.
+error est. = error estándar de la diferencia media; suerte: menos de 2 errores; dudoso: de 2 a 3; efecto: 3 o más.
+
+| Qué | sin | con | diferencia | error est. | dif./error | semillas suben / bajan | veredicto |
+|---|---|---|---|---|---|---|---|
+| Población en el año 100 | 2666 | 2740 | +74.68 | 43.1 | +1.7 | 30 / 20 | suerte |
+| Población mínima | 877.2 | 890.6 | +13.38 | 12.4 | +1.1 | 25 / 25 | suerte |
+| Nacimientos | 5546 | 5631 | +85.26 | 76.9 | +1.1 | 30 / 20 | suerte |
+| Muertes | 3980 | 3991 | +10.58 | 51.7 | +0.2 | 25 / 25 | suerte |
+| Muertes por hambre | 475.7 | 412.2 | -63.52 | 28.2 | -2.2 | 21 / 29 | dudoso |
+| Bodas | 2039 | 2079 | +40.48 | 25.7 | +1.6 | 33 / 17 | suerte |
+| Motines | 13 | 6.18 | -6.82 | 1.45 | -4.7 | 6 / 40 | efecto |
+| Protestas | 51.72 | 24.06 | -27.66 | 3.59 | -7.7 | 3 / 46 | efecto |
+| Alzamientos (guerra civil) | 1.24 | 0.36 | -0.88 | 0.211 | -4.2 | 5 / 25 | efecto |
+| Pueblos que acaban en guerra civil | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| Destituciones | 4.96 | 2.6 | -2.36 | 0.486 | -4.9 | 5 / 38 | efecto |
+| Robos | 6343 | 6656 | +312.7 | 92.6 | +3.4 | 35 / 15 | efecto |
+| Guerras entre pueblos | 5.22 | 3.48 | -1.74 | 0.377 | -4.6 | 9 / 31 | efecto |
+| Amistades formadas | 1.374e+04 | 8896 | -4842 | 217 | -22.4 | 1 / 49 | efecto |
+| Enemistades formadas | 3.6 | 82.62 | +79.02 | 3.96 | +19.9 | 50 / 0 | efecto |
+| Ascensos y oficios (Career) | 6506 | 6570 | +64.66 | 79.4 | +0.8 | 27 / 23 | suerte |
+| Mudanzas (personas) | 151.6 | 144.7 | -6.84 | 10.4 | -0.7 | 21 / 29 | suerte |
+| Préstamos | 5.585e+04 | 4.979e+04 | -6055 | 2.05e+03 | -3.0 | 22 / 28 | dudoso |
+| Impagos | 9890 | 1.001e+04 | +121.2 | 251 | +0.5 | 26 / 24 | suerte |
+| Caídas de banco | 2.16 | 2.12 | -0.04 | 0.234 | -0.2 | 15 / 17 | suerte |
+| Muertos por epidemia | 744.3 | 765.1 | +20.74 | 30.7 | +0.7 | 22 / 28 | suerte |
+| Riqueza mediana | 2147 | 1974 | -172.7 | 204 | -0.8 | 20 / 30 | suerte |
+| Desigualdad (Gini, ‰) | 537.1 | 534.3 | -2.82 | 8.1 | -0.3 | 19 / 30 | suerte |
+| Leen (‰ adultos) | 430.8 | 379.6 | -51.26 | 23.4 | -2.2 | 16 / 34 | dudoso |
+| Técnicas ganadas | 132.2 | 130.7 | -1.54 | 3.24 | -0.5 | 21 / 29 | suerte |
+| Robos por 1000 años-adulto | 69.96 | 71.65 | +1.684 | 1.11 | +1.5 | 27 / 23 | suerte |
+| Amistades por 1000 años-adulto | 149.4 | 94.95 | -54.48 | 0.953 | -57.2 | 0 / 50 | efecto |
+| Enemistades por 1000 años-adulto | 0.03874 | 0.895 | +0.8563 | 0.0475 | +18.0 | 50 / 0 | efecto |
+| Hambre: muertes por 1000 años-adulto | 5.665 | 4.72 | -0.9455 | 0.322 | -2.9 | 19 / 31 | dudoso |
+
+Finales de partida: {'continuity': 40, 'riot_cycle': 2, 'deposition': 3, 'famine': 5} -> {'continuity': 47, 'deposition': 1, 'famine': 2}
+Finales de pueblo: {'continuity': 237, 'riot_cycle': 3, 'deposition': 3, 'famine': 7} -> {'continuity': 245, 'deposition': 1, 'famine': 3, 'riot_cycle': 1}
+Semilla con final distinto: 10  extintas 0 0
+
+### Reparto de semanas
+| Qué | sin | con | diferencia | error est. | dif./error | semillas suben / bajan | veredicto |
+|---|---|---|---|---|---|---|---|
+| Work: media ‰ | 34.74 | 24.02 | -10.72 | 0.51 | -21.0 | 0 / 50 | efecto |
+| Work: DT entre adultos ‰ | 56.28 | 47.04 | -9.24 | 0.568 | -16.3 | 0 / 50 | efecto |
+| Thrift: media ‰ | 156 | 179.6 | +23.54 | 0.801 | +29.4 | 50 / 0 | efecto |
+| Thrift: DT entre adultos ‰ | 151.7 | 157.3 | +5.56 | 0.522 | +10.7 | 47 / 2 | efecto |
+| Rest: media ‰ | 319.5 | 322.2 | +2.66 | 0.312 | +8.5 | 43 / 2 | efecto |
+| Rest: DT entre adultos ‰ | 69.18 | 70.4 | +1.22 | 0.361 | +3.4 | 34 / 11 | efecto |
+| Loaf: media ‰ | 2.36 | 2.08 | -0.28 | 0.0859 | -3.3 | 3 / 16 | efecto |
+| Loaf: DT entre adultos ‰ | 23.6 | 22.1 | -1.5 | 0.501 | -3.0 | 15 / 33 | dudoso |
+| Socialize: media ‰ | 170.5 | 160.7 | -9.72 | 0.26 | -37.3 | 0 / 50 | efecto |
+| Socialize: DT entre adultos ‰ | 46.42 | 50.38 | +3.96 | 0.194 | +20.4 | 49 / 1 | efecto |
+| Help: media ‰ | 14.9 | 26.1 | +11.2 | 0.323 | +34.6 | 50 / 0 | efecto |
+| Help: DT entre adultos ‰ | 47.76 | 65.62 | +17.86 | 0.538 | +33.2 | 50 / 0 | efecto |
+| Spend: media ‰ | 213.4 | 194.2 | -19.24 | 1.12 | -17.2 | 0 / 50 | efecto |
+| Spend: DT entre adultos ‰ | 182.9 | 178.7 | -4.22 | 0.686 | -6.2 | 5 / 39 | efecto |
+| Pray: media ‰ | 70 | 74.24 | +4.24 | 0.219 | +19.4 | 49 / 0 | efecto |
+| Pray: DT entre adultos ‰ | 50.6 | 58.2 | +7.6 | 0.343 | +22.2 | 49 / 1 | efecto |
+| Study: media ‰ | 18.64 | 15.86 | -2.78 | 0.157 | -17.7 | 0 / 50 | efecto |
+| Study: DT entre adultos ‰ | 53.02 | 49 | -4.02 | 0.423 | -9.5 | 0 / 43 | efecto |
+| Quarrel: media ‰ | 0 | 1.04 | +1.04 | 0.04 | +26.0 | 49 / 0 | efecto |
+| Quarrel: DT entre adultos ‰ | 1.2 | 15.74 | +14.54 | 0.575 | +25.3 | 50 / 0 | efecto |
+| Play: media ‰ | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| Play: DT entre adultos ‰ | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| Learn: media ‰ | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| Learn: DT entre adultos ‰ | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| Chore: media ‰ | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| Chore: DT entre adultos ‰ | 0 | 0 | +0 | 0 | +0.0 | 0 / 0 | suerte |
+| DT media de todas | 52.51 | 54.96 | +2.443 | 0.202 | +12.1 | 48 / 2 | efecto |
+
+Sentimiento más fuerte, años 1-60 (media, mín, máx):
+0 alegría 1.6 1.2 1.9
+1 duelo 18.1 13.3 24.0
+2 miedo 15.1 11.1 17.9
+3 rabia 34.7 23.4 43.6
+4 vergüenza 1.3 0.8 1.7
+5 culpa 3.5 1.8 5.0
+6 envidia 0.0 0.0 0.0
+7 esperanza 0.6 0.4 0.8
+8 gratitud 23.3 10.7 41.5
+9 soledad 1.9 1.5 2.6
+semillas con rabia > 40 %: [(9, 41.2), (14, 40.6), (16, 43.6), (37, 41.3)]
+
+Sentimiento más fuerte, años 1-100 (media, mín, máx):
+0 alegría 1.1 0.9 1.3
+1 duelo 21.9 17.0 28.4
+2 miedo 14.2 11.1 19.6
+3 rabia 25.6 18.8 30.0
+4 vergüenza 0.9 0.6 1.1
+5 culpa 2.5 1.6 3.4
+6 envidia 0.0 0.0 0.0
+7 esperanza 0.3 0.2 0.5
+8 gratitud 32.4 23.8 43.4
+9 soledad 1.1 0.9 1.7
+semillas con rabia > 40 %: []
+año 60 disposiciones a ambos lados por semilla: {9: 12, 10: 34, 11: 4}
+ faltan: {'ambición': 0, 'autoestima': 0, 'disciplina': 9, 'empatía': 3, 'orgullo': 0, 'confianza': 0, 'valor': 0, 'devoción': 46, 'duda': 0, 'resiliencia': 0, 'pertenencia': 0, 'honra': 50}
+año 100 disposiciones a ambos lados por semilla: {9: 3, 10: 43, 11: 4}
+ faltan: {'ambición': 0, 'autoestima': 0, 'disciplina': 1, 'empatía': 2, 'orgullo': 0, 'confianza': 0, 'valor': 0, 'devoción': 46, 'duda': 0, 'resiliencia': 0, 'pertenencia': 0, 'honra': 50}
+crisis por clase [14438, 780, 4, 9, 24] por 1000 años-adulto [3.064, 0.166, 0.001, 0.002, 0.005] total 3.24
+por semilla mín med máx [1.13, 2.79, 5.68]
+edad crisis n 15255 p5 p25 p50 p75 p95 [13, 25, 38, 57, 72] 13-17: 2122
+semanas sobrellevando 0.92 % por semilla [0.42, 1.54]
+devoción [('128.0', 'en 0 0.00%', 'en 255 0.00%'), ('129.7', 'en 0 0.00%', 'en 255 0.00%')] rango final 127.9 131.1
+duda [('128.1', 'en 0 0.00%', 'en 255 0.00%'), ('120.2', 'en 0 0.00%', 'en 255 0.49%')] rango final 117.5 122.9
+carácter medio final {'ambición': 125, 'autoestima': 137, 'disciplina': 129, 'empatía': 140, 'orgullo': 125, 'confianza': 136, 'valor': 126, 'devoción': 130, 'duda': 120, 'resiliencia': 121, 'pertenencia': 139, 'honra': 131}
+
+### strata-audit --rules game
+50 semillas desde 1 · 100 años · mapa juego · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,codes,discoveries,later_eras,letters,politics,learned_health,treasury,posito,hamlets,building,husbandry,wounds,largesse,ecology,indexation,empty_hamlets,diseases,climate,diet,credit,necessity,drive · gentle · mediana 12882 ms/partida, p95 16066 ms, 2608 días/s · pared 168263 ms
+finales    civil_war 0‰ · deposition 60‰ · famine 100‰ · riot_cycle 40‰ · continuity 800‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 6) · medicine.t3 980‰ (año 27) · medicine.t4 980‰ (año 71) · medicine.t5 720‰ (año 91) · medicine.t6 60‰ (año 90)
+eras       origins-frontier 1000‰ (año 0) · agrarian-civic 1000‰ (año 16) · mercantile-industrial 980‰ (año 57) · grid-broadcast 960‰ (año 77) · internet-network 460‰ (año 93) · automated-bio 0‰ (año -) · strata-horizon 20‰ (año 90)
+era final  origins-frontier 0‰ · agrarian-civic 20‰ · mercantile-industrial 20‰ · grid-broadcast 540‰ · internet-network 400‰ · automated-bio 0‰ · strata-horizon 20‰
+técnicas   craft.iron_tools 1000‰ (año 16) · agriculture.rotation 1000‰ (año 10) · trade.weights 1000‰ (año 16) · letters.writing 1000‰ (año 12) · craft.masonry 980‰ (año 30) · agriculture.heavy_plough 1000‰ (año 22) · letters.written_law 1000‰ (año 23) · trade.bookkeeping 1000‰ (año 28) · agriculture.watermill 980‰ (año 57) · trade.charts 1000‰ (año 53) · letters.schools 980‰ (año 58) · letters.printing 960‰ (año 68) · craft.steam_engine 960‰ (año 74) · trade.banking 980‰ (año 73) · craft.electricity 960‰ (año 76) · letters.broadcast 960‰ (año 76) · agriculture.fertilizer 940‰ (año 82) · craft.computing 580‰ (año 93) · letters.networks 540‰ (año 94) · trade.global_markets 540‰ (año 94) · craft.automation 140‰ (año 96) · agriculture.biotech 280‰ (año 96) · letters.synthesis 100‰ (año 93) · letters.tally 1000‰ (año 3) · letters.seals 1000‰ (año 6) · letters.alphabet 1000‰ (año 17) · letters.parchment 1000‰ (año 23) · letters.archive 980‰ (año 58) · letters.paper 980‰ (año 64) · letters.gazette 960‰ (año 70) · letters.public_school 960‰ (año 71)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 495‰ · rank 2 253‰ · rank 3 159‰ · rank 4 70‰ · rank 5 20‰ · rank 6 1‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 36‰ · gravamen de riqueza a 1000 ‰ del tipo base 388‰ · gravamen de riqueza a 1500 ‰ del tipo base 576‰ · arancel a mercaderes a 0 ‰ de la venta 60‰ · arancel a mercaderes a 50 ‰ de la venta 80‰ · arancel a mercaderes a 150 ‰ de la venta 860‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 0‰ · gasto en obras a 600 ‰ de lo que excede la reserva 1000‰ · presupuesto de la guardia a 1 monedas por habitante y mes 228‰ · presupuesto de la guardia a 3 monedas por habitante y mes 424‰ · presupuesto de la guardia a 6 monedas por habitante y mes 348‰
+                   mediana       p90       mín       máx
+population            2837      2989       601      3036
+deaths                3931      4340      3346      5063
+hunger_deaths          361       792       170      1595
+riots                    8        25         1        63
+depositions              3        11         0        20
+risings                  1         4         0         7
+wars                     5        10         1        14
+migrants               147       289         7       532
+median_wealth         1827      2658      1025     12559
+gini_permille          538       604       398       691
+top10_percent           36        42        28        46
+credit_loans         53861     76282     25514     93771
+credit_defaults       9952     12311      5703     15560
+credit_debt         179661    296688     48068    601936
+credit_lost        4484617   6498895   2732102   8464539
+price_max               68        68        68        68
+medicine_tier            5         5         2         6
+discoveries_gained       136       156        35       178
+discoveries_lost        27        39        12        50
+literacy_permille       420       620        94       812
+distinct_town_sets         4         5         2         5
+precio     sube en 1206 de 1714 años de sequía · baja en 8415 de 15723 años de buena cosecha tras carestía · media 40 con menos de 60 días de grano, 17 con 180 o más
+9 avisos:
+  DEAD        ending civil_war — 0/50 (0‰)
+  DOMINANT    ending continuity — 40/50 (800‰)
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        era automated-bio — 0/50 (0‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 215/250 (860‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 250/250 (1000‰)
+informe: /tmp/claude-0/s/843114949283/scratchpad/out/fin_game.json
+
+### strata-audit --rules game,psyche
+50 semillas desde 1 · 100 años · mapa juego · reglas careers,trade,state,justice,rumors,unrest,polity,council,rebellion,diplomacy,migration,funerals,floods,spoilage,epidemics,volcano,fire,damage,aftermath,economy,traits,codes,discoveries,later_eras,letters,politics,learned_health,treasury,posito,hamlets,building,husbandry,wounds,largesse,ecology,indexation,empty_hamlets,diseases,climate,diet,credit,necessity,drive,psyche · gentle · mediana 20865 ms/partida, p95 25764 ms, 1610 días/s · pared 269255 ms
+finales    civil_war 0‰ · deposition 20‰ · famine 40‰ · riot_cycle 0‰ · continuity 940‰
+medicina   medicine.t0 1000‰ (año 0) · medicine.t1 1000‰ (año 2) · medicine.t2 1000‰ (año 7) · medicine.t3 1000‰ (año 30) · medicine.t4 1000‰ (año 76) · medicine.t5 520‰ (año 90) · medicine.t6 0‰ (año -)
+eras       origins-frontier 1000‰ (año 0) · agrarian-civic 1000‰ (año 17) · mercantile-industrial 1000‰ (año 58) · grid-broadcast 980‰ (año 81) · internet-network 400‰ (año 97) · automated-bio 0‰ (año -) · strata-horizon 0‰ (año -)
+era final  origins-frontier 0‰ · agrarian-civic 0‰ · mercantile-industrial 20‰ · grid-broadcast 580‰ · internet-network 400‰ · automated-bio 0‰ · strata-horizon 0‰
+técnicas   craft.iron_tools 1000‰ (año 16) · agriculture.rotation 1000‰ (año 10) · trade.weights 1000‰ (año 15) · letters.writing 1000‰ (año 12) · craft.masonry 1000‰ (año 29) · agriculture.heavy_plough 1000‰ (año 22) · letters.written_law 1000‰ (año 22) · trade.bookkeeping 1000‰ (año 28) · agriculture.watermill 1000‰ (año 58) · trade.charts 1000‰ (año 56) · letters.schools 1000‰ (año 59) · letters.printing 1000‰ (año 73) · craft.steam_engine 980‰ (año 77) · trade.banking 1000‰ (año 77) · craft.electricity 980‰ (año 78) · letters.broadcast 980‰ (año 79) · agriculture.fertilizer 980‰ (año 84) · craft.computing 540‰ (año 94) · letters.networks 480‰ (año 96) · trade.global_markets 480‰ (año 96) · craft.automation 80‰ (año 99) · agriculture.biotech 220‰ (año 95) · letters.synthesis 60‰ (año 99) · letters.tally 1000‰ (año 3) · letters.seals 1000‰ (año 6) · letters.alphabet 1000‰ (año 16) · letters.parchment 1000‰ (año 22) · letters.archive 1000‰ (año 59) · letters.paper 1000‰ (año 67) · letters.gazette 980‰ (año 75) · letters.public_school 980‰ (año 76)
+rangos     rank 1 1000‰ · rank 2 1000‰ · rank 3 1000‰ · rank 4 1000‰ · rank 5 1000‰ · rank 6 1000‰
+en rango   rank 1 496‰ · rank 2 252‰ · rank 3 167‰ · rank 4 62‰ · rank 5 19‰ · rank 6 1‰
+estatutos  gravamen de riqueza a 500 ‰ del tipo base 20‰ · gravamen de riqueza a 1000 ‰ del tipo base 388‰ · gravamen de riqueza a 1500 ‰ del tipo base 592‰ · arancel a mercaderes a 0 ‰ de la venta 96‰ · arancel a mercaderes a 50 ‰ de la venta 80‰ · arancel a mercaderes a 150 ‰ de la venta 824‰ · gasto en obras a 100 ‰ de lo que excede la reserva 0‰ · gasto en obras a 300 ‰ de lo que excede la reserva 0‰ · gasto en obras a 600 ‰ de lo que excede la reserva 1000‰ · presupuesto de la guardia a 1 monedas por habitante y mes 220‰ · presupuesto de la guardia a 3 monedas por habitante y mes 424‰ · presupuesto de la guardia a 6 monedas por habitante y mes 356‰
+                   mediana       p90       mín       máx
+population            2908      3005      1244      3112
+deaths                4002      4380      3396      4568
+hunger_deaths          334       686       194      1139
+riots                    3        15         0        32
+depositions              1         7         0        16
+risings                  0         1         0         4
+wars                     3         6         0        14
+migrants               141       287         6       431
+median_wealth         1795      2823       998      4387
+gini_permille          519       601       455       659
+top10_percent           36        41        29        45
+credit_loans         47011     67334     29827     79908
+credit_defaults       9765     12309      7209     15107
+credit_debt         166563    257858     82138    324851
+credit_lost        4280687   6146807   3043486   8013482
+price_max               68        68        68        68
+medicine_tier            5         5         4         5
+discoveries_gained       126       164        75       183
+discoveries_lost        26        40         8        55
+literacy_permille       363       586        87       671
+distinct_town_sets         4         5         1         5
+precio     sube en 1199 de 1637 años de sequía · baja en 9072 de 16996 años de buena cosecha tras carestía · media 38 con menos de 60 días de grano, 17 con 180 o más
+13 avisos:
+  DEAD        ending civil_war — 0/50 (0‰)
+  DEAD        ending riot_cycle — 0/50 (0‰)
+  DOMINANT    ending continuity — 47/50 (940‰)
+  NOT_BUILT   ending line_extinct — designed, no rule in the sim can produce it
+  NOT_BUILT   ending institution_dissolves — designed, no rule in the sim can produce it
+  DEAD        discovery medicine.t6 — 0/50 (0‰)
+  DEAD        era automated-bio — 0/50 (0‰)
+  DEAD        era strata-horizon — 0/50 (0‰)
+  DOMINANT    statute arancel a mercaderes a 150 ‰ de la venta — 206/250 (824‰)
+  DEAD        statute gasto en obras a 100 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DEAD        statute gasto en obras a 300 ‰ de lo que excede la reserva — 0/250 (0‰)
+  DOMINANT    statute gasto en obras a 600 ‰ de lo que excede la reserva — 250/250 (1000‰)
+  PRICE_SWING economy grain price — highest month over 10× the lowest · semillas [11]
+informe: /tmp/claude-0/s/843114949283/scratchpad/out/fin_game,psyche.json

@@ -22,6 +22,10 @@ pub enum Ask {
     People {
         talked: bool,
     },
+    /// The seat waits for a birth, or the birth has come.
+    Cradle {
+        born: bool,
+    },
 }
 
 impl Ask {
@@ -29,8 +33,15 @@ impl Ask {
         Some(match key {
             "anio" => Self::Year,
             "momento" => Self::Moment,
+            "espera" => Self::Cradle { born: false },
+            "nacido" => Self::Cradle { born: true },
             "ascenso" => Self::Kind(MomentKind::Promotion),
             "oficio" => Self::Kind(MomentKind::FirstTrade),
+            "enfermo" => Self::Kind(MomentKind::SickParent),
+            "culpa" => Self::Kind(MomentKind::Blamed),
+            "reto" => Self::Kind(MomentKind::Dare),
+            "burla" => Self::Kind(MomentKind::Bully),
+            "despedida" => Self::Kind(MomentKind::Goodbye),
             "acusacion" => Self::Kind(MomentKind::Accusation),
             "gravamen" => Self::Kind(MomentKind::Levy),
             "vecino" => Self::Kind(MomentKind::Plea),
@@ -57,8 +68,16 @@ pub fn live_until(sim: &mut Sim, ask: Ask) -> bool {
 }
 
 fn live_here(sim: &mut Sim, ask: Ask) -> bool {
+    if let Ask::Cradle { born } = ask {
+        return wait_for_birth(sim, born);
+    }
     if ask == Ask::Kind(MomentKind::FirstTrade) {
         return live_childhood(sim);
+    }
+    if let Ask::Kind(kind) = ask {
+        if MomentKind::YOUNG.contains(&kind) {
+            return live_small(sim, kind);
+        }
     }
     follow(sim, first_adult(sim.world()));
     if ask == Ask::Kind(MomentKind::Promotion) {
@@ -108,6 +127,27 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         sim.skip_days(1);
     }
     false
+}
+
+/// Picks a home that expects a child and, for `born`, lives until the eve of the birth: the days of
+/// the capture then bring it, as a player sees it.
+fn wait_for_birth(sim: &mut Sim, born: bool) -> bool {
+    while sim.world().cradles(0).is_empty() {
+        sim.skip_days(MONTH);
+    }
+    let cradle = sim.world().cradles(0)[0];
+    if Command::Expect(cradle.mother).run(sim.world_mut()).is_err() {
+        return false;
+    }
+    while born && sim.world().expecting().is_some() {
+        let mut tomorrow = sim.world().clone();
+        tomorrow.advance_day();
+        if tomorrow.expecting().is_none() {
+            break;
+        }
+        sim.skip_days(1);
+    }
+    sim.world().expecting().is_some()
 }
 
 /// Follows a child of eight who goes along to a parent's work every year, until they choose a trade.
@@ -161,6 +201,60 @@ fn with_friends(sim: &mut Sim, id: usize, talked: bool) -> bool {
         })
 }
 
+/// Follows one child of six after another, each until sixteen, until something of childhood happens
+/// to them.
+fn live_small(sim: &mut Sim, kind: MomentKind) -> bool {
+    let mut child = None;
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let age = |id: usize| world.person(id).age(world.month());
+        let there = child.filter(|&id| world.alive(id) && age(id) < 16);
+        let leaving = (kind == MomentKind::Goodbye).then(|| left_behind(world));
+        let next = leaving.flatten().or(there).or_else(|| {
+            let mut lives = (0..world.town_count()).flat_map(|town| world.residents(town));
+            lives.find(|&id| age(id) == 6 && world.person(id).parents.is_some())
+        });
+        let Some(id) = next else {
+            sim.skip_days(MONTH);
+            continue;
+        };
+        if child != next {
+            follow(sim, next);
+            child = next;
+        }
+        while let Some(asked) = sim.world().moment_kind(id) {
+            if asked == kind {
+                return true;
+            }
+            let _ = Command::Answer(id, None).run(sim.world_mut());
+        }
+        if sim.world().year_due(id) {
+            let _ = Command::Year(id, 0).run(sim.world_mut());
+        }
+        sim.skip_days(1);
+    }
+    false
+}
+
+/// The child who tonight sees a friend's family go: few leave, so a copy of the island lives the
+/// last day of the month first.
+fn left_behind(world: &World) -> Option<usize> {
+    if !(world.tick() / 24 + 1).is_multiple_of(MONTH) {
+        return None;
+    }
+    let mut night = world.clone();
+    night.advance_day();
+    let campaign = night.campaign()?;
+    let mut told = campaign.events().skip(world.campaign()?.events().count());
+    let answers = |event: &strata_sim::campaign::Event| {
+        let cause = event.cause.and_then(|cause| campaign.event(cause));
+        event.kind == EventKind::Choice
+            && cause.is_some_and(|cause| cause.kind == EventKind::Relocation)
+    };
+    told.find(|event| answers(event))
+        .and_then(|event| event.actors.first().copied())
+}
+
 /// Whose mind a capture shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Whose {
@@ -174,6 +268,10 @@ pub enum Whose {
     Burdened,
     /// Whoever's memories take the longest to read.
     Memories,
+    /// Of the children who already have a character, the one with the most to tell.
+    Child,
+    /// Whom two things pull apart, and who feels the most besides.
+    Torn,
 }
 
 impl Whose {
@@ -184,11 +282,13 @@ impl Whose {
             "mente:calma" => Self::Calm,
             "mente:carga" => Self::Burdened,
             "mente:recuerdos" => Self::Memories,
+            "mente:infancia" => Self::Child,
+            "mente:dilema" => Self::Torn,
             _ => return None,
         })
     }
 
-    /// The adult who fits best, or the first one when nobody does.
+    /// The adult (or child) who fits best, or the first one when nobody does.
     pub fn of(self, world: &World) -> Option<usize> {
         let campaign = world.campaign()?;
         let measure = |id: usize| -> Option<usize> {
@@ -205,17 +305,19 @@ impl Whose {
                 Self::Burdened => (page.feelings.len() > 2)
                     .then(|| campaign.mind(id).map(|mind| mind.stress.into()))
                     .flatten(),
-                Self::Memories => {
+                Self::Torn => page.pull.map(|_| page.feelings.len()),
+                Self::Memories | Self::Child => {
                     let long = page.memories.iter().map(|memory| memory.text.len());
                     Some(long.sum())
                 }
             }
         };
-        let adults = world
+        let ages = if self == Self::Child { 6..13 } else { 18..200 };
+        let those = world
             .people()
             .map(|(id, _)| id)
-            .filter(|&id| world.alive(id) && world.person(id).age(world.month()) >= 18);
-        let found = adults.filter_map(|id| Some((measure(id)?, std::cmp::Reverse(id))));
+            .filter(|&id| world.alive(id) && ages.contains(&world.person(id).age(world.month())));
+        let found = those.filter_map(|id| Some((measure(id)?, std::cmp::Reverse(id))));
         let best = found.max().map(|(_, id)| id.0);
         best.or_else(|| first_adult(world))
     }
@@ -278,6 +380,11 @@ mod tests {
         let keys = [
             "ascenso",
             "oficio",
+            "enfermo",
+            "culpa",
+            "reto",
+            "burla",
+            "despedida",
             "acusacion",
             "gravamen",
             "vecino",

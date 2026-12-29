@@ -32,7 +32,8 @@ const SURPRISES: u32 = 1 << 7;
 const CHILDHOOD: u32 = 1 << 8;
 const DRIVE: u32 = 1 << 9;
 const ERA_STEPS: u32 = 1 << 10;
-const TIES: u32 = 1 << 11;
+const CHILDHOOD_SURPRISES: u32 = 1 << 12;
+const TIES: u32 = 1 << 14;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -133,6 +134,7 @@ fn a_long_game_with_the_layer_round_trips() {
             choices: true,
             surprises: true,
             childhood: true,
+            childhood_surprises: true,
             drive: true,
             era_steps: true,
             ties: true,
@@ -156,6 +158,7 @@ fn a_long_game_with_the_layer_round_trips() {
         | CHILDHOOD
         | DRIVE
         | ERA_STEPS
+        | CHILDHOOD_SURPRISES
         | TIES;
     assert_eq!(word(&bytes, OPTIONAL + 4), all);
     assert_eq!(word(&bytes, OPTIONAL + 8), PSYCHE_LEVEL);
@@ -165,7 +168,7 @@ fn a_long_game_with_the_layer_round_trips() {
     let campaign = back.campaign().unwrap();
     assert!(campaign.necessity_enabled() && campaign.psyche_enabled());
     assert!(campaign.goods_enabled() && campaign.surprises_enabled());
-    assert!(campaign.childhood_enabled());
+    assert!(campaign.childhood_enabled() && campaign.childhood_surprises_enabled());
     assert_eq!(replay::encode(&back), bytes);
 }
 
@@ -173,8 +176,10 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Bit 3 waits for its layer, and from 12 on nobody has asked for one.
-    for bit in (0..32).filter(|bit| 1 << bit == HOLDINGS || 1 << bit > TIES) {
+    // Bits 3, 11 and 13 wait for their layers, and from 15 on nobody has asked for one.
+    let known = |bit: u32| 1u32 << bit <= TIES && ![3, 11, 13].contains(&bit);
+    assert!(!known(HOLDINGS.trailing_zeros()));
+    for bit in (0..32).filter(|&bit| !known(bit)) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

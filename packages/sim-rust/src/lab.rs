@@ -396,6 +396,12 @@ pub const LAYERS: &[Layer] = &[
         "Lazos: a quién se visita, qué se hace con esa persona y cuánto dura una amistad",
         []
     ),
+    layer!(
+        "childhood_surprises",
+        childhood_surprises,
+        "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
+        ["childhood"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -456,6 +462,7 @@ impl CampaignOptions {
         surprises: false,
         psyche: false,
         childhood: false,
+        childhood_surprises: false,
         drive: false,
         era_steps: false,
         ties: false,
@@ -549,13 +556,15 @@ impl CampaignOptions {
     }
 }
 
-/// Parse a rule set: `all`, `none`, or comma-separated layers; `-name` removes one (and whatever
-/// needs it), `+name` or a bare name adds one (and whatever it needs). Items apply left to right.
+/// Parse a rule set: `all`, `none`, `game` (what a new game starts with) or comma-separated layers;
+/// `-name` removes one (and whatever needs it), `+name` or a bare name adds one (and whatever it
+/// needs). Items apply left to right.
 pub fn parse_rules(spec: &str) -> Result<CampaignOptions, String> {
     let mut options = CampaignOptions::NONE;
     for item in spec.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         options = match item {
             "all" => CampaignOptions::ALL,
+            "game" => CampaignOptions::GAME,
             "none" => CampaignOptions::NONE,
             _ => match item.strip_prefix('-') {
                 Some(name) => options.with(name, false)?,
@@ -855,6 +864,9 @@ mod tests {
         assert!(!o.has("trade"));
         assert_eq!(parse_rules("all").unwrap(), CampaignOptions::ALL);
         assert_eq!(parse_rules("").unwrap(), CampaignOptions::NONE);
+        assert_eq!(parse_rules("game").unwrap(), CampaignOptions::GAME);
+        let minds = parse_rules("game,psyche").unwrap();
+        assert!(minds.psyche && minds.with("psyche", false).unwrap() == CampaignOptions::GAME);
         let o = parse_rules("all,-justice").unwrap();
         assert!(!o.has("justice") && !o.has("rumors") && o.has("state") && o.has("floods"));
         assert!(parse_rules("nope").is_err());

@@ -251,7 +251,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
   `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
 - Childhood (`campaign/childhood.rs` + `childhood/{play,upbringing}.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
-  command tags 220-221, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
+  command tags 220-221 and 223, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
   expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
   `carry_on` goes on as the family's next child, here already or born within `waitDays`, else the youngest relative, else the town's
   next birth (`World::expecting` says whom it waits for). Children play with someone near their age: friends, and fights. The chronicle
@@ -259,7 +259,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   chores from 8 on are spent at a parent's work (leaning «Acompañar al trabajo», `atWork` in `years.json`) and are a head start in that trade
   (`head_start`). At 16 the followed life chooses its first trade (`moments/trade.rs`, `MomentKind::FirstTrade`: once a life, never delegated):
   it already holds the one character took, and the answer changes it. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
-  under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, captures `--panel cuna` and `--panel oficio`.
+  under `--decisiones`. `expect_next(town)` (tag 223) waits for a town's next birth, whoever the mother: at the founding no home expects a child yet. The
+  start menu picks how a first life begins (`menu::Beginning`; shown only when `Title::births`). Panel: `packages/panels/src/cradle.rs`, captures
+  `--panel cuna|espera|nacido` and `--panel oficio`.
+- Surprises of childhood (`campaign/moments/young.rs` + `young/{data,acts}.rs`, `data/people/childhood_surprises.json`, option
+  `childhood_surprises`, second flag word, bit 12, command tag 222, stream `campaign.young`, needs childhood): five kinds of moment that only come from
+  5 to 15 (`MomentKind::YOUNG`; `ALL` keeps those of a grown life and `COUNT` is both): a parent falls ill, the blame for a sibling's fight, a
+  dare, a bully, a friend's family that leaves. Each starts from something that happened that day and is gathered in `young_evening`, after
+  departures and before `psyche_day`; three throws for each, whoever it is, and a kind rests per child. Residents answer by their traits, with
+  the same effects. A blocked answer that character would give becomes the plain one (`act_young`). Leaving a kind to character is tag 222
+  (`person << 4 | place << 1 | on`). How a dare or a bully marks a temperament belongs to `psyche`. **Off in the game and out of `all`**; on with
+  `--decisiones`, captures `--panel enfermo|culpa|reto|burla|despedida`.
 - Flour, bread and beer (`campaign/goods.rs` + `goods/{making,homes,lending,houses,neighbours,workshops,orders,view}.rs`,
   `data/world/goods_rules.json`, option `goods`, second flag word, bit 4, command tags 218-219, event `Goods`; turns on `hands`,
   `careers`, `discoveries`, `letters`, `ecology` and `economy`): nobody has an oven at the founding and every home boils its grain, which
@@ -292,21 +302,26 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
   what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
   `--mente` starts the game with it: the life panel gains the tab «Mente» (`panels/src/mind.rs`), whose words all come from
-  `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read.
+  `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
+  Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands; to be
+  measured again) it halved riots and protests through what feelings make people do with their week (saving and helping are the largest known part; how they act is only partly known) and costs about +60 % of a century's time (+57 to
+  +69 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
+  feelings, crises and friendships. No frozen save carries it yet: one is frozen with the first level switched on in new games, and from then on a
+  change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
-  word, bit 11, command tags 223-225, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
+  word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
   the visitor until that is `enough`, then to the next; warmth fades half as fast as a grudge; nobody visits a rival. A week with someone is
   an `Act` (talk, confide, comfort a real trouble, gift...): residents take the one that fits (`week_act`), and the followed life orders them with
   `World::talk`, each paid with a week of its year (`choices` needed), and picks up to three with `World::see`, who come first until each is
   won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`):
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
-  trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 225 leaves them to character. `strata-report --ties --live N` counts
+  trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
   friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-28, by the user's decision; the player's side comes with `--decisiones`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps` and 11 `ties`; 3 `holdings` and 12 (the surprises of childhood, with tag 222) are spoken for. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 12 `childhood_surprises` and 14 `ties`; 11 `provision` and 13 `temper` are spoken for by the credit branch and 3 by `holdings` (its command tags 222-225 need others: 224-227 are free). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -398,7 +413,7 @@ change tick semantics.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
-  [--rules all] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
+  [--rules all|game|game,psyche] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
   (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
   map, which every baseline before 2026-12-23 used.
 - In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.

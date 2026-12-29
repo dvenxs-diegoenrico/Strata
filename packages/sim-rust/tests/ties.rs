@@ -25,7 +25,7 @@ fn a_save_remembers_the_layer() {
     for (options, on) in [(ON, true), (OFF, false)] {
         let world = game(5, 3, options);
         let bytes = replay::encode(&world);
-        assert_eq!(word(&bytes) >> 11 & 1 == 1, on);
+        assert_eq!(word(&bytes) >> 14 & 1 == 1, on);
         let (restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         assert_eq!(restored.campaign().unwrap().ties_enabled(), on);

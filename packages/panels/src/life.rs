@@ -205,6 +205,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         ),
         Tone::Muted,
     );
+    if let Some(text) = crate::cradle::cared_by(world, id) {
+        sheet.line(text, Tone::Accent);
+    }
     if let Some(text) = table(world, campaign, id) {
         sheet.line(text, Tone::Muted);
     }
