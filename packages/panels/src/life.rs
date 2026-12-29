@@ -189,6 +189,14 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     let health = life
         .death
         .map(|cause| format!("Falleció por {}", cause.name()))
+        .or_else(|| {
+            // What goes about the town is kept apart from an illness of one's own.
+            let case = campaign.outbreak_case(id)?;
+            Some(case.disease.map_or_else(
+                || "En cama por el brote".into(),
+                |(_, disease)| format!("En cama: {disease}"),
+            ))
+        })
         .or_else(|| life.condition.map(|condition| condition.name().into()))
         .unwrap_or_else(|| {
             if life.practitioner {

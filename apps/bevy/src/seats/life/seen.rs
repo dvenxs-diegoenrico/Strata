@@ -6,6 +6,7 @@ use strata_sim::demo_world::World;
 
 use super::super::set::{Actor, Gesture};
 use super::FRESH;
+use crate::kit::ailments::Ailment;
 use crate::kit::figures::Trade;
 use crate::people::Kit;
 use crate::scenery::{self, Point};
@@ -199,13 +200,18 @@ impl<'a> Seen<'a> {
             .collect()
     }
 
+    /// What someone is ill of: something of their own or what goes about the town.
+    pub fn ill(&self, id: usize) -> Option<Ailment> {
+        Ailment::of(self.campaign, id)
+    }
+
     /// Someone of the town who is ill, their own first.
     pub fn patient(&self) -> Option<usize> {
-        let ill = |id: &usize| {
-            self.campaign
-                .life(*id)
-                .is_some_and(|life| life.condition.is_some())
+        let hurt = |id: usize| {
+            let life = self.campaign.life(id);
+            life.is_some_and(|life| life.condition.is_some())
         };
+        let ill = |id: &usize| self.ill(*id).is_some() || hurt(*id);
         self.household()
             .into_iter()
             .find(ill)

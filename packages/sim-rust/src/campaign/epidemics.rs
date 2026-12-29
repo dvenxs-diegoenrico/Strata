@@ -57,6 +57,14 @@ pub struct EpidemicWatch {
     pub quarantine: bool,
 }
 
+/// Someone sick in an outbreak.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OutbreakCase {
+    pub town: usize,
+    /// Its id and its name, in games whose outbreaks have one.
+    pub disease: Option<(&'static str, &'static str)>,
+}
+
 #[derive(Debug, Clone)]
 pub(super) struct Outbreak {
     town: usize,
@@ -173,6 +181,24 @@ impl Campaign {
     pub fn epidemic_cases(&self, town: usize) -> Vec<usize> {
         let outbreak = self.outbreaks.iter().find(|o| o.town == town);
         outbreak.map_or_else(Vec::new, |o| o.cases.keys().copied().collect())
+    }
+
+    /// The outbreak a person is down with today, if any. An illness of their own is `Resident::condition`.
+    pub fn outbreak_case(&self, person: usize) -> Option<OutbreakCase> {
+        let mut outbreaks = self.outbreaks.iter();
+        let outbreak = outbreaks.find(|o| o.cases.contains_key(&person))?;
+        Some(OutbreakCase {
+            town: outbreak.town,
+            disease: self.outbreak_disease(outbreak.town),
+        })
+    }
+
+    /// The named disease of the outbreak a town has or is warned of: its id and its name. None
+    /// too in games whose outbreaks have no name.
+    pub fn outbreak_disease(&self, town: usize) -> Option<(&'static str, &'static str)> {
+        let outbreak = self.outbreaks.iter().find(|o| o.town == town)?;
+        let disease = outbreak.disease?;
+        Some((super::disease_ids()[disease], Self::disease_name(disease)))
     }
 
     pub fn epidemic_watch(&self, town: usize) -> Option<EpidemicWatch> {

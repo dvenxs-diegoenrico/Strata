@@ -116,7 +116,7 @@ pub fn era_fingerprint() -> u32 {
 pub fn era_fingerprint_known(fingerprint: u32) -> bool {
     fingerprint == era_fingerprint() || era_set::set_for(fingerprint).is_some()
 }
-pub use epidemics::{EpidemicTotals, EpidemicWatch};
+pub use epidemics::{EpidemicTotals, EpidemicWatch, OutbreakCase};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;

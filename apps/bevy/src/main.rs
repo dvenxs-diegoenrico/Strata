@@ -643,6 +643,12 @@ fn capture_frame(
     }
     if let Some(scene) = capture.scene.take() {
         stage.only = Some(scene);
+        // An illness is over in days: the clock waits while its picture is taken.
+        let sickbed = seats::Act::Life(seats::life::Scene::Sickbed);
+        let outbreak = seats::Act::Rule(seats::rule::Scene::Sickness);
+        if scene == sickbed || scene == outbreak {
+            clock.set_speed(0);
+        }
     }
     // These live on to where there is something to tell.
     if matches!(capture.panel, Some(Kind::Stories | Kind::Ending)) {
@@ -666,7 +672,13 @@ fn capture_frame(
     if let Some(kind) = capture.panel.take() {
         if kind == Kind::Life && !capture.cradles {
             let whose = capture.mind.unwrap_or(Whose::First);
-            if let Some(person) = whose.of(sim.world()) {
+            // A sickbed is looked for where somebody lies ill, those of an outbreak first.
+            let abed = matches!(
+                stage.only,
+                Some(seats::Act::Life(seats::life::Scene::Sickbed))
+            );
+            let sick = abed.then(|| seats::life::abed(sim.world())).flatten();
+            if let Some(person) = sick.or_else(|| whose.of(sim.world())) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
                 let _ = Command::Follow(person).run(sim.world_mut());
             }

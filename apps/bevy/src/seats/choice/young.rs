@@ -5,7 +5,7 @@ use crate::scenery::Point;
 use crate::seats::furniture::{Thing, TABLE};
 use crate::seats::ground::Ground;
 use crate::seats::life::props::form;
-use crate::seats::life::{furnished, in_bed, Seen, COT, COT_YAW};
+use crate::seats::life::{care, furnished, in_bed, Seen, COT, COT_YAW};
 use crate::seats::room::Use;
 use crate::seats::set::{toward, Gesture, Prop, Set};
 use strata_sim::demo_world::TOWN_NAMES;
@@ -33,6 +33,9 @@ pub fn sick_parent(seen: &Seen, parent: usize, option: Option<usize>) -> Set {
     board.thing(Thing::Bed, COT, COT_YAW);
     if seen.alive(parent) {
         board.own(in_bed(seen, parent, COT, COT_YAW));
+        for prop in care(seen, parent) {
+            board.put(prop);
+        }
         board.name(parent, [COT[0], 0.0, COT[2] + 0.03], "");
     }
     let places = if option.is_some() {

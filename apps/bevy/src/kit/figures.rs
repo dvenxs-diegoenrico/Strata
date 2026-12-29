@@ -2,6 +2,7 @@
 //! head, identity from hair or headwear, clothing and one defining tool). One `Look` describes a
 //! person: skin, hair, clothes, headwear and what they carry; `figure` builds it. They are drawn
 //! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
+use super::ailments::{self, Ailment};
 use super::tools::{self, U};
 use super::{Builder, Frame, Model, Point};
 use crate::relief::ReliefMesh;
@@ -56,6 +57,8 @@ struct Look {
     era: u8,
     /// Hurt in an accident: a bandage round the head and an arm in a sling.
     wounded: bool,
+    /// Ill, and of what.
+    ill: Option<Ailment>,
     /// Whoever rules the town: the first eras put a circlet and a robe on them, the later ones
     /// a sash and a chain of office over what everyone wears.
     rules: bool,
@@ -83,6 +86,7 @@ const PLAIN: Look = Look {
     overall: false,
     era: 1,
     wounded: false,
+    ill: None,
     rules: false,
     carries: false,
     tool: None,
@@ -110,6 +114,16 @@ pub enum Arms {
     Read,
     /// Hands together at the breast: praying.
     Pray,
+    /// Both arms over the belly.
+    Belly,
+    /// Arms round oneself, against the cold.
+    Hug,
+    /// A cloth to the mouth and a hand on the chest: coughing.
+    Cough,
+    /// The back of a hand on the brow.
+    Brow,
+    /// One hand scratching the other arm.
+    Scratch,
 }
 
 /// What a villager has in their hands, when it is not the tool of their trade.
@@ -303,8 +317,10 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         0.0
     };
     let bald = age >= 60 && !look.long_hair;
-    let skin = b.color(&format!("skin_{}", look.skin));
-    let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
+    // The blood leaves the face of some of the sick.
+    let pale = look.ill.is_some_and(Ailment::pale);
+    let [skin, skin_shade] = if pale { ["_light", ""] } else { ["", "_shade"] }
+        .map(|tone| b.color(&format!("skin_{}{tone}", look.skin)));
     let hair = b.color(look.hair);
     let cloth = b.color(&format!("cloth_{}", look.cloth));
     let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
@@ -552,6 +568,10 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         solid(b, 0.0, 5.9, 2.0, 1.3, 1.3, 0.35, gold);
         solid(b, 0.0, 6.2, 2.15, 0.7, 0.7, 0.3, bright);
     }
+    let pen = ailments::pen(look.size, bob);
+    if let Some(ill) = look.ill {
+        ailments::on_body(b, &pen, ill, look.dye, pose.lie);
+    }
     let torso_to = b.mesh.positions.len();
     let mut held = 0..0;
     // Arms. By default the left swings against the left leg and the right holds the tool and
@@ -577,6 +597,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         );
         b.beam(at(elbow), at(hand), 1.15 * k, skin);
         b.beam(at(hand), at(step(hand, 0.95)), 1.5 * k, skin_light);
+        if let Some(ill) = look.ill {
+            ailments::on_arm(b, k, ill, at(elbow), at(hand));
+        }
     };
     let left_up = matches!(pose.arms, Arms::BothUp);
     let right_up = matches!(pose.arms, Arms::BothUp | Arms::RightUp);
@@ -602,6 +625,39 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 reach_to(b, side, [side * 3.3, 6.8, 1.5], [side * 0.45, 8.3, 2.5]);
             }
         }
+        Arms::Belly => {
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.9, 6.4, 1.2], [side * 1.1, 5.7, 2.5]);
+            }
+        }
+        Arms::Hug => {
+            // Each hand on the other arm.
+            for side in [-1.0, 1.0] {
+                let over = 0.5 * side;
+                reach_to(
+                    b,
+                    side,
+                    [side * 3.4, 6.5 + over, 2.3],
+                    [-side * 1.7, 7.4 + over, 2.9 + 0.5 * over],
+                );
+            }
+        }
+        Arms::Cough => {
+            reach_to(b, -1.0, [-3.5, 6.5, 1.5], [-0.9, 7.4, 2.5]);
+            reach_to(b, 1.0, [3.6, 7.7, 2.0], [0.9, 9.9, 3.1]);
+            let cloth = b.color("bone");
+            solid(b, 0.35, 9.7, 3.0, 1.9, 1.3, 0.8, cloth);
+            solid(b, 0.75, 8.8, 3.2, 1.0, 1.1, 0.5, cloth);
+        }
+        Arms::Brow => {
+            reach_to(b, -1.0, [-3.6, 6.0, 1.0], [-2.0, 5.0, 2.7]);
+            reach_to(b, 1.0, [3.7, 9.4, 2.2], [1.7, 12.6, 3.1]);
+        }
+        Arms::Scratch => {
+            let rub = 0.8 * pose.swing;
+            reach_to(b, -1.0, [-3.5, 6.3, 1.4], [-1.6, 6.5, 3.6]);
+            reach_to(b, 1.0, [3.3, 6.9, 1.9], [-0.7 - rub, 7.6, 3.5 + 0.2 * rub]);
+        }
         _ if left_up => {
             let low = 1.6 * pose.swing;
             reach_to(
@@ -624,11 +680,29 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             && !pose.perch
             && !matches!(
                 pose.arms,
-                Arms::Face | Arms::Read | Arms::Pray | Arms::Offer
+                Arms::Face
+                    | Arms::Read
+                    | Arms::Pray
+                    | Arms::Offer
+                    | Arms::Belly
+                    | Arms::Hug
+                    | Arms::Cough
+                    | Arms::Brow
+                    | Arms::Scratch
             )
     });
     match (pose.arms, tool) {
-        (Arms::Face | Arms::Read | Arms::Pray, _) => {}
+        (
+            Arms::Face
+            | Arms::Read
+            | Arms::Pray
+            | Arms::Belly
+            | Arms::Hug
+            | Arms::Cough
+            | Arms::Brow
+            | Arms::Scratch,
+            _,
+        ) => {}
         (Arms::Offer, _) => {
             reach_to(b, 1.0, [3.4, 6.8, 1.5], [2.8, 7.6, 3.5]);
             let coin = b.color("pale_gold");
@@ -771,7 +845,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             );
         }
     }
-    if look.long_hair || look.size < 0.9 {
+    if (look.long_hair || look.size < 0.9) && !pale {
         // A little color in the cheeks of women and children.
         let blush = b.color("cloth_madder_light");
         for side in [-1.0, 1.0] {
@@ -829,6 +903,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             0.5 * k,
             linen,
         );
+    }
+    if let Some(ill) = look.ill {
+        ailments::on_head(b, &pen, ill, skin_shade);
     }
     let hat = b.color(look.hat_color);
     match look.hat {
@@ -1031,6 +1108,8 @@ pub struct Villager {
     pub age: u32,
     /// Carrying a wound: bandaged.
     pub wounded: bool,
+    /// Ill, and of what.
+    pub ill: Option<Ailment>,
     /// Whether they rule a town: it shows whatever their trade.
     pub rules: bool,
 }
@@ -1047,6 +1126,7 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         age: who.age,
         era: who.era,
         wounded: who.wounded,
+        ill: who.ill,
         rules: who.rules,
         // Old men let their beards grow.
         beard: !who.female && who.age >= 66,
@@ -1240,6 +1320,10 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
             look.hat = Hat::Cap;
             look.hat_color = "warm_charcoal";
         }
+    }
+    if who.ill.is_some() && !matches!(look.hat, Hat::Hood | Hat::Scarf) {
+        // Nobody keeps a hat on over a fever.
+        look.hat = Hat::None;
     }
     match who.holds {
         Hold::Own => {}
@@ -1981,8 +2065,22 @@ const SAMPLE: Villager = Villager {
     era: 1,
     age: 30,
     wounded: false,
+    ill: None,
     rules: false,
 };
+
+/// Someone with an illness, for the catalog.
+pub(super) fn sick(b: &mut Builder, ill: Ailment, pose: Pose) {
+    let female = matches!(ill, Ailment::Flux | Ailment::Pox | Ailment::Plague);
+    let who = Villager {
+        ill: Some(ill),
+        female,
+        skin: if female { "b" } else { "c" },
+        cloth: ["moss", "indigo", "madder"][ill as usize % 3],
+        ..SAMPLE
+    };
+    villager(b, &who, pose);
+}
 
 fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {
     let who = Villager {
@@ -2044,6 +2142,7 @@ pub const AGES: &[Model] = &[
         build: |b| {
             let who = Villager {
                 wounded: true,
+                ill: None,
                 ..SAMPLE
             };
             villager(b, &who, Pose::REST);

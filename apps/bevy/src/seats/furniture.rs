@@ -1,5 +1,6 @@
 //! What stands indoors, as each era makes it. The same table is split logs, turned wood, steel
 //! tube or a white shell; what lies on it says how the home is doing.
+use crate::kit::ailments;
 use crate::scenery::Builder;
 
 mod bakehouse;
@@ -84,6 +85,22 @@ pub enum Thing {
     Tub(bool),
     /// So many casks, up to `CELLAR`.
     Casks(u8),
+    /// A basin of water with a cloth over its rim, for a fever.
+    Basin,
+    /// A pail and a jug, for the flux.
+    Pail,
+    /// Salves and a roll of linen, for the pox.
+    Salves,
+    /// Live coals against the cold of the lungs.
+    Brazier,
+    /// Mosquitoes in the air.
+    Gnats,
+    /// Still water and what it breeds.
+    Pool,
+    /// Rats at the grain.
+    Rats,
+    /// Dirty water and a pail tipped into it.
+    Foul,
     /// The volcano, as it is seen from the houses.
     Peak,
 }
@@ -167,6 +184,11 @@ impl Thing {
                 | Thing::Trough
                 | Thing::Boiler(true)
                 | Thing::Tub(true)
+                | Thing::Brazier
+                | Thing::Gnats
+                | Thing::Pool
+                | Thing::Rats
+                | Thing::Foul
         )
     }
 
@@ -216,6 +238,14 @@ impl Thing {
             Thing::Map => map(b, &make),
             Thing::Books(count) => books(b, &make, count),
             Thing::Tide => tide(b),
+            Thing::Basin => ailments::basin(b, make.metal),
+            Thing::Pail => ailments::pail(b, make.leg, make.metal),
+            Thing::Salves => ailments::salves(b, make.leg),
+            Thing::Brazier => ailments::brazier(b),
+            Thing::Gnats => ailments::gnats(b, [0.0; 3], 0.045),
+            Thing::Pool => ailments::pool(b),
+            Thing::Rats => ailments::rats(b),
+            Thing::Foul => ailments::foul(b),
             Thing::Peak => peak(b),
             Thing::Lore(field, full) => lore(b, &make, field, full),
         }

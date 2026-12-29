@@ -1,15 +1,13 @@
 //! What comes upon a town: water, fire, sickness and the mountain, with what has been done about
 //! it, and a town with nobody left.
-use super::super::furniture::{Thing, BED};
+use super::super::furniture::Thing;
 use super::super::ground::Ground;
-use super::super::life::props::{building, form, outdoors, thing};
+use super::super::life::props::{form, outdoors, thing};
 use super::super::set::{toward, Actor, Gesture, Prop, Set, What};
 use super::people::{eye, outside, person, worker};
 use super::Reign;
 use crate::kit::figures::{Hold, Trade};
 use crate::scenery::Home;
-
-const HALF: f32 = std::f32::consts::FRAC_PI_2;
 
 /// People going from one side to the other with what they can carry.
 fn carriers(reign: &Reign, from: f32, to: f32, z: f32, count: usize) -> Vec<Actor> {
@@ -123,61 +121,6 @@ pub fn fire(reign: &Reign) -> Set {
     }
     watching(reign, &mut actors, [-0.12, 0.0, 0.05], [0.2, 0.0, 0.0]);
     outside(props, actors, eye([0.02, 0.085, -0.08], 0.56, 0.3))
-}
-
-/// The sick of the town in the open, whoever heals, and the rope that keeps the rest away.
-pub fn sickness(reign: &Reign) -> Set {
-    let host = &reign.host;
-    let closed = reign
-        .campaign
-        .epidemic_watch(reign.town)
-        .is_some_and(|watch| watch.quarantine);
-    let mut props = outdoors(host, Ground::Yard, true);
-    props.push(Prop::kit(
-        building(host, "chapel"),
-        [-0.2, 0.0, -0.42],
-        0.25,
-    ));
-    let mut ill = reign.campaign.epidemic_cases(reign.town);
-    ill.retain(|&id| Some(id) != reign.ruler && reign.living.contains(&id));
-    ill.truncate(4);
-    let beds = ill.len().max(2);
-    let mut actors = Vec::new();
-    for (n, (x, z)) in [(-0.14, 0.02), (0.02, 0.02), (-0.1, -0.075), (0.06, -0.075)]
-        .into_iter()
-        .take(beds)
-        .enumerate()
-    {
-        props.push(thing(host, Thing::Bed, [x, 0.0, z], HALF));
-        if let Some(&id) = ill.get(n) {
-            let at = [x, BED + 0.001, z];
-            actors.push(person(
-                reign,
-                id,
-                Gesture::Sleep,
-                at,
-                HALF + std::f32::consts::PI,
-            ));
-        }
-    }
-    props.push(thing(host, Thing::Shelf(true), [0.155, 0.0, -0.12], -0.3));
-    props.push(Prop::kit(form(host, "prop_lamp"), [-0.24, 0.0, -0.08], 0.0));
-    let healers = reign
-        .best_at(Trade::Medicine)
-        .filter(|id| !ill.contains(id));
-    let mut well = healers.zip([
-        ([-0.045, 0.0, -0.028], Gesture::Talk),
-        ([0.125, 0.0, -0.05], Gesture::Read),
-        ([0.24, 0.0, 0.05], Gesture::Grieve),
-    ]);
-    for (id, (at, gesture)) in well.by_ref() {
-        actors.push(worker(reign, id, gesture, at, -at[0] * 3.0));
-    }
-    if closed {
-        props.push(Prop::kit("disaster_quarantine", [0.18, 0.0, 0.02], 0.0));
-    }
-    watching(reign, &mut actors, [0.25, 0.0, -0.03], [0.0, 0.0, 0.03]);
-    outside(props, actors, eye([0.02, 0.07, -0.06], 0.6, 0.38))
 }
 
 /// The mountain smoking behind the houses, and whether anyone is leaving.

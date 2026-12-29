@@ -17,6 +17,7 @@ use strata_sim::terrain::Terrain;
 
 use crate::atlas::Atlas;
 use crate::kit;
+use crate::kit::ailments::Ailment;
 use crate::kit::figures::{self as cast, Trade, Villager};
 use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::kit::{gestures, motion};
@@ -126,6 +127,8 @@ pub struct Kit {
     pub age: u8,
     /// Carrying a wound from an accident.
     pub wounded: bool,
+    /// Ill, and of what: something of their own or what goes about the town.
+    pub ill: Option<Ailment>,
     /// The era whose clothes they wear (`scenery::look_of`): the island's, once they have
     /// changed into them (`renewal::clothes`).
     pub era: u8,
@@ -203,6 +206,10 @@ impl Kit {
                 && life.is_some_and(|life| {
                     matches!(life.condition, Some(strata_sim::campaign::Condition::Wound))
                 }),
+            ill: world
+                .campaign()
+                .filter(|_| !past)
+                .and_then(|campaign| Ailment::of(campaign, id)),
             character: scatter(id) as usize % WOMEN.len(),
             trade: world
                 .campaign()
@@ -212,6 +219,11 @@ impl Kit {
                     Trade::of_track(strata_sim::campaign::track_name(usize::from(job.track)))
                 }),
         }
+    }
+
+    /// Whether they are too ill, or too hurt, to be about.
+    pub fn poorly(&self) -> bool {
+        self.ill.is_some() || self.wounded
     }
 
     fn name(&self) -> &'static str {
@@ -246,6 +258,7 @@ impl Kit {
             era: self.era,
             age: u32::from(self.age),
             wounded: self.wounded,
+            ill: self.ill,
             rules: false,
         }
     }
@@ -756,7 +769,7 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             let home = life.household % (doors.len() + outlying.len()).max(1);
             if let Some(&(door, well)) = home.checked_sub(doors.len()).and_then(|n| outlying.get(n))
             {
-                let (errand, act) = hamlet_day(life, id, door, well);
+                let (errand, act) = hamlet_day(life, kit.poorly(), id, door, well);
                 plans.push(Plan {
                     id,
                     town,
@@ -773,7 +786,7 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             };
             let plaza = around(hall, PLAZA + 0.04 * (k % 3) as f32, angle_of(id));
             let facing_hall = hall;
-            let errand = if life.condition.is_some() {
+            let errand = if kit.poorly() {
                 Errand::Stay {
                     at: door,
                     pose: Pose::Ill,
@@ -935,6 +948,7 @@ pub const MOURNERS: usize = 2;
 /// at their own door.
 pub fn hamlet_day(
     life: &strata_sim::campaign::Life,
+    poorly: bool,
     id: usize,
     door: Point,
     well: Point,
@@ -944,7 +958,7 @@ pub fn hamlet_day(
         pose,
         facing: well,
     };
-    if life.condition.is_some() {
+    if poorly {
         return (at_door(Pose::Ill), Act::Plain);
     }
     if life.hunger >= 40 {
@@ -1298,7 +1312,11 @@ pub fn crowd_mesh(
             let field = matches!(plan.errand, Errand::Rows { .. });
             // The kit's figure, with their own skin, hair and dye, dressed by trade and task
             // and posed by what the simulation says they are doing.
-            let pose = villager_pose(&moment, field, seconds, plan.id, plan.act);
+            let pose = match moment.pose {
+                // Each illness has its own way of sitting on a doorstep.
+                Pose::Ill => gestures::ill_with(beat(seconds, plan.id, 3.0), plan.kit.ill),
+                _ => villager_pose(&moment, field, seconds, plan.id, plan.act),
+            };
             let mut part = Builder::new(palette);
             let mut who = plan.kit.villager(field);
             who.holds = match plan.act {
@@ -1793,6 +1811,7 @@ mod tests {
                     child: false,
                     age: 30,
                     wounded: false,
+                    ill: None,
                     era: AGRARIAN,
                     character,
                     trade: Trade::None,
@@ -1842,6 +1861,7 @@ mod tests {
                         child: false,
                         age: 30,
                         wounded: false,
+                        ill: None,
                         era: AGRARIAN,
                         character: 0,
                         trade: Trade::None,
@@ -1900,7 +1920,7 @@ mod tests {
             // Everyone stays within reach of their town.
             let d = scenery::sub(moment.at, hall);
             assert!((d[0] * d[0] + d[2] * d[2]).sqrt() < 6.0);
-            if life.condition.is_some() {
+            if plan.kit.poorly() {
                 assert!(matches!(
                     plan.errand,
                     Errand::Stay {
@@ -1910,7 +1930,7 @@ mod tests {
                 ));
             }
             if matches!(life.activity, Activity::Work | Activity::Thrift)
-                && life.condition.is_none()
+                && !plan.kit.poorly()
                 && !life.received_ration
                 && life.hunger < 40
                 && !places.fields[plan.town].is_empty()
@@ -1998,6 +2018,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::None,
@@ -2058,6 +2079,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::None,
@@ -2198,6 +2220,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::Craft,
@@ -2306,6 +2329,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::None,
@@ -2360,6 +2384,7 @@ mod tests {
         // A wound shows.
         let hurt = Kit {
             wounded: true,
+            ill: None,
             ..kit
         };
         assert!(build(&hurt).positions.len() > build(&kit).positions.len());
@@ -2378,6 +2403,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::None,
@@ -2639,6 +2665,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::None,
@@ -2724,7 +2751,7 @@ mod tests {
             let Some(life) = campaign.life(id) else {
                 continue;
             };
-            let (errand, act) = hamlet_day(life, id, home, well);
+            let (errand, act) = hamlet_day(life, life.condition.is_some(), id, home, well);
             seen.insert(format!("{act:?}"));
             match errand {
                 Errand::Stay { at, .. } => assert!(near(at)),
@@ -2870,6 +2897,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era: AGRARIAN,
             character: 0,
             trade: Trade::None,

@@ -7,6 +7,7 @@
 //! a house is about 0.24 wide. `sheet` lays a whole group out on a plate for the catalog renders
 //! (`--captura x.png --catalogo <grupo>`), each model enlarged to the same size so tools and
 //! houses can be compared side by side.
+pub mod ailments;
 pub mod animals;
 pub mod automation;
 pub mod buildings;
@@ -72,10 +73,12 @@ pub enum Group {
     Journeys,
     /// The town's oven and its brewery in every era.
     Shops,
+    /// The sick of each illness, the sign of each outbreak and what goes with them.
+    Ailments,
 }
 
 impl Group {
-    pub const ALL: [Group; 23] = [
+    pub const ALL: [Group; 24] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -99,6 +102,7 @@ impl Group {
         Group::Levies,
         Group::Journeys,
         Group::Shops,
+        Group::Ailments,
     ];
 
     /// The name used on the command line and in file names.
@@ -127,6 +131,7 @@ impl Group {
             Group::Levies => "levas",
             Group::Journeys => "mudanzas",
             Group::Shops => "hornos",
+            Group::Ailments => "enfermedades",
         }
     }
 
@@ -159,6 +164,7 @@ impl Group {
             Group::Levies => levies::MODELS,
             Group::Journeys => journey::MODELS,
             Group::Shops => shops::MODELS,
+            Group::Ailments => ailments::MODELS,
         }
     }
 }
@@ -221,6 +227,8 @@ impl Group {
             // A loaded cart comes up to the chest of whoever pulls it.
             Group::Journeys => (0.8, 2.6),
             Group::Stages | Group::Shops => (0.3, 16.0),
+            // From a basin on the floor to the flag of a sick-tent.
+            Group::Ailments => (0.3, 5.0),
         }
     }
 }

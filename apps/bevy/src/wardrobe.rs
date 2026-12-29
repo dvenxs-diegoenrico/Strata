@@ -249,6 +249,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era,
             character,
             trade,
