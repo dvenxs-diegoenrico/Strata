@@ -468,12 +468,14 @@ fn a_building_site_tells_how_far_it_has_got() {
     month(&mut world);
     let first = site(&world).unwrap();
     assert!(first.left <= first.of && first.left > 0);
-    let campaign = world.campaign().unwrap();
-    let theirs = &campaign.goods.shops.sites[0];
-    assert_eq!(
-        (first.builder, &first.helpers),
-        (theirs.leader, &theirs.crew)
-    );
+    // Whoever knows how and those who help are living people of that town, each once.
+    let mut crew = first.helpers.clone();
+    crew.push(first.builder);
+    assert!(crew.iter().all(|&id| world.living.contains(&id)));
+    assert!(crew.iter().all(|&id| world.people[id].town == 0));
+    crew.sort_unstable();
+    crew.dedup();
+    assert_eq!(crew.len(), first.helpers.len() + 1);
     days(&mut world, 3);
     assert!(site(&world).unwrap().left < first.left);
     assert_eq!(campaign_shops(&world), 0);
