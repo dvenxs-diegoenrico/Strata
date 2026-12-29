@@ -249,8 +249,8 @@ mod tests {
                 "appraisal.betrayal.feel",
             ),
             (
-                ", de {nombre}, {lazo}",
-                ", de {nombre}",
+                "; {nombre} era {lazo}",
+                "; {nombre}",
                 "view.lines.betrayed: {lazo} missing",
             ),
             ("\"sibling\": [", "\"cousin\": [", "view.ties.sibling"),

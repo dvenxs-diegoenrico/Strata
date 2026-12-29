@@ -57,7 +57,7 @@ pub struct FeelingLine {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MemoryLine {
     pub text: String,
-    /// Who did it to them, when it was somebody dear: «Greta L3, que era su amiga». Empty otherwise.
+    /// Who did it to them, when it was somebody dear: «Greta L3 era su amiga». Empty otherwise.
     pub betrayed: String,
     /// From 1, as the chronicle counts them.
     pub year: u32,

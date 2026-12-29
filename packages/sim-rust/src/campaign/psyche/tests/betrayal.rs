@@ -138,7 +138,7 @@ fn a_broken_friendship_hurts_more_than_a_quarrel() {
     let ((quarrel, plain), (betrayal, told)) = (broken(false), broken(true));
     // The second bond is of a kind they are a little used to.
     assert!(betrayal > quarrel, "{betrayal} {quarrel}");
-    assert!(told.contains("que era su amig") && !plain.contains("que era su amig"));
+    assert!(told.contains(" era su amig") && !plain.contains(" era su amig"));
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn the_memory_says_who_it_was_to_them() {
     campaign(&mut world).events[tale].text = "Corre un rumor.".into();
     day_ends(&mut world);
     let line = format!(
-        "Recuerda: «Corre un rumor», de {}, que era su amiga (año 1).",
+        "Recuerda: «Corre un rumor»; {} era su amiga (año 1).",
         name(&world, accuser)
     );
     assert_eq!(lines(&world, person).last(), Some(&line));
@@ -180,7 +180,7 @@ fn an_unknown_thief_betrays_nobody() {
         );
         day_ends(&mut world);
         let page = lines(&world, person).join("\n");
-        assert!(!page.contains("que era su"), "{page}");
+        assert!(!page.contains(" era su "), "{page}");
         (
             mind(&world, person).feelings,
             is(&world, person, Disposition::Trust),

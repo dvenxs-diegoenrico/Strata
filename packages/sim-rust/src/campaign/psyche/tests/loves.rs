@@ -114,6 +114,23 @@ fn the_first_child_is_remembered_apart() {
     }
 }
 
+/// One's own wedding, child or rise is not what a relative's renews: it is told apart.
+#[test]
+fn what_is_ones_own_is_remembered_apart_from_the_familys() {
+    let mut world = island(1_100);
+    let [one, _, mate] = couple(&mut world);
+    let far = neighbours(&world, 0, 2)[1];
+    for people in [[one, far], [mate, far]] {
+        tell(&mut world, EventKind::Marriage, 0, &people);
+        day_ends(&mut world);
+    }
+    let memories = &mind(&world, one).memories;
+    assert!(memories
+        .iter()
+        .all(|memory| memory.latest.event == memory.event));
+    assert!(memories[0].formative);
+}
+
 #[test]
 fn a_friend_made_in_a_hard_time_is_worth_more() {
     let made = |hard: fn(&mut World, usize)| {

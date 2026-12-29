@@ -70,8 +70,8 @@
     {
       "kind": "Birth", "thanks": true,
       "reach": {
-        "subject": { "feel": "joy", "amount": 120, "weigh": 120, "forLife": 150, "blame": ["god", "nobody"], "marks": { "first": { "feel": 120, "weigh": 130, "apart": true } } },
-        "partner": { "feel": "joy", "amount": 100, "weigh": 120, "forLife": 150, "blame": ["god", "nobody"], "marks": { "first": { "feel": 120, "weigh": 130, "apart": true } } },
+        "subject": { "feel": "joy", "amount": 120, "weigh": 120, "apart": true, "forLife": 150, "blame": ["god", "nobody"], "marks": { "first": { "feel": 120, "weigh": 130, "apart": true } } },
+        "partner": { "feel": "joy", "amount": 100, "weigh": 120, "apart": true, "forLife": 150, "blame": ["god", "nobody"], "marks": { "first": { "feel": 120, "weigh": 130, "apart": true } } },
         "household": { "feel": "joy", "amount": 80, "blame": ["god", "nobody"] },
         "kin": { "feel": "joy", "amount": 40, "blame": ["god", "nobody"] },
         "friend": { "feel": "joy", "amount": 10, "blame": ["god", "nobody"] }
@@ -80,7 +80,7 @@
     {
       "kind": "Marriage", "subject": "each", "thanks": true,
       "reach": {
-        "subject": { "feel": "joy", "amount": 110, "weigh": 140, "forLife": 120, "blame": ["nobody"] },
+        "subject": { "feel": "joy", "amount": 110, "weigh": 140, "apart": true, "forLife": 120, "blame": ["nobody"] },
         "household": { "feel": "joy", "amount": 40, "blame": ["nobody"] },
         "kin": { "feel": "joy", "amount": 30, "blame": ["nobody"] },
         "friend": { "feel": "joy", "amount": 15, "blame": ["nobody"] },
@@ -146,7 +146,7 @@
       "kind": "Career", "tone": 1, "thanks": true,
       "reach": {
         "subject": {
-          "feel": "joy", "amount": 110, "weigh": 125, "forLife": 200, "blame": ["myself", "nobody"],
+          "feel": "joy", "amount": 110, "weigh": 125, "apart": true, "forLife": 200, "blame": ["myself", "nobody"],
           "marks": {
             "rank3": { "feel": 110, "weigh": 105 }, "rank4": { "feel": 120, "weigh": 110 }, "rank5": { "feel": 130, "weigh": 120 },
             "rank6": { "feel": 150, "weigh": 150, "apart": true },
@@ -332,7 +332,7 @@
       { "feel": ["guilt"], "kind": "Crime", "bend": { "honour": 22 } },
       { "feel": ["shame"], "bend": { "selfEsteem": -8, "pride": -9, "ambition": -12 }, "proud": { "share": 50, "bend": { "ambition": 20 } } },
       { "feel": ["fear"], "bend": { "courage": -8 }, "hardened": { "courage": 23 } },
-      { "feel": ["joy"], "blame": ["myself"], "who": ["subject"], "bend": { "selfEsteem": 20, "pride": 8, "ambition": 22 } },
+      { "feel": ["joy"], "blame": ["myself"], "who": ["subject"], "bend": { "selfEsteem": 17, "pride": 8, "ambition": 22 } },
       { "feel": ["joy", "hope"], "blame": ["god"], "bend": { "doubt": -10 } },
       { "feel": ["gratitude"], "blame": ["person"], "bend": { "trust": 4, "empathy": 1 } },
       { "feel": ["gratitude"], "blame": ["ruler"], "bend": { "trust": 23 } },
@@ -340,11 +340,11 @@
       { "kind": "Illness", "bend": { "resilience": -20 } },
       { "kind": "Illness", "who": ["subject", "household"], "bend": { "discipline": -9 } },
       { "kind": "Recovery", "who": ["subject"], "bend": { "courage": 23 } },
-      { "kind": "Marriage", "bend": { "belonging": 8 } },
-      { "kind": "Marriage", "who": ["subject"], "bend": { "trust": 13, "selfEsteem": 10 } },
+      { "kind": "Marriage", "bend": { "belonging": 3 } },
+      { "kind": "Marriage", "who": ["subject"], "bend": { "trust": 13, "selfEsteem": 9, "belonging": 5 } },
       { "feel": ["grief"], "kind": "Death", "who": ["partner"], "bend": { "discipline": -8, "empathy": 8 } },
-      { "kind": "Birth", "bend": { "belonging": 6, "empathy": 7 } },
-      { "feel": ["joy"], "kind": "Birth", "blame": ["god"], "bend": { "doubt": 4 } },
+      { "kind": "Birth", "bend": { "belonging": 5, "empathy": 6 } },
+      { "feel": ["joy"], "kind": "Birth", "blame": ["god"], "bend": { "doubt": 6 } },
       { "feel": ["joy"], "kind": "Career", "who": ["subject"], "bend": { "discipline": 22 } },
       { "feel": ["shame"], "kind": "Career", "who": ["subject"], "bend": { "discipline": -20 } },
       { "feel": ["shame"], "kind": "Justice", "who": ["subject"], "bend": { "honour": -20 } },
@@ -445,7 +445,7 @@
     },
     "ties": {
       "partner": ["su pareja", "su pareja"], "parent": ["su padre", "su madre"], "child": ["su hijo", "su hija"],
-      "sibling": ["su hermano", "su hermana"], "friend": ["que era su amigo", "que era su amiga"]
+      "sibling": ["su hermano", "su hermana"], "friend": ["su amigo", "su amiga"]
     },
     "about": {
       "Death": { "own": "por {nombre}", "other": "por {nombre}", "fact": "por la muerte de {nombre}" },
@@ -481,7 +481,7 @@
       "young": "aún por formarse",
       "pull": "Se debate entre {texto}.", "sides": "{uno} y {otro}; puede más: {gana}",
       "memory": "Recuerda: {texto}.", "early": "Le marcó sin que lo recuerde: {texto}.",
-      "event": "«{suceso}»", "recalled": "{texto} ({cuando})", "betrayed": ", de {nombre}, {lazo}",
+      "event": "«{suceso}»", "recalled": "{texto} ({cuando})", "betrayed": "; {nombre} era {lazo}",
       "when": "año {año}", "again": "{cuando}, y algo así otra vez en el año {luego}", "forLife": "{cuando}, no se borra",
       "why": "{texto}, {motivo}"
     },
