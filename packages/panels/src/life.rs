@@ -136,6 +136,9 @@ pub struct Draft {
     pub cradles: bool,
     /// What is marked on it, a bit per leaning; `None` while it is as the world has it.
     pub leanings: Option<u32>,
+    /// How many cards have been answered from this panel, and the last answer: whoever shows the
+    /// card shows then what was chosen.
+    pub answered: Option<(u32, usize)>,
 }
 
 pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {

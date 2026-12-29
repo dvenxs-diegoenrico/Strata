@@ -33,7 +33,7 @@ pub const CHARTS: &str = "trade.charts";
 /// Working buildings with something that moves, redrawn at every step of the loop.
 pub const MOVING: [&str; 13] = [
     "building_bakery",
-    "building_inn",
+    "building_brewery",
     "building_mill",
     "building_workshop",
     "works_press",
@@ -100,7 +100,13 @@ pub struct Yard {
     pub brewery: bool,
     /// Its mill, its oven or its brewery has nobody at work: no sail turns and nothing smokes.
     pub still: [bool; 3],
+    /// How far up its mill, its oven and its brewery are (`stages::PARTS` when they stand), where
+    /// the simulation raises them day by day.
+    pub raised: Option<[u8; 3]>,
 }
+
+/// The models of the three workshops of the `goods` rules, in the order of their kinds.
+const SHOPS: [&str; 3] = ["building_mill", "building_bakery", "building_brewery"];
 
 impl Yard {
     pub const FULL: Yard = Yard {
@@ -117,6 +123,7 @@ impl Yard {
         bakery: true,
         brewery: true,
         still: [false; 3],
+        raised: None,
     };
 
     /// The buildings of this yard, in the order they take their ground. The lighthouse is not
@@ -131,7 +138,7 @@ impl Yard {
             (self.mill, "building_mill"),
             (self.school, "building_school"),
             (self.bakery, "building_bakery"),
-            (self.brewery, "building_inn"),
+            (self.brewery, "building_brewery"),
         ]
         .into_iter()
         .chain(
@@ -146,8 +153,13 @@ impl Yard {
 
     /// Whether a building that works somebody's days has nobody in it today.
     fn is_still(self, id: &str) -> bool {
-        let shops = ["building_mill", "building_bakery", "building_inn"];
-        (0..3).any(|kind| shops[kind] == id && self.still[kind])
+        (0..3).any(|kind| SHOPS[kind] == id && self.still[kind])
+    }
+
+    /// How far up a workshop is by the simulation's own account of its building site.
+    fn raised(self, id: &str) -> Option<u8> {
+        let kind = SHOPS.iter().position(|shop| *shop == id)?;
+        self.raised.map(|parts| parts[kind])
     }
 }
 
@@ -273,6 +285,8 @@ impl Seen {
                         (part, scenery::years_worn(day, stood))
                     }
                 };
+                // A workshop goes up as its crew works, not in a season of its own.
+                let part = yard.raised(id).unwrap_or(part);
                 let life = (part.min(turn.part), wear);
                 if life != (stages::PARTS, 0) {
                     yards.life.insert((town, id), life);
@@ -324,7 +338,14 @@ impl Yards {
             yard.mill = held.contains(&WATERMILL);
             if campaign.goods_enabled() {
                 // Knowing how is not having one: here the town has to build it and work it.
-                let has = |kind| campaign.workshops(town).iter().any(|s| s.kind == kind);
+                let site = |kind| campaign.raising_shop(town, kind);
+                let has = |kind| {
+                    let shops = campaign.workshops(town);
+                    shops.iter().any(|s| s.kind == kind) || site(kind).is_some()
+                };
+                yard.raised = Some(WorkshopKind::ALL.map(|kind| {
+                    site(kind).map_or(stages::PARTS, |site| crate::seats::pantry::part(&site))
+                }));
                 [yard.mill, yard.bakery, yard.brewery] = WorkshopKind::ALL.map(has);
                 yard.still = WorkshopKind::ALL.map(|kind| !campaign.shop_works(town, kind));
             }
@@ -1018,7 +1039,8 @@ mod tests {
             for town in 0..world.town_count() {
                 let yard = yards.towns[town];
                 let shops = campaign.workshops(town);
-                let has = |kind| shops.iter().any(|s| s.kind == kind);
+                let site = |kind| campaign.building_shop(town, kind);
+                let has = |kind| shops.iter().any(|s| s.kind == kind) || site(kind);
                 assert_eq!(
                     [yard.mill, yard.bakery, yard.brewery],
                     WorkshopKind::ALL.map(has)
@@ -1028,6 +1050,9 @@ mod tests {
                     let works = campaign.shop_works(town, WorkshopKind::Bakery);
                     assert_eq!(yard.is_still("building_bakery"), !works);
                     seen[usize::from(works)] = true;
+                    // On its site it is not finished, and once it opens it stands whole.
+                    let part = yard.raised("building_bakery").unwrap();
+                    assert_eq!(part < stages::PARTS, site(WorkshopKind::Bakery));
                 }
             }
             if seen[1] {

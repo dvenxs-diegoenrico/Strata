@@ -113,7 +113,7 @@ pub const MODELS: &[Model] = &[
 ];
 
 /// A wall of glass from `x[0]` to `x[1]` with thin uprights between its bays.
-fn glazing(b: &mut Builder, x: [f32; 2], y: [f32; 2], z: f32, bays: usize) {
+pub(super) fn glazing(b: &mut Builder, x: [f32; 2], y: [f32; 2], z: f32, bays: usize) {
     let (glass, low, frame) = (
         b.color("window_glass"),
         b.color("window_glass_lo"),

@@ -437,6 +437,30 @@ impl Campaign {
         }
     }
 
+    /// What the card of this person is about, with who could lend what it asks for.
+    pub(super) fn card_concern(&self, world: &World, person: usize) -> Option<Concern> {
+        let card = self.active_card(world, person)?;
+        let lender = |wanted: Source| {
+            let mut rules = card.options.iter();
+            rules.find_map(|rule| match rule.effect {
+                Effect::Loan(favour) if favour.source == wanted => {
+                    self.option_amount(world, person, rule).1
+                }
+                _ => None,
+            })
+        };
+        Some(match card.trigger {
+            Trigger::Hunger { .. } => Concern::Hunger {
+                kin: lender(Source::Kin),
+                neighbour: lender(Source::Neighbour),
+            },
+            Trigger::Illness => Concern::Illness,
+            Trigger::Fall => Concern::Fall {
+                track: usize::from(self.fall_of(person)?.track),
+            },
+        })
+    }
+
     pub fn card(&self, world: &World, person: usize) -> Option<Card> {
         let card = self.active_card(world, person)?;
         let life = &self.lives[person];

@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El pan y la cerveza están en todas las partidas nuevas y se veían con edificios prestados: el horno era una casa cualquiera y la cervecería, la
+posada. Dentro no había nada que ver. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Trece edificios** (`kit/shops.rs`, grupo `hornos`): el horno y la cervecería de cada era, del horno de barro bajo su tejadillo a la cúpula del lúpulo.
+- **Las obras se ven.** Un taller sube en el mapa al paso de su cuadrilla y está entero el día que abre; antes aparecía al abrir y «se construía» después.
+- **Escenas** (`seats/pantry.rs`), las mismas para una vida y para un pueblo: el molino, el horno y la cervecería con quien trabaja allí, quien compra y
+  tanto pan o tanta cerveza como hay; cerrados, quemados o en obras si lo están; y el pan de cada casa: grano hervido, horno propio, prestado, de un vecino
+  o del pueblo. En casa se ve su horno y su molino de mano, y la mesa sin pan lleva la olla.
+- **En Gobierno**, «El pan de cada casa» pone juntas las maneras de comer pan, con cuántas casas usa cada una. Con la página «Del campo a la mesa»
+  abierta solo se turnan estas escenas.
+- Consultas nuevas que solo leen: `Campaign::{bread_way, oven_guests, raising_shop, raising_thing}`.
+- Capturas: `--panel talleres`; `--panel gobierno --escena molino|horno|cerveceria|panes`; `--panel vida --escena pan`; `--catalogo hornos`.
+
+**Decisiones.** El juego no guarda a qué vecino compra cada casa cuando hay varios que hornean, así que no se nombra a ninguno. Tampoco dice quién bebe: en la
+cervecería solo sale quien trabaja.
+
+## Las decisiones, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Cuando la vida seguida tenía algo que decidir, al lado de la carta se veía una escena cualquiera de su día. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Una escena para cada situación y otra para cada opción** (`apps/bevy/src/seats/choice.rs`: 18 asuntos, 50 opciones). Las tres cartas de necesidad, que
+  salen en todas las partidas (hambre, enfermedad, puesto perdido), y los momentos de `--decisiones` (tentación, pedida, plaza que se da, plaza que se
+  ofrece, acusación, gravamen, vecino a la puerta, marcharse, alzamiento y primer oficio), y las cinco sorpresas de la infancia (`choice/young.rs`:
+  padre enfermo, culpa de un hermano, reto, burla y amistad que se va).
+- **El cursor las enseña.** Al pasarlo por una opción de la carta se ve lo que sería elegirla; si no, se turnan. Lo que no se puede hacer no tiene escena.
+- **Lo elegido se queda unos segundos**, con lo que la partida cuenta de ello. Lo que decide el carácter no se enseña como elegido.
+- **La página del año** hace lo mismo con lo que se marca en ella: marcar «Rezar» lleva a la capilla.
+- Alguien puede ir a un sitio y quedarse allí (`Actor::going`), en vez de pasear sin fin.
+- `World::concern` dice de quién y de qué trata la carta que espera. Solo lee, y no incluye lo que ninguna carta dice.
+- Capturas: `--decisiones --panel tentacion --escena tentacion:1` (sin número, la situación). Nuevas: `hambre`, `dolencia`, `puesto-perdido`,
+  `tentacion`, `pedida` y `plaza`.
+
+**Decisiones.** Ninguna escena enseña cómo acabaría: se ve coger las monedas, no si alguien mira. En un alzamiento solo quien lo encabeza y quien gobierna
+tienen bando; los demás están en medio. Quien tuvo más mérito y se quedó sin la plaza no sale, porque la carta tampoco lo dice.
+
 ## Abasto: el grano viaja según quién gobierna; y el carácter, encendido (2026-12-28)
 
 **Decisión de Diego:** encender la codicia al fiar (`temper`), hacerla más compleja, y que un pueblo sin grano lo compre fuera

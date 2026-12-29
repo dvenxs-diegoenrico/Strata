@@ -134,7 +134,7 @@ pub const MODELS: &[Model] = &[
 
 /// Walls of logs laid one on another, their ends crossing at the corners. `at` is the middle
 /// of the foot and `size` the inside of the walls.
-fn log_walls(b: &mut Builder, at: Point, size: Point) {
+pub(super) fn log_walls(b: &mut Builder, at: Point, size: Point) {
     let (log, chink, cut) = (
         b.color("wood_mid"),
         b.color("wood_dark"),
@@ -179,7 +179,7 @@ fn log_walls(b: &mut Builder, at: Point, size: Point) {
 
 /// A steep roof of thatch, its ridge along z when `along_z`, tied down by bands of rope with
 /// the poles of the frame crossing over both ends.
-fn thatch(b: &mut Builder, at: Point, size: Point, rise: f32, along_z: bool) {
+pub(super) fn thatch(b: &mut Builder, at: Point, size: Point, rise: f32, along_z: bool) {
     let (straw, knot, pole) = (
         b.color("thatch_mid"),
         b.color("thatch_dark"),
@@ -226,7 +226,7 @@ fn thatch(b: &mut Builder, at: Point, size: Point, rise: f32, along_z: bool) {
 }
 
 /// A doorway with a hide hung in it, tied to one side.
-fn hide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
+pub(super) fn hide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
     let (dark, post, hide) = (
         b.color("soft_black"),
         b.color("wood_dark"),
@@ -261,7 +261,7 @@ fn hide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
 }
 
 /// Flames over a ring of stones, that lick up and die down.
-fn fire(b: &mut Builder, at: Point, size: f32) {
+pub(super) fn fire(b: &mut Builder, at: Point, size: f32) {
     let (stone, ember, flame, log) = (
         b.color("rock_mid"),
         b.color("lava_hot"),
@@ -312,7 +312,7 @@ fn fire(b: &mut Builder, at: Point, size: f32) {
 }
 
 /// A pot of clay: a round belly, a narrow neck and a dark mouth.
-fn pot(b: &mut Builder, at: Point, r: f32, clay: Color) {
+pub(super) fn pot(b: &mut Builder, at: Point, r: f32, clay: Color) {
     let (mouth, band) = (b.color("soft_black"), b.color("bone"));
     Drum::new(at, [r * 0.6, r], r * 0.9, 9).draw(b, clay, None);
     let top = [at[0], at[1] + r * 0.9, at[2]];
@@ -331,7 +331,7 @@ fn pot(b: &mut Builder, at: Point, r: f32, clay: Color) {
 }
 
 /// A basket, heaped with whatever color it carries.
-fn basket(b: &mut Builder, at: Point, r: f32, load: Color) {
+pub(super) fn basket(b: &mut Builder, at: Point, r: f32, load: Color) {
     let (wicker, rim) = (b.color("thatch_mid"), b.color("thatch_dark"));
     Drum::new(at, [r * 0.75, r], r * 1.1, 9).draw(b, wicker, Some(rim));
     let y = at[1] + r * 0.45;

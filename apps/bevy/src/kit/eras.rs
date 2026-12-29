@@ -147,7 +147,7 @@ pub const MODELS: &[Model] = &[
 ];
 
 /// The walls, trim and roof of a look: brick and slate, concrete and tar, white and turf.
-fn stuff(b: &Builder, look: u8) -> ([f32; 4], [f32; 4], [f32; 4]) {
+pub(super) fn stuff(b: &Builder, look: u8) -> ([f32; 4], [f32; 4], [f32; 4]) {
     match look {
         2 => (
             b.color("terracotta"),
@@ -168,7 +168,7 @@ fn stuff(b: &Builder, look: u8) -> ([f32; 4], [f32; 4], [f32; 4]) {
 }
 
 /// A roof of turf over a block, with panels tilted to the sun on it.
-fn green_roof(b: &mut Builder, size: [f32; 3], panels: usize) {
+pub(super) fn green_roof(b: &mut Builder, size: [f32; 3], panels: usize) {
     let turf = b.color("grass_mid");
     let tones = [b.shade(turf), turf, b.tint(turf)];
     leafy(
@@ -199,7 +199,7 @@ fn green_roof(b: &mut Builder, size: [f32; 3], panels: usize) {
 /// parapet, plant on the roof, a doorstep and planters for concrete; planters, a strip of
 /// light along the foot and a seat for the last eras. `size` is the body, `door` where its
 /// door is along the front.
-fn dress(b: &mut Builder, look: u8, size: [f32; 3], door: f32) {
+pub(super) fn dress(b: &mut Builder, look: u8, size: [f32; 3], door: f32) {
     let z = size[2] / 2.0;
     let leaf = b.color("leaf_mid");
     let greens = [b.shade(leaf), leaf, b.tint(leaf)];

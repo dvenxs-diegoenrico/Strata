@@ -238,6 +238,10 @@ fn the_fifth_who_believes_it_asks_too() {
         }
         assert!(card.situation.contains("ha oído"), "{}", card.situation);
         assert!(!card.situation.contains('{'), "{}", card.situation);
+        // Whoever draws it is told who asks, not who was robbed.
+        let about = case.world.concern(case.suspect);
+        let (accuser, coins) = (friend, TAKEN);
+        assert_eq!(about, Some(Concern::Accusation { accuser, coins }));
         // A child does not ask.
         let mut child = self::case(true);
         child.world.people[friend].born = child.world.month as i32 - 10 * 12;

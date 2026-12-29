@@ -121,8 +121,8 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
-    BeerTotals, BreadWays, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned, Quote,
-    ShopTotals, Skill, Thing, Way, Workshop, WorkshopKind,
+    BeerTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned,
+    Quote, Raising, ShopTotals, Skill, Thing, Way, Workshop, WorkshopKind,
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
@@ -132,7 +132,9 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
-pub use moments::{Answers, ChoiceTotals, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL};
+pub use moments::{
+    Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
+};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
