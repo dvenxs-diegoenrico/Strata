@@ -12,6 +12,7 @@ use strata_sim::demo_world::World;
 use crate::kit::ailments::Ailment;
 use crate::kit::figures::Trade;
 
+pub(in crate::seats) mod callings;
 mod days;
 mod home;
 pub(in crate::seats) mod props;
@@ -56,12 +57,14 @@ pub enum Scene {
     Brewer,
     /// How the home gets its bread.
     Bread,
+    /// On the land or at a post of the town (`callings`).
+    Calling,
     /// The table, the hearth and whoever lives there.
     Home,
 }
 
 impl Scene {
-    pub const ALL: [Scene; 26] = [
+    pub const ALL: [Scene; 27] = [
         Self::Farewell,
         Self::Mourning,
         Self::Wedding,
@@ -87,6 +90,7 @@ impl Scene {
         Self::Baker,
         Self::Brewer,
         Self::Bread,
+        Self::Calling,
         Self::Home,
     ];
 
@@ -118,6 +122,7 @@ impl Scene {
             Self::Baker => "En el horno",
             Self::Brewer => "En la cervecería",
             Self::Bread => "El pan de casa",
+            Self::Calling => "En su cargo",
             Self::Home => "En casa",
         }
     }
@@ -150,6 +155,7 @@ impl Scene {
             Self::Baker => "panadero",
             Self::Brewer => "cervecero",
             Self::Bread => "pan",
+            Self::Calling => "cargo",
             Self::Home => "casa",
         }
     }
@@ -171,11 +177,12 @@ impl Scene {
     pub fn of_activity(activity: Activity, trade: Trade) -> Self {
         match activity {
             Activity::Work | Activity::Thrift => match trade {
-                Trade::None => Self::Field,
+                Trade::None | Trade::Farm => Self::Field,
                 Trade::Commerce => Self::Stall,
                 Trade::Craft => Self::Workshop,
                 Trade::Faith => Self::Service,
                 Trade::Medicine => Self::Ward,
+                _ => Self::Calling,
             },
             Activity::Rest => Self::Rest,
             Activity::Loaf => Self::Stroll,
@@ -235,6 +242,18 @@ pub fn abed(world: &World) -> Option<usize> {
         .find(|&id| Ailment::of(campaign, id).is_some())
 }
 
+/// Someone grown who follows a ladder, in the first town that has them: for captures.
+pub fn of_calling(world: &World, track: &str) -> Option<usize> {
+    let campaign = world.campaign()?;
+    (0..world.town_count())
+        .flat_map(|town| world.residents(town))
+        .filter(|&id| world.person(id).died.is_none())
+        .find(|&id| {
+            let job = campaign.job(id);
+            job.is_some_and(|job| strata_sim::campaign::track_name(usize::from(job.track)) == track)
+        })
+}
+
 /// The scene as it is now.
 pub fn set(seen: &Seen, scene: Scene) -> Set {
     match scene {
@@ -260,6 +279,7 @@ pub fn set(seen: &Seen, scene: Scene) -> Set {
         Scene::Baker => pantry::shop(seen, WorkshopKind::Bakery, Some(seen.id), None),
         Scene::Brewer => pantry::shop(seen, WorkshopKind::Brewery, Some(seen.id), None),
         Scene::Bread => pantry::bread(seen),
+        Scene::Calling => callings::scene(seen, seen.trade(seen.id)),
     }
 }
 
@@ -334,6 +354,7 @@ pub fn caption(seen: &Seen, scene: Scene) -> String {
         Scene::Baker => shop(seen, WorkshopKind::Bakery),
         Scene::Brewer => shop(seen, WorkshopKind::Brewery),
         Scene::Bread => pantry::bread_caption(seen),
+        Scene::Calling => format!("{me} {}.", callings::does(seen.trade(seen.id))),
     }
 }
 

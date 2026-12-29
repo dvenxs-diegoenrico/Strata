@@ -225,6 +225,21 @@ fn place(trade: Trade) -> &'static str {
         Trade::Craft => "en el taller",
         Trade::Faith => "en la capilla",
         Trade::Medicine => "con los enfermos",
+        Trade::Farm => "en la labranza",
+        Trade::Herd => "con el rebaño",
+        Trade::Fish => "en la pesca",
+        Trade::Forest => "en el monte",
+        Trade::Mine => "en la mina",
+        Trade::Clerk => "en la administración",
+        Trade::Tax => "en la recaudación",
+        Trade::Envoy => "en la diplomacia",
+        Trade::Politics => "en la política",
+        Trade::Judge => "en el juzgado",
+        Trade::Soldier => "en la milicia",
+        Trade::Sailor => "en la mar",
+        Trade::Guard => "en la guardia",
+        Trade::Mercenary => "a sueldo de armas",
+        Trade::Spy => "en lo que nadie cuenta",
     }
 }
 

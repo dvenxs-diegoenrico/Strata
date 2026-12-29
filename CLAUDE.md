@@ -47,8 +47,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   drawing code, so a new object in neither list fails. People change up close (`kit/figures.rs`) and far away (`wardrobe.rs`).
   Light has one source, the sky (`sky.rs`, `shaders/sky.wesl`): sun, moon, stars and eclipses follow the island's date, on a slow day of
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
+  The fifteen land and office ladders are dressed by one table, `kit/callings.rs` (`dress(trade, era)`: hat, cloth, tool, extras), which
+  `figures.rs` reads up close and `wardrobe.rs` far away; a new ladder needs a `Trade`, a row there and a place in `seats/life/callings.rs`
+  (tested). `--carreras` starts a game with those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
-  (props, actors, eye) read from the world; `life.rs` picks among 26 for the followed person. `--panel vida --escena KEY` previews one.
+  (props, actors, eye) read from the world; `life.rs` picks among 27 for the followed person. `--panel vida --escena KEY` previews one.
   `choice.rs` does it for what that person has to decide (a card open, or the page of the year): a scene for the situation and one per option,
   laid out from `World::concern`, which never says what the card does not; a new kind of moment needs a `Matter` there (`--panel tentacion --escena tentacion:1`).
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its

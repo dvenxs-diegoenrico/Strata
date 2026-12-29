@@ -114,12 +114,12 @@ pub(super) struct Pen {
 }
 
 impl Pen {
-    fn at(&self, [x, y, z]: Point) -> Point {
+    pub(super) fn at(&self, [x, y, z]: Point) -> Point {
         let k = self.k;
         [x * k, (y + self.bob) * k, z * k]
     }
 
-    fn solid(&self, b: &mut Builder, at: Point, size: Point, color: Color) {
+    pub(super) fn solid(&self, b: &mut Builder, at: Point, size: Point, color: Color) {
         b.block(
             self.at(at),
             0.0,
@@ -129,14 +129,33 @@ impl Pen {
         );
     }
 
-    fn soft(&self, b: &mut Builder, at: Point, size: Point, cut: f32, color: Color, top: Color) {
+    pub(super) fn soft(
+        &self,
+        b: &mut Builder,
+        at: Point,
+        size: Point,
+        cut: f32,
+        color: Color,
+        top: Color,
+    ) {
         let size = size.map(|v| v * self.k);
         b.soft(self.at(at), 0.0, size, cut * self.k, color, top);
     }
 
     /// A mark on the face: `x` and `y` are its middle.
-    fn dab(&self, b: &mut Builder, [x, y]: [f32; 2], [w, h]: [f32; 2], out: f32, color: Color) {
+    pub(super) fn dab(
+        &self,
+        b: &mut Builder,
+        [x, y]: [f32; 2],
+        [w, h]: [f32; 2],
+        out: f32,
+        color: Color,
+    ) {
         self.solid(b, [x, y - h / 2.0, 2.1 + out / 2.0], [w, h, out], color);
+    }
+
+    pub(super) fn beam(&self, b: &mut Builder, from: Point, to: Point, wide: f32, color: Color) {
+        b.beam(self.at(from), self.at(to), wide * self.k, color);
     }
 }
 

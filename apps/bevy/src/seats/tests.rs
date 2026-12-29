@@ -45,13 +45,7 @@ fn everything_a_day_can_be_spent_on_has_its_scene() {
         Activity::Learn,
         Activity::Chore,
     ];
-    let trades = [
-        Trade::None,
-        Trade::Commerce,
-        Trade::Craft,
-        Trade::Faith,
-        Trade::Medicine,
-    ];
+    let trades = Trade::ALL;
     let mut seen = std::collections::BTreeSet::new();
     for activity in activities {
         for trade in trades {
@@ -222,6 +216,42 @@ fn a_scene_fits_beside_the_panel() {
                     assert!(seen, "{scene:?} {window}: {who} at {across:.2} {up:.2}");
                 }
             }
+        }
+    }
+}
+
+/// Every calling at work, in every era: whoever works is there once, everything is in the kit
+/// and in the palette, and nobody is under the panel.
+#[test]
+fn every_calling_is_seen_at_its_own_work() {
+    let world = island(300);
+    let palette = Palette::load().unwrap();
+    let id = first_adult(&world).unwrap();
+    let mut seen = Seen::of(&world, id).unwrap();
+    let mut sets = std::collections::BTreeSet::new();
+    for look in 0..7 {
+        seen.look = look;
+        for trade in Trade::ALL.into_iter().filter(|trade| trade.is_calling()) {
+            let set = life::callings::scene(&seen, trade);
+            let mut here = people(&set);
+            assert!(here.contains(&id), "{trade:?}");
+            let shown = here.len();
+            here.sort_unstable();
+            here.dedup();
+            assert_eq!(here.len(), shown, "{trade:?} shows someone twice");
+            all_in_sight(&set, &format!("{trade:?} in look {look}"));
+            let mut names = String::new();
+            for prop in &set.props {
+                if let What::Kit(name) = prop.what {
+                    assert!(crate::kit::find(name).is_some(), "{trade:?}: {name}");
+                    names.push_str(name);
+                }
+                let lost = set::missing(&prop.what, Season::Summer, &palette);
+                assert!(lost.is_empty(), "{trade:?}: {lost:?}");
+            }
+            let eyes = set.actors.iter().map(|actor| actor.gesture);
+            names.push_str(&format!("{:?}", eyes.collect::<Vec<_>>()));
+            assert!(sets.insert((look, names)), "{trade:?} looks like another");
         }
     }
 }

@@ -18,7 +18,8 @@
 //! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
-//! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
+//! `--carreras` starts games where people also follow the ladders of the land and of the posts of a
+//! town: shepherds, miners, judges, soldiers... (off by default). `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
 //! `mente:dilema`.
@@ -92,6 +93,8 @@ struct Capture {
     hands: bool,
     /// Show the homes that expect a child (`--panel cuna`, with `--decisiones`).
     cradles: bool,
+    /// Follow someone of this ladder (`--sigue Judicatura`).
+    calling: Option<&'static str>,
     /// Open the government on the way from the field to the table (`--panel talleres`).
     goods: bool,
     /// Open the life on its mind, and whose (`--panel mente`).
@@ -168,7 +171,7 @@ fn main() -> AppExit {
         args.len() < before
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
-    let mind = given("--mente");
+    let (mind, careers) = (given("--mente"), given("--carreras"));
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
             eprintln!(
@@ -205,6 +208,7 @@ fn main() -> AppExit {
             choices,
             govern,
             mind,
+            careers,
             ..default()
         },
         LookPlugin,
@@ -284,6 +288,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     ask: None,
                     hands: false,
                     cradles: false,
+                    calling: None,
                     goods: false,
                     mind: None,
                     menu: false,
@@ -358,7 +363,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             "--catalogo" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.catalog = Some(View::from_key(&value).ok_or(
-                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, origenes, internet, automatizacion, atuendos, procesos, hornos o escala",
+                    "--catalogo: personajes, poses, naturaleza, edificios, herramientas, objetos, desastres, terrenos, animales, edades, parajes, tecnicas, eras, enseres, origenes, internet, automatizacion, atuendos, procesos, hornos, enfermedades, oficios, utiles o escala",
                 )?);
                 // The models are judged flat: no blur, vignette or cloud shade unless asked for.
                 target.hd = false;
@@ -498,6 +503,14 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     _ => return Err("--fueros espera si o no"),
                 };
             }
+            "--sigue" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                let named = (0..strata_sim::campaign::all_track_count())
+                    .map(strata_sim::campaign::track_name)
+                    .find(|name| *name == value)
+                    .ok_or("--sigue espera un oficio: Comercio, Pesca, Judicatura, Milicia...")?;
+                target.calling = Some(named);
+            }
             "--cuadros" | "--distancia" | "--pueblo" | "--dias" | "--luego" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let number = |message| value.parse::<u32>().map_err(|_| message);
@@ -517,7 +530,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--mente] [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -678,7 +691,13 @@ fn capture_frame(
                 Some(seats::Act::Life(seats::life::Scene::Sickbed))
             );
             let sick = abed.then(|| seats::life::abed(sim.world())).flatten();
-            if let Some(person) = sick.or_else(|| whose.of(sim.world())) {
+            let working = capture
+                .calling
+                .and_then(|track| seats::life::of_calling(sim.world(), track));
+            if capture.calling.is_some() && working.is_none() {
+                eprintln!("nadie sigue ese oficio todavía: prueba con más --dias");
+            }
+            if let Some(person) = sick.or(working).or_else(|| whose.of(sim.world())) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
                 let _ = Command::Follow(person).run(sim.world_mut());
             }

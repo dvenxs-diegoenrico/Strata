@@ -192,20 +192,15 @@ pub fn fall(seen: &Seen, track: usize, option: Option<usize>) -> Set {
         Some(1) => {
             let mut board = Board::outdoors(seen, Ground::Plaza);
             let old = seen.trade(seen.id);
-            let trades = [
-                Trade::None,
-                Trade::Commerce,
-                Trade::Craft,
-                Trade::Faith,
-                Trade::Medicine,
-            ];
+            // The base trades, which every island has: the rest open only where they can.
+            let trades = &Trade::ALL[..5];
             let spots = [
                 [-0.09, 0.0, -0.13],
                 [0.05, 0.0, -0.14],
                 [0.18, 0.0, -0.1],
                 [0.2, 0.0, 0.02],
             ];
-            for (trade, at) in trades.into_iter().filter(|&t| t != old).zip(spots) {
+            for (trade, at) in trades.iter().copied().filter(|&t| t != old).zip(spots) {
                 stand(&mut board, trade, at);
             }
             // The old one stays behind.

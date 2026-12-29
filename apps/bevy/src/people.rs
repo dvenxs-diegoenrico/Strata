@@ -9,17 +9,18 @@
 //! and drawings advance in steps of 1/12 s ("animación en dos"), so the motion has the held,
 //! drawn feel of the comic layer.
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use strata_sim::calendar::DAYS_PER_MONTH;
 use strata_sim::campaign::Activity;
 use strata_sim::demo_world::{World, MAX_TOWNS};
-use strata_sim::terrain::Terrain;
+use strata_sim::terrain::{Freshwater, Terrain};
 
 use crate::atlas::Atlas;
 use crate::kit;
 use crate::kit::ailments::Ailment;
 use crate::kit::figures::{self as cast, Trade, Villager};
-use crate::kit::forms::{AGRARIAN, LOOKS};
+use crate::kit::forms::LOOKS;
 use crate::kit::{gestures, motion};
 use crate::palette::{Palette, Swatch};
 use crate::relief::{self, scatter, ReliefMesh};
@@ -315,8 +316,20 @@ impl Drawing {
 #[derive(PartialEq)]
 pub struct Drawings {
     by: BTreeMap<(&'static str, Pose), Vec<Drawing>>,
-    /// The same drawings in the clothes of the later eras (`wardrobe`).
-    worn: BTreeMap<(&'static str, Pose, Wear), Vec<Drawing>>,
+    /// What each was read from, to dress it in other clothes.
+    plain: BTreeMap<(&'static str, Pose), Vec<Plain>>,
+    /// The same drawings in the clothes of the other eras and of the callings (`wardrobe`), each
+    /// made the first time somebody is seen in it: an island lives one era at a time, and all of
+    /// them together would take many times the memory.
+    worn: BTreeMap<(&'static str, Pose, Wear), OnceLock<Vec<Drawing>>>,
+    palette: Option<Palette>,
+}
+
+/// A character of the atlas, and what `classify` read in each of its texels.
+#[derive(PartialEq)]
+struct Plain {
+    texels: Vec<[u8; 4]>,
+    layers: Vec<Option<Layer>>,
 }
 
 fn swatch_rgb(palette: &Palette, name: &str) -> Option<[u8; 3]> {
@@ -439,10 +452,10 @@ impl Drawings {
     pub fn load(atlas: &Atlas, palette: &Palette) -> Self {
         let ids: Vec<&str> = atlas.ids().collect();
         let mut by = BTreeMap::new();
-        let mut worn: BTreeMap<_, Vec<Drawing>> = BTreeMap::new();
+        let mut plain = BTreeMap::new();
         for name in WOMEN.iter().chain(MEN.iter()) {
             for pose in Pose::ALL {
-                let mut drawings = Vec::new();
+                let (mut drawings, mut read) = (Vec::new(), Vec::new());
                 for drawing in pose.sprites() {
                     let suffix = format!("_{name}-adult_{drawing}");
                     let Some(id) = ids.iter().find(|id| id.ends_with(&suffix)) else {
@@ -456,30 +469,52 @@ impl Drawings {
                     }
                     let side = w as usize;
                     let full = classify(palette, &texels);
-                    for wear in Wear::all() {
-                        let female = WOMEN.contains(name);
-                        let dressed = dress(palette, &texels, &full, pose, female, wear);
-                        worn.entry((*name, pose, wear))
-                            .or_default()
-                            .push(Drawing::of(&dressed, side));
-                    }
                     drawings.push(Drawing::of(&full, side));
+                    read.push(Plain {
+                        texels,
+                        layers: full,
+                    });
                 }
                 if !drawings.is_empty() {
                     by.insert((*name, pose), drawings);
+                    plain.insert((*name, pose), read);
                 }
             }
         }
-        Self { by, worn }
+        let worn = Wear::all()
+            .flat_map(|wear| {
+                plain
+                    .keys()
+                    .map(move |&(name, pose)| ((name, pose, wear), OnceLock::new()))
+            })
+            .collect();
+        Self {
+            by,
+            plain,
+            worn,
+            palette: Some(palette.clone()),
+        }
     }
 
     /// The drawing of a pose for a kit, falling back to standing still when the character has no
     /// drawing for it.
     pub fn get(&self, kit: &Kit, pose: Pose, frame: usize) -> Option<&Drawing> {
         let name = kit.name();
-        let of = |pose: Pose| match kit.wear() {
-            Wear { look: AGRARIAN, .. } => self.by.get(&(name, pose)),
-            wear => self.worn.get(&(name, pose, wear)),
+        let wear = kit.wear();
+        let of = |pose: Pose| {
+            if wear.drawn() {
+                return self.by.get(&(name, pose));
+            }
+            let (plain, palette) = (self.plain.get(&(name, pose))?, self.palette.as_ref()?);
+            let worn = self.worn.get(&(name, pose, wear))?;
+            Some(worn.get_or_init(|| {
+                let dressed = |plain: &Plain| {
+                    let Plain { texels, layers } = plain;
+                    let dressed = dress(palette, texels, layers, pose, kit.female, wear);
+                    Drawing::of(&dressed, layers.len().isqrt())
+                };
+                plain.iter().map(dressed).collect()
+            }))
         };
         let drawings = of(pose).or_else(|| of(Pose::Idle))?;
         Some(&drawings[frame % drawings.len()])
@@ -488,7 +523,9 @@ impl Drawings {
     pub fn empty() -> Self {
         Self {
             by: BTreeMap::new(),
+            plain: BTreeMap::new(),
             worn: BTreeMap::new(),
+            palette: None,
         }
     }
 
@@ -638,6 +675,145 @@ pub struct Places {
     pub forge: [Option<(Point, Point)>; MAX_TOWNS],
     /// The doors of the town's hamlets, each with the well of its hamlet.
     pub outlying: [Vec<(Point, Point)>; MAX_TOWNS],
+    pub country: [Country; MAX_TOWNS],
+}
+
+/// Where those who live off the land of a town go: each a place to stand and what they face.
+/// None where the town has nothing of the kind within reach.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Country {
+    pub shore: Option<(Point, Point)>,
+    pub woods: Option<(Point, Point)>,
+    pub rock: Option<(Point, Point)>,
+    pub grass: Option<(Point, Point)>,
+}
+
+/// How far from its hall a town's people are shown at work on the land, in tiles.
+const COUNTRY: i32 = 6;
+
+impl Country {
+    fn of(terrain: &Terrain, climate: &Climate, town: usize) -> Self {
+        let hall = terrain.towns[town].tile;
+        let built = scenery::building_tiles(terrain, climate, town);
+        let mut near: Vec<(i32, usize)> = (0..terrain.tiles.len())
+            .map(|tile| {
+                let steps = strata_sim::terrain::hex_distance(hall, tile, terrain.width);
+                (steps, tile)
+            })
+            .filter(|&(steps, tile)| {
+                (1..=COUNTRY).contains(&steps)
+                    && terrain.tiles[tile].biome != 0
+                    && terrain.tiles[tile].freshwater == Freshwater::None
+                    && !built.contains(&tile)
+                    && relief::is_field(terrain, tile, climate).is_none()
+            })
+            .collect();
+        near.sort_unstable();
+        let point = |tile| scenery::tile_point(terrain, tile);
+        let part = |a: Point, b: Point, t: f32| {
+            std::array::from_fn(|k| {
+                if k == 1 {
+                    a[1]
+                } else {
+                    a[k] + (b[k] - a[k]) * t
+                }
+            })
+        };
+        // On the town's side of the tile, looking into it.
+        let inside = |is: &dyn Fn(usize) -> bool| {
+            let &(_, tile) = near.iter().find(|&&(_, tile)| is(tile))?;
+            let (at, home) = (point(tile), point(hall));
+            let away = (home[0] - at[0]).hypot(home[2] - at[2]).max(1e-3);
+            Some((part(at, home, 0.2 / away), at))
+        };
+        let yields = |tile: usize| terrain.tiles[tile].yields();
+        let shore = near.iter().find_map(|&(_, tile)| {
+            let (x, y) = (tile % terrain.width, tile / terrain.width);
+            let sea = (0..6)
+                .filter_map(|edge| relief::neighbour(terrain, x, y, edge))
+                .find(|&next| terrain.tiles[next].is_sea())?;
+            Some((part(point(tile), point(sea), 0.3), point(sea)))
+        });
+        Self {
+            shore,
+            woods: inside(&|tile| yields(tile).wood > 0),
+            rock: inside(&|tile| yields(tile).metal > 0)
+                .or_else(|| inside(&|tile| yields(tile).stone > 0)),
+            grass: inside(&|tile| yields(tile).food > 0 && yields(tile).wood == 0),
+        }
+    }
+}
+
+/// A calling at its work: on the land of the town, or about its hall. The others keep the errand
+/// they had.
+fn posted(
+    errand: Errand,
+    trade: Trade,
+    id: usize,
+    hall: Point,
+    door: Point,
+    land: &Country,
+) -> (Errand, Act) {
+    // Several at one place stand in a line across what they face.
+    let stand = |(at, facing): (Point, Point)| {
+        let (x, z) = (facing[0] - at[0], facing[2] - at[2]);
+        let long = x.hypot(z).max(1e-3);
+        let side = 0.07 * ((id % 5) as f32 - 2.0);
+        let shift = |p: Point| [p[0] - z / long * side, p[1], p[2] + x / long * side];
+        Errand::Stay {
+            at: shift(at),
+            pose: Pose::Idle,
+            facing: shift(facing),
+        }
+    };
+    let on_the_land = |place: Option<(Point, Point)>, act| match place {
+        Some(place) => (stand(place), act),
+        None => (errand, Act::Plain),
+    };
+    let angle = angle_of(id);
+    let edge = crate::dressing::PLAZA_EDGE;
+    let by_the_hall = |facing| Errand::Stay {
+        at: around(hall, PLAZA + 0.02, angle),
+        pose: Pose::Idle,
+        facing,
+    };
+    let round = |radius, pace| Errand::Circle {
+        centre: hall,
+        radius,
+        pace,
+    };
+    match trade {
+        Trade::Herd => on_the_land(land.grass, Act::Plain),
+        Trade::Fish => on_the_land(land.shore, Act::Craft),
+        Trade::Sailor => on_the_land(land.shore, Act::Plain),
+        Trade::Forest => on_the_land(land.woods, Act::Craft),
+        Trade::Mine => on_the_land(land.rock, Act::Craft),
+        Trade::Clerk | Trade::Judge => (by_the_hall(hall), Act::Read),
+        Trade::Politics => (by_the_hall(around(hall, edge, angle)), Act::Preach),
+        // From door to door with the town's business.
+        Trade::Envoy | Trade::Tax => (
+            Errand::Shuttle {
+                from: around(hall, PLAZA + 0.02, angle),
+                to: door,
+                pose: Pose::Walk,
+            },
+            Act::Plain,
+        ),
+        // The watch goes round at a stroll; the militia, the other way and in step.
+        Trade::Guard => (round(edge + 0.03, 0.7), Act::Plain),
+        Trade::Soldier => (round(PLAZA + 0.05, -1.0), Act::Plain),
+        Trade::Mercenary => (by_the_hall(around(hall, edge, angle)), Act::Plain),
+        // By the stall, where people talk.
+        Trade::Spy => (
+            Errand::Stay {
+                at: around(hall, edge - 0.03, STALL + 0.3),
+                pose: Pose::Idle,
+                facing: around(hall, edge - 0.09, STALL),
+            },
+            Act::Plain,
+        ),
+        _ => (errand, Act::Plain),
+    }
 }
 
 impl Places {
@@ -701,6 +877,7 @@ impl Places {
                         })
                 })
                 .collect();
+            places.country[town] = Country::of(terrain, climate, town);
             places.fields[town] = (0..terrain.tiles.len())
                 .filter(|&index| relief::is_field(terrain, index, climate) == Some(town))
                 .map(|index| scenery::tile_point(terrain, index))
@@ -862,7 +1039,10 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             };
             // Someone well and fed is seen at what they are doing, with whom or at what.
             let ordinary = life.condition.is_none() && !life.received_ration && life.hunger < 40;
-            let (errand, act) = if ordinary {
+            let at_work = matches!(life.activity, Activity::Work | Activity::Thrift);
+            let (errand, act) = if ordinary && at_work && kit.trade.is_calling() {
+                posted(errand, kit.trade, id, hall, door, &places.country[town])
+            } else if ordinary {
                 enliven(
                     errand,
                     life.activity,
@@ -1154,7 +1334,8 @@ pub fn enliven(
                 },
                 Act::Preach,
             ),
-            Trade::None => (errand, Act::Plain),
+            // A labourer keeps to the fields; the callings have gone to their own (`posted`).
+            _ => (errand, Act::Plain),
         },
         _ => (errand, Act::Plain),
     }
@@ -1781,6 +1962,7 @@ pub fn spawn_crowd(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::kit::forms::AGRARIAN;
     use strata_sim::campaign::{CampaignOptions, Difficulty};
 
     fn setup() -> (World, Palette, Atlas) {
@@ -2144,7 +2326,55 @@ mod tests {
             let tracks = strata_sim::campaign::track_count();
             assert!((0..tracks).any(|track| strata_sim::campaign::track_name(track) == name));
         }
-        assert_eq!(Trade::of_track("Pesca"), Trade::None);
+        // A ladder that is not there dresses nobody.
+        assert_eq!(Trade::of_track("Pesca"), Trade::Fish);
+        assert_eq!(Trade::of_track("Alquimia"), Trade::None);
+    }
+
+    /// Whoever lives off the land is on it, and nobody at work stands in the water or on the hall.
+    #[test]
+    fn the_callings_go_to_their_own_places() {
+        let world = World::new_seeded_campaign(
+            42,
+            1_100,
+            Difficulty::Gentle,
+            CampaignOptions {
+                land: true,
+                offices: true,
+                ..CampaignOptions::GAME
+            },
+        );
+        let terrain = world.campaign().unwrap().terrain();
+        let climate = Climate::of(&world);
+        let mut shores = 0;
+        for town in 0..world.town_count() {
+            let country = Country::of(terrain, &climate, town);
+            let hall = scenery::tile_point(terrain, terrain.towns[town].tile);
+            let places = [country.shore, country.woods, country.rock, country.grass];
+            shores += usize::from(country.shore.is_some());
+            for (at, facing) in places.into_iter().flatten() {
+                assert!((at[0] - facing[0]).hypot(at[2] - facing[2]) > 0.05);
+                assert!((at[0] - hall[0]).hypot(at[2] - hall[2]) > PLAZA);
+            }
+            let door = around(hall, 0.35, 1.0);
+            let home = Errand::Stay {
+                at: door,
+                pose: Pose::Idle,
+                facing: hall,
+            };
+            for trade in Trade::ALL
+                .into_iter()
+                .filter(|t| t.is_calling() && *t != Trade::Farm)
+            {
+                let (errand, _) = posted(home, trade, 7, hall, door, &country);
+                let on_the_land = matches!(
+                    trade,
+                    Trade::Herd | Trade::Fish | Trade::Forest | Trade::Mine | Trade::Sailor
+                );
+                assert!(errand != home || on_the_land, "{trade:?} stays at the door");
+            }
+        }
+        assert!(shores > 0);
     }
 
     #[test]

@@ -101,6 +101,8 @@ pub enum Thing {
     Rats,
     /// Dirty water and a pail tipped into it.
     Foul,
+    /// A few boards on trestles, to be heard from.
+    Platform,
     /// The volcano, as it is seen from the houses.
     Peak,
 }
@@ -246,6 +248,23 @@ impl Thing {
             Thing::Pool => ailments::pool(b),
             Thing::Rats => ailments::rats(b),
             Thing::Foul => ailments::foul(b),
+            Thing::Platform => {
+                let (board, edge) = (b.color("wood_light"), b.color("wood_dark"));
+                for x in [-0.045, 0.045] {
+                    b.block([x, 0.0, 0.0], 0.0, [0.008, 0.018, 0.075], edge, None);
+                }
+                for n in 0..4 {
+                    let z = -0.0315 + 0.021 * n as f32;
+                    let plank = b.tint(board);
+                    b.block(
+                        [0.0, 0.017, z],
+                        0.0,
+                        [0.115, 0.005, 0.0195],
+                        board,
+                        Some(plank),
+                    );
+                }
+            }
             Thing::Peak => peak(b),
             Thing::Lore(field, full) => lore(b, &make, field, full),
         }

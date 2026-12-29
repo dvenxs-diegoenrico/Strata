@@ -54,16 +54,26 @@ fn top(told: &Told, event: &Event, props: &mut Vec<Prop>, actors: &mut Vec<Actor
         Trade::Commerce => "market",
         Trade::Faith => "chapel",
         Trade::Craft => "workshop",
-        Trade::Medicine | Trade::None => "civic",
+        Trade::Soldier | Trade::Guard | Trade::Mercenary => "watchtower",
+        _ => "civic",
     };
     props.push(Prop::kit(building(host, house), [0.24, 0.0, -0.36], -0.35));
+    let at_hand = crate::seats::life::callings::things(host, trade, [AFTER, 0.0, -0.055]);
     let desk = match trade {
-        Trade::Commerce => Prop::kit(form(host, "prop_stall"), [AFTER, 0.0, -0.05], -0.1),
-        Trade::Craft => thing(host, Thing::Workbench, [AFTER, 0.0, -0.045], -0.1),
-        Trade::Faith => thing(host, Thing::Altar, [AFTER, 0.0, -0.06], -0.1),
-        Trade::Medicine | Trade::None => thing(host, Thing::Desk, [AFTER, 0.0, -0.05], -0.1),
+        _ if trade.is_calling() => None,
+        Trade::Commerce => Some(Prop::kit(
+            form(host, "prop_stall"),
+            [AFTER, 0.0, -0.05],
+            -0.1,
+        )),
+        Trade::Craft => Some(thing(host, Thing::Workbench, [AFTER, 0.0, -0.045], -0.1)),
+        Trade::Faith => Some(thing(host, Thing::Altar, [AFTER, 0.0, -0.06], -0.1)),
+        _ => Some(thing(host, Thing::Desk, [AFTER, 0.0, -0.05], -0.1)),
     };
-    props.push(desk);
+    match desk {
+        Some(desk) => props.push(desk),
+        None => props.extend(at_hand),
+    }
     props.push(thing(host, Thing::Chest(3), [0.26, 0.0, -0.04], -0.5).sized(1.2));
     let at = [AFTER - 0.01, 0.0, 0.015];
     actors.push(told.person_on(id, event.day, Gesture::Talk, at, -0.2));

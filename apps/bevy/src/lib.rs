@@ -85,6 +85,8 @@ pub struct StrataPlugin {
     pub govern: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
+    /// New games open the ladders of the land and of the posts of a town (`--carreras`).
+    pub careers: bool,
 }
 
 impl Default for StrataPlugin {
@@ -95,6 +97,7 @@ impl Default for StrataPlugin {
             choices: false,
             govern: false,
             mind: false,
+            careers: false,
         }
     }
 }
@@ -121,6 +124,7 @@ impl Plugin for StrataPlugin {
                     choices: self.choices,
                     govern: self.govern,
                     mind: self.mind,
+                    careers: self.careers,
                 },
             ))
             .insert_resource(SimClock::default())

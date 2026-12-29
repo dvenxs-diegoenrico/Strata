@@ -420,13 +420,7 @@ mod tests {
         use crate::people::Kit;
         let palette = Palette::load().unwrap();
         for female in [false, true] {
-            for trade in [
-                Trade::None,
-                Trade::Commerce,
-                Trade::Craft,
-                Trade::Faith,
-                Trade::Medicine,
-            ] {
+            for trade in Trade::ALL {
                 let looks: Vec<_> = (0..LOOKS)
                     .map(|era| {
                         let kit = Kit {

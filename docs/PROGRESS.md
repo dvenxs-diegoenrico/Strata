@@ -1,5 +1,29 @@
 # STRATA — progress log
 
+## Enfermedades y oficios con aspecto propio (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Las cinco enfermedades se veían igual, y quien seguía un oficio de la tierra o un cargo del pueblo vestía como cualquier vecino. Solo vista:
+ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (`Campaign::{outbreak_case, outbreak_disease}`).
+
+**Construido**
+- **Cinco males** (`kit/ailments.rs`, 17 modelos): cada uno con su piel, su postura y su gesto, de cerca, en cama y en la puerta de casa; y cada brote con
+  su señal en el pueblo. En Gobierno, el brote se ve en el patio o, en invierno, bajo techo.
+- **Quince oficios en siete eras** (`kit/callings.rs`, 105 atuendos): labranza, pastoreo, pesca, bosque, minería, administración, recaudación, diplomacia,
+  política, judicatura, milicia, marinería, guardia, mercenarios y espionaje. Una sola tabla los viste de cerca y de lejos. Dieciséis útiles nuevos (`kit/gear.rs`).
+- **En el mapa cada cual va a su sitio** (`people.rs`, `posted`): el rebaño a la hierba, la pesca a la orilla, la mina a la roca, la guardia dando la vuelta a la plaza.
+- **Una escena de trabajo por oficio** (`seats/life/callings.rs`), y sus cosas en el linaje, las historias y el cambio de oficio.
+- `--carreras` empieza una partida con esos oficios; `--sigue OFICIO` hace que una captura siga a alguien.
+- **Menos memoria.** Los dibujos de lejos de cada atuendo se hacen la primera vez que alguien lo lleva, no todos al arrancar.
+
+**Arreglado.** Los enfermos de un brote se dibujaban sanos y la ficha decía «Salud estable».
+
+**Prueba cambiada a propósito.** `of_track("Pesca")` daba «sin oficio» porque no tenía dibujo; ahora da la pesca, y un nombre inventado sigue sin dar nada.
+
+**Decisiones.** En el juicio no se dice quién tiene razón, y de quien espía solo se ve que escucha.
+
+**Preguntas abiertas.** `land` y `offices` siguen apagadas en las partidas normales: estos atuendos solo se ven con `--carreras` hasta que el usuario decida
+encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el catálogo.
+
 ## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El pan y la cerveza están en todas las partidas nuevas y se veían con edificios prestados: el horno era una casa cualquiera y la cervecería, la

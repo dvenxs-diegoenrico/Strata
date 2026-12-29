@@ -11,11 +11,13 @@ pub mod ailments;
 pub mod animals;
 pub mod automation;
 pub mod buildings;
+pub(crate) mod callings;
 pub mod disasters;
 pub mod eras;
 pub mod figures;
 pub mod forms;
 pub mod forsaken;
+pub mod gear;
 pub mod gestures;
 pub mod journey;
 pub mod later;
@@ -75,10 +77,14 @@ pub enum Group {
     Shops,
     /// The sick of each illness, the sign of each outbreak and what goes with them.
     Ailments,
+    /// Who lives off the land and who holds a post, in every era.
+    Callings,
+    /// What they carry.
+    Gear,
 }
 
 impl Group {
-    pub const ALL: [Group; 24] = [
+    pub const ALL: [Group; 26] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -103,6 +109,8 @@ impl Group {
         Group::Journeys,
         Group::Shops,
         Group::Ailments,
+        Group::Callings,
+        Group::Gear,
     ];
 
     /// The name used on the command line and in file names.
@@ -132,6 +140,8 @@ impl Group {
             Group::Journeys => "mudanzas",
             Group::Shops => "hornos",
             Group::Ailments => "enfermedades",
+            Group::Callings => "oficios",
+            Group::Gear => "utiles",
         }
     }
 
@@ -165,6 +175,8 @@ impl Group {
             Group::Journeys => journey::MODELS,
             Group::Shops => shops::MODELS,
             Group::Ailments => ailments::MODELS,
+            Group::Callings => callings::MODELS,
+            Group::Gear => gear::MODELS,
         }
     }
 }
@@ -229,6 +241,9 @@ impl Group {
             Group::Stages | Group::Shops => (0.3, 16.0),
             // From a basin on the floor to the flag of a sick-tent.
             Group::Ailments => (0.3, 5.0),
+            // A plume or a banner over the head.
+            Group::Callings => (1.4, 2.6),
+            Group::Gear => (0.2, 2.1),
         }
     }
 }
@@ -538,7 +553,9 @@ pub const CLOSE: f32 = 1.4;
 /// Page `n` of a group seen close: a few models in one row, each much bigger than on the sheet,
 /// to judge a model's drawing face by face. `None` past the last page.
 pub fn page_at(group: Group, n: usize, palette: &Palette, step: Option<u32>) -> Option<Sheet> {
-    let models = group.models().chunks(PAGE).nth(n)?;
+    // A calling is judged through the eras, all of them side by side.
+    let each = if group == Group::Callings { 7 } else { PAGE };
+    let models = group.models().chunks(each).nth(n)?;
     Some(sheet_of(
         models,
         palette,
