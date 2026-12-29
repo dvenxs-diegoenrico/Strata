@@ -64,6 +64,25 @@ palabra de banderas, bit 16; orden 231). Las partidas guardadas conservan sus re
 - `Holding` no tiene entrada en `psyche.json`: hace falta antes de encender `psyche`.
 - El pariente que lleva las cuentas cuando hay muchas cosas no está hecho.
 
+## Un solo mundo, segunda vuelta: el mismo invierno, el mismo reloj y el mismo mar (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El usuario pidió seguir hasta que todo vaya junto: modelos, mundo, animaciones y efectos. Otras diecisiete capturas, antes y después. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Los árboles en invierno**: el roble y el arbusto pierden la hoja y enseñan las ramas (`nature_oak_bare`, `nature_bush_bare`; con su nido y sus bayas) en el mapa, en las escenas y en el laboratorio.
+  Antes eran una copa parda maciza con nieve encima. En las escenas la palmera y el árbol de la selva ya no cambian de hoja, como en el mapa.
+- **La nieve en lo inclinado**: cuaja también en tejados empinados, torres y abetos, y resbala más cuanto más cuesta. Antes el salón de una escena no tenía nieve y las casas del mapa sí.
+- **La nieve en la plaza**: en el mapa nunca cuajaba y en la escena la tapaba entera. Ahora quedan manchas en las dos (`relief::TRODDEN`), también en la plaza de tierra.
+- **Los animales** no llevan nieve encima: `Troupe` tiene una segunda pintura para lo que está vivo.
+- **Un reloj**: agua, hierba, niebla y el temblor de la lumbre van a doce dibujos por segundo, como la gente y los árboles (`beat()` en `toon.wesl`); antes corrían lisos al lado de todo lo demás.
+- **El viento en los edificios**: la turbina mira al viento, y el salón y las escuelas llevan estandartes que cuelgan en vez de banderas que volaban hacia donde mirase la fachada.
+- **El mar**: el borde del agua profunda serpentea como la costa, en vez de ir en rectas de casilla a casilla.
+- **La línea de estado y la leyenda** llevan el mismo fondo que los nombres del mapa: sobre la nieve no se leían.
+
+**Mirado y dejado como está.** El suelo gris junto a Ribera es ceniza de una erupción que ocurrió; la tierra rojiza de los patios es el mismo color que la del mapa. Caminos y playas siguen sin nieve.
+
+**Pendiente.** Un alzamiento no se ha visto en captura: no ocurre en las cinco islas que prueba `--hasta alzamiento`. No se ha probado en una tarjeta gráfica real.
+
 ## Un solo mundo: el mismo viento, la misma nieve y los mismos colores (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El usuario pidió que gráficos, animaciones, efectos y mundo vayan juntos. Se miraron dieciocho capturas de todo el juego y el código que las dibuja, y se
@@ -85,7 +104,7 @@ corrigió donde dos partes se contradecían. Solo vista: ninguna regla cambia.
 
 **Ya coincidían**: la luz (toda sale del cielo), las doce poses por segundo y la tinta.
 
-**Pendiente.** En el mapa la nieve aún cuaja en los animales, que comparten pintura con los enseres. El modelo de la turbina y las banderas que forman parte de un edificio giran con él.
+**Lo que quedaba** (animales con nieve, turbina y banderas que giraban con su edificio) está hecho en la entrada de arriba.
 
 ## Las personas de una vida, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 

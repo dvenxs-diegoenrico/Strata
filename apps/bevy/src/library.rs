@@ -111,6 +111,8 @@ impl Copy {
 #[derive(Default)]
 pub struct Cast {
     on: Vec<(Entity, Copy)>,
+    /// The paint each was last given.
+    paint: Vec<AssetId<ToonMaterial>>,
 }
 
 impl Cast {
@@ -132,6 +134,12 @@ impl Cast {
                     if shown.place != copy.place {
                         commands.entity(*entity).insert(copy.place);
                     }
+                    if self.paint[count] != material.id() {
+                        commands
+                            .entity(*entity)
+                            .insert(MeshMaterial3d(material.clone()));
+                        self.paint[count] = material.id();
+                    }
                     *shown = copy;
                 }
                 None => {
@@ -144,13 +152,12 @@ impl Cast {
                         ))
                         .id();
                     self.on.push((entity, copy));
+                    self.paint.push(material.id());
                 }
             }
             count += 1;
         }
-        for (entity, _) in self.on.drain(count..) {
-            commands.entity(entity).despawn();
-        }
+        self.cut(commands, count);
     }
 
     /// Gives copy `n` another drawing and leaves the rest as they are: for casts of thousands
@@ -185,6 +192,7 @@ impl Cast {
                 ))
                 .id();
             self.on.push((entity, copy));
+            self.paint.push(material.id());
             return;
         };
         if shown.shape != copy.shape {
@@ -192,6 +200,12 @@ impl Cast {
         }
         if shown.place != copy.place {
             commands.entity(*entity).insert(copy.place);
+        }
+        if self.paint[n] != material.id() {
+            commands
+                .entity(*entity)
+                .insert(MeshMaterial3d(material.clone()));
+            self.paint[n] = material.id();
         }
         *shown = copy;
     }
@@ -208,6 +222,7 @@ impl Cast {
 
     /// Keeps the first `count` and takes the rest away.
     pub fn cut(&mut self, commands: &mut Commands, count: usize) {
+        self.paint.truncate(count);
         for (entity, _) in self.on.drain(count.min(self.on.len())..) {
             commands.entity(entity).despawn();
         }

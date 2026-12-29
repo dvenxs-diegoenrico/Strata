@@ -87,7 +87,8 @@ struct Kind {
 impl Kind {
     fn upright(&self, palette: &Palette, season: Season) -> ReliefMesh {
         let coat = scenery::coat(self.turns, season);
-        Stock::new(palette).get(self.model, "", coat).clone()
+        let model = scenery::drawn_from(self.model, self.turns, season);
+        Stock::new(palette).get(model, "", coat).clone()
     }
 
     fn drawing(

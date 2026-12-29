@@ -772,9 +772,12 @@ fn same_parts(a: &Set, b: &Set) -> bool {
             .all(|(a, b)| a.who == b.who && a.gesture == b.gesture)
 }
 
-/// Whether no snow lies on a prop: under the roof of a scene indoors, or water.
+/// Whether no snow lies on a prop: under the roof of a scene indoors, water, or an animal.
 fn sheltered(set: &Set, prop: &Prop) -> bool {
     if matches!(prop.what, What::Thing(furniture::Thing::Tide, _)) {
+        return true;
+    }
+    if matches!(prop.what, What::Kit(id) if crate::dressing::troupe::alive(id)) {
         return true;
     }
     set.indoors
@@ -847,6 +850,7 @@ fn draw(
         let yaw = match prop.what {
             What::Smoke | What::Kit("disaster_smoke" | "disaster_smoulder") => -wind::plume(n),
             What::Kit("prop_flag") => -wind::yaw(),
+            What::Kit("era6_power") => -wind::facing(),
             _ => prop.yaw,
         };
         let mut place = on_stage(prop.at, yaw, prop.scale);

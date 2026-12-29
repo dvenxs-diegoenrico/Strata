@@ -1863,6 +1863,15 @@ pub(crate) fn coat(turns: bool, season: Season) -> &'static [(&'static str, &'st
     }
 }
 
+/// The model a plant is drawn from in a season: what turns drops its leaves in winter.
+pub(crate) fn drawn_from(model: &'static str, turns: bool, season: Season) -> &'static str {
+    if turns && season == Season::Winter {
+        kit::nature::wintered(model)
+    } else {
+        model
+    }
+}
+
 /// How far the wind can push the top of a plant sideways, against the plant's height.
 pub const SWAY: f32 = 0.05;
 
@@ -1996,6 +2005,35 @@ mod tests {
             assert!(dot(facing, normal) > 0.0, "{a:?} {b:?} {c:?} {normal:?}");
         }
         assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn what_drops_its_leaves_stands_bare_in_winter_and_no_smaller() {
+        let palette = Palette::load().unwrap();
+        let mut stock = Stock::new(&palette);
+        let leaves: Vec<[f32; 4]> = foliage(Season::Winter)
+            .iter()
+            .map(|(leaf, _)| palette.get(leaf).unwrap().linear())
+            .collect();
+        for id in ["nature_oak", "nature_bush"] {
+            assert_eq!(drawn_from(id, true, Season::Summer), id);
+            assert_eq!(drawn_from(id, false, Season::Winter), id);
+            let bare = drawn_from(id, true, Season::Winter);
+            assert_ne!(bare, id);
+            let (_, tall) = kit::bounds(stock.get(id, "", &[]));
+            let mesh = stock.get(bare, "", coat(true, Season::Winter));
+            assert!(!mesh.colors.iter().any(|color| leaves.contains(color)));
+            let (_, high) = kit::bounds(mesh);
+            for axis in 0..3 {
+                let part = high[axis] / tall[axis];
+                assert!((0.75..1.25).contains(&part), "{bare} axis {axis}: {part}");
+            }
+        }
+        // The pine keeps its needles all year.
+        assert_eq!(
+            drawn_from("nature_pine", false, Season::Winter),
+            "nature_pine"
+        );
     }
 
     #[test]

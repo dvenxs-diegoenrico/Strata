@@ -312,17 +312,31 @@ pub(super) fn dress(b: &mut Builder, look: u8, size: [f32; 3], door: f32) {
     }
 }
 
-/// A flag on a pole that flies in the wind.
-pub(super) fn flag(b: &mut Builder, foot: [f32; 3], high: f32, color: &str) {
+/// A banner that hangs from a bar on a pole. A building stands every way round, so whatever
+/// flies from it by itself would fly against the wind of the island: only `prop_flag` does,
+/// which `streets.rs` turns.
+pub(super) fn banner(b: &mut Builder, foot: [f32; 3], high: f32, color: &str) {
     let (pole, cloth) = (b.color("rock_light"), b.color(color));
-    b.beam(foot, [foot[0], foot[1] + high, foot[2]], 0.005, pole);
-    let fly = 0.012 * b.wave(0.0);
+    let top = foot[1] + high;
+    b.beam(foot, [foot[0], top + 0.006, foot[2]], 0.005, pole);
+    let front = foot[2] + 0.005;
+    b.beam(
+        [foot[0] - 0.02, top, front],
+        [foot[0] + 0.02, top, front],
+        0.004,
+        pole,
+    );
+    // Only its foot stirs.
+    let stir = 0.005 + 0.005 * b.wave(foot[0] * 20.0);
+    let low = top - (high * 0.5).min(0.055);
     card(
         b,
         &[
-            [foot[0], foot[1] + high, foot[2]],
-            [foot[0], foot[1] + high - 0.034, foot[2]],
-            [foot[0] + 0.06, foot[1] + high - 0.017, foot[2] + fly],
+            [foot[0] - 0.017, top, front + 0.002],
+            [foot[0] - 0.017, low, front + stir],
+            [foot[0], low - 0.008, front + stir],
+            [foot[0] + 0.017, low, front + stir],
+            [foot[0] + 0.017, top, front + 0.002],
         ],
         cloth,
     );
@@ -392,7 +406,7 @@ fn hall(b: &mut Builder, look: u8) {
             portico(b, 0.13, z + 0.012, 0.12, 6);
         }
         3 => {
-            // Concrete and a wall of glass, a canopy on thin posts and a row of flags.
+            // Concrete and a wall of glass, a canopy on thin posts and a row of banners.
             dress(b, 2, size, 0.0);
             // The town's arms over the door, and steps up to it.
             let (gold, stone) = (b.color("pale_gold"), b.color("rock_light"));
@@ -447,7 +461,7 @@ fn hall(b: &mut Builder, look: u8) {
             }
             door(b, [0.0, 0.0], [0.05, 0.07], z + 0.002, b.color("rock_dark"));
             for (n, x) in [-0.14, -0.1, 0.1, 0.14].into_iter().enumerate() {
-                flag(
+                banner(
                     b,
                     [x, 0.0, z + 0.09],
                     0.14,
@@ -1298,8 +1312,8 @@ fn school(b: &mut Builder, look: u8) {
         3 => {
             // A long low school: a band of windows, a porch, and a yard with a goal and a ball.
             dress(b, 2, size, 0.0);
-            // A flag by the gate, a bench in the yard and the hopscotch chalked on it.
-            flag(b, [-0.13, 0.0, z + 0.05], 0.12, "cloth_ochre");
+            // A banner by the gate, a bench in the yard and the hopscotch chalked on it.
+            banner(b, [-0.13, 0.0, z + 0.05], 0.12, "cloth_ochre");
             set(b, "prop_bench_concrete", [0.03, 0.0, z + 0.035], 0.0, 0.8);
             let chalk = b.color("bone");
             for k in 0..4 {
