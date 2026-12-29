@@ -41,6 +41,11 @@ pub const MODELS: &[Model] = &[
         build: |b| vent(b, false),
     },
     Model {
+        id: "disaster_dust",
+        nombre: "Polvo de obra",
+        build: dust_ring,
+    },
+    Model {
         id: "disaster_smoke",
         nombre: "Columna de humo",
         build: smoke_column,
@@ -538,6 +543,32 @@ fn vent(b: &mut Builder, hot: bool) {
         b.block(at, n as f32, [0.013, 0.013, 0.013], lava, Some(heart));
     }
     smoke(b, [-0.02, 0.19, -0.02], 3, 0.6);
+}
+
+/// The dust that rises round a house when a storey is set on it: a ring of low billows that
+/// swells, spreads and is gone.
+fn dust_ring(b: &mut Builder) {
+    let tones = ["dust", "parchment", "bone"].map(|name| crate::surface::airy(b.color(name)));
+    // At rest it is seen half way.
+    let u = if b.step.is_some() { b.phase() } else { 0.5 };
+    let size = (u * std::f32::consts::PI).sin();
+    for n in 0..9 {
+        let a = n as f32 * std::f32::consts::TAU / 9.0;
+        let uneven = 0.8 + 0.4 * (n as f32 * 2.4).sin().abs();
+        let r = (0.004 + 0.03 * size * uneven).max(0.004);
+        let out = 0.10 + 0.07 * u;
+        billow(
+            b,
+            [
+                out * a.cos(),
+                r * 0.88 + 0.03 * u * (n % 2) as f32,
+                out * a.sin(),
+            ],
+            r,
+            a + u,
+            tones,
+        );
+    }
 }
 
 fn smoke_column(b: &mut Builder) {

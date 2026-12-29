@@ -344,6 +344,18 @@ fn crosstone(frag: vec4<f32>, period: u32) -> f32 {
     return select(0.0, 1.0, (p.x + n * 4096u - p.y) % n == 0u);
 }
 
+// The wind over open land, seen in what grows on it: gusts that cross the grass and the crops as
+// paler bands and close behind them. 1 on a gust, 0 between them, in two steps like the clouds.
+fn gust(world: vec3<f32>) -> f32 {
+    let t = globals.time;
+    let along = world.x * 0.92 + world.z * 0.38 - t * 0.85;
+    let across = world.z * 0.92 - world.x * 0.38;
+    let front = noise3(vec3(along * 1.5, across * 0.38, t * 0.06));
+    // Blades bend one by one: the edge of a gust is broken into texels.
+    let blades = texel_noise(floor(world.xz * look.detail.z)) * 0.10;
+    return 0.5 * (step(0.60, front + blades) + step(0.72, front + blades));
+}
+
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // The mirror of the sea (`mirror.rs`) looks from under the water and sees only what is above.
@@ -375,6 +387,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     base = vec4(base.rgb * look.season.rgb, base.a);
     let world = in.world_position.xyz;
+
+    // The wind in the grass, where a pixel is fine enough to follow it and no snow lies.
+    @if(VERTEX_UVS_A && VERTEX_UVS_B) {
+        let green = base.g > base.b * 1.25 && base.g > base.r * 0.72;
+        if near > 0.0 && green && normal.y > 0.8 && !on_water && in.uv_b.y > 0.5 && look.season.w <= 0.0 && !in_mirror() {
+            base = vec4(base.rgb * (1.0 + 0.20 * gust(world) * near), base.a);
+        }
+    }
 
     // What it is made of. Ground from the relief is earth, whatever color it is painted.
     var made = MATTE;

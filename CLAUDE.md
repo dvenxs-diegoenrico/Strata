@@ -49,7 +49,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
   The fifteen land and office ladders are dressed by one table, `kit/callings.rs` (`dress(trade, era)`: hat, cloth, tool, extras), which
   `figures.rs` reads up close and `wardrobe.rs` far away; a new ladder needs a `Trade`, a row there and a place in `seats/life/callings.rs`
-  (tested). `--carreras` starts a game with those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
+  (tested) and a way of working in `kit/labors.rs` (`labor(trade, era)`: key poses of a loop, shared by scenes and map). `--carreras` starts a game with those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
+  Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
+  settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
   (props, actors, eye) read from the world; `life.rs` picks among 27 for the followed person. `--panel vida --escena KEY` previews one.
   `choice.rs` does it for what that person has to decide (a card open, or the page of the year): a scene for the situation and one per option,
@@ -107,7 +109,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   choices use tag 204. Off in the game and out of `all`; without it careers behave exactly as before.
 - Office careers (`campaign/offices.rs` + `data/world/careers_offices.json`): ten State and Force ladders after the land
   ones, seats capped per town and open only with the layer they serve; guards raise the watch, tax collectors the catch of
-  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`.
+  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`. Measured 2026-12-29: with both on
+  no island reaches the electric era in a century (probably because `field_points` counts only craft, trade and faith); fix that before turning them on.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 200 (`MAX_YEARS`; 100 by default). With promoted towns it adds a census
