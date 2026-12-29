@@ -9,11 +9,7 @@ const OFF: CampaignOptions = CampaignOptions {
     refuge: false,
     ..CampaignOptions::GAME
 };
-const ON: CampaignOptions = CampaignOptions {
-    survival: true,
-    refuge: true,
-    ..CampaignOptions::GAME
-};
+const ON: CampaignOptions = CampaignOptions::GAME;
 
 fn game(seed: u32, options: CampaignOptions) -> World {
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -25,6 +21,12 @@ fn after(seed: u32, options: CampaignOptions, years: u32) -> World {
         world.advance_day();
     }
     world
+}
+
+#[test]
+fn both_are_in_the_game() {
+    const { assert!(CampaignOptions::GAME.survival && CampaignOptions::GAME.refuge) };
+    const { assert!(CampaignOptions::ALL.survival && CampaignOptions::ALL.refuge) };
 }
 
 #[test]

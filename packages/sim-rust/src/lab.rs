@@ -560,6 +560,8 @@ impl CampaignOptions {
         holdings: true,
         posts: true,
         ties: true,
+        survival: true,
+        refuge: true,
         codes: true,
         ..Self::NONE
     };
