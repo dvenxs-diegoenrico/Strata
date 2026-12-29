@@ -216,9 +216,9 @@ impl Campaign {
         fits.then_some(over)
     }
 
-    /// Of what they know of a wrong, the first that says who did it: the event itself, what brought
-    /// it, or the suspicion that came of the theft behind it. The guards' sentence does not name
-    /// the robbed who pointed at the thief, and whoever reads of a vow has to find them there.
+    /// Of what they know of a wrong (the event itself, what brought it, or the suspicion that came
+    /// of the theft behind it), the first that names them both, or else whoever did it. The guards'
+    /// sentence does not name the robbed, and whoever reads of a vow has to find the two there.
     fn that_names(
         &self,
         world: &World,
@@ -226,13 +226,13 @@ impl Campaign {
         wrong: usize,
         other: usize,
     ) -> Option<usize> {
-        let name = world.people[other].name(other);
         // The number that ends a name could be the start of another's.
-        let says = |text: &str| {
-            let mut after = text.split(&name).skip(1);
+        let says = |event: &Event, who: usize| {
+            let name = world.people[who].name(who);
+            let mut after = event.text.split(&name).skip(1);
             after.any(|rest| !rest.starts_with(|next: char| next.is_ascii_digit()))
         };
-        let tells = |event: &Event| says(&event.text) && self.known(person, event.id).is_some();
+        let tells = |event: &&Event| says(event, other) && self.known(person, event.id).is_some();
         // A name nobody saw is not learnt by following causes back (`Campaign::blame`).
         let hidden = |event: &Event| matches!(event.kind, EventKind::Crime | EventKind::Choice);
         let next = |event: &&Event| event.cause.map(|cause| &self.events[cause]);
@@ -240,15 +240,16 @@ impl Campaign {
             let steps = rules().appraisal.cause_steps;
             std::iter::successors(Some(&self.events[wrong]), next).take(1 + steps)
         };
-        let named = chain().find(|event| (event.id == wrong || !hidden(event)) && tells(event));
-        let suspicion = || {
-            let theft = chain().find(|event| event.kind == EventKind::Crime)?;
-            let talk = self.events[theft.id..].iter();
-            talk.take_while(|event| event.day <= theft.day + DAYS_PER_WEEK)
+        let theft = chain().find(|event| event.kind == EventKind::Crime);
+        let talk = theft.into_iter().flat_map(|theft| {
+            let week = self.events[theft.id..].iter();
+            week.take_while(|event| event.day <= theft.day + DAYS_PER_WEEK)
                 .filter(|event| event.kind == EventKind::Rumor && event.cause == Some(theft.id))
-                .find(|event| tells(event))
-        };
-        named.or_else(suspicion).map(|event| event.id)
+        });
+        let told = chain().filter(|event| event.id == wrong || !hidden(event));
+        let named: Vec<&Event> = told.chain(talk).filter(tells).collect();
+        let both = named.iter().find(|event| says(event, person));
+        both.or(named.first()).map(|event| event.id)
     }
 
     /// The heaviest wrong somebody alive did to them, while it still angers them, who it was and

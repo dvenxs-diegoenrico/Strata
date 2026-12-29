@@ -114,7 +114,8 @@ fn the_proud_swear_against_who_wronged_them_over_a_heavier_grief() {
 /// With nothing that names them, nobody swears, for whoever reads it could not tell why.
 #[test]
 fn a_vow_comes_from_what_names_who_it_is_against() {
-    for named in [true, false] {
+    // The sentence may name one of the two, and the suspicion both.
+    for (named, fined) in [(true, false), (true, true), (false, false)] {
         let mut world = island(1_100);
         let (person, robbed, _) = mourner(&mut world);
         make(&mut world, person, Disposition::Pride, 255);
@@ -130,18 +131,22 @@ fn a_vow_comes_from_what_names_who_it_is_against() {
             "La guardia le impuso una multa.".into(),
         );
         let robbed_name = super::view::name(&world, robbed);
+        if fined {
+            campaign(&mut world).events[fine].text = format!("Una multa a {robbed_name}.");
+        }
         // Somebody whose number only begins like theirs is somebody else.
         let who = if named {
             robbed_name.clone()
         } else {
             format!("{robbed_name}0")
         };
+        let suspect = super::view::name(&world, person);
         let suspicion = campaign(&mut world).event_add(
             EventKind::Rumor,
             Some(0),
             &[robbed, person],
             Some(theft),
-            format!("{who} sospecha de alguien por el hurto."),
+            format!("{who} sospecha de {suspect} por el hurto."),
         );
         let how = (Feeling::Anger, 60, Blame::Person(robbed), Role::Subject);
         burden(&mut world, person, EventKind::Justice, &[], how);
