@@ -139,7 +139,7 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 }
 
 #[test]
-fn a_save_with_a_flag_still_spoken_for_is_refused() {
+fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, goods, drive, era steps, provision and temper, on in every new
@@ -152,9 +152,9 @@ fn a_save_with_a_flag_still_spoken_for_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // Bit 3 waits for its layer.
+    // From bit 14 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 3)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 14)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }

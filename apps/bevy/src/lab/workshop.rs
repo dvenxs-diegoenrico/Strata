@@ -102,6 +102,8 @@ fn tool(rule: &str) -> &'static str {
         "temper" => "tool_scale",
         "provision" => "prop_sacks",
         "goods" => "building_bakery",
+        // Whose it is: the fence at the edge of a field.
+        "holdings" => "prop_fence",
         _ => RULE_BOOK,
     }
 }

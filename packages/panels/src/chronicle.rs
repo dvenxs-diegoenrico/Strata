@@ -13,7 +13,11 @@ pub const ROWS: usize = 7;
 fn of_the_island(event: &Event) -> bool {
     !matches!(
         event.kind,
-        EventKind::Recovery | EventKind::Illness | EventKind::Default | EventKind::Homemade
+        EventKind::Recovery
+            | EventKind::Illness
+            | EventKind::Default
+            | EventKind::Homemade
+            | EventKind::Holding
     )
 }
 

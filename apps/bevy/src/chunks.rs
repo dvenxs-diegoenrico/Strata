@@ -16,6 +16,7 @@ use bevy::tasks::{block_on, poll_once, AsyncComputeTaskPool, Task};
 use strata_sim::terrain::Terrain;
 
 use crate::atlas::Atlas;
+use crate::deeds::Whose;
 use crate::look::ToonMaterial;
 use crate::mirror;
 use crate::pack::compact;
@@ -468,9 +469,21 @@ pub struct Island {
     /// The climate to paint next, once what is being made is on the screen.
     wanted: Option<Climate>,
     job: Option<Job>,
+    /// Whose each tile is, while the land is colored by owner.
+    owners: Arc<[Option<Whose>]>,
 }
 
 impl Island {
+    pub fn owners(&self) -> &[Option<Whose>] {
+        &self.owners
+    }
+
+    /// Asks for the land colored by owner, or with nobody's color if there are none.
+    pub fn color(&mut self, owners: Arc<[Option<Whose>]>, climate: Climate) {
+        self.owners = owners;
+        self.ask(climate);
+    }
+
     /// Asks for the land as this climate has it. What is being made is finished first: at full
     /// speed something changes every moment, and starting over each time would never end.
     pub fn ask(&mut self, climate: Climate) {
@@ -494,6 +507,7 @@ struct Subject {
     atlas: Arc<Atlas>,
     climate: Climate,
     roads: Arc<Roads>,
+    owners: Arc<[Option<Whose>]>,
 }
 
 type Made = Vec<(Piece, Mesh)>;
@@ -507,6 +521,7 @@ impl Subject {
             &self.climate,
             &self.roads,
         )
+        .owned(&self.owners)
     }
 
     /// What each tile is painted with, and the squares where that is not what it was.
@@ -612,6 +627,7 @@ pub fn spawn(
         tiles,
         wanted: None,
         job: None,
+        owners: Arc::from([]),
     });
 }
 
@@ -651,6 +667,7 @@ pub fn repaint(
             palette: paints.0.clone(),
             atlas: art.atlas.clone(),
             climate,
+            owners: island.owners.clone(),
         };
         let (tiles, left) = subject.changes(&island.tiles);
         island.job = Some(Job {
@@ -1001,6 +1018,7 @@ mod tests {
             atlas: Arc::new(island.atlas),
             climate: harvest,
             roads,
+            owners: Arc::from([]),
         };
         let started = std::time::Instant::now();
         let (_, squares) = subject.changes(&before);

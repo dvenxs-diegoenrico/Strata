@@ -87,7 +87,8 @@ impl Panels {
 
     /// Whether the open panel sits at the side, leaving the island free to look at and click.
     pub fn docked(&self) -> bool {
-        self.staged || self.view.as_ref().is_some_and(crate::plan::picks_tiles)
+        let beside = |view: &View| crate::plan::picks_tiles(view) || view.kind == Kind::Holding;
+        self.staged || self.view.as_ref().is_some_and(beside)
     }
 
     /// Whether keys go into the census search.

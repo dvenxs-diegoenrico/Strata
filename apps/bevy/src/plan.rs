@@ -112,12 +112,16 @@ pub fn mark_tiles(
     let want = panels
         .view
         .as_ref()
-        .filter(|view| picks_tiles(view))
+        .filter(|view| picks_tiles(view) || view.kind == Kind::Holding)
         .map(|view| {
+            let open = match view.kind {
+                Kind::Holding => crate::deeds::tile_of(sim.world(), view.deed),
+                _ => view.open,
+            };
             (
                 view.kind,
                 view.tab,
-                view.open,
+                open,
                 sim.calendar().day_index,
                 sim.generation(),
             )

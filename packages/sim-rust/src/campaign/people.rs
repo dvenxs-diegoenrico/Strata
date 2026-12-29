@@ -221,7 +221,8 @@ impl Campaign {
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
             let purse = self.ease(self.lives[id].household, person.town);
-            let comfort = wood[person.town] - self.forced_toll(person.town, id);
+            let comfort = wood[person.town] - self.forced_toll(person.town, id)
+                + self.roof_comfort(self.lives[id].household);
             let (bread, ease) = self.home_table(self.lives[id].household);
             let tilt = self.psyche_week(world, id);
             let resident = &mut self.lives[id];
@@ -514,6 +515,8 @@ impl Campaign {
             let infection = (20 + u32::from(resident.hunger) / 2) * 128 / constitution.max(50);
             let infection = infection * (1_000 - sanitation[town]) as u32 / 1_000;
             let infection = self.diet.sickness(id, infection);
+            let month = self.day / DAYS_PER_MONTH;
+            let infection = self.holdings.sickness(resident.household, month, infection);
             if resident.condition.is_none() && roll(rng, 1_000) < infection {
                 let condition = Condition::ALL[roll(rng, Condition::ALL.len() as u64) as usize];
                 resident.condition = Some(condition);
@@ -596,7 +599,8 @@ impl Campaign {
         let home = &mut self.homes[household];
         let estate = home.coins / home.members.len() as u64;
         home.members.retain(|&member| member != id);
-        let estate = estate - self.levy_estate(household, town, estate);
+        let owned = (estate, id, inheriting);
+        let estate = estate - self.levy_estate(household, town, owned);
         let mut distributed = 0;
         if let Some(peer) = partner {
             let share = if heirs.is_empty() {
@@ -614,7 +618,7 @@ impl Campaign {
         }
         if !heirs.is_empty() {
             let count = heirs.len() as u64;
-            for (index, heir) in heirs.into_iter().enumerate() {
+            for (index, &heir) in heirs.iter().enumerate() {
                 let share = (estate - distributed) / count
                     + u64::from((index as u64) < (estate - distributed) % count);
                 transfer(
@@ -649,6 +653,7 @@ impl Campaign {
         self.pending.remove(&id);
         self.strained.remove(&id);
         self.drop_job_on_death(id);
+        self.leave_field(id);
         self.end_childhood(id);
         let death = self.event_add(
             EventKind::Death,
@@ -657,6 +662,7 @@ impl Campaign {
             event,
             format!("{} falleció por {}.", person.name(id), cause.name()),
         );
+        self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);
@@ -868,6 +874,7 @@ impl Campaign {
         }
         if emptied {
             self.credit_moved(home, destination);
+            self.holdings_moved(home, destination);
             self.home_ended(home, Some(destination));
         }
     }

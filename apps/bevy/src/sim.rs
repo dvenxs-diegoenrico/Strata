@@ -28,6 +28,8 @@ pub struct Extras {
     pub mind: bool,
     /// People also follow the ladders of the land and of the posts of a town (`--carreras`).
     pub careers: bool,
+    /// Every field and house has an owner (`--propiedad`).
+    pub property: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -45,6 +47,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         psyche: extras.mind,
         land: extras.careers,
         offices: extras.careers,
+        holdings: extras.property || CampaignOptions::GAME.holdings,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

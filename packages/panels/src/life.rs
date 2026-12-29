@@ -335,6 +335,11 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         "Historial personal".into(),
         Action::Show(crate::Kind::Chronicle),
     ));
+    if campaign.holdings_enabled() {
+        sheet
+            .buttons
+            .push(("Propiedad".into(), Action::Show(crate::Kind::Holding)));
+    }
     sheet.buttons.extend(crate::moment::taken_back(world, id));
     sheet.buttons.extend(crate::cradle::button(world));
     crate::mind::beside(campaign, sheet)

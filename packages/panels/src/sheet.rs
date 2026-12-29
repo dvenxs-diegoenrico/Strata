@@ -57,6 +57,8 @@ pub enum Action {
     Rule,
     /// Open or leave the way from the field to the table, in the government.
     Goods,
+    /// Show a field, a house, the plots of a tile or all that is theirs.
+    Deed(crate::holding::Deed),
     /// Put these shares of a town's hands on the table; nothing is ordered yet.
     Hands([u32; 5]),
     /// See who could be at the head of a post, or go back to the hands.

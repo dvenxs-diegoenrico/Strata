@@ -159,7 +159,7 @@ impl Campaign {
                         && !self.moments.stays_home(h, month)
                 })
                 .collect();
-            homes.sort_by_key(|&h| (self.purse(h), h));
+            homes.sort_by_key(|&h| (!self.sleeps_rough(h), self.purse(h), h));
             let mut sent = 0;
             for home in homes {
                 if sent == quota {
@@ -197,6 +197,7 @@ impl Campaign {
         world.towns[destination].population += members.len() as u32;
         for &id in &members {
             world.people[id].town = destination;
+            self.leave_field(id);
             if self.lives[id].practitioner {
                 self.practitioners[origin] -= 1;
                 self.practitioners[destination] += 1;

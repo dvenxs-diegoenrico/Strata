@@ -19,7 +19,9 @@
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
 //! `--carreras` starts games where people also follow the ladders of the land and of the posts of a
-//! town: shepherds, miners, judges, soldiers... (off by default). `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
+//! town: shepherds, miners, judges, soldiers... (off by default).
+//! `--propiedad` starts games where every field and house has an owner.
+//! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
 //! `mente:dilema`.
@@ -57,6 +59,7 @@ use strata_bevy::until::Until;
 use strata_bevy::wild::WildPlugin;
 use strata_bevy::yard::{self, Yard, YardPlugin};
 use strata_bevy::StrataPlugin;
+use strata_panels::holding::Deed;
 use strata_panels::menu::Order;
 use strata_panels::pictures::Picture;
 use strata_panels::tutorial::Stage;
@@ -68,6 +71,18 @@ use strata_panels::{Command, Kind};
 const MIN_COLORS: usize = 4;
 /// The frame where `--panel obras` founds Puerto.
 const FOUND_FRAME: u32 = 10;
+
+/// Whoever's household has most things, and the field of theirs with the longest story.
+fn greatest(world: &strata_sim::demo_world::World) -> Option<(usize, usize)> {
+    let campaign = world.campaign().filter(|c| c.holdings_enabled())?;
+    let people = (0..world.town_count()).flat_map(|town| world.residents(town));
+    let owner = people.max_by_key(|&id| campaign.household_holdings(id).len())?;
+    let theirs = campaign.household_holdings(owner).into_iter();
+    let field = theirs
+        .filter(|&id| campaign.holdings()[id].kind == strata_sim::campaign::HoldingKind::Field)
+        .max_by_key(|&id| campaign.holdings()[id].history.len())?;
+    Some((owner, field))
+}
 
 #[derive(Resource)]
 struct Capture {
@@ -97,6 +112,10 @@ struct Capture {
     calling: Option<&'static str>,
     /// Open the government on the way from the field to the table (`--panel talleres`).
     goods: bool,
+    /// Follow whoever owns most and open one of their fields, not all they have (`--panel campo`).
+    field: bool,
+    /// Color the land by owner (`--duenos si`, with `--propiedad`).
+    owners: bool,
     /// Open the life on its mind, and whose (`--panel mente`).
     mind: Option<Whose>,
     /// For `--panel obras`: found Puerto on its first site before opening the planner.
@@ -172,6 +191,7 @@ fn main() -> AppExit {
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
     let (mind, careers) = (given("--mente"), given("--carreras"));
+    let property = given("--propiedad");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
             eprintln!(
@@ -209,6 +229,7 @@ fn main() -> AppExit {
             govern,
             mind,
             careers,
+            property,
             ..default()
         },
         LookPlugin,
@@ -290,6 +311,8 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     cradles: false,
                     calling: None,
                     goods: false,
+                    field: false,
+                    owners: false,
                     mind: None,
                     menu: false,
                     picture: None,
@@ -342,6 +365,11 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                         target.cradles = true;
                         Kind::Life
                     }
+                    "hacienda" => Kind::Holding,
+                    "campo" => {
+                        target.field = true;
+                        Kind::Holding
+                    }
                     "decretos" => Kind::Decrees,
                     "abasto" => Kind::Supply,
                     "fundar" => {
@@ -355,7 +383,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo (con --propiedad), mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });
@@ -495,6 +523,14 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                         .ok_or("--hasta espera incendio, volcan, guerra, alzamiento o mudanza")?,
                 );
             }
+            "--duenos" => {
+                let target = capture.as_mut().ok_or("usa --captura antes")?;
+                target.owners = match value.as_str() {
+                    "si" => true,
+                    "no" => false,
+                    _ => return Err("--duenos espera si o no"),
+                };
+            }
             "--fueros" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.charters = match value.as_str() {
@@ -530,7 +566,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--mente] [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--mente] [--carreras] [--propiedad] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -651,6 +687,9 @@ fn capture_frame(
     if std::mem::take(&mut capture.menu) {
         game.title.open = true;
     }
+    if std::mem::take(&mut capture.owners) {
+        commands.insert_resource(strata_bevy::deeds::MapBy::Owner);
+    }
     if std::mem::take(&mut capture.welcome) {
         game.tour = Some(Stage::Welcome);
     }
@@ -702,6 +741,15 @@ fn capture_frame(
                 let _ = Command::Follow(person).run(sim.world_mut());
             }
         }
+        let mut deed = Deed::Estate;
+        if kind == Kind::Holding {
+            if let Some((owner, field)) = greatest(sim.world()) {
+                let _ = Command::Follow(owner).run(sim.world_mut());
+                if capture.field {
+                    deed = Deed::One(field);
+                }
+            }
+        }
         let mut site = None;
         if kind == Kind::Works {
             site = sim.world().campaign().and_then(|campaign| {
@@ -721,6 +769,7 @@ fn capture_frame(
             view.rule = capture.hands.then(Default::default);
             view.draft.cradles = capture.cradles;
             view.goods = capture.goods;
+            view.deed = deed;
             if capture.mind.is_some() {
                 view.tab = strata_panels::mind::TAB;
             }

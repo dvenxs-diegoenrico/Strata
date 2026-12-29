@@ -136,7 +136,7 @@ impl Campaign {
             .active_homes
             .iter()
             .filter(|&&id| self.homes[id].town == town)
-            .map(|&id| self.purse(id))
+            .map(|&id| self.purse(id) + self.holdings_worth(id))
             .collect();
         coins.sort_unstable();
         let cut = coins
@@ -156,7 +156,10 @@ impl Campaign {
             }
             let group = if self.lives[id].values[3] >= self.trait_devout(town, rule.devout_faith) {
                 2
-            } else if self.purse(self.lives[id].household) >= rich_line {
+            } else if self.purse(self.lives[id].household)
+                + self.holdings_worth(self.lives[id].household)
+                >= rich_line
+            {
                 0
             } else {
                 1

@@ -569,10 +569,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         |campaign| campaign.total_coins(),
     );
     let mut goods = strata_sim::reports::goods::GoodsWatch::default();
+    let mut owned = strata_sim::reports::holdings::HoldingsWatch::default();
     let end = (world.month() + options.years * 12).min(world.end_month());
     while world.month() < end && !world.finished() {
         world.advance();
         goods.note(&world);
+        owned.note(&world);
     }
     println!(
         "Semilla {} · mes {} · {} habitantes · {} nacimientos · {} muertes · {} generaciones",
@@ -869,6 +871,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.goods_enabled() {
             println!("Del campo a la mesa:");
             for line in goods.lines(&world) {
+                println!("  {line}");
+            }
+        }
+        if campaign.holdings_enabled() {
+            println!("Propiedad:");
+            for line in owned.lines(&world) {
                 println!("  {line}");
             }
         }
