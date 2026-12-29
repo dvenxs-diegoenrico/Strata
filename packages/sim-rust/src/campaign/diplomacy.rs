@@ -74,7 +74,7 @@ pub struct War {
     pub rounds: u32,
     pub momentum: i64,
     pub exhaustion: u32,
-    event: usize,
+    pub(super) event: usize,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

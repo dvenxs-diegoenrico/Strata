@@ -36,6 +36,8 @@ pub struct Loan {
     pub due: u32,
     /// The day the garnishment ends and the rest is written off, once in default.
     pub defaulted: Option<u32>,
+    /// A kind creditor already gave it more time (`temper.rs`).
+    pub forborne: bool,
     /// The town's chronicle entry for the month it was made in.
     pub(in super::super) event: usize,
     /// Coin of this loan struck from the vault and not yet returned to it.
@@ -80,6 +82,16 @@ pub struct CreditTotals {
     pub deposits_lost: u64,
     pub barred_days: u64,
     pub no_wage_days: u64,
+    /// With `temper`: days a loan was not made to spare a low granary, days a hungry household
+    /// was too proud to ask, and bread lent at interest by the greedy, in loans and coins.
+    pub guarded_days: u64,
+    pub proud_days: u64,
+    pub usury_loans: u32,
+    pub usury_lent: u64,
+    /// Loans given more time, and bread given to who had no wage to pledge, in gifts and coins.
+    pub forborne: u32,
+    pub gifts: u32,
+    pub given: u64,
     pub at_limit_days: u64,
     pub no_lender_days: u64,
 }
@@ -112,6 +124,12 @@ pub struct Claims {
 #[derive(Debug, Clone, Default)]
 pub(in super::super) struct Book {
     pub on: bool,
+    /// People lend and ask by their character (`temper.rs`).
+    pub temper: bool,
+    /// What life taught each person, in points of greed, and the times each household failed to
+    /// repay and has not made good since.
+    pub lessons: BTreeMap<usize, i32>,
+    pub failures: BTreeMap<usize, u8>,
     pub loans: Vec<Loan>,
     /// What each household owes: the liabilities side, kept apart from the loans.
     pub debt: Vec<u64>,

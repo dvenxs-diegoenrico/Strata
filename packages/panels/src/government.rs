@@ -166,6 +166,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         ));
     }
     lending(campaign, town, left);
+    provisions(world, campaign, town, left);
     let right = &mut sheet.right;
     let warnings = watches(campaign, town);
     if !warnings.is_empty() {
@@ -320,6 +321,56 @@ fn lending(campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
     }
 }
 
+/// What the town does when its grain runs low, and what it owes for grain (provision rules).
+fn provisions(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+    let Some(policy) = campaign.grain_policy(world, town) else {
+        return;
+    };
+    out.push(Item::Gap);
+    out.push(Item::Heading("Abasto".into()));
+    let mut line = |text: String, tone| out.push(Item::Line(text, tone));
+    let pays = match (policy.levies, policy.charity) {
+        (true, _) => "lo pagan los ricos con una derrama",
+        (_, true) => "lo pagan las limosnas de los devotos",
+        _ => "lo paga el negocio del pueblo",
+    };
+    line(
+        format!(
+            "Compra grano fuera si le quedan menos de {} días; {pays}.",
+            policy.act_below
+        ),
+        Tone::Muted,
+    );
+    let gives = if policy.charity {
+        ", y da de comer gratis a un pueblo hambriento"
+    } else {
+        ""
+    };
+    line(
+        format!("Vende lo que pasa de {} días{gives}.", policy.keep_days),
+        Tone::Muted,
+    );
+    for debt in campaign.town_debts() {
+        if debt.debtor == town {
+            line(
+                format!(
+                    "Debe {} monedas de grano a {}",
+                    debt.owed, TOWN_NAMES[debt.creditor]
+                ),
+                Tone::Accent,
+            );
+        } else if debt.creditor == town {
+            line(
+                format!(
+                    "{} le debe {} monedas de grano",
+                    TOWN_NAMES[debt.debtor], debt.owed
+                ),
+                Tone::Plain,
+            );
+        }
+    }
+}
+
 /// The island's era and what this town knows, when the discovery layer is on: a bar per field
 /// towards its next technique, the share of adults who read (letters ladder), and the
 /// techniques the town holds.
@@ -417,6 +468,32 @@ mod tests {
         };
         let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
         assert!(!sheet_of(&world).contains(&Item::Heading("Saber".into())));
+    }
+
+    #[test]
+    fn the_government_shows_how_the_town_provides() {
+        let mut world =
+            World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..24 {
+            world.advance();
+        }
+        let left = sheet(&world, 0).left;
+        assert!(left.contains(&Item::Heading("Abasto".into())));
+        let policy = world.campaign().unwrap().grain_policy(&world, 0).unwrap();
+        let says = |what: &str| {
+            left.iter()
+                .any(|item| matches!(item, Item::Line(text, _) if text.contains(what)))
+        };
+        assert!(says(&format!("menos de {} días", policy.act_below)));
+        assert!(says(&format!("pasa de {} días", policy.keep_days)));
+        let off = CampaignOptions {
+            provision: false,
+            ..CampaignOptions::GAME
+        };
+        let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
+        assert!(!sheet(&world, 0)
+            .left
+            .contains(&Item::Heading("Abasto".into())));
     }
 
     #[test]

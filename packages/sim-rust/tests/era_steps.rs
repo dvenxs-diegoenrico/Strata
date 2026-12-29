@@ -19,12 +19,12 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
     world
 }
 
-/// Island 8 has the medicine of the last era before the machines of the one between, so without the
+/// Island 13 has the medicine of the last era before the machines of the one between, so without the
 /// layer it goes from Internet to the horizon in a day.
 #[test]
 fn no_era_is_skipped() {
     let (on, off) = std::thread::scope(|scope| {
-        let run = |options| scope.spawn(move || game(8, 110, options));
+        let run = |options| scope.spawn(move || game(13, 110, options));
         let (a, b) = (run(ON), run(OFF));
         (a.join().unwrap(), b.join().unwrap())
     });

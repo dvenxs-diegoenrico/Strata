@@ -61,6 +61,7 @@ mod politics;
 mod polity;
 mod posito;
 mod posts;
+mod provision;
 mod psyche;
 mod rebellion;
 mod relocation;
@@ -89,7 +90,7 @@ pub use charters::{Charter, CharterTotals};
 pub use childhood::Expecting;
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
-pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Purpose, TownCredit};
+pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Manner, Purpose, TownCredit};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
@@ -102,6 +103,7 @@ pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
+pub use provision::{Policy, ProvisionTotals, TownDebt};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
 
@@ -721,6 +723,8 @@ pub struct Campaign {
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
     surprises_on: bool,
+    /// Grain bought from other towns, as rulers see fit (`provision.rs`).
+    provision: provision::Provision,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
@@ -948,6 +952,7 @@ impl Campaign {
             era_steps_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
+            provision: provision::Provision::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
@@ -1312,6 +1317,7 @@ impl Campaign {
         self.daily_blight(world);
         self.unload_ships(world);
         self.merchant_voyages(world);
+        self.provision_day(world);
         self.make_decisions(world);
         self.finish_works();
         self.daily_making(world);
@@ -1342,6 +1348,7 @@ impl Campaign {
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_credit(world);
+            self.repay_towns(world);
             self.monthly_mint(world);
             self.update_coin_index(world);
             self.monthly_state(world);
