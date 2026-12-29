@@ -1,0 +1,10 @@
+{
+  "note": "Timings of the living day (packages/sim-rust/src/routine). Minutes of the day, 0 to 1440. Only read: nothing here changes a game.",
+  "hours": {
+    "wake": 360,
+    "out": 420,
+    "back": 1080,
+    "bed": 1260,
+    "walk": 40
+  }
+}
