@@ -1,5 +1,37 @@
 # STRATA — progress log
 
+## Cada cual hace su duelo, y lo que se tiene se siente (capa `psyche`, apagada; nivel 2; pieza 1, tareas 8e y 8g) (2026-12-29)
+
+**Decisiones de Diego:** «not everyone grieves more times, allow NPCs to take it to extremes», «make it as similar to human psychology» y, sobre el suicidio, «take the limit off, but make it low%».
+
+**Construido.** Sin dados; todo en `data/people/psyche.json`.
+- **El duelo tiene curso** (`psyche/mourning.rs`): quien pierde a uno de los suyos lo sobrelleva, cae y se recupera, o lo arrastra años, según cómo nació, cuánto lo quería y a quién le queda. El largo lo
+  levantan un nacimiento en casa, una boda, un amigo, aceptarlo, la compañía o los años, y la ficha dice cuál. Bajo la rabia de un duelo largo hay pena, y sale cuando la rabia se enfría.
+- **Extremos** (`extremes.rs`), tras un año: vivir para la culpa de alguien que sí tuvo parte, no parar de trabajar, encerrarse. Se cuenta cuándo empieza y cuándo acaba.
+- **Quebrarse deja huella:** cada derrumbe baja el aguante y lo fuerte que ha de ser un golpe nuevo; la calma lo devuelve, antes con alguien querido en casa.
+- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa semanas antes, y basta alguien querido en el pueblo para evitarlo. Solo se dice que ocurrió. La guía lo avisa en una línea.
+- **Casa, tierra, renta y desahucio se sienten** (`holdings/felt.rs`), y los ocho fallos y nueve hallazgos de revisión de 8e.
+
+**Medido** (`game,psyche`, 100 años, commit `edc049da`). Islas 1-16, con las que se ajustó → islas 17-32, que no se miraron:
+| | meta | 1-16 | 17-32 |
+|---|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,5 / 25,7 / **9,8** | 63,9 / 25,9 / 10,2 |
+| extremos | 2-6 %, cada uno en casi todas | 4,2 %, 16 de 16 | 4,4 %, 16 de 16 |
+| suicidios, de las muertes de adultos | 0,05-0,2 %, ninguno en algunas | 0,15 % (51; una isla sin ninguno); 114 salvados | 0,15 % (51; ninguna sin); 102 salvados |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,1 % | 2,7 % |
+| otra crisis tras el 1.er / 2.º derrumbe | claramente más tras el 2.º | **83 / 81 %** | **82 / 79 %** |
+
+En 12 islas el amor explica el **38,5 %** de los cambios de carácter (meta: más de 40), los logros 11,3 y las traiciones 1,0; la deriva mayor es de 10,7 puntos de media (orgullo) y de 14,4 en una isla. Contra `game`: motines
+12,5 → 4,8, protestas 51,5 → 22,4 y guerras 4,4 → 1,8 por isla; **quien sabe leer baja del 57 al 45 %**.
+
+**No cumple.** El amor se queda en 38,5 %: la propiedad trajo razones nuevas, y sus filas de siempre no se han tocado para llegar. Quien se derrumbó dos veces no vuelve a quebrarse más que quien lo hizo una: el final de 8d le asienta
+lo que carga, y pesa tanto como la huella. **Y se quiebra mucha más gente:** en ocho islas, 487 personas antes de este duelo y 1 869 ahora (3,6 % de todos los que han vivido).
+
+**Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
+todo lo que se contaba de una vida. Los límites no se han tocado.
+
+**Siguiente.** Decidir si tanta gente quebrada es lo que se quiere, antes de encender la capa y congelar una partida.
+
 ## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
 
 **Decisión de Diego:** la vida interior se enciende en las partidas nuevas. Aquí se unen los pesos y las crisis nuevas con las decisiones y la propiedad; la capa sigue apagada hasta que acaben los

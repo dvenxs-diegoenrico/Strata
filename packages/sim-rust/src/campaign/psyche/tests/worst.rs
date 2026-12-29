@@ -79,7 +79,11 @@ fn everything_it_takes_has_to_be_there() {
             let mind = &mut campaign(world).psyche.minds[person];
             mind.memories.last_mut().unwrap().latest.amount = 60;
         }),
-        ("eighteen years", |world, person| aged(world, person, 14)),
+        ("eighteen years", |world, person| {
+            // Ages are given as of the first day.
+            let years = campaign(world).day / DAYS_PER_YEAR;
+            aged(world, person, 17 - years as i32);
+        }),
         ("the mourning itself", |world, person| {
             campaign(world).psyche.minds[person].griefs[0].lifted = Some((0, 0));
         }),
