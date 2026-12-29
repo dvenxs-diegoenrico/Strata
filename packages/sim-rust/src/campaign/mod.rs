@@ -1744,7 +1744,7 @@ impl Campaign {
         self.withhold_wages();
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();
-        let mut wild = self.wild_today(world);
+        let mut wild = self.wild_today();
         for i in 0..count {
             let index = self.active_homes[(i + self.day as usize) % count];
             if self.credit_enabled() {

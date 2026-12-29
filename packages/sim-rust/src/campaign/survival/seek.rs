@@ -6,21 +6,30 @@ use super::*;
 pub(in super::super) type Wild = [[u32; 3]; MAX_TOWNS];
 
 impl Campaign {
-    pub(in super::super) fn wild_today(&self, world: &World) -> Wild {
+    pub(in super::super) fn wild_today(&self) -> Wild {
         std::array::from_fn(|town| {
             if !self.survival.on || town >= self.town_count {
                 return [0; 3];
             }
-            let per_hundred = |rate: u32| world.towns[town].population * rate / 100 + 1;
-            let most = per_hundred(rules().wild_per_hundred);
-            let [woods, sea] = [self.forest(town), self.fish_stock(town)].map(|(left, full)| {
+            // What the land gives does not grow with the town: a crowded one shares it among more.
+            // Errands follow the coin its business moves.
+            let rule = rules();
+            let land = self.terrain.towns.get(town).map(|site| site.yields);
+            let (wood, fish) = land.map_or((0, 0), |land| (land.wood, land.fish));
+            let left = |most: u32, (left, full): (u64, u64)| {
                 if self.ecology_enabled() && full > 0 {
                     (u64::from(most) * left.min(full) / full) as u32
                 } else {
                     most
                 }
-            });
-            [woods, sea, per_hundred(rules().errands_per_hundred)]
+            };
+            let woods = |per_ration: u32| left(wood / per_ration, self.forest(town));
+            let sea = left(fish / rule.sea_per_ration, self.fish_stock(town));
+            [
+                woods(rule.wood_per_ration),
+                sea + woods(rule.trap_wood_per_ration),
+                (self.firm_to_spare(town) / self.indexed(rule.firm_per_errand)) as u32,
+            ]
         })
     }
 
@@ -109,7 +118,7 @@ impl Campaign {
             ERRANDS => {
                 // The business keeps what it lives on.
                 let left = &mut wild[town][ERRANDS];
-                if *left == 0 || self.markets[town].firm < pay + 1_000 {
+                if *left == 0 || self.firm_to_spare(town) < pay {
                     return false;
                 }
                 *left -= 1;
@@ -132,6 +141,12 @@ impl Campaign {
                 true
             }
         }
+    }
+
+    /// The coin of the town's business beyond what it lives on.
+    fn firm_to_spare(&self, town: usize) -> u64 {
+        let keeps = self.indexed(rules().firm_keeps);
+        self.markets[town].firm.saturating_sub(keeps)
     }
 
     fn can_give(&self, home: usize, asker: usize) -> bool {

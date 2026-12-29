@@ -272,6 +272,31 @@ fn the_wild_gives_no_more_than_it_has() {
 }
 
 #[test]
+fn what_the_wild_gives_comes_from_the_land_and_not_from_the_crowd() {
+    let (mut world, _) = case();
+    with(&mut world, |campaign, world| {
+        // Whole woods and seas.
+        campaign.ecology_on = false;
+        let before = campaign.wild_today()[TOWN];
+        world.towns[TOWN].population *= 3;
+        let crowded = campaign.wild_today()[TOWN];
+        assert_eq!(crowded[..ERRANDS], before[..ERRANDS]);
+        // A town whose business has more coin has more errands.
+        campaign.markets[TOWN].firm *= 4;
+        assert!(campaign.wild_today()[TOWN][ERRANDS] > before[ERRANDS]);
+        let land = &mut campaign.terrain.towns[TOWN].yields;
+        (land.wood, land.fish) = (900, 400);
+        let coast = campaign.wild_today()[TOWN];
+        campaign.terrain.towns[TOWN].yields.fish = 0;
+        let inland = campaign.wild_today()[TOWN];
+        assert_eq!(coast[GATHER], inland[GATHER]);
+        assert!(inland[TRAP] > 0 && coast[TRAP] >= 3 * inland[TRAP]);
+        campaign.terrain.towns[TOWN].yields.wood = 0;
+        assert_eq!(campaign.wild_today()[TOWN][..ERRANDS], [0, 0]);
+    });
+}
+
+#[test]
 fn the_player_picks_the_way_of_the_life_they_follow_and_of_no_other() {
     let (mut world, id) = case();
     let other = aged(&world, 40);
