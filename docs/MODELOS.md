@@ -33,8 +33,8 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Oficios de la tierra y cargos | `oficios` | 105 (quince escalafones en las siete eras; `--pagina N` pone uno por hoja) | `callings.rs` |
 | Útiles de los oficios | `utiles` | 16 | `gear.rs` |
 
-Total: 541 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
-(`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
+Total: 544 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+(`escala.png`), nueve bucles animados (`.gif`, entre ellos `oficios_en_marcha.gif`, cuatro oficios trabajando en las siete eras, `costa_en_primavera.gif`, `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 
 ## Reglas de un modelo
@@ -466,6 +466,10 @@ sale de la actividad que le da la simulación; quien está enfermo, hambriento o
 | Trabajar, con oficio de Comercio | Tras el puesto, ofreciendo su género |
 | Trabajar, con oficio de Fe | En la plaza, predicando con los brazos |
 | Trabajar, sin oficio | En los campos, como antes |
+
+Quien sigue un oficio trabaja con el gesto de ese oficio y de su era (`kit/labors.rs`: `labor(oficio, era)`). Un gesto es una lista corta de posturas clave
+(`Wield`: dónde va la mano, cuánto se inclina la herramienta y qué hace la otra mano) entre las que se pasa en doce dibujos; las pruebas exigen que el bucle cierre,
+que se mueva y que nada se hunda en el suelo. El andar depende de la edad y las heridas (`figures::gait`).
 
 Quien vive en una aldea pasa el día en ella (`hamlet_day`): labra la tierra desmontada de al lado, va por agua a su
 pozo, se junta a hablar junto a él y descansa, reza y lee a su puerta. Las casas de una aldea reparten a los hogares

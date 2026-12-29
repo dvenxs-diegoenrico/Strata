@@ -6,6 +6,7 @@ use std::f32::consts::TAU;
 use bevy::math::{Vec3, Vec4};
 
 use crate::kit::figures::{self, Arms, Hold, Pose, Villager};
+use crate::kit::labors::{self, Labor};
 use crate::kit::{self, gestures, motion};
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
@@ -37,8 +38,10 @@ pub enum Gesture {
     Buy,
     Preach,
     Sleep,
-    /// At work with the tool of the trade.
+    /// At a piece of work, whatever their trade.
     Work,
+    /// At their own trade, as its era works it (`labors`).
+    Ply,
     /// The same on foot, for whoever goes from one place to another.
     Walk,
     Carry,
@@ -62,7 +65,7 @@ impl Gesture {
             Self::Grieve => 4.0,
             Self::Eat | Self::SitEat | Self::Buy | Self::Talk | Self::SitTalk | Self::Preach => 5.0,
             Self::Argue => 9.0,
-            Self::Cheer | Self::Work | Self::Walk | Self::Carry => 12.0,
+            Self::Cheer | Self::Work | Self::Ply | Self::Walk | Self::Carry => 12.0,
         }
     }
 
@@ -120,7 +123,8 @@ impl Gesture {
                 ..quiet
             },
             Self::Sleep => gestures::asleep(step),
-            Self::Work => Pose::at(6 + step % 6, true),
+            // How they work depends on who they are: `figure` asks `labors`.
+            Self::Work | Self::Ply => Labor::Strike.pose(step),
             Self::Walk => Pose::walking(turn),
             Self::Carry => gestures::laden(Pose::walking(turn)),
             Self::Sit => seated(quiet),
@@ -169,6 +173,17 @@ const PACE: f32 = 0.045;
 const HIP: f32 = 0.0175;
 
 impl Actor {
+    /// The drawing of their loop on show: each trade works at its own pace.
+    pub fn step(&self, seconds: f32) -> u32 {
+        match self.gesture {
+            Gesture::Work | Gesture::Ply => {
+                let drawings = (seconds.max(0.0) * labor(self).rate()) as usize;
+                (drawings + self.id * 5) as u32 % STEPS
+            }
+            other => other.step(seconds, self.id),
+        }
+    }
+
     pub fn new(id: usize, who: Villager, gesture: Gesture, at: Point, yaw: f32) -> Self {
         let lift = if gesture.seated() {
             HIP * (1.0 - who.size)
@@ -341,10 +356,19 @@ pub fn figure_name(actor: &Actor, step: u32) -> String {
     format!("seat/{:?}/{:?}/{step}", actor.who, actor.gesture)
 }
 
+/// How somebody at work is working.
+fn labor(actor: &Actor) -> Labor {
+    match actor.gesture {
+        Gesture::Ply => labors::labor(actor.who.trade, actor.who.era),
+        _ => labors::chore(&actor.who),
+    }
+}
+
 pub fn figure(actor: &Actor, step: u32, palette: &Palette) -> ReliefMesh {
     let mut b = Builder::new(palette);
     let pose = match actor.gesture {
         Gesture::Ail => gestures::ill_with(step, actor.who.ill),
+        Gesture::Work | Gesture::Ply => labor(actor).pose(step),
         // Only the healthy sleep soundly.
         Gesture::Sleep => gestures::in_bed(step, actor.who.ill),
         other => other.pose(step),
@@ -429,6 +453,20 @@ pub fn moves(what: &What) -> bool {
         What::Raised(..) | What::Struck(..) => false,
         What::Terrace | What::Wall | What::Path(_) => false,
     }
+}
+
+/// Whether it stands up when a scene opens; the ground, the room and the walls are there first.
+pub fn stands(what: &What) -> bool {
+    !matches!(
+        what,
+        What::Room(_)
+            | What::Ground(_)
+            | What::Step
+            | What::Terrace
+            | What::Wall
+            | What::Path(_)
+            | What::Smoke
+    )
 }
 
 /// The point at `turn` of the way round a circle, for those who stand in a ring.

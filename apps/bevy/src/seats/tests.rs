@@ -4,7 +4,7 @@ use strata_sim::demo_world::World as Island;
 
 use super::life::{self, Scene, Seen};
 use super::set::{self, Gesture, Set, What};
-use super::{view, Act, Stage, BY_THE_PANEL, PLACE, SCALE};
+use super::{opening, view, Act, Stage, BY_THE_PANEL, PLACE, SCALE};
 use crate::camera::FIELD_OF_VIEW;
 use crate::kit::figures::Trade;
 use crate::palette::Palette;
@@ -381,4 +381,21 @@ pub(super) fn all_drawn(set: &Set, what: &str, palette: &Palette) {
         let missing = set::missing(&prop.what, Season::Summer, palette);
         assert!(missing.is_empty(), "{what}: {missing:?}");
     }
+}
+
+#[test]
+fn a_scene_opens_like_a_pop_up_book_and_then_stays_as_it_is() {
+    for n in [0, 1, 5, 40] {
+        assert!(
+            opening(0.0, n) < 0.05,
+            "{n} is there before the scene opens"
+        );
+        let most = (0..60)
+            .map(|k| opening(k as f32 / 60.0, n))
+            .fold(0.0, f32::max);
+        assert!((1.02..1.25).contains(&most), "{n} springs to {most}");
+        assert_eq!(opening(1.0, n), 1.0);
+    }
+    // One after another.
+    assert!(opening(0.2, 0) > opening(0.2, 4));
 }

@@ -4,6 +4,7 @@
 //! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
 use super::ailments::{self, Ailment};
 use super::callings::{self, Extra};
+use super::labors::{self, Wield};
 use super::tools::{self, U};
 use super::{Builder, Frame, Model, Point};
 use crate::relief::ReliefMesh;
@@ -182,6 +183,8 @@ pub struct Pose {
     pub hop: f32,
     /// The eyes shut: asleep, at prayer, in tears, or only a blink.
     pub shut: bool,
+    /// The tool held at work (`labors`), instead of the plain swing.
+    pub wield: Option<Wield>,
 }
 
 impl Pose {
@@ -201,6 +204,7 @@ impl Pose {
         turn: 0.0,
         hop: 0.0,
         shut: false,
+        wield: None,
     };
 
     /// A step of a walk, `turn` of the way round its cycle (0 to 1, and round again): the left
@@ -671,6 +675,22 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             reach_to(b, -1.0, [-3.5, 6.3, 1.4], [-1.6, 6.5, 3.6]);
             reach_to(b, 1.0, [3.3, 6.9, 1.9], [-0.7 - rub, 7.6, 3.5 + 0.2 * rub]);
         }
+        // The other hand of whoever works: on the handle too, or free to write and to speak.
+        _ if pose.wield.is_some() && !look.wounded => {
+            let wield = pose.wield.expect("just seen");
+            let hand = match (wield.other, pose.arms) {
+                (Some(along), _) => [
+                    wield.hand[0] - 0.9,
+                    wield.hand[1] + along * wield.lean.cos(),
+                    wield.hand[2] + along * wield.lean.sin(),
+                ],
+                (None, Arms::Gesture) => [-3.2 - 0.6 * pose.swing, 7.4 + 2.6 * pose.swing, 3.0],
+                (None, _) if pose.swing > 0.0 => [-1.0 + 1.9 * pose.swing, 7.7, 3.5],
+                _ => [-3.4, 4.7, 0.7],
+            };
+            let elbow = [-3.6, 6.9_f32.min(0.5 * (hand[1] + 7.6)), 0.35 * hand[2]];
+            reach_to(b, -1.0, elbow, hand);
+        }
         _ if left_up => {
             let low = 1.6 * pose.swing;
             reach_to(
@@ -705,6 +725,23 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             )
     });
     match (pose.arms, tool) {
+        (_, tool) if pose.wield.is_some() => {
+            let wield = pose.wield.expect("just seen");
+            let hand = wield.hand;
+            let elbow = [3.7, (0.5 * (hand[1] + 7.2)).max(5.4), 0.4 * hand[2]];
+            reach_to(b, 1.0, elbow, hand);
+            if let Some((tool, grip)) = tool {
+                let (sin, cos) = wield.lean.sin_cos();
+                let origin = [
+                    hand[0] * k,
+                    (hand[1] + bob) * k - grip * k * cos,
+                    (hand[2] + 0.5) * k - grip * k * sin,
+                ];
+                let before = b.mesh.positions.len();
+                tool(b, &Frame::at(origin, k, wield.lean, 0.0));
+                held = before..b.mesh.positions.len();
+            }
+        }
         (
             Arms::Face
             | Arms::Read
@@ -1045,6 +1082,14 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     } else {
         bent(&mut b.mesh, torso_from..head_to, hips, pose.bow + stoop);
     }
+    if pose.wield.is_some() {
+        // The head of a tool meets the ground and goes no deeper: the hands slide on the handle.
+        let tool = &mut b.mesh.positions[held];
+        let low = tool.iter().fold(0.0_f32, |low, p| low.min(p[1]));
+        if low < -0.006 {
+            tool.iter_mut().for_each(|p| p[1] -= low + 0.006);
+        }
+    }
     if pose.hop != 0.0 {
         for p in &mut b.mesh.positions[first..] {
             p[1] += pose.hop * k;
@@ -1191,8 +1236,54 @@ pub struct Villager {
     pub rules: bool,
 }
 
+/// How somebody of their age and health walks: a child skips, the old take short steps bent
+/// forward, and whoever is hurt drags a leg. Any other pose stays as it is.
+pub fn gait(who: &Villager, pose: Pose) -> Pose {
+    let walks = pose.stride != 0.0 || pose.bow == Pose::walking(0.0).bow;
+    if !walks || pose.arms != Arms::Swing || pose.sit || pose.kneel || pose.perch || pose.lie {
+        return pose;
+    }
+    // How near the legs are to passing each other.
+    let passing = 1.0 - pose.stride.abs();
+    if who.wounded {
+        return Pose {
+            // One leg goes ahead; the other only comes up to it.
+            stride: if pose.stride < 0.0 {
+                0.35 * pose.stride
+            } else {
+                pose.stride
+            },
+            bob: pose.bob - 0.35 * pose.stride.max(0.0),
+            bow: pose.bow + 0.12,
+            turn: 0.1,
+            ..pose
+        };
+    }
+    if who.age >= 66 {
+        return Pose {
+            stride: 0.55 * pose.stride,
+            bob: 0.4 * pose.bob,
+            bow: pose.bow + 0.17,
+            nod: pose.nod - 0.12,
+            turn: 0.5 * pose.turn,
+            ..pose
+        };
+    }
+    if who.age < 11 && !pose.load {
+        return Pose {
+            hop: 0.9 * passing,
+            bow: pose.bow + 0.03,
+            turn: 1.6 * pose.turn,
+            look: pose.look + 0.12 * pose.stride,
+            ..pose
+        };
+    }
+    pose
+}
+
 /// Draws a villager at the origin, facing +z, in `pose`.
 pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
+    let pose = gait(who, pose);
     let mut look = Look {
         skin: who.skin,
         hair: who.hair,
@@ -2149,7 +2240,7 @@ pub const POSES: &[Model] = &[
     },
 ];
 
-const SAMPLE: Villager = Villager {
+pub(super) const SAMPLE: Villager = Villager {
     skin: "c",
     hair: "hair_brown",
     cloth: "ochre",
@@ -2454,13 +2545,50 @@ pub(super) fn outfit(b: &mut Builder, trade: Trade, era: u8) {
         },
         ..SAMPLE
     };
-    let carried = callings::dress(trade, era).is_some_and(|dress| dress.carries);
+    // The people of a calling are shown at their work; the others walk, and then work.
     let pose = match b.step {
-        Some(step) => Pose::at(
-            step,
-            !matches!(trade, Trade::Commerce | Trade::Faith) && !carried,
-        ),
+        Some(step) if trade.is_calling() => labors::labor(trade, era).pose(step),
+        Some(step) => Pose::at(step, !matches!(trade, Trade::Commerce | Trade::Faith)),
         None => Pose::REST,
     };
     villager(b, &who, pose);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn children_the_old_and_the_wounded_walk_in_their_own_way() {
+        let grown = Villager { age: 30, ..SAMPLE };
+        let others = [
+            Villager {
+                age: 7,
+                size: 0.6,
+                ..SAMPLE
+            },
+            Villager { age: 75, ..SAMPLE },
+            Villager {
+                wounded: true,
+                age: 30,
+                ..SAMPLE
+            },
+        ];
+        let walk = |who: &Villager| -> Vec<Pose> {
+            (0..12)
+                .map(|k| gait(who, Pose::walking(k as f32 / 12.0)))
+                .collect()
+        };
+        let plain: Vec<Pose> = (0..12).map(|k| Pose::walking(k as f32 / 12.0)).collect();
+        assert_eq!(walk(&grown), plain);
+        let walks: Vec<_> = others.iter().map(walk).collect();
+        for (n, one) in walks.iter().enumerate() {
+            assert_ne!(*one, plain);
+            assert!(walks[..n].iter().all(|other| other != one));
+        }
+        // Whoever stands still stands as anybody does.
+        for who in &others {
+            assert_eq!(gait(who, Pose::REST), Pose::REST);
+        }
+    }
 }

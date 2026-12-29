@@ -8,6 +8,44 @@ arreglos de su sesión.
 - **Nivel 2.** `game_ties.save` se congeló con la capa a prueba (nivel 1) y sus reglas ya no existen. El archivo no se toca: ahora se rechaza con su mensaje, y no se repite como otra historia. Lo mismo
   les pasa a las partidas guardadas con `--mente` antes de hoy. Al encender la capa se congela otra partida con charlas y visitas, que cubre lo que aquella cubría.
 
+## Todo en movimiento (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Quien trabajaba movía siempre la misma mano arriba y abajo, los edificios acabados estaban quietos y las escenas aparecían de golpe. Solo vista:
+ninguna regla cambia.
+
+**Construido**
+- **Diecinueve maneras de trabajar** (`kit/labors.rs`): golpear, segar, cavar, lanzar la caña, arponear, serrar, escribir, pesar, montar guardia, esgrimir...
+  Cada oficio y era tiene la suya, a su ritmo, igual en la escena de la vida y en el mapa de cerca. La cabeza de la herramienta toca el suelo y no lo atraviesa.
+- **Cada cual anda a su manera**: los niños brincan, los mayores arrastran los pies encorvados y los heridos cojean.
+- **Edificios** (`streets.rs`): bandera en el ayuntamiento y veleta en una de cada seis casas con tejado a dos aguas, solo si están acabados y cuidados; una casa que sube
+  de fase se asienta y levanta polvo.
+- **Aire y tierra**: pétalos, polen, hojas o nieve según la estación (`drift.rs`, solo de cerca y nunca dentro de un cuarto) y rachas de viento en lo verde (`toon.wesl`).
+- **Escenas y paneles**: una escena se abre como un libro desplegable y un panel entra deslizándose.
+
+**Probado y quitado.** Una espuma nueva en la orilla: el mar ya tenía la suya y las dos juntas ensuciaban el agua.
+
+**Quietos a propósito**: bancos, piedras, tumbas, útiles sin nadie que los use y los edificios por dentro de su forma; lo que se mueve en ellos es humo, bandera y veleta.
+
+### Medido: encender los oficios de la tierra y los cargos en las partidas normales
+
+El usuario pidió encenderlos tras medir. **Se quedan apagados** porque frenan la historia. 24 islas de 100 años (semillas 1-24), reglas del juego sin y con `land,offices`
+(`docs/audit/careers_off_2026-12-29.txt` y `careers_on_2026-12-29.txt`):
+
+| | Sin | Con |
+|---|---|---|
+| Población (mediana) | 2 933 | 2 968 |
+| Muertes de hambre (mediana) | 213 | 235 |
+| Saben leer (‰, mediana) | 519 | 882 |
+| Técnicas logradas (mediana) | 156 | 117 |
+| Era agraria | año 15 | año 72 |
+| Era industrial | todas, año 51 | 14 de 24, año 90 |
+| Era eléctrica | todas, año 72 | ninguna |
+| Era de internet | 21 de 24, año 93 | ninguna |
+
+**Causa probable** (leída en `field_points`, sin comprobar con un cambio): el saber de los pueblos solo cuenta los oficios de artesanía, comercio y fe, y con quince oficios más la gente se reparte.
+**Propuesta**: que también enseñen los nuevos (labranza a agricultura, minería y bosque a artesanía, marinería y recaudación a comercio, judicatura y administración a letras),
+con su propia marca en la partida, y volver a medir antes de encender.
+
 ## Las decisiones, encendidas en el juego (2026-12-29, rama `claude/eager-bell-i2dk8m`)
 
 **Decisión de Diego:** toda partida nueva empieza con decisiones, y se juzga por si divierte. Quedan **encendidas en el juego y en «all»** `choices`,
@@ -202,7 +240,6 @@ ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (
 
 **Preguntas abiertas.** `land` y `offices` siguen apagadas en las partidas normales: estos atuendos solo se ven con `--carreras` hasta que el usuario decida
 encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el catálogo.
-
 
 ## Propiedad, parte 1: campos y casas con dueño (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
