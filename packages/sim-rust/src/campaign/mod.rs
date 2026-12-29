@@ -79,6 +79,7 @@ mod traits;
 mod unrest;
 mod volcano;
 mod weather;
+mod wording;
 mod wounds;
 mod years;
 pub use aftermath::AftermathTotals;

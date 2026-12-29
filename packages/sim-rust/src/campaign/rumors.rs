@@ -159,7 +159,7 @@ impl Campaign {
         self.rumor_totals.believed += 1;
         let tale = &self.tales[told.tale];
         self.rumor_totals.false_believed += u32::from(tale.is_false());
-        let (origin, believers, event) = (tale.origin, tale.believers, tale.event);
+        let (believers, event) = (tale.believers, tale.event);
         let thinks = -((told.strength / rule.opinion_divisor) as i8);
         self.move_opinion(peer, subject, thinks);
         self.shift_standing(subject, [0, rule.town_standing]);
@@ -170,10 +170,7 @@ impl Campaign {
                 Some(town),
                 &[subject],
                 Some(event),
-                format!(
-                    "En {} se habla de {named} y del hurto ({origin}).",
-                    TOWN_NAMES[town]
-                ),
+                format!("En {} se habla de {named} y de un hurto.", TOWN_NAMES[town]),
             );
         }
         true

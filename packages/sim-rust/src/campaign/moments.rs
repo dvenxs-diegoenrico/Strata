@@ -39,7 +39,8 @@ mod trade;
 mod visit;
 mod young;
 use self::about::{About, Moment};
-use self::card::{coins, Face};
+pub(super) use self::card::coins;
+use self::card::Face;
 use self::leaving::Leaving;
 use self::rules::rules;
 

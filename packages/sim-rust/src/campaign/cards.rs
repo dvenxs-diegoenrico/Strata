@@ -521,7 +521,33 @@ impl Campaign {
                 .filter(|(rule, option)| rule.advisable && option.blocked.is_none())
                 .map(|(rule, _)| (rule.label, rule.value)),
         );
-        let condition = life.condition.map_or("", |condition| condition.name());
+        let labels: Vec<_> = card.options.iter().map(|rule| rule.label).collect();
+        let before = self.chosen_before(person, &labels);
+        // Days since this illness began, when they were asked about it already.
+        let days = (life.illness_event().zip(before.last))
+            .filter(|(illness, (_, chosen))| illness < chosen)
+            .map(|(illness, _)| self.day - self.events[illness].day);
+        let ways = wording::wordings();
+        let (way, situation) = match card.trigger {
+            Trigger::Illness if days.is_some() => {
+                (Some(&ways.illness), ways.illness.pick_still(person, before))
+            }
+            Trigger::Illness => (
+                Some(&ways.illness),
+                ways.illness.pick(&card.situation, person, before),
+            ),
+            Trigger::Hunger { .. } => (
+                Some(&ways.hunger),
+                ways.hunger.pick(&card.situation, person, before),
+            ),
+            Trigger::Fall => (None, card.situation.as_str()),
+        };
+        let last = way
+            .zip(before.last)
+            .map_or_else(String::new, |(way, last)| {
+                way.last[0].replace("{choice}", &labels[last.0].to_lowercase())
+            });
+        let condition = life.condition.map_or("", |condition| condition.told());
         let (title, track) = self.fall_of(person).map_or(("", ""), |fall| {
             (
                 super::rank_title(usize::from(fall.track), usize::from(fall.rank)),
@@ -530,12 +556,18 @@ impl Campaign {
         });
         Some(Card {
             person,
-            situation: card
-                .situation
-                .replace("{name}", &world.people[person].name(person))
-                .replace("{condition}", &condition.to_lowercase())
-                .replace("{title}", &title.to_lowercase())
-                .replace("{track}", &track.to_lowercase()),
+            situation: wording::fill(
+                situation,
+                &[
+                    ("{name}", world.people[person].name(person)),
+                    ("{condition}", condition.to_owned()),
+                    ("{title}", title.to_lowercase()),
+                    ("{track}", track.to_lowercase()),
+                    ("{days}", days.unwrap_or(0).to_string()),
+                    ("{times}", wording::times(before)),
+                    ("{last}", last),
+                ],
+            ),
             options,
             gut,
             advice,
@@ -593,7 +625,7 @@ impl Campaign {
             Some(town),
             &[person],
             None,
-            format!("{name} decidió: «{}».", rule.label),
+            format!("{name}{}{}».", wording::DECIDED, rule.label),
         );
         self.inputs.push(Input::Choice {
             tick: self.day * HOURS_PER_DAY,

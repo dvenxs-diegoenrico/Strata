@@ -33,6 +33,17 @@ impl Condition {
             "Herida",
         ][self as usize]
     }
+
+    /// What someone has, inside a sentence.
+    pub fn told(self) -> &'static str {
+        [
+            "fiebre",
+            "disentería",
+            "una afección pulmonar",
+            "viruela",
+            "una herida",
+        ][self as usize]
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -484,7 +495,7 @@ impl Campaign {
                         id,
                         EventKind::Recovery,
                         resident.illness_event,
-                        format!("se recuperó de {}.", condition.name().to_lowercase()),
+                        format!("se recuperó de {}.", condition.told()),
                     ));
                 }
             }
@@ -548,7 +559,10 @@ impl Campaign {
                     id,
                     EventKind::Illness,
                     None,
-                    format!("enfermó de {}.", condition.name().to_lowercase()),
+                    match condition {
+                        Condition::Wound => format!("sufrió {}.", condition.told()),
+                        _ => format!("enfermó de {}.", condition.told()),
+                    },
                 ));
             }
         }

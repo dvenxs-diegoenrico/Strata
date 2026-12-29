@@ -1,4 +1,5 @@
 //! What a child does about each surprise, and the card the player sees.
+use super::super::super::wording::{self, *};
 use super::*;
 
 /// Answers, in the order of each card.
@@ -40,7 +41,7 @@ impl Campaign {
                 let cause = self.lives[parent].illness_event();
                 if option != CARE {
                     self.move_opinion(parent, child, rule.neglect_opinion);
-                    let text = format!("{name} siguió con lo suyo mientras {its} estaba en cama.");
+                    let text = format!("{name}{WENT_ON}{its} estaba en cama.");
                     self.told(world, &[child, parent], cause, text);
                     return;
                 }
@@ -51,7 +52,7 @@ impl Campaign {
                 self.move_opinion(parent, child, rule.care_opinion);
                 self.move_need(child, ENERGY, rule.care_energy);
                 self.move_need(child, COMPANY, rule.care_company);
-                let text = format!("{name} se quedó a cuidar de {its}.");
+                let text = format!("{name}{CARED}{its}.");
                 self.told(world, &[child, parent], cause, text);
             }
             Young::Blamed {
@@ -65,16 +66,16 @@ impl Campaign {
                     TELL => {
                         self.move_opinion(sibling, child, rule.tell_sibling);
                         self.move_opinion(parent, sibling, rule.tell_parent);
-                        format!("{name} contó en casa que quien se peleó con {mate} fue {its}.")
+                        format!("{name}{TOLD}{mate} fue {its}.")
                     }
                     QUIET => {
                         self.move_opinion(parent, child, rule.quiet_parent);
-                        format!("{name} calló cuando le culparon de la pelea de {its} con {mate}.")
+                        format!("{name}{KEPT_QUIET}{its} con {mate}.")
                     }
                     _ => {
                         self.move_opinion(sibling, child, rule.take_sibling);
                         self.move_opinion(parent, child, rule.take_parent);
-                        format!("{name} cargó con la culpa de la pelea de {its} con {mate}.")
+                        format!("{name}{TOOK_IT}{its} con {mate}.")
                     }
                 };
                 self.told(world, &[child, sibling], None, text);
@@ -83,14 +84,14 @@ impl Campaign {
                 let rule = &young().dare;
                 if option != ACCEPT {
                     self.move_opinion(mate, child, rule.laugh_opinion);
-                    let text = format!("{name} se tomó a risa un reto de {its}.");
+                    let text = format!("{name}{LAUGHED}{its}.");
                     self.told(world, &[child, mate], None, text);
                     return;
                 }
                 self.move_opinion(mate, child, rule.accept_opinion);
-                let text = format!("{name} aceptó un reto de {its}.");
+                let text = format!("{name}{ACCEPTED}{its}.");
                 let event = self.told(world, &[child, mate], None, text);
-                self.hurt_child(world, child, hurt, event, "al saltar");
+                self.hurt_child(world, child, hurt, event, "en el reto");
             }
             Young::Bully { rival, hurt } => self.act_bully(world, child, [rival, option], hurt),
             Young::Goodbye { friend, to, .. } => {
@@ -240,16 +241,20 @@ impl Campaign {
             format!("{word}, {},", name(parent))
         };
         let mut words = vec![("{name}", name(child))];
+        let ways = wording::wordings();
         let situation = match what {
             Young::SickParent { parent } => {
                 let ill = self.lives[parent].condition;
-                let ill = ill.map_or_else(String::new, |ill| ill.name().to_lowercase());
+                let ill = ill.map_or("", |ill| ill.told()).to_owned();
                 words.extend([
                     ("{parent}", capital(&called(parent))),
                     ("{illness}", ill),
                     ("{days}", rule.sick_parent.care_days.to_string()),
                 ]);
-                &rule.sick_parent.situation
+                let before = self.answered_before(child, Some(parent), &[CARED, WENT_ON]);
+                words.push(("{last}", ways.sick_parent.ending(before).into()));
+                ways.sick_parent
+                    .pick(&rule.sick_parent.situation, child, before)
             }
             Young::Blamed {
                 sibling,
@@ -261,29 +266,30 @@ impl Campaign {
                     ("{mate}", name(mate)),
                     ("{parent}", called(parent)),
                 ]);
-                &rule.blamed.situation
+                let answers = [TOLD, KEPT_QUIET, TOOK_IT];
+                let before = self.answered_before(child, Some(sibling), &answers);
+                words.push(("{last}", ways.blamed.ending(before).into()));
+                ways.blamed.pick(&rule.blamed.situation, child, before)
             }
             Young::Dare { mate, .. } => {
                 words.push(("{mate}", name(mate)));
-                &rule.dare.situation
+                // Whoever dared them before, it is another dare.
+                let before = self.answered_before(child, None, &[ACCEPTED, LAUGHED]);
+                ways.dare.pick(&rule.dare.situation, child, before)
             }
             Young::Bully { rival, .. } => {
                 words.push(("{rival}", name(rival)));
-                &rule.bully.situation
+                rule.bully.situation.as_str()
             }
             Young::Goodbye { friend, to, .. } => {
                 words.extend([
                     ("{friend}", name(friend)),
                     ("{town}", TOWN_NAMES[to].into()),
                 ]);
-                &rule.goodbye.situation
+                rule.goodbye.situation.as_str()
             }
         };
-        let fill = |text: &str| {
-            words
-                .iter()
-                .fold(text.to_owned(), |text, (key, word)| text.replace(key, word))
-        };
+        let fill = |text: &str| wording::fill(text, &words);
         let (_, _, _, choices) = rule.of(what.kind());
         let risk = self.young_risk(world, child, what);
         Face {

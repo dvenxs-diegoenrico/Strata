@@ -1,5 +1,6 @@
 //! The moment of a plea: a home that cannot pay its bread turns to whoever in town likes it best
 //! and could spare some days of it, a week at most.
+use super::super::wording::{self, GAVE, LENT, NO_BREAD, REFUSED};
 use super::*;
 
 #[cfg(test)]
@@ -189,7 +190,6 @@ impl Campaign {
         let cause = self.home_hunger(world, asker);
         let name = world.people[person].name(person);
         let other = world.people[asker].name(asker);
-        let why = "que no podía pagar el pan";
         if option != REFUSE {
             let homes = who.map(|id| self.lives[id].household);
             ledger::transfer(&mut self.homes, homes[0], homes[1], amount);
@@ -199,14 +199,14 @@ impl Campaign {
             GIVE => {
                 thinks = rule.give_opinion;
                 self.shift_standing(person, rule.give_standing);
-                let text = format!("{name} dio {} a {other}, {why}.", coins(amount));
+                let text = format!("{name}{GAVE}{} a {other}{NO_BREAD}.", coins(amount));
                 self.told(world, &who, cause, text);
             }
             LEND => {
                 let terms = cards::neighbour_loan();
                 let (back, days) = (terms.back(amount), terms.due_days);
                 let text = format!(
-                    "{name} prestó {} a {other}, {why}; debe devolver {back} en {days} días.",
+                    "{name}{LENT}{} a {other}{NO_BREAD}; debe devolver {back} en {days} días.",
                     coins(amount)
                 );
                 let event = self.told(world, &who, cause, text);
@@ -214,7 +214,7 @@ impl Campaign {
             }
             _ => {
                 thinks = rule.refuse_opinion;
-                let text = format!("{name} no ayudó a {other}, {why}.");
+                let text = format!("{name}{REFUSED}{other}{NO_BREAD}.");
                 self.told(world, &who, cause, text);
             }
         }
@@ -274,6 +274,17 @@ impl Campaign {
             &texts.family
         };
         let terms = cards::neighbour_loan();
+        let before = self.pleas_before(person, asker);
+        let ways = &wording::wordings().plea;
+        // Lent last time, and not paid back yet.
+        let owed = self.obligations.get(&asker);
+        let owed = owed.filter(|debt| {
+            debt.creditor == person && before.last.is_some_and(|(_, event)| event == debt.event)
+        });
+        let last = owed.map_or_else(
+            || ways.ending(before).to_owned(),
+            |debt| ways.owed.replace("{owed}", &coins(debt.amount)),
+        );
         let fill = |text: &str| {
             text.replace("{home}", home)
                 .replace("{name}", &world.people[person].name(person))
@@ -284,6 +295,8 @@ impl Campaign {
                 .replace("{bread}", &bread)
                 .replace("{back}", &terms.back(amount).to_string())
                 .replace("{term}", &terms.due_days.to_string())
+                .replace("{last}", &last)
+                .replace("{times}", &wording::times(before))
                 .replace(
                     "{regard}",
                     rules().matches.regard.of(self.opinion_of(asker, person)),
@@ -291,7 +304,7 @@ impl Campaign {
         };
         Face {
             choices: &texts.options,
-            situation: fill(&texts.situation),
+            situation: fill(ways.pick(&texts.situation, person, before)),
             costs: texts.options.iter().map(|o| fill(&o.cost)).collect(),
             blocked: self.plea_blocked(person, asker, amount).to_vec(),
             risk: vec![(LEND, Risk::Medium)],
