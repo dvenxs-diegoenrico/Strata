@@ -1,5 +1,5 @@
 //! The moment of a plea: a home that cannot pay its bread turns to whoever in town likes it best
-//! and could spare a week of it.
+//! and could spare some days of it, a week at most.
 use super::*;
 
 #[cfg(test)]
@@ -36,10 +36,12 @@ impl Campaign {
     }
 
     /// Who asks for a home where someone is hungry because it could not pay their bread: its
-    /// oldest adult. A home with a loan of the credit layer keeps to its lenders.
+    /// oldest adult. A home the lenders of the credit layer already lent to asks as well: it went
+    /// hungry all the same.
     fn pleader(&self, world: &World, home: usize) -> Option<usize> {
         let members = &self.homes[home].members;
-        if self.household_debt(home) > 0 || !members.iter().any(|&id| self.unpaid_hunger(id)) {
+        let borrows = self.household_debt(home) > 0 && !self.surprise_rules().plea.debtors_ask;
+        if borrows || !members.iter().any(|&id| self.unpaid_hunger(id)) {
             return None;
         }
         let adults = members.iter().copied();
@@ -54,19 +56,24 @@ impl Campaign {
     }
 
     fn plead(&mut self, world: &mut World, home: usize, asker: usize) -> Option<Moment> {
-        let rule = &rules::surprises().plea;
-        let amount = rule.bread_days * self.day_cost(home, world);
-        let person = self.kindest(world, asker, amount)?;
+        let rule = &self.surprise_rules().plea;
+        let bread = self.day_cost(home, world);
+        let person = self.kindest(world, asker, rule.least_days() * bread)?;
         let dice = throw(world);
+        let owes = self.in_debt(home);
         let home = self.lives[person].household;
+        // As many whole days as they can spare.
+        let spare = self.purse(home) / rule.purse_times;
+        let days = (spare / bread.max(1)).min(rule.bread_days);
         let until = self.day + rule.season_days;
         self.moments.asked_until.insert(home, until);
         Some(Moment {
             person,
-            usual: self.usual_help(person, dice),
+            usual: self.usual_help(person, owes, dice),
             about: About::Plea {
                 asker,
-                amount,
+                amount: days * bread,
+                days,
                 home,
             },
         })
@@ -77,7 +84,7 @@ impl Campaign {
     fn kindest(&self, world: &World, asker: usize, amount: u64) -> Option<usize> {
         let town = world.people[asker].town;
         let own = self.lives[asker].household;
-        let enough = amount * rules::surprises().plea.purse_times;
+        let enough = amount * self.surprise_rules().plea.purse_times;
         let able = |home: usize| {
             let resting = self.moments.asked_until.get(&home);
             home != own
@@ -94,13 +101,15 @@ impl Campaign {
             .map(|(_, std::cmp::Reverse(id))| id)
     }
 
-    /// What character does with this throw of the dice (0 to 999).
-    fn usual_help(&self, person: usize, dice: u32) -> usize {
-        let rule = &rules::surprises().plea;
+    /// What character does with this throw of the dice (0 to 999). Nobody lends to a home that
+    /// `owes`: of those who would, some give and the others refuse.
+    fn usual_help(&self, person: usize, owes: bool, dice: u32) -> usize {
+        let rule = &self.surprise_rules().plea;
         let give = rule.give_permille * u32::from(self.lives[person].traits[3]) / 255;
-        if dice < give {
+        let instead = rule.lend_permille * rule.give_debtor_permille / 1_000;
+        if dice < give + if owes { instead } else { 0 } {
             GIVE
-        } else if dice < give + rule.lend_permille {
+        } else if !owes && dice < give + rule.lend_permille {
             LEND
         } else {
             REFUSE
@@ -141,7 +150,7 @@ impl Campaign {
 
     /// Why each answer cannot be given now.
     fn plea_blocked(&self, person: usize, asker: usize, amount: u64) -> [Option<&'static str>; 3] {
-        let texts = &rules::surprises().plea;
+        let texts = &self.surprise_rules().plea;
         let poor = self.homes[self.lives[person].household].coins < amount;
         let owes = self.in_debt(self.lives[asker].household);
         let no_coin = poor.then_some(texts.no_coin.as_str());
@@ -161,7 +170,7 @@ impl Campaign {
         amount: u64,
         option: usize,
     ) {
-        let rule = &rules::surprises().plea;
+        let rule = &self.surprise_rules().plea;
         let option = match self.plea_blocked(person, asker, amount)[option] {
             Some(_) => REFUSE,
             None => option,
@@ -235,14 +244,19 @@ impl Campaign {
         world: &World,
         person: usize,
         asker: usize,
-        amount: u64,
+        [amount, days]: [u64; 2],
     ) -> Face {
-        let texts = &rules::surprises().plea;
+        let texts = &self.surprise_rules().plea;
         let members = &self.homes[self.lives[asker].household].members;
         let unfed = members.iter().map(|&id| self.lives[id].unfed_unaffordable);
-        let days = match unfed.max().unwrap_or(0) {
+        let count = |days: u64| match days {
             1 => texts.one_day.clone(),
             days => texts.days.replace("{count}", &days.to_string()),
+        };
+        let unfed = count(unfed.max().unwrap_or(0).into());
+        let bread = match days {
+            7 => texts.week.clone(),
+            days => count(days),
         };
         let home = if members.len() == 1 {
             &texts.alone
@@ -256,7 +270,8 @@ impl Campaign {
                 .replace("{other}", &world.people[asker].name(asker))
                 .replace("{coins}", &coins(amount))
                 .replace("{people}", &members.len().to_string())
-                .replace("{days}", &days)
+                .replace("{days}", &unfed)
+                .replace("{bread}", &bread)
                 .replace("{back}", &terms.back(amount).to_string())
                 .replace("{term}", &terms.due_days.to_string())
                 .replace(

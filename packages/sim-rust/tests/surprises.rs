@@ -1,6 +1,6 @@
 //! Surprises (`data/people/surprises.json`, option `surprises`): five more kinds of moment behind
 //! `choices`.
-use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind, SURPRISE_LEVEL};
 use strata_sim::demo_world::World;
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
@@ -159,6 +159,38 @@ fn a_save_with_a_flag_still_spoken_for_is_refused() {
     );
 }
 
+/// The eighth word of the header holds the balance revision and, in its second byte, the level of
+/// the rules of surprises: an old save says 0 there and plays by the rules of then.
+#[test]
+fn a_save_says_which_rules_of_surprises_it_was_played_under() {
+    const AT: usize = 8 + 4 * 7;
+    let bytes = replay::encode(&new_game(3, ON));
+    let with = |word: u32| {
+        let mut data = bytes[..bytes.len() - 8].to_vec();
+        data[AT..AT + 4].copy_from_slice(&word.to_le_bytes());
+        replay::restore(&sealed(data))
+    };
+    let level = |world: &World| world.campaign().unwrap().surprise_level();
+    assert_eq!(level(&with(1 << 8).unwrap()), SURPRISE_LEVEL);
+    let old = with(0).unwrap();
+    assert_eq!(level(&old), 0);
+    assert_eq!(level(&replay::restore(&replay::encode(&old)).unwrap()), 0);
+    assert_eq!(
+        with(2 << 8).err(),
+        Some("La partida usa reglas de sorpresas más nuevas que este programa.")
+    );
+    assert_eq!(with(1 << 16).err(), Some("Archivo de partida inválido."));
+    // Without the layer there is no level to tell, and the save keeps every byte.
+    let bytes = replay::encode(&new_game(3, CHOICES));
+    assert_eq!(bytes[AT..AT + 4], [0; 4]);
+    let mut data = bytes[..bytes.len() - 8].to_vec();
+    data[AT + 1] = 1;
+    assert_eq!(
+        replay::restore(&sealed(data)).err(),
+        Some("Archivo de partida inválido.")
+    );
+}
+
 /// Tag 217: `person << 4 | kind << 1 | on`.
 fn wide(id: usize, kind: u32) -> u32 {
     (id as u32) << 4 | kind << 1 | 1
@@ -294,6 +326,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         drive: false,
         goods: false,
         hands: false,
+        era_steps: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -319,24 +352,35 @@ fn a_save_with_choices_alone_keeps_its_digest() {
     assert_eq!(replay::state_digest(&restored), digest);
 }
 
+/// In place of a town: follow whoever is richest.
+const RICHEST: usize = usize::MAX;
+
 /// Twenty years of a game with every kind of moment. Whoever is followed answers in turn whatever
-/// comes, and another young adult, of this town if there is one, after them. Counts the answers.
+/// comes, and another young adult, of this town if there is one, after them. With `RICHEST` the seat
+/// goes each year to whoever is. Counts the answers.
 fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
     let options = CampaignOptions {
         promotions: true,
-        // As in `common/every_kind.rs`: the islands are of the game before hands and goods.
+        // As in `common/every_kind.rs`: the islands are of the game before hands, goods and era
+        // steps.
+        temper: false,
+        provision: false,
         goods: false,
         hands: false,
+        era_steps: false,
         ..ON
     };
-    let young = |world: &World| young_adult(world, town);
+    let young = |world: &World| match town {
+        RICHEST => every_kind::richest(world).unwrap(),
+        town => young_adult(world, town),
+    };
     let mut world = new_game(seed, options);
     let coins = world.campaign().unwrap().total_coins();
     let mut id = young(&world);
     world.follow(id).unwrap();
     let (mut answers, mut asked) = (0, [0; MomentKind::ALL.len()]);
-    for _ in 0..20 * DAYS {
-        if !world.alive(id) {
+    for day in 0..20 * DAYS {
+        if !world.alive(id) || town == RICHEST && day % DAYS == 0 {
             id = young(&world);
             world.follow(id).unwrap();
         }
@@ -363,7 +407,9 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
 fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     // Between them these towns bring everything but a home that leaves, which is too rare to come
     // by: `surprises_leaving.rs` looks for one.
-    let islands = [(1, 2), (7, 1), (8, 1), (11, 2)];
+    let islands = [(1, 2), (7, 1), (8, 1), (11, 2), (31, RICHEST)];
+    // The levy is asked about only when it is worth a day's bread, which it is to the rich: the last
+    // island follows whoever is richest.
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
@@ -376,11 +422,11 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 /// One game where someone followed answers each kind at least once, homes that leave included.
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
-    // An island where all of them come within thirty years, with today's game.
-    let (mut world, asked) = every_kind::play(69, 30);
+    // An island where all of them come within thirty years, with credit and drive in the game.
+    let (mut world, asked) = every_kind::play(47, 30);
     assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(69, ON).campaign().unwrap().total_coins();
+    let founders = new_game(47, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {

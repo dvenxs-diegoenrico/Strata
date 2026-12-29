@@ -132,7 +132,9 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
-pub use moments::{ChoiceTotals, Concern, MomentKind, YoungTotals};
+pub use moments::{
+    Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
+};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
@@ -723,6 +725,8 @@ pub struct Campaign {
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
     surprises_on: bool,
+    /// Which rules of surprises (`moments/rules.rs`), 0 without them.
+    surprise_level: u8,
     /// Grain bought from other towns, as rulers see fit (`provision.rs`).
     provision: provision::Provision,
     /// The inner life of every resident (`psyche.rs`).
@@ -952,6 +956,7 @@ impl Campaign {
             era_steps_on: false,
             promotions: careers::Promotions::default(),
             surprises_on: false,
+            surprise_level: 0,
             provision: provision::Provision::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),

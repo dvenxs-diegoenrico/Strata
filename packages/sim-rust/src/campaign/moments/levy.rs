@@ -1,6 +1,11 @@
 //! The moment of the levy: a month when the home could hide its savings from it. Whoever hides
 //! and whoever lets the chance pass throw today's dice (`justice.rs`); the followed home is asked
 //! once, and its answer stands for a year: to pay, to hide, or to do as character does each month.
+//!
+//! It is asked only when what is owed and the fine together are worth a day of its bread
+//! (`askFromBreadDays`). For less, character decides in silence, as it does for any resident; that
+//! gives no answer, so the next chance that is worth it is asked about. An answer already given
+//! covers every chance of its year, however small, as the card says.
 use super::super::justice::Filing;
 use super::*;
 
@@ -47,12 +52,15 @@ impl Campaign {
         let person = self
             .seat_in(world, levy.home)
             .filter(|_| self.surprises_on)?;
+        let word = self.moments.levy_word.as_ref();
+        let word = word.filter(|word| self.day < word.until);
+        if word.is_none() && !self.levy_matters(world, levy) {
+            return None;
+        }
         if self.delegated(kind) {
             self.moments.totals.asked[kind as usize] += 1;
             return None;
         }
-        let word = self.moments.levy_word.as_ref();
-        let word = word.filter(|word| self.day < word.until);
         let hide = match word.map(|word| word.hide) {
             Some(None) => return None,
             Some(Some(false)) => return Some(Filing::Honest),
@@ -80,6 +88,12 @@ impl Campaign {
         Some(Filing::Asked)
     }
 
+    /// Whether this levy is worth asking about.
+    fn levy_matters(&self, world: &World, levy: &Levy) -> bool {
+        let days = self.surprise_rules().levy.ask_from_bread_days;
+        levy.due + self.evasion_fine(levy) >= days * self.day_cost(levy.home, world)
+    }
+
     pub(super) fn levy_stands(&self, person: usize, levy: &Levy) -> bool {
         self.lives[person].household == levy.home
     }
@@ -98,7 +112,7 @@ impl Campaign {
         let caught = self.late_filing(levy, hide);
         if self.has_seat(person) {
             self.moments.levy_word = Some(Word {
-                until: levy.day + rules::surprises().levy.answer_days,
+                until: levy.day + self.surprise_rules().levy.answer_days,
                 hide: chosen.then_some(hide),
             });
             if let Some((paid, fine)) = caught {
@@ -153,7 +167,7 @@ impl Campaign {
     }
 
     pub(super) fn levy_face(&self, world: &World, person: usize, levy: &Levy) -> Face {
-        let texts = &rules::surprises().levy;
+        let texts = &self.surprise_rules().levy;
         let paid = levy.due.min(self.means(levy.home));
         let fine = self.evasion_fine(levy);
         let fill = |text: &str| {
