@@ -10,6 +10,10 @@ fn game(seed: u32, childhood: bool) -> World {
     let options = CampaignOptions {
         childhood,
         choices: true,
+        // Its lives and islands were found before these joined the game.
+        surprises: false,
+        promotions: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -425,12 +429,14 @@ fn a_first_trade_cannot_be_left_to_character_for_ever() {
 fn a_childhood_left_to_character_is_the_one_a_resident_has() {
     // An island where nothing else is asked of this life meanwhile: a temptation or a match waits
     // a day for the seat's answer, and a resident gives theirs at once.
-    let (mut seat, id) = with_child(3, 12);
+    let (mut seat, id) = with_child(6, 12);
     let mut without = replay::restore(&replay::encode(&seat)).unwrap();
     seat.follow(id).unwrap();
     live(&mut seat, 6 * DAYS);
     live(&mut without, 6 * DAYS);
-    assert!(seat.campaign().unwrap().choice_totals().trades > 0);
+    let totals = seat.campaign().unwrap().choice_totals();
+    assert!(totals.trades > 0);
+    assert!(totals.asked.iter().all(|&n| n == 0), "{:?}", totals.asked);
     let told = |world: &World| {
         let events = world.campaign().unwrap().events();
         events.map(|event| event.text.clone()).collect::<Vec<_>>()
@@ -464,18 +470,19 @@ fn the_page_says_that_learning_helps_to_read() {
     for age in [7, 14] {
         for seed in 1..=4 {
             let mut world = game(seed, true);
-            live(&mut world, 45 * DAYS);
-            let ids: Vec<usize> = (0..5)
-                .flat_map(|t| world.residents(t).collect::<Vec<_>>())
-                .collect();
-            let child = ids.into_iter().find(|&id| {
-                let campaign = world.campaign().unwrap();
-                let person = world.person(id);
-                person.age(world.month()) == age
-                    && !campaign.reads(id)
-                    && person
-                        .parents
-                        .is_some_and(|p| p.iter().any(|&p| campaign.reads(p)))
+            // The first with a parent who reads: once a school teaches all it can, learning adds nothing.
+            let child = (0..45).find_map(|_| {
+                live(&mut world, DAYS);
+                let ids = (0..5).flat_map(|t| world.residents(t));
+                ids.into_iter().find(|&id| {
+                    let campaign = world.campaign().unwrap();
+                    let person = world.person(id);
+                    person.age(world.month()) == age
+                        && !campaign.reads(id)
+                        && person
+                            .parents
+                            .is_some_and(|p| p.iter().any(|&p| campaign.reads(p)))
+                })
             });
             let Some(id) = child else { continue };
             world.follow(id).unwrap();

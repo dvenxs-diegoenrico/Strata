@@ -244,9 +244,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   activities the person could already do; hungry or ill weeks yield to character. A moment (`World::moment`, `answer`, `delegate`)
   is a temptation to steal, likelier in need, or a match: the same dice for everyone, residents answer by character at once, the followed life is asked
   before the next day. `World::waiting()` says something is pending: whoever runs the days must check it before each one. With
-  everything left to character the history equals one without a seat (tested). **Off in the game and out of `all`** until part 5 of
-  `docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`; the game starts with it under `--decisiones`. Panels in
+  everything left to character the history equals one without a seat (tested). **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): from then on a
+  change to its rules, `years.json` or `moments.json` needs its own flag, level or version, or saved games replay differently. Nobody holds a seat in the lab,
+  the samples and the audits, so nothing ever waits there. `--decisiones` is accepted and does nothing. Design:
+  `docs/superpowers/specs/2026-12-27-one-world-many-seats-design.md`. Panels in
   `packages/panels/src/{year,moment}.rs`; `src/lives.rs` + `strata-report --choices --live N` measure whether plans matter.
+- Words of the cards that come back (`campaign/wording.rs`, `data/people/wordings.json`, no flag): the neighbour, the dare, the blame, the parent
+  ill, hunger and illness have several wordings, picked by a pure function of the person and of how often they were asked before, which
+  their own events tell. A card that returns says so and how the last one ended (gave, lent and still owed, refused). It is only read: no dice,
+  no state, so the file can change without a level (tested: a history whose chronicle is wiped every night has the same digest). The events
+  of those answers are written with the constants of `wording.rs` and found by them: never write one by hand. Every dare is on the rock its
+  scene shows. The text of events is not in `state_digest`, so a mistake in them is corrected where they are written.
 - Necessity (`campaign/necessity.rs`, `data/world/necessity.json`, option `necessity`, second flag word, bit 0; the first word sets bit 31): when a
   person chooses the week's activity, the hunger they feel is the worst in their household, not only their own
   (`felt_hunger`), so an adult no longer rests while the children starve. Nothing else reads that value. No dice, no coin
@@ -264,15 +272,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   shares give exactly what the game gave before), and a named resident heads each of them and the treasury. Overworked fields tire
   (`field_rest`); extra public hands are paid monthly or forced, which costs unrest and legitimacy. What an area gives is multiplied by its
   holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
-  month, a player's order leaves the town alone for a year. No dice. **`hands` is on in the game and in `all`** since
-  2026-12-28 (with `goods`, by the user's decision); **`posts` is off in both** and the game starts with it under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
+  month, a player's order leaves the town alone for a year. No dice. **Both are on in the game and in `all`**, `hands` since
+  2026-12-28 (with `goods`) and `posts` since 2026-12-29 (with `holdings`), by the user's decision: from then on a change to their rules or data
+  needs its own flag or version, or saved games replay differently. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
 - Promotions (`campaign/careers/promotions.rs`, `data/world/promotions.json`, option `promotions`, second flag word, bit 6, needs
   careers): a free seat is given by whoever ranks highest in that trade and town (the same senior the sponsor gate asks), who adds to
   each candidate's merit (skill + recent study) what they think of them: opinion or first impression (likeness of values), kin, fear of
   being outshone, all scaled by their fairness. Workmates have a say and decide when nobody ranks above. `Campaign::regard(judge,
   candidate)` is the one judgement (no dice; the inner life plugs into `views`). A better candidate passed over is a `Career` event the
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
-  `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
+  `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS):
+  a change to its rules or to `promotions.json` needs its own flag, level or version.
 - Childhood (`campaign/childhood.rs` + `childhood/{play,upbringing}.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
   command tags 220-221 and 223, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
   expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
@@ -281,8 +291,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   tells a friendship once. Weeks of learning before 12 multiply the chance of reading that school and home give (`schooled`); some weeks of
   chores from 8 on are spent at a parent's work (leaning «Acompañar al trabajo», `atWork` in `years.json`) and are a head start in that trade
   (`head_start`). At 16 the followed life chooses its first trade (`moments/trade.rs`, `MomentKind::FirstTrade`: once a life, never delegated):
-  it already holds the one character took, and the answer changes it. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
-  under `--decisiones`. `expect_next(town)` (tag 223) waits for a town's next birth, whoever the mother: at the founding no home expects a child yet. The
+  it already holds the one character took, and the answer changes it. Upbringing shaping temperament belongs to `psyche`. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a
+  change to its rules or to `childhood.json` needs its own flag, level or version. `expect_next(town)` (tag 223) waits for a town's next birth, whoever the mother: at the founding no home expects a child yet. The
   start menu picks how a first life begins (`menu::Beginning`; shown only when `Title::births`). Panel: `packages/panels/src/cradle.rs`, captures
   `--panel cuna|espera|nacido` and `--panel oficio`.
 - Surprises of childhood (`campaign/moments/young.rs` + `young/{data,acts}.rs`, `data/people/childhood_surprises.json`, option
@@ -291,8 +301,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   dare, a bully, a friend's family that leaves. Each starts from something that happened that day and is gathered in `young_evening`, after
   departures and before `psyche_day`; three throws for each, whoever it is, and a kind rests per child. Residents answer by their traits, with
   the same effects. A blocked answer that character would give becomes the plain one (`act_young`). Leaving a kind to character is tag 222
-  (`person << 4 | place << 1 | on`). How a dare or a bully marks a temperament belongs to `psyche`. **Off in the game and out of `all`**; on with
-  `--decisiones`, captures `--panel enfermo|culpa|reto|burla|despedida`.
+  (`person << 4 | place << 1 | on`). How a dare or a bully marks a temperament belongs to `psyche`. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS):
+  a change to its rules or to `childhood_surprises.json` needs its own flag, level or version. Captures `--panel enfermo|culpa|reto|burla|despedida`.
 - Flour, bread and beer (`campaign/goods.rs` + `goods/{making,homes,lending,houses,neighbours,workshops,orders,view}.rs`,
   `data/world/goods_rules.json`, option `goods`, second flag word, bit 4, command tags 218-219, event `Goods`; turns on `hands`,
   `careers`, `discoveries`, `letters`, `ecology` and `economy`): nobody has an oven at the founding and every home boils its grain, which
@@ -316,9 +326,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   kind is left to character and questions when it is not: they differ for the levy, which counts only chances worth
   a day's bread (level 1). Rules that read a home's coins on a month's last day use
   `Campaign::purse`, which leaves out a levy that waits for its answer (unrest and choosing a ruler by wealth do not yet). A new kind goes at the end of `MomentKind::ALL` (`FirstTrade`, never delegated or saved, stays after them), with its own file named in
-  `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **Off in the game and out of `all`**
-  (`strata-report --live N --islands M` measures how often each kind comes, PROGRESS, 2026-12-28); on with `--decisiones`, whose captures take `--panel
-  acusacion|gravamen|vecino|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
+  `moments/about.rs`; a card never says how it would end. In a card's data an amount brings its noun (`card::coins`). **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its
+  rules needs a new level, as above (`strata-report --live N --islands M` measures how often each kind comes, PROGRESS, 2026-12-28). Captures: `--panel
+  acusacion|gravamen|vecino|vecino-vuelve|marcharse|alzamiento` (`apps/bevy/src/asked.rs`).
 - Inner life (`campaign/psyche.rs` + `psyche/`, `data/people/psyche.json`, option `psyche`, second flag word, bit 5, plus a level word;
   event `Feeling`; design `docs/superpowers/specs/2026-12-27-psyche-design.md`, piece 1 of 8): everyone has a `Mind`: twelve dispositions
   born from their traits and values and bent by what they remember, ten feelings, stress, twelve memories. `psyche_day` runs last in the day
@@ -336,6 +346,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   +69 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
   feelings, crises and friendships. No frozen save carries it yet: one is frozen with the first level switched on in new games, and from then on a
   change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
+- Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
+  word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
+  the visitor until that is `enough`, then to the next; warmth fades half as fast as a grudge; nobody visits a rival. A week with someone is
+  an `Act` (talk, confide, comfort a real trouble, gift...): residents take the one that fits (`week_act`), and the followed life orders them with
+  `World::talk`, each paid with a week of its year (`choices` needed), and picks up to three with `World::see`, who come first until each is
+  won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`; the two visits on the stage, `--panel consuelo|rival`):
+  why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
+  trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
+  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`, which stays off: without `--mente` the page gives none.
 - Property (`campaign/holdings.rs` + `holdings/{fields,homes,rent,trade,estate,choices,view}.rs`, `data/world/holdings.json`, option `holdings`,
   second flag word, bit 3, command tags 224-227, event `Holding`; turns on `hands` and `building`): every field and house is a `Holding` with one to
   four parts, each a person's, a town's or common; never assume that an owner is a person. Founders draw the plot they stand on (the only dice,
@@ -344,14 +363,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   A household buys what it will use first and invests with what is left (`choices.rs`). Property counts as wealth for the levy, unrest and the council, but no
   levy on it takes a household's month of bread (`beyond_bread`). An order leaves buying and selling to the player for a year (`minded`).
   Panel `packages/panels/src/holding.rs`; `apps/bevy/src/deeds.rs` opens it with a click on the island and `N` colors the land by owner (paint,
-  never meshes). `strata-report --holdings` prints it (`reports/holdings.rs`). **Off in the game and out of `all`** until the user decides
-  (PROGRESS, 2026-12-29: fewer protests and wars, families last as asked, some 24 more hunger deaths an island in a century, 28 % more time); the game starts with it under `--propiedad`. Laws, boats, wills and workshops as property are later parts of
+  never meshes). `strata-report --holdings` prints it (`reports/holdings.rs`). **On in the game and in `all`** since
+  2026-12-29, by the user's decision with `posts` (PROGRESS: fewer protests, families last, some 90 more hunger deaths an island in a century): from then on
+  a change to its rules or to `holdings.json` needs its own flag or version, or saved games replay differently. Laws, boats, wills and workshops as property are later parts of
   `docs/superpowers/specs/2026-12-27-property-design.md`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises` and 13 `temper`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper` and 14 `ties`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -438,7 +458,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--choices` (with `--live N`: N lives under five simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

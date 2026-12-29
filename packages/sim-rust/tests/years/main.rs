@@ -10,6 +10,12 @@ mod saves;
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     choices: true,
+    // The page alone. Childhood adds one leaning of its own (`childhood.rs`), and with the other layers
+    // of decisions the adult of these islands does not live long enough.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 

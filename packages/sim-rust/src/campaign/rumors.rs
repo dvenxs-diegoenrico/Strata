@@ -122,6 +122,60 @@ impl Campaign {
         true
     }
 
+    /// The firmest tale someone could tell this person: not about either, and new to them.
+    pub(super) fn news_for(&self, teller: usize, peer: usize) -> Option<Hearsay> {
+        let held = self.hearsay.get(&teller)?.iter();
+        held.filter(|told| ![teller, peer].contains(&self.tales[told.tale].subject))
+            .filter(|told| self.belief(peer, told.tale) == 0)
+            .max_by_key(|told| told.strength)
+            .copied()
+    }
+
+    /// Tells `peer` a tale. With this throw of a hundred they believe it or not, a little less firmly
+    /// than the teller, and then think worse of whom it names. Whether they came to believe it.
+    pub(super) fn retell(
+        &mut self,
+        people: &[Person],
+        peer: usize,
+        told: Hearsay,
+        dice: u32,
+    ) -> bool {
+        let rule = rules();
+        let town = people[peer].town;
+        let subject = self.tales[told.tale].subject;
+        self.rumor_totals.retold += 1;
+        if dice >= u32::from(told.strength) {
+            return false;
+        }
+        let strength = (u32::from(told.strength) * rule.retain_percent / 100) as u8;
+        // A reader who finds the gazette says otherwise does not take a false tale in.
+        if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
+            self.rumor_totals.checked += 1;
+            return false;
+        }
+        if strength < rule.min_strength || !self.learn(peer, told.tale, strength) {
+            return false;
+        }
+        self.rumor_totals.believed += 1;
+        let tale = &self.tales[told.tale];
+        self.rumor_totals.false_believed += u32::from(tale.is_false());
+        let (believers, event) = (tale.believers, tale.event);
+        let thinks = -((told.strength / rule.opinion_divisor) as i8);
+        self.move_opinion(peer, subject, thinks);
+        self.shift_standing(subject, [0, rule.town_standing]);
+        if believers == rule.town_talk_believers {
+            let named = people[subject].name(subject);
+            self.event_add(
+                EventKind::Rumor,
+                Some(town),
+                &[subject],
+                Some(event),
+                format!("En {} se habla de {named} y de un hurto.", TOWN_NAMES[town]),
+            );
+        }
+        true
+    }
+
     /// Start a tale in the victim's head for each offence, let the week's gossip run, and then hear
     /// whoever those tales, or those enough people believe by now, name (`moments/accusation.rs`).
     pub(super) fn weekly_rumors(&mut self, world: &mut World, offences: Vec<Offence>) {
@@ -206,44 +260,13 @@ impl Campaign {
                 continue;
             }
             let peer = peers[roll(rng, peers.len() as u64) as usize];
-            self.rumor_totals.retold += 1;
-            if u32::from(roll(rng, 100) as u8) >= u32::from(told.strength) {
-                continue;
-            }
-            let strength = (u32::from(told.strength) * rule.retain_percent / 100) as u8;
-            // A reader who finds the gazette says otherwise does not take a false tale in.
-            if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
-                self.rumor_totals.checked += 1;
-                continue;
-            }
-            if strength < rule.min_strength || !self.learn(peer, told.tale, strength) {
-                continue;
-            }
-            self.rumor_totals.believed += 1;
-            if self.believer_asks(told.tale) && world.people[peer].age(world.month) >= 16 {
+            let dice = roll(rng, 100);
+            let believed = self.retell(&world.people, peer, told, dice);
+            if believed
+                && self.believer_asks(told.tale)
+                && world.people[peer].age(world.month) >= 16
+            {
                 accusations.push((told.tale, peer));
-            }
-            let tale = &self.tales[told.tale];
-            self.rumor_totals.false_believed += u32::from(tale.is_false());
-            let (origin, believers, event) = (tale.origin, tale.believers, tale.event);
-            self.move_opinion(
-                peer,
-                subject,
-                -((told.strength / rule.opinion_divisor) as i8),
-            );
-            self.shift_standing(subject, [0, rule.town_standing]);
-            if believers == rule.town_talk_believers {
-                let named = world.people[subject].name(subject);
-                self.event_add(
-                    EventKind::Rumor,
-                    Some(town),
-                    &[subject],
-                    Some(event),
-                    format!(
-                        "En {} se habla de {named} y del hurto ({origin}).",
-                        TOWN_NAMES[town]
-                    ),
-                );
             }
         }
         if weekday == 0 {

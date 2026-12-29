@@ -6,6 +6,8 @@ const MONTH: u32 = DAYS_PER_MONTH;
 fn game(seed: u32) -> World {
     let options = CampaignOptions {
         hands: true,
+        // The town's land as one: with owners each field tires by itself (`holdings/tests.rs`).
+        holdings: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

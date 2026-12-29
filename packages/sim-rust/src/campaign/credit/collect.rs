@@ -1,4 +1,5 @@
 //! Collecting: instalments out of wages, the month's payments, defaults and write-offs.
+use super::super::moments::coins;
 use super::super::*;
 use super::{rules, Lender, Loan};
 
@@ -164,14 +165,24 @@ impl Campaign {
                 2 => format!("{} y a otro acreedor", failure.lender),
                 n => format!("{} y a otros {} acreedores", failure.lender, n - 1),
             };
+            let taken = match seized {
+                0 => "no hay monedas que embargar, y pierde".to_owned(),
+                _ => format!("le embargan {} y", coins(seized)),
+            };
             let text = if stage.garnish_months > 0 {
                 format!(
-                    "{name} no pudo devolver lo que debía a {lender}: le embargan {seized} monedas y parte del jornal durante {} meses; aún debe {owed}.",
+                    "{name} no pudo devolver lo que debía a {lender}: {taken} parte del jornal durante {} meses; aún debe {owed}.",
                     stage.garnish_months
                 )
             } else if stage.seizes {
                 format!(
-                    "{name} no pudo devolver lo que debía a {lender}: le embargan {seized} monedas y las {owed} que faltan se dan por perdidas."
+                    "{name} no pudo devolver lo que debía a {lender}: {}; lo que falta, {}, se da por perdido.",
+                    if seized == 0 {
+                        "no hay monedas que embargar".to_owned()
+                    } else {
+                        format!("le embargan {}", coins(seized))
+                    },
+                    coins(owed)
                 )
             } else {
                 format!(

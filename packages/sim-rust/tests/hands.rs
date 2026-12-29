@@ -9,10 +9,18 @@ const EXTRA: usize = 28;
 const HEADER: usize = 8 + 12 * 4;
 const MORE_FLAGS: u32 = 1 << 31;
 const YEAR: u32 = 336;
-/// The game without hands, nor the goods that need them.
+/// The game without hands, nor the goods that need them, nor the decisions, whose flags are in the
+/// same word of a save.
 const PLAIN: CampaignOptions = CampaignOptions {
     hands: false,
+    posts: false,
+    holdings: false,
     goods: false,
+    choices: false,
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 const HANDS: CampaignOptions = CampaignOptions {
@@ -49,9 +57,9 @@ fn resealed(bytes: &[u8], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
 }
 
 #[test]
-fn hands_are_on_in_the_game_and_posts_are_not() {
-    const { assert!(CampaignOptions::GAME.hands && !CampaignOptions::GAME.posts) };
-    const { assert!(CampaignOptions::ALL.hands && !CampaignOptions::ALL.posts) };
+fn hands_and_posts_are_on_in_the_game() {
+    const { assert!(CampaignOptions::GAME.hands && CampaignOptions::GAME.posts) };
+    const { assert!(CampaignOptions::ALL.hands && CampaignOptions::ALL.posts) };
 }
 
 #[test]
@@ -94,12 +102,13 @@ fn hands_bring_the_layers_they_need() {
 
 #[test]
 fn a_save_without_them_has_no_second_word() {
-    // Necessity, drive, era steps, temper and provision, part of the game, are flags of the second word: a save without that
+    // Necessity, drive, era steps, temper, provision and ties, part of the game, are flags of the second word: a save without that
     // word is a game without them either.
     let plain = CampaignOptions {
         necessity: false,
         drive: false,
         era_steps: false,
+        ties: false,
         temper: false,
         provision: false,
         ..PLAIN
@@ -116,8 +125,8 @@ fn a_save_without_them_has_no_second_word() {
     assert_eq!(bytes.len(), HEADER + 4 + 8);
     assert_eq!(
         word(&bytes, HEADER),
-        1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
-        "hands, and the game's necessity, drive, era steps, temper and provision"
+        1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
+        "hands, and the game's necessity, drive, era steps, temper, provision and ties"
     );
 }
 

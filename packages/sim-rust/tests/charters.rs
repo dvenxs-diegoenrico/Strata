@@ -6,11 +6,14 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     charters: true,
-    // The island these charters were measured on is of the game before hands and goods joined it. With
+    // The island these charters were measured on is of the game before hands, goods and ties joined it. With
     // them a town can be chartered on a single tile: something for the layer to mend before it is
     // switched on (PROGRESS.md, 2026-12-28).
     goods: false,
     hands: false,
+    posts: false,
+    holdings: false,
+    ties: false,
     ..CampaignOptions::GAME
 };
 
@@ -215,12 +218,17 @@ fn player_orders_refuse_a_town_slot_that_is_not_in_use() {
 /// what they know: a promoted town keeps pace with the town it left.
 #[test]
 fn a_promoted_town_shares_the_learning_of_its_district() {
-    // The island this was written on, before credit and provision joined the game: with credit one promoted town
+    // The island this was written on, before credit, provision and decisions joined the game: with credit one promoted town
     // knows 58 % of what its parent does of one trade, under the 60 % asked here (PROGRESS.md).
     let before = CampaignOptions {
         credit: false,
         temper: false,
         provision: false,
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ..ON
     };
     let world = game(42, 100, before);

@@ -9,6 +9,10 @@ fn game(seed: u32, promotions: bool, choices: bool) -> World {
     let options = CampaignOptions {
         promotions,
         choices,
+        // Promotions alone: the later kinds of moment are not theirs.
+        surprises: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -101,7 +105,7 @@ fn with_everything_delegated_a_seat_changes_nothing() {
             .unwrap();
         seat.follow(id).unwrap();
         // The later kinds belong to `surprises`, which this game does not have.
-        for &kind in &MomentKind::ALL[..3] {
+        for &kind in MomentKind::ALL[..3].iter().chain(&[MomentKind::Visit]) {
             seat.delegate(id, kind, true).unwrap();
         }
         live(&mut seat, 8 * DAYS);

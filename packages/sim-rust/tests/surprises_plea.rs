@@ -8,7 +8,7 @@ const MONTH: u32 = 28;
 const PLEA: usize = MomentKind::Plea as usize;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit, drive, hands, goods, era steps and
+    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties and
     // the grain layers joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
@@ -16,7 +16,16 @@ const CHOICES: CampaignOptions = CampaignOptions {
     drive: false,
     goods: false,
     hands: false,
+    posts: false,
+    ties: false,
     era_steps: false,
+    // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
+    // digest and island below is of the game without them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
+    holdings: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

@@ -7,6 +7,7 @@
 //! recorded events of the life, and the funeral event links back to the death it follows.
 //!
 //! Switched on per game and recorded in the save header, so earlier saves replay as they did.
+use super::moments::coins;
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -77,12 +78,17 @@ impl Campaign {
         };
         let married = count(EventKind::Marriage) > 0;
         format!(
-            "{} vivió {years} años en {}; {}, tuvo {} hijos y pasó {} enfermedades.",
+            "{} vivió {} en {}; {}, tuvo {} y pasó {}.",
             world.people[id].name(id),
+            counted(years.unsigned_abs(), "año", "años"),
             TOWN_NAMES[world.people[id].town],
             if married { "se casó" } else { "no se casó" },
-            life.children.len(),
-            count(EventKind::Illness)
+            counted(life.children.len() as u64, "hijo", "hijos"),
+            counted(
+                count(EventKind::Illness) as u64,
+                "enfermedad",
+                "enfermedades"
+            )
         )
     }
 
@@ -202,12 +208,26 @@ impl Campaign {
         totals.fees += fee;
         let name = world.people[id].name(id);
         let text = format!(
-            "Funeral de {name}: {} deudos acompañan a {}, que paga {fee} monedas; {bonds} lazos se refuerzan y la familia gana {gain} de renombre. {biography}",
-            mourners.len(),
-            world.people[host].name(host)
+            "Funeral de {name}: {} a {}, que paga {}; {} y la familia gana {gain} de renombre. {biography}",
+            match mourners.len() {
+                1 => "1 persona acompaña".to_owned(),
+                many => format!("{many} deudos acompañan"),
+            },
+            world.people[host].name(host),
+            coins(fee),
+            match bonds {
+                0 => "ningún lazo cambia".to_owned(),
+                1 => "1 lazo se refuerza".to_owned(),
+                _ => format!("{bonds} lazos se refuerzan"),
+            }
         );
         let mut actors = vec![host];
         actors.extend(mourners.iter().copied().filter(|&p| p != host));
         self.event_add(EventKind::Funeral, Some(town), &actors, Some(death), text);
     }
+}
+
+/// An amount with its noun.
+fn counted(amount: u64, one: &str, many: &str) -> String {
+    format!("{amount} {}", if amount == 1 { one } else { many })
 }

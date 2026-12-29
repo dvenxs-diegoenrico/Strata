@@ -27,11 +27,11 @@ const NO_ORDERS: &str = "Se alcanzó el límite de órdenes de la partida.";
 /// The year the followed person is living.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Year {
-    person: usize,
+    pub(super) person: usize,
     /// The day of the next birthday, or of the end of the game.
     end: u32,
     free: u32,
-    begun: bool,
+    pub(super) begun: bool,
     chosen: [bool; LEANINGS],
     /// Weeks of each leaning still to come, and already lived.
     ahead: [u32; LEANINGS],
@@ -46,6 +46,8 @@ pub(super) struct Year {
     losses: Vec<usize>,
     /// It began on a birthday, not when the player took up this life halfway.
     whole: bool,
+    /// Weeks given to somebody the player went to see, lived or not.
+    given: u32,
     last_year: Vec<String>,
     last_whole: bool,
 }
@@ -65,6 +67,10 @@ impl Year {
     fn set_pace(&mut self, turns: u32) {
         self.pace = [self.ahead.iter().sum(), turns];
         self.credit = 0;
+    }
+
+    pub(super) fn give_week(&mut self) {
+        self.given += 1;
     }
 }
 
@@ -122,6 +128,7 @@ impl Campaign {
                 low: 0,
             },
             losses: Vec::new(),
+            given: self.ties.seat.owed,
             whole: since == 0 && self.day.is_multiple_of(DAYS_PER_MONTH),
             last_year: last.0,
             last_whole: last.1,
@@ -145,7 +152,10 @@ impl Campaign {
             let (lived, lost): (u32, u32) = (year.lived.iter().sum(), year.ahead.iter().sum());
             self.moments.totals.planned_weeks += lived + lost;
             self.moments.totals.lost_weeks += lost;
-            let told = (self.year_told(year), year.whole);
+            let mut lines = self.year_told(year);
+            lines.extend(self.year_visits(world));
+            let told = (lines, year.whole);
+            self.ties.seat.visits.clear();
             self.open_year(world, person, told);
         }
     }
@@ -200,6 +210,23 @@ impl Campaign {
         taken
     }
 
+    /// Whether this weekly turn goes to a visit already made. Hunger, illness and orders (`busy`) come
+    /// first, and it is owed still.
+    pub(super) fn pay_visit(&mut self, person: usize, busy: bool) -> bool {
+        let life = &self.lives[person];
+        let holds = self.year.as_ref().is_some_and(|year| year.person == person);
+        let free = !(busy || life.hunger > 0 || life.condition.is_some());
+        if self.ties.seat.owed == 0 || !holds || !free {
+            return false;
+        }
+        self.ties.seat.owed -= 1;
+        // What was planned is spread anew over the turns that are left.
+        let mut year = self.year.take().expect("checked above");
+        year.set_pace(self.turns_until(person, year.end));
+        self.year = Some(year);
+        true
+    }
+
     pub(super) fn room_for_order(&self) -> Result<(), &'static str> {
         if self.inputs.len() >= MAX_INPUTS {
             return Err(NO_ORDERS);
@@ -208,7 +235,7 @@ impl Campaign {
     }
 
     /// Checks that the player holds this year and may give one more order.
-    fn held_year(&self, person: usize) -> Result<&Year, &'static str> {
+    pub(super) fn held_year(&self, person: usize) -> Result<&Year, &'static str> {
         self.room_for_order()?;
         self.year
             .as_deref()
@@ -272,12 +299,12 @@ impl Campaign {
     }
 
     /// Weeks that can still be given away: free ones not taken, and never more than are to come.
-    fn weeks_left(&self, year: &Year) -> u32 {
+    pub(super) fn weeks_left(&self, year: &Year) -> u32 {
         let ahead: u32 = year.ahead.iter().sum();
         let lived: u32 = year.lived.iter().sum();
-        year.free.saturating_sub(ahead + lived).min(
+        year.free.saturating_sub(ahead + lived + year.given).min(
             self.turns_until(year.person, year.end)
-                .saturating_sub(ahead),
+                .saturating_sub(ahead + self.ties.seat.owed),
         )
     }
 

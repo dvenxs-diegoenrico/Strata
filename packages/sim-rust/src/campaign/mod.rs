@@ -73,11 +73,13 @@ mod settlement;
 mod shipping;
 mod spoilage;
 mod state;
+mod ties;
 mod trade;
 mod traits;
 mod unrest;
 mod volcano;
 mod weather;
+mod wording;
 mod wounds;
 mod years;
 pub use aftermath::AftermathTotals;
@@ -105,6 +107,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use provision::{Policy, ProvisionTotals, TownDebt};
+pub use ties::{Acquaintance, Act};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
 
@@ -336,6 +339,20 @@ pub(crate) enum Input {
         kind: MomentKind,
         on: bool,
     },
+    /// Something the followed life does with someone it knows.
+    Talk {
+        tick: u32,
+        person: usize,
+        peer: usize,
+        act: Act,
+    },
+    /// Someone the followed life is to see often, or no longer.
+    See {
+        tick: u32,
+        person: usize,
+        peer: usize,
+        on: bool,
+    },
     /// Government orders: open the pósito, strike coin, grant a charter.
     Posito {
         tick: u32,
@@ -523,6 +540,9 @@ pub enum EventKind {
     Homemade,
     /// A field or a house gets an owner, changes hands or is lost (`holdings.rs`).
     Holding,
+    /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
+    /// in the digest of a save: the next one goes after this.
+    Talk,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -749,6 +769,8 @@ pub struct Campaign {
     era_steps_on: bool,
     /// Who owns each field and house (`holdings.rs`).
     holdings: holdings::Holdings,
+    /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
+    ties: ties::Ties,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -983,6 +1005,7 @@ impl Campaign {
             drive_on: false,
             era_steps_on: false,
             holdings: holdings::Holdings::default(),
+            ties: ties::Ties::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             surprise_level: 0,
@@ -1423,6 +1446,7 @@ impl Campaign {
         self.scene_day(world);
         self.watch_cradle(world);
         self.turn_year(world);
+        self.daily_visits(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

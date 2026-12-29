@@ -9,6 +9,10 @@ const LEVY: usize = MomentKind::Levy as usize;
 const ON: CampaignOptions = CampaignOptions {
     choices: true,
     surprises: true,
+    // The savers of these seeds were found before the other layers of decisions joined the game.
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 
@@ -25,12 +29,20 @@ fn coins(world: &World, id: usize) -> u64 {
     }
 }
 
-/// Follows the young head of the richest home there is.
+fn rules(world: &World, id: usize) -> bool {
+    let campaign = world.campaign().unwrap();
+    let mut seats = (0..world.town_count()).filter_map(|town| campaign.seat(town));
+    seats.any(|seat| seat.ruler == id)
+}
+
+/// Follows the young head of the richest home there is whose head rules no town: a ruler who is
+/// followed waits for the player's orders instead of giving their own.
 fn follow_saver(world: &mut World) -> usize {
     let month = world.month();
     let id = (0..world.towns().len())
         .flat_map(|town| world.residents(town).collect::<Vec<_>>())
         .filter(|&id| (18..45).contains(&world.person(id).age(month)))
+        .filter(|&id| !rules(world, id))
         .max_by_key(|&id| (coins(world, id), std::cmp::Reverse(id)))
         .unwrap();
     world.follow(id).unwrap();

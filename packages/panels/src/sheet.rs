@@ -49,6 +49,10 @@ pub enum Action {
     Card,
     /// Switch the life panel between the followed life and the page of its year.
     Year,
+    /// Open or leave the page of the people of the followed life.
+    People,
+    /// Look at one of them.
+    Person(usize),
     /// Show the homes that expect a child, to be born in one, or go back.
     Cradles,
     /// Mark or unmark a leaning on the page of the year; nothing is ordered until the year is lived.

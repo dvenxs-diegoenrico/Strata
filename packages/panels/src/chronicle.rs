@@ -9,7 +9,8 @@ use crate::text::{date, shorten, wrap};
 pub const ROWS: usize = 7;
 
 /// Whether an event belongs in the island's chronicle. Illness, recovery, the debts a household
-/// could not pay and the ovens it makes are too many for it: they are in each life's history.
+/// could not pay, the ovens it makes and what people do for each other are too many for it: they are
+/// in each life's history.
 fn of_the_island(event: &Event) -> bool {
     !matches!(
         event.kind,
@@ -18,6 +19,7 @@ fn of_the_island(event: &Event) -> bool {
             | EventKind::Default
             | EventKind::Homemade
             | EventKind::Holding
+            | EventKind::Talk
     )
 }
 

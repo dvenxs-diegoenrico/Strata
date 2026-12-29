@@ -13,6 +13,8 @@ const LEGACY: CampaignOptions = CampaignOptions {
     later_eras: false,
     goods: false,
     hands: false,
+    posts: false,
+    holdings: false,
     letters: false,
     politics: false,
     learned_health: false,
@@ -34,8 +36,14 @@ const LEGACY: CampaignOptions = CampaignOptions {
     credit: false,
     provision: false,
     choices: false,
+    // This save layout has no flag for them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     necessity: false,
     drive: false,
+    ties: false,
     ..CampaignOptions::ALL
 };
 

@@ -11,6 +11,8 @@ const ON: CampaignOptions = CampaignOptions {
     // Goods bring the letters ladder with them, and hands the ecology.
     goods: false,
     hands: false,
+    posts: false,
+    holdings: false,
     land: false,
     offices: false,
     later_eras: false,
@@ -35,8 +37,14 @@ const ON: CampaignOptions = CampaignOptions {
     credit: false,
     provision: false,
     choices: false,
+    // This save layout has no flag for them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     necessity: false,
     drive: false,
+    ties: false,
     ..CampaignOptions::ALL
 };
 

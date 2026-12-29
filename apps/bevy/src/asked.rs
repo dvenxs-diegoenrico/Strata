@@ -2,7 +2,9 @@
 //! kind of moment by its name). The game then stops the days and opens the sheet on its own, as it
 //! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
-use strata_sim::campaign::{Concern, Difficulty, EventKind, Feeling, Load, MomentKind};
+use strata_sim::campaign::{
+    Acquaintance, Act, Concern, Difficulty, EventKind, Feeling, Load, MomentKind,
+};
 use strata_sim::demo_world::World;
 
 use crate::seats::choice::Matter;
@@ -10,7 +12,9 @@ use crate::sim::{first_adult, Sim};
 
 const MONTH: u32 = 28;
 const YEARS: u32 = 60;
-const ISLANDS: u32 = 6;
+/// Risings are rare since fields have owners: of 24 islands from `SEED` on, five had one in these
+/// years (2026-12-29), the first of them the fourteenth.
+const ISLANDS: u32 = 24;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ask {
@@ -18,8 +22,19 @@ pub enum Ask {
     /// Whatever comes first.
     Moment,
     Kind(MomentKind),
+    /// A neighbour who has asked them for bread before.
+    Back,
+    /// Nothing: a year begun, with friends to look at on the page of its people, one of them just
+    /// talked to if so.
+    People {
+        talked: bool,
+    },
     /// A seat of their trade to give, not one they are given.
     Seat,
+    /// Someone at the door for comfort, or to argue.
+    Door {
+        quarrel: bool,
+    },
     /// A card of need: whoever has it is followed.
     Need(Matter),
     /// The seat waits for a birth, or the birth has come.
@@ -51,8 +66,14 @@ impl Ask {
             "acusacion" => Self::Kind(MomentKind::Accusation),
             "gravamen" => Self::Kind(MomentKind::Levy),
             "vecino" => Self::Kind(MomentKind::Plea),
+            "vecino-vuelve" => Self::Back,
             "marcharse" => Self::Kind(MomentKind::Leaving),
             "alzamiento" => Self::Kind(MomentKind::Rising),
+            "gente" => Self::People { talked: false },
+            "gente:charla" => Self::People { talked: true },
+            "visita" => Self::Kind(MomentKind::Visit),
+            "consuelo" => Self::Door { quarrel: false },
+            "rival" => Self::Door { quarrel: true },
             _ => return None,
         })
     }
@@ -105,8 +126,15 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             continue;
         }
         if let Some(kind) = sim.world().moment_kind(id) {
-            let gives = matches!(sim.world().concern(id), Some(Concern::Seat { .. }));
-            if ask == Ask::Moment || ask == Ask::Kind(kind) || ask == Ask::Seat && gives {
+            let about = match sim.world().concern(id) {
+                Some(Concern::Seat { .. }) => Some(Ask::Seat),
+                Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
+                _ if ask == Ask::Back && kind == MomentKind::Plea => {
+                    remembers(sim.world(), id).then_some(Ask::Back)
+                }
+                _ => None,
+            };
+            if ask == Ask::Moment || ask == Ask::Kind(kind) || about == Some(ask) {
                 return true;
             }
             let _ = Command::Answer(id, None).run(sim.world_mut());
@@ -123,12 +151,29 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             }
             years += 1;
         }
+        if let Ask::People { talked } = ask {
+            if years > 5 && with_friends(sim, id, talked) {
+                return true;
+            }
+        }
         if let Ask::Kind(kind @ (MomentKind::Leaving | MomentKind::Rising)) = ask {
             follow(sim, about_to_be_asked(sim.world(), kind));
+        }
+        if ask == Ask::Kind(MomentKind::Levy) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
+            follow(sim, richest(sim.world()));
+        }
+        if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
+            follow(sim, about_to_quarrel(sim.world()));
         }
         sim.skip_days(1);
     }
     false
+}
+
+/// Whether the card that waits tells how the last visit of the same person ended.
+fn remembers(world: &World, id: usize) -> bool {
+    let card = world.moment(id);
+    card.is_some_and(|card| card.situation.contains("La última vez"))
 }
 
 /// Lives on until someone of the island has a card of need, and follows them.
@@ -207,6 +252,22 @@ fn live_childhood(sim: &mut Sim) -> bool {
         }
     }
     false
+}
+
+/// Whether this life has people to look at: two friends at least. With `talked`, it has just had a
+/// word with one of them.
+fn with_friends(sim: &mut Sim, id: usize, talked: bool) -> bool {
+    let known = sim.world().people_known(id);
+    if known.iter().filter(|one| one.bond == "amistad").count() < 2 {
+        return false;
+    }
+    let free = |one: &&Acquaintance| one.bond == "amistad" && one.acts.contains(&(Act::Talk, None));
+    let peer = known.iter().find(free).map(|one| one.id);
+    !talked
+        || peer.is_some_and(|peer| {
+            let talk = Command::Talk(id, peer, Act::Talk);
+            talk.run(sim.world_mut()).is_ok()
+        })
 }
 
 /// Follows one child of six after another, each until sixteen, until something of childhood happens
@@ -347,6 +408,38 @@ fn leader(world: &World) -> Option<usize> {
         })
 }
 
+/// The adult of the home with most coin: a levy worth less than a day's bread is not asked about.
+fn richest(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let coins = |id: usize| {
+        let home = campaign.life(id)?.household;
+        campaign.household(home).map(|home| home.coins)
+    };
+    let lives = (0..world.town_count()).flat_map(|town| world.residents(town));
+    let grown = lives.filter(|&id| world.person(id).age(world.month()) >= 18);
+    grown.max_by_key(|&id| (coins(id), std::cmp::Reverse(id)))
+}
+
+/// Whom a rival comes to argue with this month. Few do (some ten times an island in sixty years), so
+/// a copy of the island lives the month first and tells at whose door it was.
+fn about_to_quarrel(world: &World) -> Option<usize> {
+    let mut later = world.clone();
+    for _ in 0..MONTH {
+        later.advance_day();
+    }
+    let campaign = later.campaign()?;
+    let mut told = campaign.events().skip(world.campaign()?.events().count());
+    told.find_map(|event| {
+        let &[person, visitor] = event.actors.as_slice() else {
+            return None;
+        };
+        let opinions = &campaign.life(visitor)?.opinions;
+        let rival = opinions.iter().any(|&(id, o)| id == person && o <= -50);
+        let there = world.alive(person) && world.person(person).age(world.month()) >= 18;
+        (event.kind == EventKind::Choice && rival && there).then_some(person)
+    })
+}
+
 /// Few homes leave and few towns rise, so no single life would do: on the last day of a month a
 /// copy of the island lives it first and says who leads a home that goes, or lives where a town
 /// rises.
@@ -387,7 +480,7 @@ mod tests {
     fn a_capture_can_wait_for_every_kind_that_has_a_name() {
         let needs = ["hambre", "dolencia", "puesto-perdido"].map(|key| {
             std::thread::spawn(move || {
-                let mut sim = Sim::with_choices(SEED, true);
+                let mut sim = Sim::new(SEED);
                 assert!(live_until(&mut sim, Ask::from_key(key).unwrap()), "{key}");
                 let world = sim.world();
                 let id = world.campaign().unwrap().followed().unwrap();
@@ -414,11 +507,12 @@ mod tests {
             "vecino",
             "marcharse",
             "alzamiento",
+            "visita",
         ];
         let lived = keys.map(|key| {
             std::thread::spawn(move || {
                 let ask = Ask::from_key(key).unwrap();
-                let mut sim = Sim::with_choices(SEED, true);
+                let mut sim = Sim::new(SEED);
                 assert!(live_until(&mut sim, ask), "{key}");
                 let world = sim.world();
                 let id = world.campaign().unwrap().followed().unwrap();
@@ -428,6 +522,31 @@ mod tests {
         for life in lived {
             life.join().unwrap();
         }
+        let mut sim = Sim::new(SEED);
+        assert!(live_until(
+            &mut sim,
+            Ask::from_key("vecino-vuelve").unwrap()
+        ));
+        let id = sim.world().campaign().unwrap().followed().unwrap();
+        assert_eq!(sim.world().moment_kind(id), Some(MomentKind::Plea));
+        assert!(remembers(sim.world(), id));
         assert_eq!(Ask::from_key("cronica"), None);
+    }
+
+    #[test]
+    fn a_capture_can_show_the_people_of_a_life() {
+        for talked in [false, true] {
+            let mut sim = Sim::new(SEED);
+            assert!(live_until(&mut sim, Ask::People { talked }));
+            let world = sim.world();
+            let campaign = world.campaign().unwrap();
+            let id = campaign.followed().unwrap();
+            assert!(!world.waiting(), "the page is not covered by another");
+            let known = world.people_known(id);
+            let told = known
+                .iter()
+                .any(|one| campaign.talk_outcome(one.id).is_some());
+            assert_eq!(told, talked);
+        }
     }
 }

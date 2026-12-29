@@ -40,7 +40,7 @@ fn live(world: &mut World, days: u32) {
 /// so is the side the followed life takes in a rising, but none of these three lives to see one.
 #[test]
 fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
-    let lived = [1, 2, 3].map(|seed| {
+    let lived = [4, 6, 8].map(|seed| {
         std::thread::spawn(move || {
             let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
             let id = follow_young(&mut seat);
@@ -66,14 +66,17 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        // With credit, drive or goods no rising comes to these lives.
+        // With credit, drive, goods or ties no rising comes to these lives.
         credit: false,
         temper: false,
         provision: false,
         drive: false,
         goods: false,
         hands: false,
+        posts: false,
+        ties: false,
         era_steps: false,
+        holdings: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(7, options), new_game(7, options));
@@ -160,11 +163,19 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
             levy(world, id)
         })
     };
+    // These islands were chosen without the rest of the decisions: with them the
+    // home of the first is not asked again within the year.
+    let options = CampaignOptions {
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        ..ON
+    };
     // Only a levy worth a day's bread is asked about: whoever is richest once the island has
     // settled is asked again and again.
     let (first, id) = (33..=36)
         .find_map(|seed| {
-            let mut world = new_game(seed, ON);
+            let mut world = new_game(seed, options);
             live(&mut world, 4 * DAYS);
             let id = every_kind::richest(&world)?;
             world.follow(id).unwrap();

@@ -45,6 +45,9 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Bond if says(&["amistad"]) => (Some(1), Some(2)),
             EventKind::Bond => (Some(-1), None),
             EventKind::Justice => (Some(-1), Some(3)),
+            // Comfort is the only talk that is told: given, or put off to whoever asked for it.
+            EventKind::Talk if says(&["consoló"]) => (Some(1), None),
+            EventKind::Talk => (Some(-1), None),
             // The blow alone, and not its warnings, its false alarms or its count of ruins.
             EventKind::Flood if says(&["golpea"]) => (Some(-1), Some(4)),
             EventKind::Fire if says(&["golpea"]) => (Some(-1), Some(5)),

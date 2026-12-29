@@ -11,6 +11,12 @@ mod every_kind;
 const DAYS: u32 = 336;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
+    // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
+    // digest and island below is of the game without them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -51,14 +57,15 @@ fn enabled(world: &World) -> bool {
 }
 
 #[test]
-fn the_layer_is_off_in_the_game() {
-    const { assert!(!CampaignOptions::GAME.surprises && !CampaignOptions::ALL.surprises) };
-    assert!(!enabled(&new_game(1, CampaignOptions::GAME)));
+fn the_layer_is_on_in_the_game() {
+    const { assert!(CampaignOptions::GAME.surprises && CampaignOptions::ALL.surprises) };
+    assert!(enabled(&new_game(1, CampaignOptions::GAME)));
 }
 
 #[test]
 fn it_needs_choices() {
     let alone = CampaignOptions {
+        choices: false,
         surprises: true,
         ..CampaignOptions::GAME
     };
@@ -105,8 +112,11 @@ fn a_kind_the_game_lacks_is_refused() {
     const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
     let mut world = new_game(3, CHOICES);
     let id = follow_young(&mut world);
-    for kind in &MomentKind::ALL[3..] {
-        assert_eq!(world.delegate(id, *kind, true), NONE, "{kind:?}");
+    let any = [MomentKind::Promotion, MomentKind::Visit];
+    for kind in &MomentKind::ALL[2..] {
+        if !any.contains(kind) {
+            assert_eq!(world.delegate(id, *kind, true), NONE, "{kind:?}");
+        }
     }
     // Promotions can be left to character in any game with choices: older saves did it.
     for options in [CHOICES, ON] {
@@ -142,19 +152,29 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, goods, drive, era steps, provision and temper, on in every new
-    // game, its bits 0, 1, 4, 9, 10, 11 and 13.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper and ties, on in every new
+    // game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 and 14.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
+    const FLAGS: u32 = 1 << 14
+        | 1 << 13
+        | 1 << 11
+        | 1 << 10
+        | 1 << 9
+        | 1 << 7
+        | 1 << 4
+        | 1 << 3
+        | 1 << 2
+        | 1 << 1
+        | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 14 on nobody has asked for one.
+    // From bit 15 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 14)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 15)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -298,16 +318,21 @@ fn an_answered_accusation_replays_and_makes_no_coin() {
 
 #[test]
 fn every_moment_of_the_followed_life_is_counted_by_kind() {
+    // Visits come with ties, which has tests of its own.
+    let options = CampaignOptions {
+        ties: false,
+        ..CHOICES
+    };
     let mut matches = 0;
     for seed in 1..=6 {
-        let mut world = new_game(seed, CHOICES);
+        let mut world = new_game(seed, options);
         let id = follow_young(&mut world);
         world.delegate(id, MomentKind::Match, true).unwrap();
         live(&mut world, 12 * DAYS);
         let totals = world.campaign().unwrap().choice_totals();
         assert_eq!(
             totals.asked[..MomentKind::ALL.len()],
-            [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0]
+            [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0, 0]
         );
         matches += totals.matches;
     }
@@ -317,7 +342,7 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
     // The game this digest was taken from had no necessity, credit, drive, hands or goods: `GAME`
-    // turned them on afterwards.
+    // turned them, and ties, on afterwards.
     let options = CampaignOptions {
         necessity: false,
         credit: false,
@@ -326,7 +351,10 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         drive: false,
         goods: false,
         hands: false,
+        posts: false,
+        ties: false,
         era_steps: false,
+        holdings: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -367,7 +395,10 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
+        ties: true,
         era_steps: false,
+        holdings: false,
         ..ON
     };
     let young = |world: &World| match town {
@@ -423,10 +454,10 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
     // An island where all of them come within thirty years, with credit and drive in the game.
-    let (mut world, asked) = every_kind::play(47, 30);
+    let (mut world, asked) = every_kind::play(34, 30);
     assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(47, ON).campaign().unwrap().total_coins();
+    let founders = new_game(34, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {

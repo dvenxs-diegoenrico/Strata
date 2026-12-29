@@ -5,8 +5,11 @@ use strata_sim::demo_world::{World, TOWN_COUNT, TOWN_NAMES};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
+/// The islands of these tests were chosen before ties joined the game: seed 42 is one where a
+/// daughter town goes to war.
 const CHARTERS: CampaignOptions = CampaignOptions {
     charters: true,
+    ties: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -51,7 +54,8 @@ fn districts_are_out_of_the_game_and_need_charters() {
 #[test]
 fn no_town_makes_war_inside_its_district_and_only_mother_towns_declare() {
     let mut declared = 0;
-    for seed in [3, 42] {
+    // Few wars are left once fields have owners: island 7 has some every century.
+    for seed in [3, 42, 7] {
         let world = game(seed, 100, ON);
         let campaign = world.campaign().unwrap();
         assert!(

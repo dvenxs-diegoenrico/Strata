@@ -281,6 +281,8 @@ impl Campaign {
     /// The first day: every plot of arable land is there, and each family has its own.
     pub(super) fn holdings_found(&mut self, world: &World) {
         let rules = rules();
+        // A town that is founded later starts with its land rested.
+        self.holdings.state = [1_000; MAX_TOWNS];
         for (tile, land) in self.terrain.tiles.iter().enumerate() {
             let Some(town) = usize::from(land.town).checked_sub(1) else {
                 continue;

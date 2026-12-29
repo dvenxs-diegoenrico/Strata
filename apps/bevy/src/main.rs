@@ -11,16 +11,15 @@
 //! island's first adult, `fundar` picks the first site for Puerto and `obras` founds it there. `--menu si`
 //! shows the start menu and `--inicio si` the guide's welcome. Without `--captura` the game opens
 //! on the start menu.
-//! `--decisiones` starts games where the life you follow plans each year and is asked when it is
-//! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
-//! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
-//! `gravamen`, `vecino`, `marcharse` or `alzamiento`.
-//! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
+//! The life you follow plans each year and is asked when it is tempted, accused, could marry, or a seat
+//! of its trade is to be filled: a capture's `--panel` also takes `anio`, `momento` and one kind of
+//! moment, such as `ascenso`, `acusacion`, `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente`
+//! shows whom that life knows, and `gente:charla` after a word with one of them.
+//! `--decisiones`, which used to turn that on, is still accepted and does nothing.
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
 //! `--carreras` starts games where people also follow the ladders of the land and of the posts of a
 //! town: shepherds, miners, judges, soldiers... (off by default).
-//! `--propiedad` starts games where every field and house has an owner.
 //! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
@@ -106,7 +105,7 @@ struct Capture {
     ask: Option<Ask>,
     /// Open the government on who runs what (`--panel brazos`).
     hands: bool,
-    /// Show the homes that expect a child (`--panel cuna`, with `--decisiones`).
+    /// Show the homes that expect a child (`--panel cuna`).
     cradles: bool,
     /// Follow someone of this ladder (`--sigue Judicatura`).
     calling: Option<&'static str>,
@@ -114,7 +113,7 @@ struct Capture {
     goods: bool,
     /// Follow whoever owns most and open one of their fields, not all they have (`--panel campo`).
     field: bool,
-    /// Color the land by owner (`--duenos si`, with `--propiedad`).
+    /// Color the land by owner (`--duenos si`).
     owners: bool,
     /// Open the life on its mind, and whose (`--panel mente`).
     mind: Option<Whose>,
@@ -183,22 +182,16 @@ impl LabShot {
 }
 
 fn main() -> AppExit {
-    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args = strata_bevy::start::arguments();
     let mut given = |flag: &str| {
         let before = args.len();
         args.retain(|arg| arg != flag);
         args.len() < before
     };
-    let (choices, govern) = (given("--decisiones"), given("--gobierno"));
+    // Every new game asks the followed life: old commands that ask for it still work.
+    given("--decisiones");
     let (mind, careers) = (given("--mente"), given("--carreras"));
-    let property = given("--propiedad");
     let capture = match capture_from_args(args) {
-        Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
-            eprintln!(
-                "Strata: --panel cuna, anio, momento y las decisiones por su nombre van con --decisiones"
-            );
-            std::process::exit(2);
-        }
         Ok(Some(capture)) if capture.mind.is_some() && !mind => {
             eprintln!("Strata: --panel mente va con --mente");
             std::process::exit(2);
@@ -225,11 +218,8 @@ fn main() -> AppExit {
     .add_plugins((
         StrataPlugin {
             title: capture.is_none(),
-            choices,
-            govern,
             mind,
             careers,
-            property,
             ..default()
         },
         LookPlugin,
@@ -383,7 +373,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo (con --propiedad), mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse, alzamiento, visita, consuelo, rival o gente (o gente:charla)",
                         )
                     }
                 });
@@ -566,7 +556,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--mente] [--carreras] [--propiedad] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--mente] [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -718,7 +708,24 @@ fn capture_frame(
     // It may take another island, which the first frames can't build yet.
     if *frame == FOUND_FRAME {
         if let Some(ask) = capture.ask.take() {
-            asked::live_until(&mut sim, ask);
+            let came = asked::live_until(&mut sim, ask);
+            if came && matches!(ask, Ask::People { .. }) {
+                // The day of the picture stays: a birthday would put its own page over this one.
+                clock.set_speed(0);
+                clock.remainder = 0.0;
+                let world = sim.world();
+                let campaign = world.campaign();
+                let id = campaign.and_then(|campaign| campaign.followed());
+                let known = id.map_or(Vec::new(), |id| world.people_known(id));
+                let told = |id: &usize| campaign.is_some_and(|c| c.talk_outcome(*id).is_some());
+                let friend = known.iter().find(|one| one.bond == "amistad");
+                let person = known.iter().map(|one| one.id).find(told);
+                panels.toggle(Kind::Life, 0);
+                if let Some(view) = panels.view.as_mut() {
+                    view.draft.people = true;
+                    view.draft.person = person.or(friend.map(|one| one.id));
+                }
+            }
         }
     }
     if let Some(kind) = capture.panel.take() {

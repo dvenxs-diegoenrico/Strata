@@ -1,4 +1,4 @@
-//! `strata-report --choices --live N`: the same lives lived under five simple plans.
+//! `strata-report --choices --live N`: the same lives lived under six simple plans.
 use std::process::Command;
 use strata_sim::campaign::{CampaignOptions, MomentKind, Stakes};
 use strata_sim::lives::{self, rates, Plan};
@@ -71,6 +71,7 @@ fn every_moment_is_told_by_its_kind() {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         ..options()
     };
@@ -114,7 +115,7 @@ fn the_table_keeps_its_columns() {
 #[test]
 fn lives_need_the_layer() {
     let out = Command::new(env!("CARGO_BIN_EXE_strata-report"))
-        .args(["--juego", "--live", "2"])
+        .args(["--live", "2"])
         .output()
         .unwrap();
     assert!(!out.status.success());
@@ -131,6 +132,7 @@ fn what_a_life_is_asked_is_counted_by_year_and_kind() {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         ..options()
     };
@@ -198,6 +200,7 @@ fn a_first_trade_is_no_surprise_and_stops_no_count() {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         ..options()
     };
