@@ -376,7 +376,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo (con --propiedad), mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, anio, momento, ascenso, oficio, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo (con --propiedad), mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });

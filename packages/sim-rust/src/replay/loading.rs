@@ -194,6 +194,7 @@ impl Orders {
                 world.answer_arrears(target >> 2, answer)?;
             }
             EXPECT_TAG => world.expect(target)?,
+            EXPECT_NEXT_TAG => world.expect_next(target)?,
             CARRY_ON_TAG => world.carry_on()?,
             BEGIN_TAG => world.begin_year(target)?,
             ANSWER_TAG => {
@@ -211,6 +212,11 @@ impl Orders {
                     return Err("Orden desconocida.");
                 }
                 let kind = crate::campaign::MomentKind::ALL[kind];
+                world.delegate(target >> 4, kind, target & 1 == 1)?;
+            }
+            DELEGATE_YOUNG_TAG => {
+                let kinds = crate::campaign::MomentKind::YOUNG;
+                let kind = *kinds.get(target >> 1 & 7).ok_or("Orden desconocida.")?;
                 world.delegate(target >> 4, kind, target & 1 == 1)?;
             }
             12 if version >= CAREER_RULESET => world.choose_track(target >> 3, target & 7)?,

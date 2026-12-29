@@ -182,6 +182,9 @@ pub struct CampaignOptions {
     /// Childhood (`data/people/childhood.json`): the followed life can begin at birth, and children
     /// make friends and rivals by playing. Needs choices, careers and letters.
     pub childhood: bool,
+    /// Surprises of childhood (`data/people/childhood_surprises.json`, needs `childhood`): an ill
+    /// parent, the blame for what a sibling did, a dare, a bully and a friend who leaves.
+    pub childhood_surprises: bool,
     /// Drive (`data/world/drive.json`): need and ambition say what people do with their week, and
     /// comfort only lifts their mood.
     pub drive: bool,
@@ -567,6 +570,9 @@ impl World {
             }
             campaign.childhood.on =
                 options.childhood && options.choices && options.careers && options.letters;
+            if options.childhood_surprises && campaign.childhood.on {
+                campaign.young_turn_on();
+            }
             campaign.diseases_on = options.diseases && campaign.epidemics_on;
             if campaign.diseases_on {
                 campaign.diseases_found();

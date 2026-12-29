@@ -1,0 +1,89 @@
+{
+  "note": "Sorpresas de la infancia (capa childhood_surprises, bit 10 de la segunda palabra de banderas; necesita childhood). Cinco momentos que parten de algo que ha pasado y tocan a cualquier niño de fromAge a toAge años; quien lleva esa vida elige y los demás hacen lo que les pide el carácter. arisePermille es la probabilidad de que lo ocurrido llegue a ser un momento, y restDays lo que tarda en poder repetirse esa clase para el mismo niño. chances da, en orden, la probabilidad en milésimas de cada respuesta menos la última con un rasgo medio (50 de 100): crece o baja con él. Lo que cambia: opiniones (de -100 a 100), energía y convivencia (de 0 a 255), días de enfermedad y heridas de minHurtDays a maxHurtDays días. fromOpinion es lo mal que alguien ha de pensar de un niño para meterse con él: una pelea reciente basta.",
+  "fromAge": 5,
+  "toAge": 15,
+  "minHurtDays": 5,
+  "maxHurtDays": 20,
+  "sickParent": {
+    "arisePermille": 1000,
+    "restDays": 168,
+    "chances": [{ "permille": 600, "trait": 3 }],
+    "careDays": 3,
+    "careOpinion": 15,
+    "careEnergy": -40,
+    "careCompany": -25,
+    "neglectOpinion": -5,
+    "situation": "{parent} está en cama desde hoy: {illness}. {name} puede quedarse a su lado o seguir con su vida.",
+    "options": [
+      { "label": "Quedarse a cuidar", "value": "family", "cost": "Pasa la enfermedad hasta {days} días antes y no lo olvida; te cansas y dejas de ver a los demás", "gut": { "trait": 3, "text": "Que no pase la noche sin nadie al lado." } },
+      { "label": "Seguir con lo tuyo", "value": "freedom", "cost": "Tu semana no cambia; en casa lo notan", "gut": { "trait": 0, "text": "Los mayores se curan sin ayuda." } }
+    ]
+  },
+  "blamed": {
+    "arisePermille": 350,
+    "restDays": 168,
+    "chances": [{ "permille": 300, "trait": 1 }, { "permille": 400, "trait": 4 }],
+    "tellSibling": -25,
+    "tellParent": -8,
+    "quietParent": -8,
+    "takeSibling": 25,
+    "takeParent": -15,
+    "situation": "{sibling} se ha peleado hoy con {mate}. En casa, {parent} cree que quien se peleó fue {name}.",
+    "options": [
+      { "label": "Decir quién fue", "value": "fairness", "cost": "{sibling} no te lo perdona y en casa piensan peor de {sibling}", "gut": { "trait": 1, "text": "Lo que pasó es lo que pasó." } },
+      { "label": "Callar", "value": "order", "cost": "En casa piensan algo peor de ti", "gut": { "trait": 4, "text": "Baja la cabeza y pasará." } },
+      { "label": "Cargar con la culpa", "value": "loyalty", "cost": "{sibling} te lo agradece; en casa piensan bastante peor de ti", "gut": { "trait": 3, "text": "Entre hermanos no se delata." } }
+    ]
+  },
+  "dare": {
+    "arisePermille": 40,
+    "restDays": 168,
+    "chances": [{ "permille": 500, "trait": 0 }],
+    "hurtPermille": 200,
+    "acceptOpinion": 15,
+    "laughOpinion": -6,
+    "situation": "Jugando, {mate} reta a {name} a subir a lo más alto y saltar.",
+    "options": [
+      { "label": "Aceptar el reto", "value": "status", "cost": "{mate} te admira; puedes acabar con una herida", "gut": { "trait": 0, "text": "Desde ahí arriba se verá todo." } },
+      { "label": "Tomarlo a risa", "value": "order", "cost": "{mate} se lleva un chasco", "gut": { "trait": 1, "text": "Una caída así no tiene gracia." } }
+    ]
+  },
+  "bully": {
+    "arisePermille": 100,
+    "fromOpinion": -20,
+    "restDays": 168,
+    "chances": [{ "permille": 300, "trait": 2 }, { "permille": 350, "trait": 3 }],
+    "losePermille": 400,
+    "losePerYear": 100,
+    "faceOpinion": 45,
+    "loseOpinion": -10,
+    "tellOpinion": 20,
+    "tellFriends": -6,
+    "tellCompany": 20,
+    "awayCompany": -50,
+    "situation": "{rival}, que no puede ver a {name}, le espera en la calle y se burla delante de todos.",
+    "nobody": "En casa no hay nadie a quien contárselo.",
+    "options": [
+      { "label": "Plantar cara", "value": "status", "cost": "Si sale bien te respetará; si no, acabas con una herida", "gut": { "trait": 2, "text": "Si hoy te callas, mañana será igual." } },
+      { "label": "Contarlo en casa", "value": "family", "cost": "Hablarán con {rival} y afloja algo; tus amigos lo ven como chivarse", "gut": { "trait": 3, "text": "Esto no hay por qué llevarlo a solas." } },
+      { "label": "No acercarse", "value": "freedom", "cost": "Pasas días a solas y {rival} no cambia", "gut": { "trait": 4, "text": "Hay otros caminos para volver a casa." } }
+    ]
+  },
+  "goodbye": {
+    "arisePermille": 1000,
+    "restDays": 28,
+    "chances": [{ "permille": 650, "trait": 2 }, { "permille": 300, "trait": 1 }],
+    "byeOpinion": 15,
+    "byeCompany": 20,
+    "writeOpinion": 45,
+    "writeEnergy": -20,
+    "awayOpinion": -20,
+    "situation": "La familia de {friend}, con quien {name} tiene amistad, se marcha hoy a {town}.",
+    "noLetters": "Hace falta que en tu casa y en la suya alguien sepa escribir.",
+    "options": [
+      { "label": "Salir a despedirse", "value": "loyalty", "cost": "Os recordaréis algo más de tiempo", "gut": { "trait": 2, "text": "Corre, que aún no se han ido." } },
+      { "label": "Prometer escribirse", "value": "knowledge", "cost": "La amistad dura mucho más; las cartas llevan su tiempo", "gut": { "trait": 1, "text": "Lo que se escribe no se olvida." } },
+      { "label": "No salir", "value": "freedom", "cost": "No pasas el mal rato; {friend} lo nota", "gut": { "trait": 4, "text": "Si no miras, casi no ha pasado." } }
+    ]
+  }
+}

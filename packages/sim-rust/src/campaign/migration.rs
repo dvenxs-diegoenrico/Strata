@@ -205,6 +205,7 @@ impl Campaign {
         }
         self.moved.insert(home, month);
         self.moments.left_town(home);
+        self.young_left(&members, origin, destination);
         self.migration_totals.households += 1;
         self.migration_totals.people += members.len() as u32;
         let head = members[0];

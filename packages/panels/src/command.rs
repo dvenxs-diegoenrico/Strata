@@ -39,6 +39,8 @@ pub enum Command {
     Follow(usize),
     /// Leave the life followed and wait to be born to this mother.
     Expect(usize),
+    /// Leave the life followed and wait for the next birth of this town.
+    ExpectNext(usize),
     /// Go on with the family of a followed life that died small.
     CarryOn,
     /// Send grain from one town to another: by land on the same island, by ship between islands.
@@ -258,6 +260,9 @@ impl Command {
                 let name = world.person(mother).name(mother);
                 format!("Esperas nacer en casa de {name}.")
             }),
+            Self::ExpectNext(town) => world
+                .expect_next(town)
+                .map(|()| format!("Esperas la próxima vida que nazca en {}.", TOWN_NAMES[town])),
             Self::CarryOn => world.carry_on().map(|()| {
                 match world.campaign().and_then(|campaign| campaign.followed()) {
                     Some(id) => format!("Sigues la vida de {}.", world.person(id).name(id)),

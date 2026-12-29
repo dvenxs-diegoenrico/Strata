@@ -2,7 +2,7 @@
 
 ## Propiedad, parte 1: campos y casas con dueño (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
-**Hecho.** Capa `holdings` (`campaign/holdings*`, `data/world/holdings.json`, bit 3 de la segunda palabra, órdenes 222-225): cada campo y cada casa tiene
+**Hecho.** Capa `holdings` (`campaign/holdings*`, `data/world/holdings.json`, bit 3 de la segunda palabra, órdenes 224-227): cada campo y cada casa tiene
 dueño (una persona, varias, un pueblo o todos). Quien trabaja lo de otro deja un cuarto del jornal; la tierra se cansa y descansa; las casas se habitan, se
 alquilan, se prestan a la familia o se caen vacías; se compra, se vende, se construye y se hereda, y la tierra cuenta como riqueza para el gravamen, el
 descontento y el concejo. En el juego: panel «Propiedad» desde la vida, clic en una casa o un campo de la isla, y `N` pinta la tierra por dueños.
@@ -38,6 +38,76 @@ alquiler casi nulo y no gravar la tierra (peor: 34 en continuidad). Con un déci
 «dejar descansar» un campo. Un campo vale 8 meses de lo que da a su dueño y una casa 4: la isla tiene unos dos meses y medio de ingresos en moneda, y más caro nadie compra.
 
 **Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.
+
+## Infancia: medida de las dos capas (2026-12-28)
+
+Tarea 7 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. 24 islas (semillas 1-24), 100 años, `choices` puesto en las dos ramas;
+«con» añade `childhood` y `childhood_surprises`. Diferencia por isla con su error. Nada ajustado después de medir. Medido antes de que el pan, la cerveza y los brazos
+entraran en las partidas nuevas. Entra en main apagado, por decisión de Diego (2026-12-28); partida congelada: `game_childhood_surprises.save`.
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Población final | 2704 | 2698 | −6 ± 53 |
+| Adultos que leen, por mil | 427 | 466 | +39 ± 38 |
+| Muertes de 5 a 15 años, por mil y año | 15,6 | 15,9 | +0,3 ± 0,6 |
+| Oficio de cada adulto (los cuatro) | | | igual, ± 0,3 puntos |
+| De 5 a 15 años con un amigo de otra casa, por mil | 23 | 623 | +600 ± 2 |
+| Mayores de 16 con un amigo de otra casa, por mil | 574 | 555 | **−19 ± 4** |
+| Finales (`strata-audit --rules all,choices[,childhood,childhood_surprises]`) | 22 continuidad, 2 motines | 23 continuidad, 1 guerra civil | |
+
+La única pega clara es la amistad de los mayores, 2 puntos menos. La causa probable, sin comprobar: cada persona recuerda como mucho a ocho
+conocidos (`change_opinion`), y la infancia ocupa parte de esos sitios. Sorpresas por infancia: padre enfermo 1,5, culpa 5,0, reto 4,5, burla 1,7,
+despedida 0,009.
+
+**Vidas leídas** (islas 1-9, nacimiento en el año 15, todo al carácter): cinco de las nueve no llegan a los 8 años (dos por mortalidad infantil
+antes de los 3, una a los 4, una por enfermedad a los 5, una por hambre a los 7). Las tres primeras que crecen: Osric (isla 3) tiene 17 preguntas de niño
+y dos de mayor, y muere a los 75; Torin (isla 6) cuida a Arne, uno de sus padres, que muere; comercia por mar, se arruina al enviudar y muere de hambre a los 45; Knut
+(isla 8) acaba de prestamista y muere a los 76. Entre el primer oficio y la muerte apenas se pregunta nada: la infancia es ahora la parte más viva.
+
+## Infancia: empezar al nacer, las pantallas (2026-12-28)
+
+Tarea 6 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Todo solo con `--decisiones`; el juego normal no cambia.
+
+- **Menú de inicio.** «Tu vida empieza»: con una persona adulta (como siempre), con alguien joven (11-14 años, cerca de su primer oficio) o al
+  nacer. Al nacer, tras fundar Puerto se abre la página de las casas en vez de la bienvenida.
+- **La próxima vida que nazca.** En los primeros meses ninguna casa espera un hijo, así que empezar al nacer no tenía dónde elegir. Orden nueva
+  `World::expect_next(town)` (223): espera el siguiente nacimiento de ese pueblo, sea de quien sea. Quien no la usa repite su partida igual.
+- **La espera.** La línea de estado dice «Esperando a nacer en …». Al nacer, los días paran y se abre la vida; si ese hijo ya no puede llegar, se
+  vuelve a ofrecer casa.
+- **Los más pequeños.** Hasta los 5 años la página de la vida dice quién está a su lado: sus padres o, si faltan, alguien mayor de su casa.
+- Capturas: `--panel cuna|espera|nacido`.
+
+## Infancia: cinco sorpresas (2026-12-28)
+
+Tarea 5 de `docs/superpowers/plans/2026-12-28-childhood-from-birth.md`. Capa nueva `childhood_surprises` (bit 12 de la segunda palabra, orden
+222, dados `campaign.young`, necesita `childhood`), **apagada en el juego y fuera de `all`**; se prueba con `--decisiones`. Va aparte de
+`childhood`, y no dentro como decía el plan, porque esa capa sale antes a main y sus partidas tienen que repetirse igual; por eso también
+tiene dados propios.
+
+- **Un padre enferma:** cuidarlo (la enfermedad dura hasta tres días menos) o seguir con lo suyo.
+- **Culpa de un hermano:** el hermano se ha peleado y en casa creen que fue otro: decirlo, callar o cargar con la culpa.
+- **Un reto:** aceptarlo puede acabar en herida; reírse no.
+- **Quien se burla** (de otra casa, y con una pelea reciente): plantar cara (respeto o herida; peor si es mayor), contarlo en casa o no acercarse.
+- **Un amigo se va:** despedirse, prometer cartas (si alguien escribe en las dos casas) o no salir.
+
+Le pasan a cualquier niño de 5 a 15 años; los demás responden según su carácter y con los mismos efectos. Los hijos de los fundadores no tienen
+padres conocidos, así que en los primeros años faltan las dos primeras.
+
+**Medido** (semillas 1-9, 100 años, 351 664 años de infancia; una infancia son 11 años, de los 5 a los 15):
+
+| Sorpresa | veces por infancia |
+|---|---|
+| Un padre enferma | 1,6 |
+| Culpa de un hermano | 5,1 |
+| Un reto | 4,6 |
+| Quien se burla | 1,7 |
+| Un amigo se va | 0,014 (una de cada 70) |
+
+Entre retos y peleas con quien se burla hay dos heridas cada tres infancias. Con la capa la población final cambia +52 ± 88, los lectores
++13 ± 48 por mil y las muertes de 5 a 15 años +0,4 ± 1,2 por mil y año (sin ella, 16,5): con nueve islas, nada claro en ninguna.
+
+**Decidido por Diego (2026-12-28):** los números se quedan como están, aunque culpas y retos se repitan. La despedida casi nunca llega porque
+casi ninguna familia se marcha (se pregunta siempre que pasa).
 
 ## Lo que cambia la vida interior, medido (capa `psyche`, apagada; pieza 1, tarea 8 y última) (2026-12-28)
 

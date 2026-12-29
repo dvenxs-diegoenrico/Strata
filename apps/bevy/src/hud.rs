@@ -6,6 +6,7 @@ use crate::camera::{Orbit, Scale};
 use crate::game::{self, Game};
 use crate::panels::{Base, Panels};
 use crate::sim::{Sim, SimClock};
+use strata_sim::demo_world::TOWN_NAMES;
 
 #[derive(Component)]
 pub struct StatusLine;
@@ -31,8 +32,11 @@ pub fn status(sim: &Sim, clock: &SimClock, scale: Scale) -> String {
         .campaign()
         .and_then(|c| c.current_era())
         .map_or(String::new(), |(_, label)| format!(" · {label}"));
+    let cradle = sim.world().expecting().map_or(String::new(), |life| {
+        format!(" · Esperando a nacer en {}", TOWN_NAMES[life.town])
+    });
     format!(
-        "Año {:02} · Mes {:02} · Día {:02}{era} · {} habitantes · {} · {} · G guía",
+        "Año {:02} · Mes {:02} · Día {:02}{era}{cradle} · {} habitantes · {} · {} · G guía",
         calendar.year + 1,
         calendar.month + 1,
         calendar.day_of_month + 1,

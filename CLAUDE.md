@@ -251,7 +251,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   rise points at. With `choices` the followed life gives the seats it leads and takes or turns down its own (`moments/promotion.rs`,
   `MomentKind::Promotion`; kinds past the second are delegated with tag 217). **Off in the game and out of `all`.**
 - Childhood (`campaign/childhood.rs` + `childhood/{play,upbringing}.rs`, `data/people/childhood.json`, option `childhood`, second flag word, bit 8,
-  command tags 220-221, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
+  command tags 220-221 and 223, stream `campaign.childhood`, needs choices, careers and letters): `World::cradles(town)` lists the homes that
   expect a child; `expect(mother)` empties the seat until that birth and gives it to the newborn; when someone followed dies under 16,
   `carry_on` goes on as the family's next child, here already or born within `waitDays`, else the youngest relative, else the town's
   next birth (`World::expecting` says whom it waits for). Children play with someone near their age: friends, and fights. The chronicle
@@ -259,7 +259,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   chores from 8 on are spent at a parent's work (leaning «Acompañar al trabajo», `atWork` in `years.json`) and are a head start in that trade
   (`head_start`). At 16 the followed life chooses its first trade (`moments/trade.rs`, `MomentKind::FirstTrade`: once a life, never delegated):
   it already holds the one character took, and the answer changes it. Upbringing shaping temperament belongs to `psyche`. **Off in the game and out of `all`**; the game starts with it
-  under `--decisiones`. Panel: `packages/panels/src/cradle.rs`, captures `--panel cuna` and `--panel oficio`.
+  under `--decisiones`. `expect_next(town)` (tag 223) waits for a town's next birth, whoever the mother: at the founding no home expects a child yet. The
+  start menu picks how a first life begins (`menu::Beginning`; shown only when `Title::births`). Panel: `packages/panels/src/cradle.rs`, captures
+  `--panel cuna|espera|nacido` and `--panel oficio`.
+- Surprises of childhood (`campaign/moments/young.rs` + `young/{data,acts}.rs`, `data/people/childhood_surprises.json`, option
+  `childhood_surprises`, second flag word, bit 12, command tag 222, stream `campaign.young`, needs childhood): five kinds of moment that only come from
+  5 to 15 (`MomentKind::YOUNG`; `ALL` keeps those of a grown life and `COUNT` is both): a parent falls ill, the blame for a sibling's fight, a
+  dare, a bully, a friend's family that leaves. Each starts from something that happened that day and is gathered in `young_evening`, after
+  departures and before `psyche_day`; three throws for each, whoever it is, and a kind rests per child. Residents answer by their traits, with
+  the same effects. A blocked answer that character would give becomes the plain one (`act_young`). Leaving a kind to character is tag 222
+  (`person << 4 | place << 1 | on`). How a dare or a bully marks a temperament belongs to `psyche`. **Off in the game and out of `all`**; on with
+  `--decisiones`, captures `--panel enfermo|culpa|reto|burla|despedida`.
 - Flour, bread and beer (`campaign/goods.rs` + `goods/{making,homes,lending,houses,neighbours,workshops,orders,view}.rs`,
   `data/world/goods_rules.json`, option `goods`, second flag word, bit 4, command tags 218-219, event `Goods`; turns on `hands`,
   `careers`, `discoveries`, `letters`, `ecology` and `economy`): nobody has an oven at the founding and every home boils its grain, which
@@ -299,7 +309,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   feelings, crises and friendships. No frozen save carries it yet: one is frozen with the first level switched on in new games, and from then on a
   change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
 - Property (`campaign/holdings.rs` + `holdings/{fields,homes,rent,trade,estate,choices,view}.rs`, `data/world/holdings.json`, option `holdings`,
-  second flag word, bit 3, command tags 222-225, event `Holding`; turns on `hands` and `building`): every field and house is a `Holding` with one to
+  second flag word, bit 3, command tags 224-227, event `Holding`; turns on `hands` and `building`): every field and house is a `Holding` with one to
   four parts, each a person's, a town's or common; never assume that an owner is a person. Founders draw the plot they stand on (the only dice,
   stream `campaign.holdings`). Workers choose a field by what it leaves them and whose it is, and leave a quarter of their pay to its owner; a field
   tires and rests; a house is lived in by its owner's household, rented, lent to kin (`Roof`), or falls empty. Prices are months of what a thing gives.
@@ -313,7 +323,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive` and 10 `era_steps`; 3 is `holdings`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps` and 12 `childhood_surprises`; 11 `provision` is spoken for by the credit branch (its `temper` needs another); 3 is `holdings`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
