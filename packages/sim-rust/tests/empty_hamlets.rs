@@ -6,9 +6,15 @@ use strata_sim::replay;
 
 const WEEK: u32 = 7;
 const YEAR: u32 = 336;
+/// Without owners for the houses: with them each household leaves its own
+/// (`campaign/holdings/homes.rs`), whatever this option says.
+const WITH: CampaignOptions = CampaignOptions {
+    holdings: false,
+    ..CampaignOptions::GAME
+};
 const WITHOUT: CampaignOptions = CampaignOptions {
     empty_hamlets: false,
-    ..CampaignOptions::GAME
+    ..WITH
 };
 
 fn new(seed: u32, options: CampaignOptions) -> World {
@@ -19,7 +25,7 @@ fn new(seed: u32, options: CampaignOptions) -> World {
 fn a_shrinking_town_leaves_houses_in_its_hamlets_too() {
     let (mut empty, mut back, mut regrown) = (0, 0, 0);
     for seed in [7, 11] {
-        let mut world = new(seed, CampaignOptions::GAME);
+        let mut world = new(seed, WITH);
         let coins = world.campaign().unwrap().total_coins();
         let mut before: Vec<Vec<usize>> = Vec::new();
         for week in 0..100 * YEAR / WEEK {
@@ -89,7 +95,7 @@ fn without_the_option_a_hamlets_houses_are_never_left() {
 fn it_needs_hamlets_and_replays_from_extra_bit_26() {
     let alone = CampaignOptions {
         hamlets: false,
-        ..CampaignOptions::GAME
+        ..WITH
     };
     assert!(!new(3, alone).campaign().unwrap().empty_hamlets_enabled());
     let left = |world: &World| {
@@ -102,14 +108,14 @@ fn it_needs_hamlets_and_replays_from_extra_bit_26() {
     // Looked for rather than pinned: every new rule writes other histories.
     let (seed, day) = (1..=12)
         .find_map(|seed| {
-            let mut world = new(seed, CampaignOptions::GAME);
+            let mut world = new(seed, WITH);
             (1..=100 * YEAR).find_map(|day| {
                 world.advance_day();
                 (day.is_multiple_of(WEEK) && left(&world)).then_some((seed, day))
             })
         })
         .expect("some island leaves a hamlet house empty within the century");
-    for options in [CampaignOptions::GAME, WITHOUT] {
+    for options in [WITH, WITHOUT] {
         let mut world = new(seed, options);
         for _ in 0..day {
             world.advance_day();

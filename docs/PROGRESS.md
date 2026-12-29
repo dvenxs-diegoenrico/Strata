@@ -6,7 +6,7 @@
 dueño (una persona, varias, un pueblo o todos). Quien trabaja lo de otro deja un cuarto del jornal; la tierra se cansa y descansa; las casas se habitan, se
 alquilan, se prestan a la familia o se caen vacías; se compra, se vende, se construye y se hereda, y la tierra cuenta como riqueza para el gravamen, el
 descontento y el concejo. En el juego: panel «Propiedad» desde la vida, clic en una casa o un campo de la isla, y `N` pinta la tierra por dueños.
-**Apagada en el juego y fuera de `all`**; el juego empieza con ella con `--propiedad`. Falta que Diego decida.
+**Encendida en el juego y en `all`** desde el 2026-12-29 (ver al final de esta entrada).
 
 **Medido** con 100 años por isla, `all` frente a `all,holdings`. Las semillas 1-48 sirvieron para elegir; las 97-144 no se miraron hasta el final:
 

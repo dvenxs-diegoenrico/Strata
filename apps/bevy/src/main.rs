@@ -18,7 +18,6 @@
 //! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
-//! `--propiedad` starts games where every field and house has an owner.
 //! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
@@ -110,7 +109,7 @@ struct Capture {
     goods: bool,
     /// Follow whoever owns most and open one of their fields, not all they have (`--panel campo`).
     field: bool,
-    /// Color the land by owner (`--duenos si`, with `--propiedad`).
+    /// Color the land by owner (`--duenos si`).
     owners: bool,
     /// Open the life on its mind, and whose (`--panel mente`).
     mind: Option<Whose>,
@@ -186,7 +185,7 @@ fn main() -> AppExit {
         args.len() < before
     };
     let (choices, govern) = (given("--decisiones"), given("--gobierno"));
-    let (mind, property) = (given("--mente"), given("--propiedad"));
+    let mind = given("--mente");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
             eprintln!(
@@ -223,7 +222,6 @@ fn main() -> AppExit {
             choices,
             govern,
             mind,
-            property,
             ..default()
         },
         LookPlugin,
@@ -376,7 +374,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo (con --propiedad), mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse o alzamiento",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse o alzamiento",
                         )
                     }
                 });
@@ -551,7 +549,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--mente] [--propiedad] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--gobierno] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }

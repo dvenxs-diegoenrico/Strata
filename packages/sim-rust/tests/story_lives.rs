@@ -25,6 +25,7 @@ fn islands() -> &'static [World] {
                 drive: false,
                 goods: false,
                 hands: false,
+                holdings: false,
                 ..CampaignOptions::GAME
             };
             let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, game);

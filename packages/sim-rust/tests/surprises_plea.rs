@@ -17,6 +17,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     goods: false,
     hands: false,
     era_steps: false,
+    holdings: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

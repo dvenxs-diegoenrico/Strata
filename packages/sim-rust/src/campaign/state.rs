@@ -274,6 +274,7 @@ impl CampaignOptions {
         era_steps: true,
         hands: true,
         goods: true,
+        holdings: true,
         ..Self::NONE
     };
 }

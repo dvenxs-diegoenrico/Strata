@@ -292,6 +292,7 @@ mod tests {
                 drive: false,
                 goods: false,
                 hands: false,
+                holdings: false,
                 ..CampaignOptions::GAME
             },
         };

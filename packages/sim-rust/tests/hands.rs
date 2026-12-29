@@ -12,6 +12,7 @@ const YEAR: u32 = 336;
 /// The game without hands, nor the goods that need them.
 const PLAIN: CampaignOptions = CampaignOptions {
     hands: false,
+    holdings: false,
     goods: false,
     ..CampaignOptions::GAME
 };

@@ -82,6 +82,7 @@ fn centuries() -> &'static [Century] {
     let before = CampaignOptions {
         goods: false,
         hands: false,
+        holdings: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))

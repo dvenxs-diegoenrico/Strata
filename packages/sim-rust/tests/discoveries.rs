@@ -11,6 +11,7 @@ const ON: CampaignOptions = CampaignOptions {
     // Goods bring the letters ladder with them, and hands the ecology.
     goods: false,
     hands: false,
+    holdings: false,
     land: false,
     offices: false,
     later_eras: false,

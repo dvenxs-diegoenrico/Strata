@@ -5,11 +5,15 @@ const ON: CampaignOptions = CampaignOptions {
     holdings: true,
     ..CampaignOptions::GAME
 };
+const OFF: CampaignOptions = CampaignOptions {
+    holdings: false,
+    ..CampaignOptions::GAME
+};
 
 /// Twenty arable tiles give forty plots, for more families than that.
 #[test]
 fn a_town_short_of_plots_leaves_the_last_families_without() {
-    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, OFF);
     let mut campaign = world.campaign.take().unwrap();
     let mut left = 20;
     for land in &mut campaign.terrain.tiles {
@@ -37,6 +41,15 @@ fn a_town_short_of_plots_leaves_the_last_families_without() {
         events.filter(|e| e.text.contains(words)).count()
     };
     assert_eq!(told("ya no quedaba tierra"), families - 40);
+}
+
+#[test]
+fn a_town_nobody_lives_in_yet_has_rested_land() {
+    let world = start(1);
+    let campaign = state(&world);
+    for town in campaign.town_count..MAX_TOWNS {
+        assert_eq!(campaign.field_rest(town), 1_000);
+    }
 }
 
 #[test]
@@ -100,8 +113,7 @@ fn standings(campaign: &Campaign, world: &World, town: usize, standing: Standing
 #[test]
 fn the_pool_is_the_same_and_only_its_split_changes() {
     let mut with = start(3);
-    let mut without =
-        World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let mut without = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, OFF);
     live(&mut with, 1);
     live(&mut without, 1);
     let (a, b) = (state(&with), state(&without));
@@ -118,8 +130,7 @@ fn the_pool_is_the_same_and_only_its_split_changes() {
 #[test]
 fn the_first_month_harvests_as_without_the_layer() {
     let mut with = start(3);
-    let mut without =
-        World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let mut without = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, OFF);
     // People choose their weeks by their purse, so the same hands work only the first days.
     for _ in 0..27 {
         live(&mut with, 1);

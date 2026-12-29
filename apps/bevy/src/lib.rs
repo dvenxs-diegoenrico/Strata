@@ -86,8 +86,6 @@ pub struct StrataPlugin {
     pub govern: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
-    /// New games have an owner for every field and house (`--propiedad`).
-    pub property: bool,
 }
 
 impl Default for StrataPlugin {
@@ -98,7 +96,6 @@ impl Default for StrataPlugin {
             choices: false,
             govern: false,
             mind: false,
-            property: false,
         }
     }
 }
@@ -126,7 +123,6 @@ impl Plugin for StrataPlugin {
                     choices: self.choices,
                     govern: self.govern,
                     mind: self.mind,
-                    property: self.property,
                 },
             ))
             .insert_resource(SimClock::default())

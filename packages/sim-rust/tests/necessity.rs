@@ -20,6 +20,7 @@ const ALONE: CampaignOptions = CampaignOptions {
     era_steps: false,
     goods: false,
     hands: false,
+    holdings: false,
     temper: false,
     provision: false,
     ..ON
@@ -112,6 +113,7 @@ fn fewer_founders_starve_beside_bread_they_cannot_pay() {
             let alone = CampaignOptions {
                 goods: false,
                 hands: false,
+                holdings: false,
                 ..options
             };
             game(seed, 25, alone)

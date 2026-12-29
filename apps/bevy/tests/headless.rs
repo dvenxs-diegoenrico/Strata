@@ -1457,7 +1457,6 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
 fn the_map_by_owner_adds_no_meshes() {
     let mut app = app_with(StrataPlugin {
         seed: 42,
-        property: true,
         ..default()
     });
     app.world_mut().resource_mut::<SimClock>().set_speed(0);
