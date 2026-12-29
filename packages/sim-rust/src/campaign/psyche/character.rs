@@ -1,7 +1,6 @@
 //! Character: what a temperament makes of a person at birth, and how much life can still bend it.
-use super::appraise::Appraised;
 use super::reach::Role;
-use super::rules::{rules, Candidate, Source};
+use super::rules::{rules, Bend, Candidate, Source};
 use super::*;
 
 /// The character of someone born with these traits, values and genes. No dice: a function of them.
@@ -49,9 +48,26 @@ pub(super) struct Lesson {
     /// Who whoever learns it was in it.
     pub(super) role: Role,
     pub(super) proud: bool,
+    /// Whether whoever is blamed was dear to them.
+    pub(super) betrayed: bool,
+    /// Whether they remember nothing else of the kind, or it is their first child.
+    pub(super) first: bool,
     /// How many of the kind they have lived.
     pub(super) times: u8,
     pub(super) age: u32,
+    /// What they were born like, and how they stood when it came.
+    pub(super) born: [u8; 12],
+    pub(super) then: Then,
+    /// Whether it renews what they remembered already.
+    pub(super) again: bool,
+}
+
+/// Whether what someone was born with is what a row of the data asks for.
+fn is_of_temper(row: &Bend, born: &[u8; 12]) -> bool {
+    let of = |side: Disposition| (born[side as usize], std::cmp::Reverse(side as usize));
+    let mut temper = row.temper.iter();
+    temper.all(|&(side, [from, to])| (from..=to).contains(&born[side as usize]))
+        && row.leans.is_none_or(|[one, other]| of(one) > of(other))
 }
 
 /// Which way a memory pulls each disposition: percents of what the rows of the data say per 100 of
@@ -64,7 +80,14 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
             && (row.blame.is_empty() || row.blame.iter().any(|&who| names(who, lesson.blame)))
             && row.kind.is_none_or(|of| of == lesson.kind)
             && (row.who.is_empty() || row.who.contains(&lesson.role))
-            && row.before.is_none_or(|before| lesson.age < before);
+            && row.before.is_none_or(|before| lesson.age < before)
+            && (!row.betrayed || lesson.betrayed)
+            && (!row.first || lesson.first)
+            && row.from.is_none_or(|from| lesson.age >= from)
+            && row.alone.is_none_or(|alone| lesson.then.alone == alone)
+            && (!row.hard || lesson.then.hard)
+            && (!lesson.again || row.again)
+            && is_of_temper(row, &lesson.born);
         if !fits {
             continue;
         }
@@ -94,27 +117,11 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
 }
 
 impl Mind {
-    /// What a memory of this weight does to the character of whoever has just formed it, having
-    /// lived `times` of its kind.
-    pub(super) fn bend(
-        &mut self,
-        kind: EventKind,
-        role: Role,
-        judgement: &Appraised,
-        weight: u8,
-        times: u8,
-        age: u32,
-    ) {
-        let pulls = pulls(&Lesson {
-            kind,
-            feeling: judgement.feeling,
-            blame: judgement.blame,
-            role,
-            proud: self.is_proud(),
-            times,
-            age,
-        });
-        let depth = i64::from(weight) * i64::from(plasticity(age));
+    /// What a memory does to the character of whoever has just formed or renewed it: `weight` is
+    /// what it weighs, or what it adds to the one there was.
+    pub(super) fn bend(&mut self, lesson: &Lesson, weight: u32) {
+        let pulls = pulls(lesson);
+        let depth = i64::from(weight) * i64::from(plasticity(lesson.age));
         for (level, pull) in self.character.iter_mut().zip(pulls) {
             // To the nearest whole: cut short, a light memory would never bend an adult.
             let moved = (pull * depth + (pull * depth).signum() * 500_000) / 1_000_000;

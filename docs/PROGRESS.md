@@ -278,6 +278,78 @@ Acaban en continuidad 41 islas de 48 (sin las dos, 44); en motines sin fin 4 (1)
 - **Errores vistos al encenderla.** Los sitios de pueblo sin usar decían tener la tierra agotada. En la tarjeta de quien pierde su puesto, un paseante empezaba fuera de la imagen.
 
 **Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.
+## Crisis distintas, y que acaban (capa `psyche`, apagada; pieza 1, tarea 8d) (2026-12-29)
+
+**Por qué.** De cada cien crisis, 96 eran «se vino abajo», y había quien se venía abajo diecinueve veces por la misma pena.
+
+**Construido** (`campaign/psyche/crises.rs`, sacado de `stress.rs`; datos en `crises` de `data/people/psyche.json`). Sin dados.
+- **Más maneras de quebrarse,** según quién es y qué carga: jurar no perdonar (al vivo que más daño le hizo, si aún le da rabia y sabe quién fue), hacer las paces con uno de los suyos que le hizo un mal,
+  renunciar a una ambición tras un fracaso propio, volverse hacia Dios, salir más fuerte. Nadie se quiebra dos veces seguidas igual si hay otra manera que le encaje.
+- **La historia acaba.** Tras dos derrumbes, el tercero es aprender a vivir con ello o, en desconfiados y frágiles, endurecerse. Lo que cargaba se recuerda, pero ya no pesa. Un golpe fuerte del
+  último año sí es otra historia: puede dar un derrumbe más antes del final y otro después. Tras ese último, si solo le quedara derrumbarse otra vez, lo aguanta.
+- **En la ficha,** junto a la causa: «Últimamente le pesaba: el duelo por Lorn y el miedo por el hambre.» Nunca dice lo que esa persona no puede saber.
+
+**Medido** (8 islas de un siglo; antes → ahora). Derrumbes: 96 → 58 % de las crisis. Vidas con cinco crisis o más, de las que se quiebran: 17 → 1,8 %. La racha más larga: 19 → 6. Crisis: 1 947 → 1 356;
+personas que se quiebran: 686 → 719. Todas las maneras salen al menos una vez por isla de media, salvo perder la fe (1 en ocho islas). **En otras ocho islas, que no se miraron al ajustar,** 56 %,
+3,4 % y 8: los derrumbes cumplen y los otros dos se pasan un poco. Ahí se quiebran 928 personas y antes 814. En 12 islas el amor es la razón del 43,8 % de los cambios de carácter, como antes, la
+deriva mayor es de 11,3 puntos (12,7), los motines pasan de 4,8 a 4,3 por isla y las protestas de 30,3 a 32,5, dentro de lo que cambia de una isla a otra.
+
+**Decisiones.** Volverse hacia Dios vale también para el muy devoto (140) aunque no rece, y una sola vez salvo que pierda la fe. Salir más fuerte pide 140 de entereza y no 170: casi nadie que se
+quiebra pasaba de 120. El juramento pide 140 de orgullo y no 150. Las paces piden saber qué mal se perdona: sin eso, la
+ficha daba por causa la viruela de un extraño, y salían más (18 y no 11 en ocho islas). **Falta:** la vocación y la huida.
+
+## Amores, traiciones y logros pesan más (capa `psyche`, apagada; pieza 1, tarea 8b) (2026-12-29)
+
+**Decisión de Diego:** «Dont tone down, just give more weight». Enfermedad, hambre y muerte pesan lo mismo que antes (`psyche/tests/weight.rs` guarda sus valores y una
+prueba los compara); lo demás sube.
+
+**Construido** (`campaign/psyche/ties.rs`, `rules/weights.rs`; datos en `data/people/psyche.json`).
+- **Amores.** La boda, cada hijo (el primero, más) y la muerte de la pareja pesan más y no se borran. La pareja con la que se vive tiene su propio papel.
+- **Traiciones.** Un agravio de la pareja, un padre, un hijo, un hermano o un amigo duele más y quita confianza. Cuenta lo que esa persona era antes de ese día, hace falta
+  saber quién fue, y a quien robó de verdad no le traiciona quien lo acusa. La ficha lo dice: «Lorn era su hijo».
+- **Logros.** Un ascenso pesa según el rango y si costó; llegar al gobierno, a un cargo o abrir un taller también cuentan.
+- Lo propio se recuerda aparte: la boda de un hijo ya no renueva la de uno.
+- La alegría se apaga más despacio (12 → 5 por semana).
+- El suceso dice cómo de bueno o malo es, de −3 a 3 (`psyche_tone`), donde se emite.
+
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
+
+**Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre
+de cada persona habían triplicado su tamaño y ahora ocupan medio byte cada uno, con las mismas historias. **El equilibrio de la isla se mide después de unir las reglas de
+préstamos y grano**, que cambian la economía.
+
+**Lo que no se cuenta a nadie, y por eso no pesa:** aprender a leer (solo consta el saber del pueblo), saldar una deuda (`Credit` es del pueblo), una casa propia fuera de la
+boda y el primer oficio (salvo a quien se le pregunta). Darles un suceso cambiaría reglas de otras capas.
+
+**Primera ronda de arreglos, tras la revisión.**
+- Nacimientos y bodas habían quedado moldeando *menos* que antes, contra lo que pidió Diego. Vuelven a sus valores para quien los vive: a los treinta años, el primer hijo da a la madre
+  +16 de apego y +21 de compasión (antes de esta tarea, +10 y +13), y la boda da a cada cónyuge +12 de apego (antes, +9). Para no pasar los límites actúan solo en la pareja y en el
+  primer hijo: **a los abuelos, hermanos y amigos ya no los moldean** (antes, hasta +9), aunque se alegran y lo recuerdan igual. Y el recuerdo del primer hijo y el de la boda
+  pesan algo menos que en la primera versión de esta tarea (130 → 110 % y 140 → 130 %), siempre más que antes de ella.
+- A quien robó de verdad tampoco le traiciona el rumor que sigue corriendo; un gobernante que encabeza un alzamiento no se ofende con quien se une; la muerte de la pareja ya se
+  nombra como razón de lo que cambió.
+- Nadie se queda sin sitio para recordar: como mucho seis recuerdos son para siempre (los de la infancia no ceden), y lo que no cabe moldea igual.
+- En la ficha: «y otra vez en la familia», un sentimiento fuerte dice siempre por qué (o que se ha ido acumulando), «dando gracias a Dios por el pan del pósito», quien pierde un
+  cargo no lo lee como «por su cargo», y no se recuerdan «0 raciones» ni «0 monedas». Son solo palabras: cuatro islas acaban el siglo con el mismo mundo y las mismas mentes.
+- **Deriva del carácter:** en la primera versión, las semillas 2 y 4 de 32 pasaban de 15 puntos de media (16,4 y 15,3); antes, ninguna. Con los arreglos y las reglas ya unidas, 1 de 12 (la 5, con
+  15,9 de amor propio). Las semillas de las pruebas cumplen. (Resuelto en la segunda ronda.)
+
+**Segunda ronda: el amor no hace lo mismo a todos.** Un mismo empujón para todos solo podía mover la media de la isla. Ahora cada amor moldea según el temperamento de nacimiento, y en los
+dos sentidos, así que pesa más sin desviarla. Vuelven los pesos que se habían recortado (primer hijo 130 %, boda 140 %).
+- **Primer hijo:** los tranquilos se abren (compasión, apego); los nerviosos temen perderlo (valor, confianza); los ambiciosos encuentran disciplina o pierden ambición por la casa, según qué
+  valor pese más; los orgullosos se vuelven humildes. **Cada hijo siguiente** deja algo más, también cuando solo renueva el recuerdo.
+- **Boda:** confianza y apego para la mayoría; los desconfiados y los independientes se despegan al principio; el amor propio sube solo en los inseguros; los seguros ganan honra y valor.
+- **Los de casa:** el hermano protege o cela, un mayor se ablanda, quien sigue soltero se siente más cerca o de sobra. **Una amistad de tiempos duros y el ascenso o la caída de la pareja** también.
+- **Lo que decide un niño** (`childhood_surprises`) ya se siente: que un hermano cargue con la culpa, que te cuiden, una despedida, un reto; y que te delaten, te dejen solo en cama o no salgan a
+  despedirte es una traición.
+- **Medido en 12 semillas.** El amor es la razón del 43,8 % de los cambios de carácter (29,0 antes de la tarea, 27,5 tras la primera ronda); amor, traición y logros, el 52,9 % (44 en la primera
+  versión). Ninguna media se aparta más de 12,7 puntos (límite 15), en ninguna semilla. Los logros
+  bajan de 11,1 a 9,1 % solo porque hay más cambios por amor: explican los mismos que antes (4 122 por isla, y 4 067 tras la primera ronda).
+- El temperamento que cuenta es el de nacimiento, no el de ahora: si contara el de ahora, un amor inclinaría el siguiente y la isla volvería a desviarse.
+
+**Sabido.** La alegría casi nunca es lo más fuerte que se siente, aunque lo es más que antes. En las partidas nuevas las traiciones son pocas: ascensos, cargos y decisiones compartidas,
+que dan la mayoría, siguen apagados. No hay partida congelada con la capa, así que cambiar sus datos no rompe ninguna. **Siguiente:** las 50 semillas tras la unión.
 
 ## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 

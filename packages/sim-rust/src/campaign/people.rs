@@ -213,6 +213,7 @@ impl Campaign {
         let opinions = &mut self.lives[person].opinions;
         let moved = change_opinion(opinions, peer, change);
         self.psyche.keep_reasons(person, opinions);
+        self.psyche.note_crossing(person, peer, moved);
         moved
     }
 

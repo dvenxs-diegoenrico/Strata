@@ -35,7 +35,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     let campaign = world.campaign().unwrap();
     assert!(campaign.psyche.tones.is_empty(), "judged, and dropped");
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 9];
+    let mut seen = [0; 11];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -55,12 +55,54 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Epidemic if says(&["Brote"]) => (Some(-1), Some(7)),
             // Whom a default names first is the debtor, unless nobody is left in that home.
             EventKind::Default if !says(&["Un hogar"]) => (Some(-1), Some(8)),
+            // The seat of a town, and not its laws or its gifts; a workshop opened by someone.
+            EventKind::Politics if says(&[" gobierna "]) => (Some(2), Some(9)),
+            EventKind::Goods
+                if says(&["abre su molino", "abre su horno", "abre su cervecería"]) =>
+            {
+                (Some(1), Some(10))
+            }
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
         if let Some(index) = expected.1 {
             seen[index] += 1;
         }
+    }
+    assert!(seen.iter().all(|&count| count > 0), "{seen:?}");
+}
+
+/// So do the layers that name, choose and ask, which a new game does not start with yet.
+#[test]
+fn what_people_decide_about_others_is_told_as_news() {
+    let options = CampaignOptions {
+        promotions: true,
+        posts: true,
+        choices: true,
+        surprises: true,
+        ..ON
+    };
+    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, options);
+    for _ in 0..40 * DAYS_PER_YEAR {
+        world.advance_day();
+    }
+    let campaign = world.campaign().unwrap();
+    let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
+    let mut seen = [0; 6];
+    for event in campaign.events() {
+        let says = |words: &str| event.text.contains(words);
+        let (tone, index) = match event.kind {
+            EventKind::Career if says("tenía más mérito") => (Some(-2), 0),
+            EventKind::Politics if says("queda al frente") => (Some(1), 1),
+            EventKind::Politics if says("se quedó sin el cargo") => (Some(-2), 2),
+            EventKind::Politics if says(" gobierna ") => (Some(2), 3),
+            EventKind::Choice if says(" no ayudó a ") => (Some(-1), 4),
+            EventKind::Choice if says(" ayudó a ") || says(" dio ") => (None, 5),
+            _ => continue,
+        };
+        let told = given.get(&event.id).copied();
+        assert_eq!(told, tone, "{}", event.text);
+        seen[index] += 1;
     }
     assert!(seen.iter().all(|&count| count > 0), "{seen:?}");
 }
