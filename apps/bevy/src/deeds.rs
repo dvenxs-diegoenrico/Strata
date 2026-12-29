@@ -329,7 +329,7 @@ mod tests {
         let campaign = sim.world().campaign().unwrap();
         let all = campaign.holdings().iter();
         let far = all.filter(|h| h.kind == HoldingKind::Field && h.town == 0);
-        let tile = far.map(|h| h.tile).last().unwrap();
+        let tile = far.map(|h| h.tile).next_back().unwrap();
         let ray = down_on(scenery::tile_point(&terrain, tile));
         assert_eq!(
             deed_under(sim.world(), &shown, ray),

@@ -1502,7 +1502,15 @@ fn the_map_by_owner_adds_no_meshes() {
     // An island without the rules (a save of before) has no owners to tell apart.
     let property = std::mem::replace(
         app.world_mut().resource_mut::<Sim>().world_mut(),
-        World::new_seeded(3),
+        World::new_seeded_campaign(
+            3,
+            1_100,
+            Difficulty::Gentle,
+            CampaignOptions {
+                holdings: false,
+                ..CampaignOptions::GAME
+            },
+        ),
     );
     app.update();
     let world = app.world_mut();

@@ -256,7 +256,7 @@ fn property_orders_end_with_the_game_and_the_log() {
     world.month = month;
     world.set_rent(house, 900).unwrap();
     with(&mut world, |campaign, _| {
-        let last = campaign.inputs[campaign.inputs.len() - 1].clone();
+        let last = campaign.inputs[campaign.inputs.len() - 1];
         campaign.inputs.resize(MAX_INPUTS, last);
     });
     assert!(world.set_rent(house, 800).is_err());
