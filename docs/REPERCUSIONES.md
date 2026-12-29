@@ -95,6 +95,8 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos**, que con los años cambian el **carácter** |
 | Lo que alguien siente (`psyche`) | la **semana** que elige: el miedo ahorra y no va al mercado, la culpa y la gratitud ayudan, el duelo descansa y reza, la rabia pelea → **menos protestas y motines** (el ahorro y la ayuda son la mayor parte conocida; por qué camino, solo se sabe en parte) y menos gente con hambre |
 | A quién culpa o agradece (`psyche`) | su **opinión** de esa persona, que no se enfría mientras lo recuerda → amistades que duran más y vuelven a contarse menos |
+| Boda, hijo, muerte de la pareja, ascenso, cargo o taller propio (`psyche`) | recuerdos que **no se borran** y pesan más que los demás al cambiar el **carácter** (confianza, apego, amor propio, disciplina) |
+| Agravio de alguien querido cuyo nombre se conoce: acusación falsa, impago, ascenso o cargo dado a otro, bando contrario (`psyche`) | **traición**: más rabia y más peso, menos **confianza** para siempre, y la ficha dice qué era esa persona |
 | Demasiada carga (`psyche`) | **crisis**: semanas sin trabajar, más fe o menos, o no perdonar nunca a alguien |
 | Impago o caída de un banco (`credit` + `psyche`) | **vergüenza** de quien debía y de su casa, algo de **rabia** en sus acreedores, **miedo** en quien tenía ahorros |
 

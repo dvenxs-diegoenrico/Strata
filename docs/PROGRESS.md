@@ -1,5 +1,32 @@
 # STRATA — progress log
 
+## Amores, traiciones y logros pesan más (capa `psyche`, apagada; pieza 1, tarea 8b) (2026-12-29)
+
+**Decisión de Diego:** «Dont tone down, just give more weight». Enfermedad, hambre y muerte pesan lo mismo que antes (`psyche/tests/weight.rs` guarda sus valores y una
+prueba los compara); lo demás sube.
+
+**Construido** (`campaign/psyche/ties.rs`, `rules/weights.rs`; datos en `data/people/psyche.json`).
+- **Amores.** La boda, cada hijo (el primero, más) y la muerte de la pareja pesan más y no se borran. La pareja con la que se vive tiene su propio papel.
+- **Traiciones.** Un agravio de la pareja, un padre, un hijo, un hermano o un amigo duele más y quita confianza. Cuenta lo que esa persona era antes de ese día, hace falta
+  saber quién fue, y a quien robó de verdad no le traiciona quien lo acusa. La ficha lo dice: «Lorn era su hijo».
+- **Logros.** Un ascenso pesa según el rango y si costó; llegar al gobierno, a un cargo o abrir un taller también cuentan.
+- Lo propio se recuerda aparte: la boda de un hijo ya no renueva la de uno.
+- La alegría se apaga más despacio (12 → 5 por semana).
+- El suceso dice cómo de bueno o malo es, de −2 a 2 (`psyche_tone`), donde se emite.
+
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [11, 11, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
+
+**Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre
+de cada persona habían triplicado su tamaño y ahora ocupan medio byte cada uno, con las mismas historias. **El equilibrio de la isla se mide después de unir las reglas de
+préstamos y grano**, que cambian la economía.
+
+**Lo que no se cuenta a nadie, y por eso no pesa:** aprender a leer (solo consta el saber del pueblo), saldar una deuda (`Credit` es del pueblo), una casa propia fuera de la
+boda y el primer oficio (salvo a quien se le pregunta). Darles un suceso cambiaría reglas de otras capas.
+
+**Sabido.** La alegría casi nunca es lo más fuerte que se siente, aunque lo es más que antes. En las partidas nuevas las traiciones son pocas: ascensos, cargos y decisiones compartidas,
+que dan la mayoría, siguen apagados. No hay partida congelada con la capa, así que cambiar sus datos no rompe ninguna. **Siguiente:** las 50 semillas tras la unión.
+
 ## Lo que cambia la vida interior, medido (capa `psyche`, apagada; pieza 1, tarea 8 y última) (2026-12-28)
 
 **Construido.** La ficha avisa con «sigue más abajo» cuando no cabe entera (todas las que van al lado, no solo «Mente»), un suceso se abre por su
