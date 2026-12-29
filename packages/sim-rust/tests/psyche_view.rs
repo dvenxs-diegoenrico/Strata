@@ -86,7 +86,7 @@ fn the_summary_counts_every_crisis_and_shows_five_people() {
         .collect();
     let crises = inner
         .iter()
-        .filter(|event| !event.text.contains(" se ha vuelto "))
+        .filter(|event| campaign.crisis_told(event.id).is_some())
         .count();
     assert!(crises > 0);
 

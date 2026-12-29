@@ -1,5 +1,51 @@
 # STRATA — progress log
 
+## Cada cual hace su duelo, y lo que se tiene se siente (capa `psyche`, apagada; nivel 2; pieza 1, tareas 8e y 8g) (2026-12-29)
+
+**Decisiones de Diego:** «not everyone grieves more times, allow NPCs to take it to extremes», «make it as similar to human psychology» y, sobre el suicidio, «take the limit off, but make it low%».
+
+**Construido.** Sin dados; todo en `data/people/psyche.json`.
+- **El duelo tiene curso** (`psyche/mourning.rs`): quien pierde a uno de los suyos lo sobrelleva, cae y se recupera, o lo arrastra años, según cómo nació, cuánto lo quería y a quién le queda. El largo lo
+  levantan un nacimiento en casa, una boda, un amigo, aceptarlo, la compañía o los años, y la ficha dice cuál. Bajo la rabia de un duelo largo hay pena, y sale cuando la rabia se enfría.
+- **Extremos** (`extremes.rs`), tras un año: vivir para la culpa de alguien que sí tuvo parte, no parar de trabajar, encerrarse. Se cuenta cuándo empieza y cuándo acaba.
+- **Un duelo largo pesa años, pero solo no quiebra a nadie:** se calma hasta quedarse en poco, y quien no para de trabajar se desgasta en vez de caer sin remedio.
+- **Quebrarse deja huella:** cada derrumbe baja el aguante y, desde el segundo, todo pesa más. Aceptarlo asienta aquella historia, no la huella: esa solo la quita la calma, antes con alguien querido en casa y más despacio a quien se endureció.
+- **El consuelo cambia a quien lo recibe**, y lo que se cuenta de la vida interior lleva su marca desde que se cuenta (`Campaign::inner_news`), en vez de reconocerse por el texto.
+- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa semanas antes, y basta alguien querido en el pueblo para evitarlo: quien juega puede conseguirlo visitando a un vecino a tiempo (probado). Solo se dice que ocurrió. La guía lo avisa en una línea.
+- **Casa, tierra, renta y desahucio se sienten** (`holdings/felt.rs`), y los ocho fallos y nueve hallazgos de revisión de 8e.
+
+**Medido** (`GAME` con `psyche`, 100 años, commit `e226a4eb`: ya con los oficios de la tierra, los cargos y `lore`). Islas 33-48, que no se usaron para ajustar:
+| | meta | islas 33-48 |
+|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,4 / 25,3 / 10,4 |
+| extremos | 2-6 %, cada uno en casi todas | 4,3 %, 16 de 16 |
+| el final más raro, de las muertes de adultos | 0,05-0,2 %, ninguno en algunas | 0,07 % (23; tres islas sin ninguno); 51 salvados |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,3 % |
+| otra crisis en diez años tras el 1.er / 2.º derrumbe | más tras el 2.º | 74 / 82 % |
+
+En 12 de esas islas el amor explica el 41,3 % de los cambios de carácter, los logros 11,5 y las traiciones 0,9; la deriva mayor es de 9,9 puntos de media (disciplina) y 12,7 en una isla.
+**Se quiebra el 2,7 % de todos los que han vivido.** Quitando una cosa cada vez (islas 33-40): sin duelos largos, 0,9 %; sin el trabajo que no descansa, 1,9 %; sin la huella, igual (2,7 %), pero entonces el segundo derrumbe ya no
+trae más crisis que el primero.
+
+**La ira y los oficios nuevos.** `psyche_century` vive otra vez todas las reglas del juego: la ira manda en el 38,5 % de los años de adulto (límite 40), 0,7 puntos más que sin los oficios. No viene de ellos: son los robos, el hambre,
+las muertes que se achacan a Dios y las multas, como antes. Lo que cuentan los oficios nuevos usa las filas de `Career`, que ya tenían tono.
+
+**Leer.** Antes de `lore` leía menos gente con `psyche` porque las penas y los miedos llevan las semanas a otras cosas y nadie estudia por ellos; ya pasaba antes de estas tareas, y es una regla con sentido. Con `lore` casi no queda:
+925 → 904 por mil en las islas 1-12 y 924 → 926 en las 33-44, dentro del azar.
+
+**Contra `game`**, por isla y siglo (islas 1-12 / 33-44): motines 7,1 → 4,7 / 3,4 → 1,3; protestas 34 → 27 / 26 → 19; guerras entre pueblos (`diplomacy_totals`) 3,0 → 2,6 / 3,1 → 1,8. Los sucesos `War`, que son sobre todo meses de alzamiento armado,
+suben de 55 a 84 en total en las 1-12 y bajan de 61 a 34 en las 33-44: los ponen dos o tres islas, y no dicen nada del conjunto. Más robos en las 1-12 (+9 %).
+
+**Tiempo.** Por persona y día, 8g cuesta alrededor de un 1 % más de instrucciones (14 años de la isla 7).
+
+**Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
+todo lo que se contaba de una vida. Los límites no se han tocado.
+
+**Al encenderla fallará `economy::prices_leave_the_floor`:** con `ALL` y `psyche`, el pan está por encima del precio mínimo el 27 % del tiempo (islas 1-12 y 13-24; mínimo, la 17 con 19 %); el límite es 30 y 20, y sin
+`psyche` está justo en él (30 y 30 %, mínimo 20). Lo que las emociones hacen con la semana lo explica casi todo: sin eso son 29 y 30 %. Va menos gente al mercado (156 semanas de cada mil en vez de 169), y la cosecha y las reservas no bajan. El límite no se ha tocado.
+
+**Siguiente.** Encender la capa en las partidas nuevas y congelar una partida con ella.
+
 ## Un solo mundo, segunda vuelta: el mismo invierno, el mismo reloj y el mismo mar (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El usuario pidió seguir hasta que todo vaya junto: modelos, mundo, animaciones y efectos. Otras diecisiete capturas, antes y después. Solo vista: ninguna regla cambia.
@@ -456,7 +502,7 @@ prueba los compara); lo demás sube.
 - La alegría se apaga más despacio (12 → 5 por semana).
 - El suceso dice cómo de bueno o malo es, de −3 a 3 (`psyche_tone`), donde se emite.
 
-**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0] (después, en la segunda ronda, 17 solo en los inseguros). Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
 88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
 
 **Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre

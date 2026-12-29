@@ -164,7 +164,7 @@ fn at_the_end(mut minds: Minds, world: &World, campaign: &Campaign) -> Minds {
         sum * 10 / grown.len().max(1) as u32
     });
     for event in campaign.events() {
-        if let Some(crisis) = campaign.crisis_told(world, event.id) {
+        if let Some(crisis) = campaign.crisis_told(event.id) {
             minds.crises[crisis as usize] += 1;
             let month = event.day / super::DAYS_PER_MONTH;
             let born = world.person(event.actors[0]).born;

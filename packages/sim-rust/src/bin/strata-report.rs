@@ -181,7 +181,10 @@ fn print_demography(d: &reports::Demography) {
         );
     }
     for (cause, count) in reports::CAUSES.iter().zip(d.deaths_by_cause) {
-        println!("  {:>20}: {count}", cause.name());
+        // The rarest is said only when it has happened.
+        if cause != &strata_sim::campaign::DeathCause::Suicide || count > 0 {
+            println!("  {:>20}: {count}", cause.name());
+        }
     }
     for (who, mean) in [
         ("hombres", d.first_marriage_men),

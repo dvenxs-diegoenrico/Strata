@@ -1,4 +1,5 @@
 //! Rents and arrears, the care of houses, and what an owner does with somebody who cannot pay.
+use super::felt::{FORGIVEN, OWES, PUT_OUT};
 use super::*;
 
 #[derive(Deserialize)]
@@ -42,7 +43,7 @@ pub(super) struct Arrears {
     pub coins: u64,
     pub months: u32,
     pub house: usize,
-    event: Option<usize>,
+    pub(super) event: Option<usize>,
     /// What the owner has said they will do.
     told: Option<Mercy>,
 }
@@ -154,7 +155,8 @@ impl Campaign {
         arrears.months += 1;
         let patience = rules().rents.patience;
         if arrears.months == patience {
-            arrears.event = Some(self.tell_rent(world, home, house, &rules().rents.owes, None));
+            arrears.event =
+                Some(self.tell_rent(world, home, house, &rules().rents.owes, None, OWES));
         }
         self.holdings.arrears.insert(home, arrears);
         if arrears.months >= patience {
@@ -191,7 +193,7 @@ impl Campaign {
             Mercy::Wait => {}
             Mercy::Forgive => {
                 self.holdings.arrears.remove(&home);
-                self.tell_rent(world, home, house, &rules().rents.forgives, event);
+                self.tell_rent(world, home, house, &rules().rents.forgives, event, FORGIVEN);
             }
             Mercy::PutOut => self.put_out(world, home, house, event),
         }
@@ -251,7 +253,7 @@ impl Campaign {
         let Some(owner) = self.landlord(house) else {
             return;
         };
-        self.tell_rent(world, home, house, &rule.puts_out, cause);
+        self.tell_rent(world, home, house, &rule.puts_out, cause, PUT_OUT);
         self.holdings.evictions += 1;
         self.holdings.set_roof(home, Roof::Rough);
         self.holdings.barred.insert(home, (house, self.day));
@@ -280,13 +282,14 @@ impl Campaign {
         }
     }
 
-    fn tell_rent(
+    pub(super) fn tell_rent(
         &mut self,
         world: &World,
         home: usize,
         house: usize,
         line: &str,
         cause: Option<usize>,
+        tone: i8,
     ) -> usize {
         let head = self.homes[home].members[0];
         let owner = self.landlord(house);
@@ -299,6 +302,7 @@ impl Campaign {
         let actors: Vec<usize> = std::iter::once(head).chain(owner).collect();
         let town = self.holdings.all[house].town;
         let event = self.event_add(EventKind::Holding, Some(town), &actors, cause, text);
+        self.psyche_tone(event, tone);
         self.holdings.all[house].tell(event);
         event
     }

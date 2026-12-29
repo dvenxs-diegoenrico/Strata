@@ -14,6 +14,8 @@ pub enum MindPart {
     Now,
     Load,
     Character,
+    /// Whom they mourn, and that they can bear no more.
+    Grief,
     Change,
     Pull,
     Memory,
@@ -27,6 +29,7 @@ impl MindPart {
             Self::Now => &lines.now,
             Self::Load => &lines.load,
             Self::Character => &lines.character,
+            Self::Grief => &lines.grief,
             Self::Change => &lines.change,
             Self::Pull => &lines.pull,
             Self::Memory => &lines.memory,
@@ -151,6 +154,12 @@ impl Campaign {
                 when.replace("{año}", &self.year_of(event).to_string()),
             )
         };
+        if page.alone {
+            told.push(Told::new(MindPart::Grief, &*words.worst[female]));
+        }
+        if let Some(line) = &page.mourning {
+            told.push(self.mourned(world, person, line, words));
+        }
         told.extend(page.changes.iter().map(|&(side, by, event)| {
             let word = &rules().marked.words[side as usize][usize::from(by < 0)][female];
             // Said in their words, though the page may not lead to the event.
@@ -200,61 +209,33 @@ impl Campaign {
         told
     }
 
-    /// What weighed on someone when a crisis of theirs broke them, beside what caused it: the
-    /// heaviest of what had befallen them within the year, no more than two and each a different
-    /// feeling, or else what hurts them
-    /// the most while it has just happened. `None` when there is nothing to add.
-    pub fn weighed_lately(&self, world: &World, person: usize, crisis: usize) -> Option<String> {
-        self.crisis_told(world, crisis)?;
-        let told = self.event(crisis)?;
-        let mind = self.mind(person).filter(|_| told.actors[0] == person)?;
-        let within = |event: usize, day: u32| event < crisis && day + DAYS_PER_YEAR > told.day;
-        let mut recent: Vec<Memory> = mind
-            .memories
-            .iter()
-            .filter(|memory| memory.is_burden())
-            .filter_map(|memory| {
-                if within(memory.latest.event, memory.latest.day) {
-                    return Some(memory.clone());
-                }
-                // It has come back since: what it was then, unless its words were lost with its tone.
-                let kept = about(memory.kind).is_some_and(|about| about.tones.is_empty());
-                (kept && within(memory.event, memory.day)).then(|| {
-                    let mut then = memory.clone();
-                    (then.latest.event, then.latest.role) = (memory.event, memory.role);
-                    then.latest.blame = memory.blame;
-                    then
-                })
-            })
-            .collect();
-        recent.sort_by_key(|memory| std::cmp::Reverse(memory.weight));
-        let (sight, words) = (sight(), sight().lines(world.alive(person)));
-        let mut weighs: Vec<String> = Vec::new();
-        let mut felt: Vec<Feeling> = Vec::new();
-        for memory in &recent {
-            // What is said to have caused it is not said again.
-            let cause = told.cause.and_then(|cause| self.known(person, cause));
-            let what = &sight.weighs[memory.feeling as usize];
-            let line = format!("{what} {}", self.about(world, person, memory, true));
-            let line = line.trim_end().to_owned();
-            if cause != Some(memory.latest.event) && !felt.contains(&memory.feeling) {
-                felt.push(memory.feeling);
-                weighs.push(line);
-            }
-        }
-        if recent.is_empty() && self.day < told.day + DAYS_PER_MONTH {
-            let burdens = rules().stress.burdens.iter().rev();
-            let most = burdens.max_by_key(|&&feeling| mind.feelings[feeling as usize]);
-            let most = most.filter(|&&feeling| mind.feelings[feeling as usize] >= sight.feel_from);
-            weighs.extend(most.map(|&feeling| sight.weighs[feeling as usize].clone()));
-        }
-        let mut weighs = weighs.into_iter();
-        let first = weighs.next()?;
-        let both = match weighs.next() {
-            Some(other) => words.and.replace("{uno}", &first).replace("{otro}", &other),
-            None => first,
+    /// Whom they mourn and how long, with what it has come to; or what is lifting it.
+    fn mourned(&self, world: &World, person: usize, line: &MourningLine, words: &Lines) -> Told {
+        let text = match line.years {
+            _ if line.lifting => &words.lifting,
+            years => &words.mourns[years.min(2) as usize],
         };
-        Some(words.lately.replace("{texto}", &both))
+        let text = text.replace("{otro}", &world.people[line.dead].name(line.dead));
+        let event = match line.extreme {
+            Some((_, told)) => Some(told),
+            None => line.since,
+        };
+        let note = match (line.extreme, line.since) {
+            (Some((extreme, _)), _) => extreme.name().to_owned(),
+            (None, Some(why)) => {
+                let what = words.event.replace("{suceso}", &self.recalled(person, why));
+                words.since.replace("{texto}", &what)
+            }
+            _ => String::new(),
+        };
+        Told {
+            note,
+            event: event.and_then(|event| self.known(person, event)),
+            ..Told::new(
+                MindPart::Grief,
+                text.replace("{n}", &line.years.to_string()),
+            )
+        }
     }
 
     /// The words for whom a memory's feeling is towards, when it is towards someone.
@@ -341,11 +322,17 @@ impl Campaign {
         match self.unseen(person, event) {
             Some(words) => words.to_owned(),
             None => {
-                let text = event.text.strip_suffix('.').unwrap_or(&event.text);
-                let said = |text: String, (from, to): &(String, String)| text.replace(from, to);
-                sight().reworded.iter().fold(text.to_owned(), said)
+                let text = Self::reworded(event);
+                text.strip_suffix('.').unwrap_or(&text).to_owned()
             }
         }
+    }
+
+    /// What the chronicle says of an event, as a page says it: without the noughts and ones of its
+    /// sums.
+    pub fn reworded(event: &Event) -> String {
+        let said = |text: String, (from, to): &(String, String)| text.replace(from, to);
+        sight().reworded.iter().fold(event.text.clone(), said)
     }
 
     /// The event behind what someone thinks of another, no more than they know of it, and its year.
@@ -379,7 +366,7 @@ fn with(words: &str, text: &str, note: &str) -> String {
     said.replace("{texto}", text)
 }
 
-fn about(kind: EventKind) -> Option<&'static About> {
+pub(super) fn about(kind: EventKind) -> Option<&'static About> {
     let mut all = sight().about.iter();
     all.find(|(of, _)| *of == kind).map(|(_, about)| about)
 }

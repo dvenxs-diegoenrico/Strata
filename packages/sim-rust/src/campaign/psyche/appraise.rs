@@ -38,14 +38,39 @@ impl Campaign {
 
     /// Says whom an event befell when it names nobody. Nothing with the layer off.
     pub(in super::super) fn psyche_befell(&mut self, event: usize, people: Vec<usize>) {
+        self.psyche_between(event, people, Vec::new());
+    }
+
+    /// Says whom an event befell and who else was in it, whatever the order it names them in.
+    pub(in super::super) fn psyche_between(
+        &mut self,
+        event: usize,
+        people: Vec<usize>,
+        others: Vec<usize>,
+    ) {
         if self.psyche.on {
-            self.psyche.unnamed.insert(event, people);
+            self.psyche.unnamed.insert(event, (people, others));
         }
+    }
+
+    /// Tells that somebody begins a house of their own, which only this layer has a use for.
+    pub(in super::super) fn psyche_own_home(
+        &mut self,
+        town: usize,
+        heads: &[usize],
+        name: &str,
+    ) -> Option<usize> {
+        let text = (self.psyche.on).then(|| rules().own_home.replace("{nombre}", name))?;
+        let text = text.replace("{pueblo}", TOWN_NAMES[town]);
+        Some(self.event_add(EventKind::Holding, Some(town), heads, None, text))
     }
 
     #[cfg(test)]
     pub(in super::super) fn psyche_unnamed(&self, event: usize) -> &[usize] {
-        self.psyche.unnamed.get(&event).map_or(&[], Vec::as_slice)
+        self.psyche
+            .unnamed
+            .get(&event)
+            .map_or(&[], |(people, _)| people)
     }
 
     /// Whether everything that has happened is judged.
@@ -142,7 +167,18 @@ impl Campaign {
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
         let first = self.psyche.minds[person].is_first(entry.kind, judgement);
-        let left = self.remember(judgement, (role, then), entry.is_own_news(role), age);
+        let left = self.remember(
+            judgement,
+            (role, then, first),
+            (entry.is_own_news(role), times),
+            age,
+        );
+        if entry.kind == EventKind::Death && role != Role::Subject && role != Role::Rival {
+            let loss = (judgement.event, judgement.feeling);
+            self.begin_mourning(world, person, role, loss);
+        } else if !self.psyche.minds[person].griefs.is_empty() {
+            self.console(world, person, role, (judgement.event, judgement.feeling));
+        }
         let mind = &mut self.psyche.minds[person];
         if let Some((weight, again)) = left {
             let lesson = Lesson {
@@ -373,7 +409,7 @@ impl Mind {
     }
 
     /// One more of a kind of event in a role; says how many that makes.
-    fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
+    pub(super) fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
         self.habits.once_more(slot(entry, role))
     }
 }

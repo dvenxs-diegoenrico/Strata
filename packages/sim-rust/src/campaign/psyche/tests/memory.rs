@@ -45,6 +45,7 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
             tone: 0,
         },
         then: Then::default(),
+        first: true,
     }
 }
 
@@ -187,9 +188,9 @@ fn the_counts_of_a_mind_agree_with_its_memories() {
         }
         for mind in &world.campaign().unwrap().psyche.minds {
             let count = |of: &dyn Fn(&&Memory) -> bool| mind.memories.iter().filter(of).count();
-            // What they came to terms with does not hurt again.
-            let hurts = |memory: &&Memory| memory.weight >= 150 && !memory.settled;
-            let wounds = mind.memories.iter().filter(hurts);
+            // What they have come to terms with is no wound.
+            let wounds = mind.memories.iter();
+            let wounds = wounds.filter(|memory| memory.weight >= 150 && !memory.settled);
             let kinds = wounds.fold(0, |kinds, memory| {
                 kinds | super::super::memory::bit(memory.kind)
             });

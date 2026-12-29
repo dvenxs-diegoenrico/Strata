@@ -3,7 +3,9 @@
 use std::fs;
 use std::path::Path;
 
-use strata_sim::campaign::{CampaignOptions, Crisis, Difficulty, Disposition, EventKind, Feeling};
+use strata_sim::campaign::{
+    CampaignOptions, Crisis, Difficulty, Disposition, Event, EventKind, Feeling, InnerNews,
+};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity, PSYCHE_LEVEL};
@@ -371,12 +373,28 @@ fn every_feeling_event_has_a_cause() {
     // Long enough for stories of collapses to end.
     let world = game(42, 60, ON);
     let campaign = world.campaign().unwrap();
-    let told = campaign
-        .events()
-        .filter(|event| event.kind == EventKind::Feeling);
-    let (changes, crises): (Vec<_>, Vec<_>) =
-        told.partition(|event| event.text.contains(" se ha vuelto "));
-    assert!(!changes.is_empty() && !crises.is_empty());
+    let of = |kind: fn(InnerNews) -> bool| -> Vec<_> {
+        let marked = |event: &&Event| campaign.inner_news(event.id).is_some_and(kind);
+        campaign.events().filter(marked).collect()
+    };
+    let changes = of(|news| news == InnerNews::Change);
+    let crises = of(|news| matches!(news, InnerNews::Crisis(_)));
+    let mourned = of(|news| matches!(news, InnerNews::Mourning | InnerNews::Stayed));
+    assert!(!changes.is_empty() && !crises.is_empty() && !mourned.is_empty());
+    // Every one of them is marked, and nothing else is.
+    let told = campaign.events();
+    let told = told
+        .filter(|event| event.kind == EventKind::Feeling)
+        .count();
+    assert_eq!(changes.len() + crises.len() + mourned.len(), told);
+    assert!(changes
+        .iter()
+        .all(|event| event.text.contains(" se ha vuelto ")));
+    for event in &mourned {
+        let cause = campaign.event(event.cause.expect("a cause")).unwrap();
+        assert!(cause.id < event.id, "{}", event.text);
+        assert_eq!((event.kind, event.actors.len()), (EventKind::Feeling, 2));
+    }
     for event in &changes {
         let cause = event.cause.expect("a cause");
         assert!(cause < event.id && campaign.event(cause).unwrap().day == event.day);
@@ -387,7 +405,7 @@ fn every_feeling_event_has_a_cause() {
     for event in &crises {
         let cause = campaign.event(event.cause.expect("a cause")).unwrap();
         assert!(cause.id < event.id && cause.kind != EventKind::Feeling);
-        let kind = campaign.crisis_told(&world, event.id).expect("a crisis");
+        let kind = campaign.crisis_told(event.id).expect("a crisis");
         let with = matches!(kind, Crisis::Vow | Crisis::Reconciliation);
         assert_eq!(event.actors.len(), 1 + usize::from(with), "{kind:?}");
         seen[kind as usize] = true;

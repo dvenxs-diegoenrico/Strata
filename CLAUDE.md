@@ -348,6 +348,13 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (loss of faith, a vow, making peace, giving up an ambition, turning to God, a second wind; collapse is for the rest). Whoever has collapsed twice does not a third time, unless a
   blow of `heavyFrom` fell on them within the year: they come to terms or harden (`endings`), what they carried is `settled` (remembered, weighs nothing) and only a blow like that breaks
   them again. `Memory::settled` comes undone when it befalls them again. A new way to break needs its row, its place in `order`, a label in `view.crises` and tests in `tests/breaks.rs`.
+  Each collapse leaves a mark (`crises.mark`): a lower breaking point, a lighter blow is enough and, from the second on, everything weighs more (`heavier`). No ending gives it back: only calm does, sooner with
+  somebody dear at home and more slowly to whoever hardened. A `Feeling` event is told through `tell_inner`, which marks what it is (`InnerNews`): never tell one with `event_add`, nor know a crisis by its text.
+  Grief takes a course (`psyche/mourning.rs`, `mourning` in the data; who holds up, who recovers, who mourns for years) from a sum of who they were born, whom they lost and
+  whom they have left; a birth at home, a wedding, a friend, coming to terms, company or years lift a long one, and the cause is kept (`Grief::lifted`). A long one eases down to `settlesAt` and stays there for years: by itself it breaks nobody. After a year a few go to an
+  extreme (`extremes.rs`: blame, toil, shutting themselves away). The rarest end (`worst.rs`, `DeathCause::Suicide`) needs everything at once, never under 18, warns on the page weeks before and is prevented by
+  anybody dear in town. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
+  mentioned. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.
   `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
   learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
@@ -357,8 +364,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
   Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
-  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -3 to 3 (2: a seat in
-  the government; -2: passed over, or a side taken against you; what a child decides is told in `moments/young/acts.rs`: 1 a kindness, 2 a goodbye, 3 a dare, -3 somebody let down). A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
+  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -5 to 4 (2: a seat in
+  the government; -2: passed over, or a side taken against you; `psyche/tests/tones.rs` is the closed list; what a child decides is told in `moments/young/acts.rs`: 1 a kindness, 2 a goodbye, 3 a dare, -3 somebody let down). A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
   lower a weight to make room: raise the others (`psyche/tests/{weight,loves,betrayal,deeds}.rs`; `weight.rs` pins illness, hunger and death). A row of `bends` with `first`
   acts only for the first of a kind someone remembers, or their first child. A love does not do the same to everybody: `temper` and `leans` choose the row by what they were **born**
   with (never by what they are now, or the island would tip), so births, weddings, hard-time friendships and a partner's rise or fall bend a lot, both ways, and the mean stays put. To give

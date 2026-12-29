@@ -1,9 +1,9 @@
 //! Appraisal, on situations built by hand: who an event reaches and what it stirs in them. Whom
 //! they blame is in `tests/blame.rs`, what they keep of it in `tests/memory.rs`, how it changes
 //! them in `tests/bends.rs`, what it does to their weeks in `tests/stress.rs` and what breaks them
-//! in `tests/crises.rs`, `tests/breaks.rs` and `tests/endings.rs`, what debts do to them in `tests/debts.rs`, what weighs most of love, betrayal
+//! in `tests/crises.rs`, `tests/breaks.rs` and `tests/endings.rs`, how they mourn in `tests/mourning.rs`, `tests/extremes.rs` and `tests/worst.rs`, what debts do to them in `tests/debts.rs`, what weighs most of love, betrayal
 //! and achievement in `tests/loves.rs`, `tests/betrayal.rs` and `tests/deeds.rs`, which events are good or bad
-//! news in `tests/tones.rs`, and what a page says of all of it in `tests/view.rs`,
+//! news in `tests/tones.rs`, what comes again or finds no room in `tests/repeats.rs`, and what a page says of all of it in `tests/view.rs`,
 //! `tests/page.rs`, `tests/about.rs`, `tests/again.rs` and `tests/lately.rs`.
 use super::appraise::Appraised;
 use super::*;
@@ -18,14 +18,19 @@ mod crises;
 mod debts;
 mod deeds;
 mod endings;
+mod extremes;
 mod lately;
 mod loves;
 mod memory;
+mod mourning;
 mod page;
+mod property;
+mod repeats;
 mod stress;
 mod tones;
 mod view;
 mod weight;
+mod worst;
 mod wounds;
 
 const ON: CampaignOptions = CampaignOptions {

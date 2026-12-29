@@ -256,6 +256,33 @@ fn a_crisis_says_what_weighed_lately() {
     assert!(said > 0);
 }
 
+/// What the chronicle tells with a nought is said otherwise here, wherever it comes: what is open
+/// and what caused it.
+#[test]
+fn no_nought_reaches_the_page_through_what_it_opens() {
+    let raw = |event: usize| {
+        let event = campaign().event(event).unwrap();
+        (Campaign::reworded(event) != event.text).then_some(&*event.text)
+    };
+    let (mut opened, mut caused) = (0, 0);
+    for event in campaign().events() {
+        let (own, cause) = (raw(event.id), event.cause.and_then(raw));
+        if own.or(cause).is_none() {
+            continue;
+        }
+        let person = event.actors.first().copied().unwrap_or(0);
+        let page = sheet_of(island(), person, Some(event.id));
+        for text in own.into_iter().chain(cause) {
+            assert!(!says(&page, text), "{:?}", page.words());
+        }
+        let told =
+            |event: usize| says(&page, &Campaign::reworded(campaign().event(event).unwrap()));
+        opened += u32::from(own.is_some() && told(event.id));
+        caused += u32::from(cause.is_some() && event.cause.is_some_and(told));
+    }
+    assert!(opened > 0 && caused > 0, "{opened} {caused}");
+}
+
 #[test]
 fn a_child_has_a_page_without_a_character_yet() {
     let age = |id: usize| island().person(id).age(island().month());

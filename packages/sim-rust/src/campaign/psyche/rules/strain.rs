@@ -88,9 +88,41 @@ pub(super) struct RawCrises {
     devout_from: u8,
     heavy_from: u8,
     peace: i8,
+    mark: RawMark,
     order: Vec<String>,
     endings: Vec<String>,
     kinds: BTreeMap<String, RawCrisis>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawMark {
+    collapse: u16,
+    most: u16,
+    blow_percent: u16,
+    heavier: u16,
+    calm_weeks: u32,
+    calm: u16,
+    dear: u16,
+    hardened: u16,
+}
+
+/// What each collapse leaves in whoever goes through it.
+#[derive(Debug)]
+pub(in super::super) struct Scar {
+    /// How much lower they break after each, and at most.
+    pub(in super::super) collapse: u16,
+    pub(in super::super) most: u16,
+    /// The percent of it that the heaviness of a new blow goes down.
+    pub(in super::super) blow_percent: u16,
+    /// The percent more that all they feel weighs for each hundred worn away beyond one collapse.
+    pub(in super::super) heavier: u16,
+    /// What so many weeks without breaking give back, and with somebody dear at home.
+    pub(in super::super) calm_weeks: u32,
+    pub(in super::super) calm: u16,
+    pub(in super::super) dear: u16,
+    /// The percent of that for whoever hardened.
+    pub(in super::super) hardened: u16,
 }
 
 #[derive(Default, Deserialize)]
@@ -184,6 +216,7 @@ pub(in super::super) struct Crises {
     pub(in super::super) heavy_from: u8,
     /// What they think of whoever they make their peace with.
     pub(in super::super) peace: i8,
+    pub(in super::super) mark: Scar,
     /// The first that fits is what happens: anyone can go through the last. `endings` is what comes
     /// in place of one collapse too many.
     pub(in super::super) order: Vec<Crisis>,
@@ -278,7 +311,7 @@ pub(super) fn level(name: &str) -> Option<Level> {
         .or_else(|| feeling().map(Level::Felt))
 }
 
-fn tilts(field: &str, raw: BTreeMap<String, i32>) -> Result<Tilts, String> {
+pub(super) fn tilts(field: &str, raw: BTreeMap<String, i32>) -> Result<Tilts, String> {
     raw.into_iter()
         .map(|(name, weight)| {
             let activity = activity(&name).ok_or(format!("{field}.{name}: no such activity"))?;
@@ -302,6 +335,18 @@ pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
     }
     if raw.peace < 1 {
         return Err("crises.peace: at least 1".into());
+    }
+    let mark = raw.mark;
+    if mark.most > raw.base
+        || mark.collapse > mark.most
+        || mark.blow_percent > 100
+        || mark.heavier > 200
+        || mark.hardened >= 100
+    {
+        return Err("crises.mark: no more than there is to lose".into());
+    }
+    if mark.calm_weeks == 0 || mark.calm == 0 || mark.dear < mark.calm {
+        return Err("crises.mark: calm gives it back, and somebody dear sooner".into());
     }
     let keys = Crisis::ALL.map(Crisis::key);
     let mut kinds = Vec::with_capacity(keys.len());
@@ -373,6 +418,16 @@ pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
         devout_from: raw.devout_from,
         heavy_from: raw.heavy_from,
         peace: raw.peace,
+        mark: Scar {
+            collapse: mark.collapse,
+            most: mark.most,
+            blow_percent: mark.blow_percent,
+            heavier: mark.heavier,
+            hardened: mark.hardened,
+            calm_weeks: mark.calm_weeks,
+            calm: mark.calm,
+            dear: mark.dear,
+        },
         order,
         endings,
         kinds,

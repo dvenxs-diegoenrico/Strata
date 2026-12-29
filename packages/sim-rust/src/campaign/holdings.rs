@@ -13,6 +13,7 @@ use std::sync::OnceLock;
 
 mod choices;
 mod estate;
+mod felt;
 mod fields;
 mod homes;
 mod rent;

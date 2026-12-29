@@ -295,22 +295,21 @@ fn the_first_patient_lived_the_epidemic_as_the_town_did() {
     assert_eq!(pushed(Disposition::Devotion, true), None);
 }
 
-/// A crisis is known by what the chronicle says of it, long after another has taken its place.
+/// A crisis is known by the mark it was told with, whatever its words, and long after another has
+/// taken its place.
 #[test]
 fn a_crisis_can_be_told_from_a_change() {
     let mut world = island(1_100);
     let person = neighbours(&world, 0, 1)[0];
-    let kind = |world: &World, event| world.campaign().unwrap().crisis_told(world, event);
-    for (text, crisis) in [
-        ("se vino abajo.", Some(Crisis::Collapse)),
-        ("se volvió hacia Dios.", Some(Crisis::TurnToGod)),
-        ("se endureció por dentro.", Some(Crisis::Hardening)),
-        ("se ha vuelto más valiente.", None),
-    ] {
-        let event = tell(&mut world, EventKind::Feeling, 0, &[person]);
-        let text = format!("{} {text}", name(&world, person));
-        campaign(&mut world).events[event].text = text;
-        assert_eq!(kind(&world, event), crisis);
-    }
-    assert_eq!(kind(&world, usize::MAX), None);
+    let campaign = campaign(&mut world);
+    let mut told =
+        |news: InnerNews| campaign.tell_inner(news, (0, &[person]), None, "Lo que sea.".into());
+    let first = told(InnerNews::Crisis(Crisis::Collapse));
+    let second = told(InnerNews::Crisis(Crisis::Hardening));
+    let others = [InnerNews::Change, InnerNews::Mourning, InnerNews::Stayed].map(&mut told);
+    assert_eq!(campaign.crisis_told(first), Some(Crisis::Collapse));
+    assert_eq!(campaign.crisis_told(second), Some(Crisis::Hardening));
+    assert_eq!(others.map(|event| campaign.crisis_told(event)), [None; 3]);
+    assert_eq!(campaign.inner_news(others[1]), Some(InnerNews::Mourning));
+    assert_eq!(campaign.inner_news(usize::MAX), None);
 }

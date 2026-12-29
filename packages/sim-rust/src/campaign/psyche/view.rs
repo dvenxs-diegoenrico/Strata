@@ -35,6 +35,13 @@ impl Coping {
     }
 }
 
+impl Extreme {
+    /// «encierro en el duelo».
+    pub fn name(self) -> &'static str {
+        &sight().extremes[self as usize]
+    }
+}
+
 impl Crisis {
     /// «derrumbe».
     pub fn name(self) -> &'static str {
@@ -79,6 +86,19 @@ pub struct MemoryLine {
     pub event: Option<usize>,
 }
 
+/// Whom they mourn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MourningLine {
+    pub dead: usize,
+    /// Whole years since.
+    pub years: u32,
+    /// It is lifting, and what began to lift it, when it was a long one that something lifted.
+    pub lifting: bool,
+    pub since: Option<usize>,
+    /// What it has come to, and the event that told it.
+    pub extreme: Option<(Extreme, usize)>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MindView {
     /// The strongest first.
@@ -92,6 +112,10 @@ pub struct MindView {
     /// How far they are from who they were born, the furthest first, and of what they remember what
     /// pushed that way the most, if they may know it.
     pub changes: Vec<(Disposition, i16, Option<usize>)>,
+    /// The loss they are in, unless they hold up.
+    pub mourning: Option<MourningLine>,
+    /// They can bear no more and have nobody.
+    pub alone: bool,
     /// Two things that pull them apart; true when the first is winning.
     pub pull: Option<(&'static str, &'static str, bool)>,
     /// The heaviest first.
@@ -109,6 +133,8 @@ impl Campaign {
         let (mind, sight) = (self.mind(person)?, sight());
         let words = sight.lines(world.alive(person));
         let grown = world.try_person(person)?.age(world.month()) >= sight.character_from;
+        // The page of the dead stays as they left it.
+        let until = self.lives[person].died_day.unwrap_or(self.day);
         let load = match mind.stress {
             stress if stress < sight.load[0] => Load::Low,
             stress if stress < sight.load[1] => Load::Mid,
@@ -169,6 +195,8 @@ impl Campaign {
                     (side, by, pushed.and_then(|event| self.known(person, event)))
                 })
                 .collect(),
+            mourning: mind.grief_in_course(until).map(|grief| grief.line(until)),
+            alone: mind.alone_since.is_some(),
             pull: mind.torn().filter(|_| grown),
             memories: self.recollections(world, person, &memories),
         })
@@ -230,11 +258,7 @@ impl Campaign {
                 role: memory.role,
                 proud,
                 betrayed: memory.dear.is_some(),
-                first: (1..u8::MAX).contains(&memory.apart)
-                    || !mind.memories.iter().any(|other| {
-                        (other.kind, other.feeling) == (memory.kind, memory.feeling)
-                            && other.event < memory.event
-                    }),
+                first: memory.first,
                 times: 1,
                 age,
                 born: mind.born,

@@ -18,7 +18,10 @@ use super::*;
 mod appraise;
 mod character;
 mod crises;
+mod extremes;
+mod lately;
 mod memory;
+mod mourning;
 mod reach;
 mod rules;
 mod stress;
@@ -27,14 +30,18 @@ mod tests;
 mod ties;
 mod told;
 mod view;
+mod worst;
+mod wrongs;
 use character::birth_character;
-pub use crises::Crisis;
+pub use crises::{Crisis, InnerNews};
+pub use extremes::Extreme;
+pub use mourning::MourningTotals;
 use reach::Role;
 use rules::rules;
 pub use stress::Coping;
 pub(super) use stress::{laid_low, BARRED};
 pub use told::{MindPart, Told};
-pub use view::{Again, FeelingLine, Load, MemoryLine, MindView};
+pub use view::{Again, FeelingLine, Load, MemoryLine, MindView, MourningLine};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -180,6 +187,8 @@ pub struct Memory {
     reopened: Option<u32>,
     latest: Latest,
     then: Then,
+    /// They remembered no other of the kind when it came, or it stood out among them.
+    first: bool,
 }
 
 impl Memory {
@@ -248,6 +257,10 @@ pub struct Mind {
     /// (`Mind::tally`).
     wounds: u128,
     names: u8,
+    /// Those close to them they have lost of late, or still mourn.
+    griefs: Vec<mourning::Grief>,
+    /// Since when they can bear no more and have nobody (`worst.rs`).
+    alone_since: Option<u32>,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
@@ -271,6 +284,8 @@ impl Mind {
             memories: Vec::new(),
             wounds: 0,
             names: 0,
+            griefs: Vec::new(),
+            alone_since: None,
             reasons: Vec::new(),
             told: 0,
             habits: appraise::Habits::default(),
@@ -292,10 +307,15 @@ pub(super) struct Psyche {
     /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
     /// By event: those it befell though it names nobody. Only for events not judged yet, too.
-    unnamed: BTreeMap<usize, Vec<usize>>,
+    unnamed: BTreeMap<usize, (Vec<usize>, Vec<usize>)>,
     /// By person and whom they think of: their opinion before the change that took it over the line
     /// of a friend or a rival. Only until the day is judged, too.
     before: BTreeMap<(usize, usize), i8>,
+    mourning: MourningTotals,
+    /// By event: what each `EventKind::Feeling` told, marked where it is told.
+    news: BTreeMap<usize, InnerNews>,
+    /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
+    partings: Vec<(usize, usize)>,
     /// Every tone ever given, for the test of the places that give them.
     #[cfg(test)]
     given: Vec<(usize, i8)>,

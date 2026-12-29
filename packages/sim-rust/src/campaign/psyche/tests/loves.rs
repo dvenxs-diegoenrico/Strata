@@ -4,7 +4,7 @@ use super::memory::weights;
 use super::*;
 
 /// A couple who share a home, and another of the house.
-fn couple(world: &mut World) -> [usize; 3] {
+pub(super) fn couple(world: &mut World) -> [usize; 3] {
     let first = neighbours(world, 0, 1)[0];
     let home = world.campaign().unwrap().lives[first].household;
     let members = world.campaign().unwrap().homes[home].members.clone();
@@ -175,14 +175,14 @@ fn a_change_names_the_partner_who_died() {
 }
 
 /// Someone's temper at birth, which says how a love bends them.
-fn born(world: &mut World, person: usize, temper: &[(Disposition, u8)]) {
+pub(super) fn born(world: &mut World, person: usize, temper: &[(Disposition, u8)]) {
     for &(side, level) in temper {
         campaign(world).psyche.minds[person].born[side as usize] = level;
     }
 }
 
 /// How far each disposition of someone who stood at 128 has gone.
-fn bent(world: &World, person: usize) -> impl Fn(Disposition) -> i32 {
+pub(super) fn bent(world: &World, person: usize) -> impl Fn(Disposition) -> i32 {
     let now = mind(world, person).character;
     move |side| i32::from(now[side as usize]) - 128
 }
@@ -196,7 +196,7 @@ fn size(world: &World, person: usize) -> i32 {
         .sum()
 }
 
-fn is_born(world: &mut World, mother: usize, father: usize, child: usize) {
+pub(super) fn is_born(world: &mut World, mother: usize, father: usize, child: usize) {
     for parent in [mother, father] {
         campaign(world).lives[parent].children.push(child);
     }
@@ -205,7 +205,7 @@ fn is_born(world: &mut World, mother: usize, father: usize, child: usize) {
     campaign(world).day += 1;
 }
 
-fn wed(world: &mut World, couple: [usize; 2]) {
+pub(super) fn wed(world: &mut World, couple: [usize; 2]) {
     tell(world, EventKind::Marriage, 0, &couple);
     day_ends(world);
     campaign(world).day += 1;
@@ -408,6 +408,36 @@ fn a_friend_made_in_a_hard_time_changes_who_they_are() {
     assert!(courage > 0);
     let [.., pride] = after(40, &[(Pride, 170)]);
     assert!(pride < 0, "they needed somebody");
+}
+
+/// Somebody who comes when things are bad changes whom they comfort, each in their way.
+#[test]
+fn being_comforted_changes_who_they_are() {
+    use Disposition::{Belonging, Pride, Trust};
+    let after = |tone: i8, temper: &[(Disposition, u8)]| {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 2);
+        aged(&mut world, people[1], 30);
+        born(&mut world, people[1], temper);
+        let talk = tell(&mut world, EventKind::Talk, 0, &people);
+        campaign(&mut world).psyche_tone(talk, tone);
+        day_ends(&mut world);
+        // Whoever comforts is not the one it changes.
+        assert_eq!(Disposition::ALL.map(bent(&world, people[0])), [0; 12]);
+        [Trust, Belonging, Pride].map(bent(&world, people[1]))
+    };
+    let [warm, wary, proud] = [
+        &[(Belonging, 170)][..],
+        &[(Belonging, 80), (Trust, 80)],
+        &[(Pride, 180)],
+    ]
+    .map(|temper| after(1, temper));
+    assert!(warm[1] >= 5, "they come closer: {warm:?}");
+    // They trust, and would rather not have needed it.
+    assert!(wary[0] > 0 && wary[1] <= -5, "{wary:?}");
+    assert!(proud[2] <= -5, "they needed somebody: {proud:?}");
+    // Whoever is put off gets none of it.
+    assert!(after(-1, &[(Belonging, 170)])[1] <= 0);
 }
 
 /// A partner's rise is theirs too, or stings; a partner's disgrace brings them closer, or not.

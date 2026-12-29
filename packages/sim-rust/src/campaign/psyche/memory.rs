@@ -7,11 +7,11 @@ use super::*;
 /// Why a person thinks what they do of another: what moved their opinion the most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Reason {
-    peer: usize,
-    event: usize,
-    change: u8,
+    pub(super) peer: usize,
+    pub(super) event: usize,
+    pub(super) change: u8,
     /// Whether it was for the worse.
-    ill: bool,
+    pub(super) ill: bool,
 }
 
 impl Psyche {
@@ -87,15 +87,17 @@ impl Campaign {
     }
 
     /// Keeps a judgement strong enough to be remembered, and says what it weighs in them and whether
-    /// it only renewed what they remembered; one that finds no room leaves its mark all the same. Another of the same
-    /// kind and feeling renews the memory there is, unless one of them is laid at someone's door and
-    /// the other is not, or at someone else's, or stands apart. It keeps the event it began with, and
-    /// the latest that was theirs to feel (`own`), not a stranger's.
+    /// it only renewed what they remembered. One that finds no room leaves its mark all the same the
+    /// first of the `times` they live it, and from then on what a renewed memory would. Another of
+    /// the same kind and feeling renews the memory there is, unless one of them is laid at someone's
+    /// door and the other is not, or at someone else's, or stands apart: that is only renewed by
+    /// what they were the same in. It keeps the event it began with, and the latest that was theirs
+    /// to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
         judgement: &Appraised,
-        (role, then): (Role, Then),
-        own: bool,
+        (role, then, first): (Role, Then, bool),
+        (own, times): (bool, u8),
         age: impl Fn() -> u32,
     ) -> Option<(u32, bool)> {
         let tuning = &rules().memory;
@@ -130,14 +132,21 @@ impl Campaign {
             memory.kind == kind
                 && memory.feeling == judgement.feeling
                 && memory.apart == judgement.apart
+                && (memory.apart == 0 || memory.role == role)
                 && named(memory.blame) == named(judgement.blame)
         }) {
-            memory.weight = memory.weight.saturating_add(more as u8);
+            // What they had come to terms with comes back as heavy as this, and only if this is
+            // enough to be remembered by itself.
+            let back = memory.settled && own && weight >= tuning.keep_from;
+            memory.weight = if back {
+                weight
+            } else {
+                memory.weight.saturating_add(more as u8)
+            };
             memory.dear = memory.dear.or(judgement.dear);
             if own {
                 memory.latest = latest;
-                // Come back to them, it is as any other.
-                memory.settled = false;
+                memory.settled &= !back;
             }
             memory.formative |= for_life(memory.weight, &age);
             mind.make_room();
@@ -153,6 +162,7 @@ impl Campaign {
                 .min_by_key(|&i| memories[i].weight);
             match faint.filter(|&i| memories[i].weight < weight) {
                 Some(faint) => memories.remove(faint),
+                None if times > 1 => return Some((more, true)),
                 None => return Some((weight.into(), false)),
             };
         }
@@ -173,6 +183,7 @@ impl Campaign {
             reopened: None,
             latest,
             then,
+            first,
         });
         mind.make_room();
         mind.tally();
@@ -198,8 +209,8 @@ impl Campaign {
         self.give_reason(judgement.person, peer, judgement.event, signed);
     }
 
-    /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
-    /// something moved it more.
+    /// `event` has moved what a person thinks of `peer` by `change`: the reason for it, unless
+    /// something moved it more and to the side it is on.
     pub(in super::super) fn give_reason(
         &mut self,
         person: usize,
@@ -207,6 +218,9 @@ impl Campaign {
         event: usize,
         change: i8,
     ) {
+        let opinion = self.opinion(person, peer).unwrap_or(0);
+        // A peace does not say why they think ill of them again.
+        let turned = |known: &Reason| !known.ill && change < 0 && opinion < 0;
         let reasons = &mut self.psyche.minds[person].reasons;
         let reason = Reason {
             peer,
@@ -215,7 +229,7 @@ impl Campaign {
             ill: change < 0,
         };
         match reasons.iter_mut().find(|known| known.peer == peer) {
-            Some(known) if known.change < reason.change => *known = reason,
+            Some(known) if known.change < reason.change || turned(known) => *known = reason,
             Some(_) => {}
             None => reasons.push(reason),
         }
@@ -237,7 +251,7 @@ impl Campaign {
         self.move_opinion(person, peer, change.clamp(0, 127) as i8);
         let reasons = &mut self.psyche.minds[person].reasons;
         reasons.retain(|reason| reason.peer != peer);
-        self.give_reason(person, peer, event, i8::MAX);
+        self.give_reason(person, peer, event, change.clamp(0, 127) as i8);
     }
 
     /// What somebody did that moved this person's opinion of them the most, if it was for the worse.
@@ -257,13 +271,14 @@ impl Mind {
     }
 
     /// Only so many memories are for life, or a long one would have no place for what comes next:
-    /// past that the lightest is a memory like any other again. Not what marked them as a child.
+    /// past that the lightest is a memory like any other again. Not what marked them as a child, nor
+    /// what they have sworn, or they could swear it twice.
     fn make_room(&mut self) {
         let lasting = |memory: &&mut Memory| memory.formative;
         while self.memories.iter_mut().filter(lasting).count() > rules().memory.most_for_life {
             let grown = self.memories.iter_mut().filter(lasting);
             let Some(lightest) = grown
-                .filter(|memory| !memory.young)
+                .filter(|memory| !memory.young && !memory.sworn)
                 .min_by_key(|memory| memory.weight)
             else {
                 return;

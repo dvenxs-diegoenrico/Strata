@@ -652,7 +652,7 @@ pub struct Metrics {
     pub population: u64,
     pub births: u64,
     pub deaths: u64,
-    pub deaths_by_cause: [u64; 7],
+    pub deaths_by_cause: [u64; 8],
     pub gini_permille: u64,
     pub top10_percent: u64,
     pub median_wealth: u64,

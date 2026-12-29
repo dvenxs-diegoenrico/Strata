@@ -32,6 +32,8 @@ pub(super) fn mourner(world: &mut World) -> (usize, usize, usize) {
     make(world, person, Disposition::Discipline, 200);
     let grief = (Feeling::Grief, 200, Blame::Nobody, Role::Household);
     let loss = burden(world, person, EventKind::Death, &[], grief);
+    // Long enough ago to leave place for something else.
+    campaign(world).day += DAYS_PER_YEAR;
     (person, other, loss)
 }
 
@@ -40,7 +42,7 @@ pub(super) fn breaks(world: &mut World, person: usize) -> (Crisis, usize, Vec<us
     carry(world, person, 1_000);
     week(world, person);
     let (kind, event) = crisis(world, person).expect("a crisis");
-    let said = world.campaign().unwrap().crisis_told(world, event.id);
+    let said = world.campaign().unwrap().crisis_told(event.id);
     assert_eq!(said, Some(kind), "{}", event.text);
     (kind, event.cause.unwrap(), event.actors[1..].to_vec())
 }
@@ -62,7 +64,13 @@ const WRONG: (EventKind, Feeling, u8) = (EventKind::Justice, Feeling::Anger, 60)
 fn wronged(world: &mut World, person: usize, other: usize) -> usize {
     let (kind, feeling, weight) = WRONG;
     let how = (feeling, weight, Blame::Person(other), Role::Other);
-    burden(world, person, kind, &[other, person], how)
+    let wrong = burden(world, person, kind, &[other, person], how);
+    let text = format!(
+        "La guardia sorprendió a {}.",
+        super::view::name(world, other)
+    );
+    campaign(world).events[wrong].text = text;
+    wrong
 }
 
 #[test]
@@ -100,6 +108,92 @@ fn the_proud_swear_against_who_wronged_them_over_a_heavier_grief() {
             let campaign = world.campaign().unwrap();
             assert_eq!(campaign.opinion(person, foe), Some(-100));
             assert_eq!(campaign.opinion_reason(person, foe), Some(wrong));
+        }
+    }
+}
+
+/// While a loss is fresh there is no place for less: neither for a grudge nor for an ambition. And
+/// a trifle that is all but forgotten is nothing to swear over, however old the loss.
+#[test]
+fn nothing_small_outranks_a_fresh_loss() {
+    let keep = rules().memory.keep_from;
+    for (weight, fresh, expected) in [
+        (keep, 0, true),
+        (keep - 1, 0, false),
+        (120, 110, true),
+        (120, 130, false),
+    ] {
+        for crisis in [Crisis::Vow, Crisis::GivingUp] {
+            let mut world = island(1_100);
+            let (person, foe, _) = mourner(&mut world);
+            if crisis == Crisis::Vow {
+                wronged(&mut world, person, foe);
+                make(&mut world, person, Disposition::Pride, 255);
+                feel(&mut world, person, Feeling::Anger, 200);
+            } else {
+                let shame = (Feeling::Shame, 60, Blame::Myself, Role::Subject);
+                burden(&mut world, person, EventKind::Career, &[person], shame);
+                make(&mut world, person, Disposition::Ambition, 200);
+            }
+            campaign(&mut world).psyche.minds[person].memories[1].weight = weight;
+            if fresh > 0 {
+                let grief = (Feeling::Grief, fresh, Blame::Nobody, Role::Partner);
+                burden(&mut world, person, EventKind::Death, &[], grief);
+            }
+            let (kind, ..) = breaks(&mut world, person);
+            assert_eq!(kind == crisis, expected, "{crisis:?} {weight} {fresh}");
+        }
+    }
+}
+
+/// The guards' sentence does not say who was robbed: the vow comes from the suspicion, which does.
+/// With nothing that names them, nobody swears, for whoever reads it could not tell why.
+#[test]
+fn a_vow_comes_from_what_names_who_it_is_against() {
+    // The sentence may name one of the two, and the suspicion both.
+    for (named, fined) in [(true, false), (true, true), (false, false)] {
+        let mut world = island(1_100);
+        let (person, robbed, _) = mourner(&mut world);
+        make(&mut world, person, Disposition::Pride, 255);
+        feel(&mut world, person, Feeling::Anger, 255);
+        let mut say = |kind, actors: &[usize], cause, text: String| {
+            campaign(&mut world).event_add(kind, Some(0), actors, cause, text)
+        };
+        let theft = say(EventKind::Crime, &[person, robbed], None, "Un robo.".into());
+        let fine = say(
+            EventKind::Justice,
+            &[person, robbed],
+            Some(theft),
+            "La guardia le impuso una multa.".into(),
+        );
+        let robbed_name = super::view::name(&world, robbed);
+        if fined {
+            campaign(&mut world).events[fine].text = format!("Una multa a {robbed_name}.");
+        }
+        // Somebody whose number only begins like theirs is somebody else.
+        let who = if named {
+            robbed_name.clone()
+        } else {
+            format!("{robbed_name}0")
+        };
+        let suspect = super::view::name(&world, person);
+        let suspicion = campaign(&mut world).event_add(
+            EventKind::Rumor,
+            Some(0),
+            &[robbed, person],
+            Some(theft),
+            format!("{who} sospecha de {suspect} por el hurto."),
+        );
+        let how = (Feeling::Anger, 60, Blame::Person(robbed), Role::Subject);
+        burden(&mut world, person, EventKind::Justice, &[], how);
+        let memory = &mut campaign(&mut world).psyche.minds[person].memories[1];
+        (memory.event, memory.latest.event) = (fine, fine);
+        let (kind, cause, with) = breaks(&mut world, person);
+        assert_eq!(kind == Crisis::Vow, named, "{kind:?}");
+        if named {
+            assert_eq!((cause, with), (suspicion, vec![robbed]));
+            let campaign = world.campaign().unwrap();
+            assert_eq!(campaign.opinion_reason(person, robbed), Some(suspicion));
         }
     }
 }
@@ -237,7 +331,7 @@ fn peace_is_made_with_who_is_there_to_make_it() {
 
 #[test]
 fn the_ambitious_give_up_what_they_failed_at() {
-    use EventKind::{Career, Politics, Rumor};
+    use EventKind::{Career, Default, Justice, Politics, Rumor};
     use Feeling::{Anger, Shame};
     let least = at(Crisis::GivingUp, Disposition::Ambition);
     let years = rules().crises.kinds[Crisis::GivingUp as usize].from_age as i32;
@@ -252,7 +346,24 @@ fn the_ambitious_give_up_what_they_failed_at() {
             Role::Subject,
             Crisis::GivingUp,
         ),
-        (least, years, Rumor, Shame, Role::Subject, Crisis::GivingUp),
+        (
+            least,
+            years,
+            Justice,
+            Shame,
+            Role::Subject,
+            Crisis::GivingUp,
+        ),
+        (
+            least,
+            years,
+            Default,
+            Shame,
+            Role::Subject,
+            Crisis::GivingUp,
+        ),
+        // What is said of them in the street is no failure of theirs.
+        (least, years, Rumor, Shame, Role::Subject, Crisis::Collapse),
         (
             least - 1,
             years,
@@ -282,7 +393,8 @@ fn the_ambitious_give_up_what_they_failed_at() {
     ] {
         let mut world = island(1_100);
         let (person, _, loss) = mourner(&mut world);
-        aged(&mut world, person, age);
+        // The year they have mourned is one more.
+        aged(&mut world, person, age - 1);
         make(&mut world, person, Disposition::Ambition, ambition);
         let how = (feeling, 60, Blame::Nobody, role);
         let failure = burden(&mut world, person, kind, &[person], how);

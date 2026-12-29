@@ -145,8 +145,8 @@ pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
-    Again, Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine,
-    Mind, MindPart, MindView, Told,
+    Again, Blame, Coping, Crisis, Disposition, Extreme, Feeling, FeelingLine, InnerNews, Load,
+    Memory, MemoryLine, Mind, MindPart, MindView, MourningLine, MourningTotals, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
@@ -1454,6 +1454,7 @@ impl Campaign {
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);
+        self.psyche_partings(world);
         self.psyche_evening(world);
     }
 

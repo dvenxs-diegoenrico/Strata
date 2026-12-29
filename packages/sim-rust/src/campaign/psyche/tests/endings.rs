@@ -82,6 +82,8 @@ fn the_same_burdens_never_break_them_again_and_a_new_loss_can() {
         let (person, _) = collapsed_twice(&mut world);
         assert_eq!(breaks(&mut world, person).0, Crisis::Acceptance);
         assert!(!breaks_again(&mut world, person));
+        // What the collapses took is given back (`tests/mourning.rs`).
+        campaign(&mut world).psyche.minds[person].fall.worn = 0;
         (world, person)
     };
     let heavy = rules().crises.heavy_from;
@@ -94,9 +96,11 @@ fn the_same_burdens_never_break_them_again_and_a_new_loss_can() {
             // It is the new one that breaks them, not the older and heavier.
             assert_eq!(crisis(&world, person).unwrap().1.cause, Some(loss));
             assert!(mind(&world, person).memories.iter().all(|m| m.settled));
-            // Brought down once more since they learned to live with it, they bear the next.
-            burden(&mut world, person, EventKind::Death, &[], grief);
-            assert!(!breaks_again(&mut world, person));
+            // And so does the next: only what they had come to terms with is behind them.
+            let next = burden(&mut world, person, EventKind::Death, &[], grief);
+            assert!(breaks_again(&mut world, person));
+            let (_, told) = crisis(&world, person).unwrap();
+            assert_eq!(told.cause, Some(next));
         }
     }
     // A loss that did not break them within the year is one more they live with.
@@ -116,6 +120,44 @@ fn the_same_burdens_never_break_them_again_and_a_new_loss_can() {
     dies(&mut world, mate, DeathCause::OldAge, None);
     day_ends(&mut world);
     assert!(breaks_again(&mut world, person));
+}
+
+/// A home is a home: the second to die in one counts, though they were used to it and thought
+/// nothing much of them. A second friend does not.
+#[test]
+fn a_second_death_at_home_is_a_heavy_blow() {
+    for (at_home, broken) in [(true, true), (false, false)] {
+        let mut world = island(1_100);
+        let (person, _) = collapsed_twice(&mut world);
+        let dead = if at_home {
+            housemate(&world, person)
+        } else {
+            let friend = neighbours(&world, 0, 9)[8];
+            campaign(&mut world).lives[person].opinions = vec![(friend, 60)];
+            friend
+        };
+        assert_eq!(breaks(&mut world, person).0, Crisis::Acceptance);
+        campaign(&mut world).day += LATER;
+        let role = if at_home {
+            Role::Household
+        } else {
+            Role::Friend
+        };
+        let death = tell(&mut world, EventKind::Death, 0, &[dead]);
+        let entry = world.campaign().unwrap().entry(death).unwrap();
+        let mind = &mut campaign(&mut world).psyche.minds[person];
+        mind.grow_used(entry, role);
+        dies(&mut world, dead, DeathCause::OldAge, None);
+        day_ends(&mut world);
+        let last = &mind_of(&world, person).latest;
+        assert!(last.amount < rules().crises.heavy_from, "{}", last.amount);
+        assert_eq!(breaks_again(&mut world, person), broken);
+    }
+}
+
+/// Their last memory.
+fn mind_of(world: &World, person: usize) -> &Memory {
+    mind(world, person).memories.last().unwrap()
 }
 
 /// Struck anew, it is another story: they collapse over that, and not over what they knew.

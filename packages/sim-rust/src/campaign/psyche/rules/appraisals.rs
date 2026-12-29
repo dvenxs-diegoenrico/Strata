@@ -9,8 +9,9 @@ use std::collections::BTreeMap;
 /// How often an event of a kind can come before it no longer matters how many more it does
 /// (`appraise::Habits`).
 pub(in super::super) const USED: u8 = 15;
-/// How many kinds of event the data may judge: each person counts them all (`Mind::habits`).
-pub(in super::super) const MOST_KINDS: usize = 28;
+/// How many kinds of event the data may judge, with the tones that are counted apart: each person
+/// counts them all (`Mind::habits`).
+pub(in super::super) const MOST_KINDS: usize = 34;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 
@@ -40,6 +41,9 @@ pub(super) struct RawEntry {
     thanks: bool,
     #[serde(default)]
     last_answers: bool,
+    /// Nobody gets used to it with other news of the kind, but only with more of the same.
+    #[serde(default)]
+    counted_apart: bool,
     #[serde(default)]
     if_cause: BTreeMap<String, Vec<String>>,
     reach: BTreeMap<String, RawEffect>,
@@ -141,7 +145,7 @@ pub(in super::super) struct Effect {
 pub(in super::super) struct Entry {
     pub(in super::super) kind: EventKind,
     /// 0 for the kinds that are always the same sort of news; 2 and -2 are a second sort of good
-    /// and of bad news of the same kind, and 3 and -3 a third.
+    /// and of bad news of the same kind, 3 and -3 a third, and -4 a fourth of bad.
     pub(in super::super) tone: i8,
     pub(in super::super) subject: Subject,
     pub(in super::super) thanks: bool,
@@ -195,12 +199,12 @@ pub(super) fn tuning(raw: &RawTuning) -> Result<Tuning, String> {
 
 pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
     let mut entries: Vec<Entry> = Vec::with_capacity(raw.len());
-    let mut kinds: Vec<EventKind> = Vec::new();
+    let mut kinds: Vec<(EventKind, Option<i8>)> = Vec::new();
     for row in raw {
         let field = format!("appraisals.{}", row.kind);
         let kind = event_kind(&row.kind).ok_or(format!("{field}: no such kind of event"))?;
-        if !(-3..=3).contains(&row.tone) {
-            return Err(format!("{field}.tone: from -3 to 3"));
+        if !(-5..=4).contains(&row.tone) {
+            return Err(format!("{field}.tone: from -5 to 4"));
         }
         if entries.iter().any(|e| e.kind == kind && e.tone == row.tone) {
             return Err(format!("{field}: listed twice"));
@@ -229,8 +233,9 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
                 .ok_or(format!("{field}: no such role"))?;
             reach[role as usize] = Some(effect(&field, raw)?);
         }
-        let habit = kinds.iter().position(|k| *k == kind).unwrap_or_else(|| {
-            kinds.push(kind);
+        let counted = (kind, row.counted_apart.then_some(row.tone));
+        let habit = kinds.iter().position(|k| *k == counted).unwrap_or_else(|| {
+            kinds.push(counted);
             kinds.len() - 1
         });
         entries.push(Entry {
