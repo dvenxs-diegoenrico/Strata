@@ -748,7 +748,7 @@ impl Country {
 /// they had.
 fn posted(
     errand: Errand,
-    trade: Trade,
+    (trade, era): (Trade, u8),
     id: usize,
     hall: Point,
     door: Point,
@@ -770,6 +770,9 @@ fn posted(
         Some(place) => (stand(place), act),
         None => (errand, Act::Plain),
     };
+    // A tool that is swung, or a rod or a machine that is held.
+    let swung = kit::callings::dress(trade, era).is_some_and(|dress| !dress.carries);
+    let by_hand = if swung { Act::Craft } else { Act::Plain };
     let angle = angle_of(id);
     let edge = crate::dressing::PLAZA_EDGE;
     let by_the_hall = |facing| Errand::Stay {
@@ -784,10 +787,10 @@ fn posted(
     };
     match trade {
         Trade::Herd => on_the_land(land.grass, Act::Plain),
-        Trade::Fish => on_the_land(land.shore, Act::Craft),
+        Trade::Fish => on_the_land(land.shore, by_hand),
         Trade::Sailor => on_the_land(land.shore, Act::Plain),
-        Trade::Forest => on_the_land(land.woods, Act::Craft),
-        Trade::Mine => on_the_land(land.rock, Act::Craft),
+        Trade::Forest => on_the_land(land.woods, by_hand),
+        Trade::Mine => on_the_land(land.rock, by_hand),
         Trade::Clerk | Trade::Judge => (by_the_hall(hall), Act::Read),
         Trade::Politics => (by_the_hall(around(hall, edge, angle)), Act::Preach),
         // From door to door with the town's business.
@@ -1041,7 +1044,14 @@ pub fn plans(world: &World, places: &Places, per_town: usize) -> Vec<Plan> {
             let ordinary = life.condition.is_none() && !life.received_ration && life.hunger < 40;
             let at_work = matches!(life.activity, Activity::Work | Activity::Thrift);
             let (errand, act) = if ordinary && at_work && kit.trade.is_calling() {
-                posted(errand, kit.trade, id, hall, door, &places.country[town])
+                posted(
+                    errand,
+                    (kit.trade, kit.era),
+                    id,
+                    hall,
+                    door,
+                    &places.country[town],
+                )
             } else if ordinary {
                 enliven(
                     errand,
@@ -2366,7 +2376,7 @@ mod tests {
                 .into_iter()
                 .filter(|t| t.is_calling() && *t != Trade::Farm)
             {
-                let (errand, _) = posted(home, trade, 7, hall, door, &country);
+                let (errand, _) = posted(home, (trade, AGRARIAN), 7, hall, door, &country);
                 let on_the_land = matches!(
                     trade,
                     Trade::Herd | Trade::Fish | Trade::Forest | Trade::Mine | Trade::Sailor

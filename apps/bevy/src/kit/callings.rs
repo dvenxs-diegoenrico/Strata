@@ -196,18 +196,18 @@ pub(crate) fn dress(trade: Trade, era: u8) -> Option<Dress> {
         ],
         Trade::Fish => [
             bears(tools::spear, 5.9, &[Net, Band("cloth_undyed_dark")]),
-            works(tools::rod, 5.0, &[Net]).hat(Hat::Straw, "thatch_mid"),
-            works(tools::rod, 5.0, &[Net])
+            bears(tools::rod, 5.0, &[Net]).hat(Hat::Straw, "thatch_mid"),
+            bears(tools::rod, 5.0, &[Net])
                 .hat(Hat::Brim, "pale_gold")
                 .apron("pale_gold"),
-            works(tools::rod, 5.0, &[Net])
+            bears(tools::rod, 5.0, &[Net])
                 .hat(Hat::Beret, "cloth_indigo_dark")
                 .apron("pale_gold"),
-            works(tools::rod, 5.0, &[Net, Float("cloth_madder")]).hat(Hat::Beret, "cloth_madder"),
-            works(tools::rod, 5.0, &[Net])
+            bears(tools::rod, 5.0, &[Net, Float("cloth_madder")]).hat(Hat::Beret, "cloth_madder"),
+            bears(tools::rod, 5.0, &[Net])
                 .hat(Hat::Beret, "bone")
                 .apron("pale_gold"),
-            works(tools::rod, 5.0, &[Net, Float("pale_gold")]),
+            bears(tools::rod, 5.0, &[Net, Float("pale_gold")]),
         ],
         Trade::Forest => [
             works(tools::axe, 5.0, &[Belts("wood_dark")]).hat(Hat::Hood, "wood_mid"),
