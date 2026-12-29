@@ -30,6 +30,18 @@ pub enum Gesture {
     Eat,
     Grieve,
     Argue,
+    /// A hand on the shoulder of whoever is before them.
+    Reach,
+    /// Leaning to an ear with a hand by the mouth.
+    Whisper,
+    /// Asking for something, hands together and head low.
+    Plead,
+    /// Holding out a few flowers.
+    Woo,
+    /// On the knees with a ring.
+    Propose,
+    /// Arms crossed and the face turned away.
+    Sulk,
     Cheer,
     Pray,
     Read,
@@ -50,6 +62,7 @@ pub enum Gesture {
     SitEat,
     SitRead,
     SitTalk,
+    SitGrieve,
     /// Sitting with the head down over nothing to eat.
     SitHungry,
 }
@@ -59,10 +72,13 @@ impl Gesture {
     fn rate(self) -> f32 {
         match self {
             Self::Stand => 0.0,
-            Self::Idle | Self::Rest | Self::Sit | Self::SitHungry => 1.5,
+            Self::Sulk | Self::Propose | Self::Idle | Self::Rest | Self::Sit | Self::SitHungry => {
+                1.5
+            }
             Self::Read | Self::SitRead | Self::Pray => 2.0,
             Self::Sleep | Self::Ail | Self::Listen => 3.0,
-            Self::Grieve => 4.0,
+            Self::Reach | Self::Whisper | Self::Plead | Self::Woo => 3.0,
+            Self::Grieve | Self::SitGrieve => 4.0,
             Self::Eat | Self::SitEat | Self::Buy | Self::Talk | Self::SitTalk | Self::Preach => 5.0,
             Self::Argue => 9.0,
             Self::Cheer | Self::Work | Self::Ply | Self::Walk | Self::Carry => 12.0,
@@ -109,6 +125,12 @@ impl Gesture {
             Self::Eat => gestures::eating(step),
             Self::Grieve => gestures::grieving(step),
             Self::Argue => gestures::arguing(step),
+            Self::Reach => gestures::consoling(step),
+            Self::Whisper => gestures::whispering(step),
+            Self::Plead => gestures::pleading(step),
+            Self::Woo => gestures::courting(step),
+            Self::Propose => gestures::proposing(step),
+            Self::Sulk => gestures::sulking(step),
             Self::Cheer => gestures::celebrating(step),
             Self::Pray => gestures::praying(step),
             Self::Read => gestures::reading(step),
@@ -134,6 +156,7 @@ impl Gesture {
                 ..gestures::reading(step)
             }),
             Self::SitTalk => seated(speech),
+            Self::SitGrieve => seated(gestures::grieving(step)),
             Self::SitHungry => seated(Pose {
                 bow: 0.2,
                 nod: [0.3, 0.32, 0.34, 0.34, 0.32, 0.3][part],
@@ -146,7 +169,12 @@ impl Gesture {
     fn seated(self) -> bool {
         matches!(
             self,
-            Self::Sit | Self::SitEat | Self::SitRead | Self::SitTalk | Self::SitHungry
+            Self::Sit
+                | Self::SitEat
+                | Self::SitRead
+                | Self::SitTalk
+                | Self::SitGrieve
+                | Self::SitHungry
         )
     }
 }

@@ -31,6 +31,7 @@ mod act;
 mod caption;
 pub mod choice;
 pub mod coffer;
+pub mod company;
 pub mod farewell;
 pub mod furniture;
 pub mod ground;
@@ -125,6 +126,8 @@ pub struct Stage {
     tales: (Option<u32>, Vec<Story>),
     /// The card that is open, or has just been answered.
     question: Option<choice::Question>,
+    /// What the player is about to do, or has just done, with someone the life knows.
+    company: company::Company,
     /// The town's page from the field to the table is open: only its scenes take turns.
     pantry: bool,
     /// Who the start menu has put on, and in which scene (`cover`).
@@ -341,6 +344,7 @@ fn open_and_close(
         stage.reel.clear();
         stage.tales = default();
         stage.question = None;
+        stage.company = default();
         stage.on = None;
         stage.held = false;
         stage.seen = None;
@@ -646,6 +650,9 @@ fn direct_life(
     let Some(seen) = Seen::of(isle, who) else {
         return;
     };
+    if company::direct(stage, &seen, view, pointed, passed, library) {
+        return;
+    }
     if choice::direct_year(stage, &seen, view, pointed, passed, library) {
         return;
     }

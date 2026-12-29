@@ -46,6 +46,71 @@ pub fn arguing(step: u32) -> Pose {
     }
 }
 
+/// A hand on somebody's shoulder, with the head bent to them, and a pat now and then.
+pub fn consoling(step: u32) -> Pose {
+    Pose {
+        arms: Arms::Reach,
+        swing: held(step, [0.0, 0.0, 0.0, 0.5, 0.0, 0.5]),
+        bow: 0.1,
+        nod: held(step, [0.14, 0.2, 0.2, 0.18, 0.14, 0.1]),
+        ..Pose::REST
+    }
+}
+
+/// Close to an ear with a hand by the mouth, and a look round for whoever may hear.
+pub fn whispering(step: u32) -> Pose {
+    Pose {
+        arms: Arms::Cup,
+        bow: held(step, [0.16, 0.2, 0.18, 0.2, 0.06, 0.06]),
+        nod: held(step, [0.02, 0.08, 0.02, 0.08, 0.0, 0.0]),
+        look: held(step, [0.0, 0.0, 0.0, 0.0, 0.5, -0.4]),
+        ..Pose::REST
+    }
+}
+
+/// Asking for something: the hands together, the head low and a look up to see how it goes.
+pub fn pleading(step: u32) -> Pose {
+    Pose {
+        arms: Arms::Pray,
+        bow: held(step, [0.12, 0.16, 0.2, 0.2, 0.14, 0.12]),
+        nod: held(step, [0.2, 0.24, 0.24, 0.1, -0.06, -0.06]),
+        ..Pose::REST
+    }
+}
+
+/// A few flowers held out, and the eyes down on them out of shyness.
+pub fn courting(step: u32) -> Pose {
+    Pose {
+        arms: Arms::Posy,
+        bow: held(step, [0.0, 0.06, 0.1, 0.1, 0.06, 0.0]),
+        nod: held(step, [0.0, 0.0, 0.18, 0.18, 0.0, 0.0]),
+        look: held(step, [0.0, 0.0, 0.22, 0.22, 0.0, 0.0]),
+        ..Pose::REST
+    }
+}
+
+/// On the knees, looking up, with a ring held out.
+pub fn proposing(step: u32) -> Pose {
+    Pose {
+        kneel: true,
+        arms: Arms::Offer,
+        bow: held(step, [0.0, 0.03, 0.06, 0.06, 0.03, 0.0]),
+        nod: held(step, [-0.22, -0.2, -0.16, -0.16, -0.2, -0.22]),
+        ..Pose::REST
+    }
+}
+
+/// Arms crossed, stiff, the face turned away; a glance back to see whether they are still there.
+pub fn sulking(step: u32) -> Pose {
+    Pose {
+        arms: Arms::Hug,
+        bow: -0.05,
+        nod: held(step, [-0.06, -0.06, -0.06, -0.02, -0.02, -0.06]),
+        look: held(step, [0.35, 0.35, 0.35, -0.3, -0.3, 0.35]),
+        ..Pose::REST
+    }
+}
+
 /// Up in the air with both arms thrown high, and down with bent back to jump again.
 pub fn celebrating(step: u32) -> Pose {
     Pose {
@@ -267,10 +332,16 @@ mod tests {
     #[test]
     fn no_gesture_is_a_statue_and_none_jumps_at_the_end_of_its_loop() {
         type Gesture = fn(u32) -> Pose;
-        let all: [(&str, Gesture); 10] = [
+        let all: [(&str, Gesture); 16] = [
             ("eating", eating),
             ("grieving", grieving),
             ("arguing", arguing),
+            ("consoling", consoling),
+            ("whispering", whispering),
+            ("pleading", pleading),
+            ("courting", courting),
+            ("proposing", proposing),
+            ("sulking", sulking),
             ("celebrating", celebrating),
             ("praying", praying),
             ("reading", reading),
