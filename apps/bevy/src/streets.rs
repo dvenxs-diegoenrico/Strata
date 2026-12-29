@@ -9,10 +9,10 @@ use strata_sim::terrain::Terrain;
 
 use crate::camera::Orbit;
 use crate::coarse::{coarse, tier, TIERS};
-use crate::kit::motion;
-use crate::library::{Cast, Copy, Library, A_DRAWING};
+use crate::kit::{self, motion, stages};
+use crate::library::{Cast, Copy, Gaze, Library, A_DRAWING};
 use crate::relief::ReliefMesh;
-use crate::scenery::{self, Building, Point, Stock};
+use crate::scenery::{self, Aged, Building, Point, Stock};
 use crate::sim::Sim;
 use crate::{Matte, Paints, Shown, Towns};
 
@@ -37,7 +37,68 @@ struct Street {
     buildings: Vec<Building>,
     pieces: Vec<Piece>,
     cast: Cast,
+    /// What moves on the roofs, and the dust of the works.
+    lively: Cast,
+    /// The homes that have just gone up a stage, by their piece, and for how many drawings.
+    rising: Vec<(usize, u32)>,
 }
+
+/// How many drawings a home takes to settle after it goes up a stage.
+const SETTLES: u32 = motion::STEPS;
+
+/// How tall a home that went up a stage stands, against itself, `n` drawings later: it is
+/// pressed down, springs over its height and comes to rest.
+fn settling(n: u32) -> f32 {
+    if n >= SETTLES {
+        return 1.0;
+    }
+    let t = n as f32 / SETTLES as f32;
+    1.0 - 0.22 * (-4.0 * t).exp() * (t * 11.0).cos()
+}
+
+/// How far up a home is, if it is one being built or lived in.
+fn part(building: &Building) -> Option<u8> {
+    match building.aged {
+        Aged::Kept { part, .. } => Some(part),
+        _ => None,
+    }
+}
+
+/// What turns or flies on a roof: the town's colors on its hall, and a weathercock on some of the
+/// houses of the eras of pitched roofs. Only a finished building that somebody keeps has one.
+fn on_the_roof(building: &Building) -> Option<&'static str> {
+    if part(building)? < stages::PARTS {
+        return None;
+    }
+    if !building.founded {
+        return Some("prop_flag");
+    }
+    let pitched = [
+        "building_house",
+        "building_townhouse",
+        "building_house_brick",
+    ];
+    let lot = building.at[0].to_bits() ^ building.at[2].to_bits().rotate_left(9);
+    let one_in_six = lot.wrapping_mul(0x9E37_79B1) >> 16;
+    (pitched.contains(&building.model) && one_in_six.is_multiple_of(6)).then_some("prop_vane")
+}
+
+/// The highest point of a shape: the middle of its ridge, or of its top.
+fn crest(mesh: &ReliefMesh) -> Point {
+    let top = kit::bounds(mesh).1[1];
+    let high = mesh.positions.iter().filter(|p| p[1] > top - 0.002);
+    let (mut sum, mut count) = ([0.0; 2], 0.0_f32);
+    for p in high {
+        sum = [sum[0] + p[0], sum[1] + p[2]];
+        count += 1.0;
+    }
+    let count = count.max(1.0);
+    [sum[0] / count, top - 0.002, sum[1] / count]
+}
+
+/// Marks what moves on the roofs of a town.
+#[derive(Component, Clone)]
+pub struct Stirring;
 
 /// What is shown of every town, and what it was last worked out from.
 #[derive(Default)]
@@ -65,6 +126,50 @@ impl Workshop<'_> {
         let away = self.eye.distance(Vec3::from_array(piece.floor));
         let sizes = away / (SIDE * piece.building.size);
         tier(LINES, sizes, Some(piece.tier))
+    }
+
+    /// A small thing that moves, at a drawing of its loop.
+    fn lively(&mut self, model: &'static str, step: u32) -> Handle<Mesh> {
+        let stock = &mut self.stock;
+        let shape = self
+            .library
+            .shape(self.meshes, &format!("lively/{model}/{step}"), || {
+                stock
+                    .get_life(model, "", &[], Some(step), (stages::PARTS, 0))
+                    .clone()
+            });
+        shape.unwrap_or_default()
+    }
+
+    /// What moves in a town near the eye: roofs, and the dust round what goes up.
+    fn stir(&mut self, street: &Street, gaze: &Gaze, step: u32) -> Vec<Copy> {
+        let mut out = Vec::new();
+        for (n, piece) in street.pieces.iter().enumerate() {
+            let building = &piece.building;
+            if piece.ground || !gaze.holds(piece.floor) {
+                continue;
+            }
+            if let Some(model) = on_the_roof(building) {
+                let [x, y, z] = crest(building.drawn(&mut self.stock)).map(|v| v * building.size);
+                let (sin, cos) = building.yaw.sin_cos();
+                // Turned as `Copy::at` turns the building under it.
+                let floor = piece.floor;
+                let at = [
+                    floor[0] + x * cos - z * sin,
+                    floor[1] + y,
+                    floor[2] + x * sin + z * cos,
+                ];
+                // No two houses' cocks swing together.
+                let shape = self.lively(model, (step + n as u32 * 5) % motion::STEPS);
+                // A little over true size, or it would be lost among the roofs.
+                out.push(Copy::at(shape, at, 0.0, 1.4));
+            }
+            if let Some((_, age)) = street.rising.iter().find(|(at, _)| *at == n) {
+                let shape = self.lively("disaster_dust", (*age).min(motion::STEPS - 1));
+                out.push(Copy::at(shape, piece.floor, 0.0, building.size));
+            }
+        }
+        out
     }
 
     fn drawing(&mut self, piece: &Piece) -> Handle<Mesh> {
@@ -151,6 +256,8 @@ pub(crate) fn show_towns(
         kept.shown = None;
         for street in &mut kept.streets {
             street.cast.clear(&mut commands);
+            street.lively.clear(&mut commands);
+            street.rising.clear();
             street.pieces.clear();
             street.buildings.clear();
         }
@@ -172,6 +279,7 @@ pub(crate) fn show_towns(
         eye: orbit.transform().translation,
     };
     let had = workshop.library.len();
+    let gaze = Gaze::of(orbit);
     for (town, street) in kept.streets.iter_mut().enumerate() {
         // The camera came nearer or went away: some of the town is drawn in another detail.
         for (n, piece) in street.pieces.iter_mut().enumerate() {
@@ -185,6 +293,20 @@ pub(crate) fn show_towns(
                 street.cast.redraw(&mut commands, n, shape);
             }
         }
+        for k in 0..street.rising.len() {
+            let (n, age) = &mut street.rising[k];
+            *age += 1;
+            if let (Some(piece), Some(shown)) = (street.pieces.get(*n), street.cast.shown(*n)) {
+                let mut copy = place(piece, shown.shape.clone());
+                copy.place.scale.y *= settling(*age);
+                street.cast.put(&mut commands, &Towns, &matte.0, *n, copy);
+            }
+        }
+        street.rising.retain(|(_, age)| *age < SETTLES);
+        let lively = workshop.stir(street, &gaze, step);
+        street
+            .lively
+            .show(&mut commands, &Stirring, &matte.0, lively);
         if !changed {
             continue;
         }
@@ -194,6 +316,16 @@ pub(crate) fn show_towns(
             continue;
         }
         street.pieces = workshop.pieces(&now, &street.pieces);
+        // A home that went up a stage since it was last drawn settles; a new island only appears.
+        street.rising.clear();
+        for (n, piece) in street.pieces.iter().enumerate() {
+            let now = &piece.building;
+            let before = street.buildings.iter().find(|had| had.at == now.at);
+            let rose = before.is_some_and(|had| part(had) < part(now) && part(had).is_some());
+            if rose && !piece.ground && gaze.holds(piece.floor) {
+                street.rising.push((n, 0));
+            }
+        }
         let copies = street.pieces.iter().map(|piece| {
             let shape = workshop.drawing(piece);
             place(piece, shape)
@@ -209,6 +341,42 @@ mod tests {
     use crate::palette::Palette;
     use crate::scenery::Lot;
     use std::collections::{BTreeMap, BTreeSet};
+
+    #[test]
+    fn a_home_that_goes_up_a_stage_settles_and_comes_to_rest() {
+        assert!(settling(0) < 0.85);
+        let most = (0..SETTLES).map(settling).fold(0.0, f32::max);
+        assert!((1.01..1.15).contains(&most), "{most}");
+        assert_eq!(settling(SETTLES), 1.0);
+        assert!((settling(SETTLES - 1) - 1.0).abs() < 0.03);
+    }
+
+    #[test]
+    fn only_a_finished_and_kept_building_has_something_on_its_roof() {
+        let sim = Sim::new(42);
+        let world = sim.world();
+        let terrain = world.campaign().unwrap().terrain();
+        let climate = crate::seasons::Climate::of(world);
+        let houses = scenery::Houses::of(world);
+        let mut halls = 0;
+        for town in 0..terrain.towns.len() {
+            let tiles = scenery::building_tiles(terrain, &climate, town);
+            for building in scenery::buildings(terrain, &climate, &houses, town, &tiles) {
+                halls += usize::from(on_the_roof(&building) == Some("prop_flag"));
+                let empty = Building {
+                    aged: Aged::Left { decay: 1, wear: 1 },
+                    ..building
+                };
+                assert_eq!(on_the_roof(&empty), None);
+                let rising = Building {
+                    aged: Aged::Kept { part: 2, wear: 0 },
+                    ..building
+                };
+                assert_eq!(on_the_roof(&rising), None);
+            }
+        }
+        assert_eq!(halls, terrain.towns.len());
+    }
 
     #[test]
     fn homes_in_the_same_state_share_a_drawing_and_a_change_touches_one_town() {

@@ -135,6 +135,16 @@ pub const MODELS: &[Model] = &[
         build: public_scale,
     },
     Model {
+        id: "prop_flag",
+        nombre: "Bandera del ayuntamiento",
+        build: flag,
+    },
+    Model {
+        id: "prop_vane",
+        nombre: "Veleta",
+        build: vane,
+    },
+    Model {
         id: "prop_stele",
         nombre: "Estela escrita",
         build: stele,
@@ -2245,4 +2255,74 @@ fn gaslamp(b: &mut Builder) {
     b.cone([waver, 0.108, 0.0], 0.005, 0.014, 4, flame, 0.3);
     b.cone([0.0, 0.129, 0.0], 0.017, 0.012, 4, iron, FRAC_PI_4);
     b.beam([0.0, 0.141, 0.0], [0.0, 0.15, 0.0], 0.003, iron);
+}
+/// The flag over a town hall: a pole with a brass knob and a cloth that the wind runs through,
+/// stiff at the pole and loose at its end.
+fn flag(b: &mut Builder) {
+    const CUTS: usize = 6;
+    let (pole, knob) = (b.color("wood_dark"), b.color("brass"));
+    let (cloth, band) = (b.color("cloth_madder"), b.color("cloth_ochre"));
+    b.beam([0.0; 3], [0.0, 0.098, 0.0], 0.0032, pole);
+    ball(b, [0.0, 0.1, 0.0], [0.0034; 3], 0.0, [knob; 3]);
+    let phase = b.phase();
+    let edge = |n: usize| -> [f32; 3] {
+        let u = n as f32 / CUTS as f32;
+        let ripple = ((phase - u * 0.9) * TAU).sin();
+        [
+            0.002 + 0.058 * u,
+            0.094 - 0.012 * u * u + 0.004 * u * ripple,
+            0.011 * u * ripple,
+        ]
+    };
+    for n in 0..CUTS {
+        let (p, q) = (edge(n), edge(n + 1));
+        for (from, to, color) in [
+            (0.0, 0.012, cloth),
+            (0.012, 0.024, band),
+            (0.024, 0.036, cloth),
+        ] {
+            let down = |p: Point, by: f32| [p[0], p[1] - by, p[2]];
+            card(
+                b,
+                &[down(p, from), down(q, from), down(q, to), down(p, to)],
+                color,
+            );
+        }
+    }
+}
+
+/// A weathercock: it swings to every gust and never comes to rest.
+fn vane(b: &mut Builder) {
+    let (iron, gilt) = (b.color("warm_charcoal"), b.color("brass"));
+    b.beam([0.0; 3], [0.0, 0.036, 0.0], 0.0026, iron);
+    let turn = 0.45 * b.wave(0.0) + 0.16 * (b.phase() * 2.0 * TAU).sin();
+    let (sin, cos) = turn.sin_cos();
+    let at = |x: f32, y: f32| [x * cos, y, -x * sin];
+    b.beam(at(-0.02, 0.031), at(0.022, 0.031), 0.0024, iron);
+    card(
+        b,
+        &[at(0.028, 0.031), at(0.018, 0.0365), at(0.018, 0.0255)],
+        gilt,
+    );
+    // The cock: breast, tail and comb.
+    card(
+        b,
+        &[
+            at(-0.006, 0.033),
+            at(0.006, 0.033),
+            at(0.009, 0.046),
+            at(-0.002, 0.04),
+        ],
+        gilt,
+    );
+    card(
+        b,
+        &[
+            at(-0.006, 0.033),
+            at(-0.002, 0.04),
+            at(-0.016, 0.048),
+            at(-0.018, 0.036),
+        ],
+        gilt,
+    );
 }

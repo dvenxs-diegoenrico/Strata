@@ -19,6 +19,7 @@ pub mod cover;
 pub mod crisis;
 pub mod deeds;
 pub mod dressing;
+pub mod drift;
 pub mod ending;
 pub mod entries;
 pub mod game;
@@ -177,11 +178,11 @@ impl Plugin for StrataPlugin {
                         streets::show_towns,
                         camera::control_orbit.run_if(game::free_view),
                         keep_focus_on_ground,
-                        woods::show_woods,
+                        (woods::show_woods, drift::show_drift).chain(),
                         people::show_people,
                         (hud::update_status, hud::update_legend),
                         hud::draw_time,
-                        panels::draw_panels,
+                        (panels::draw_panels, panels::slide_in).chain(),
                         plan::mark_tiles,
                         game::draw_title,
                         preview::draw_preview,
