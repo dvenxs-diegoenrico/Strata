@@ -1314,6 +1314,7 @@ pub(crate) fn flank(b: &mut Builder, x: f32, z: [f32; 2], y: [f32; 2], facing: f
 pub(crate) fn door(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32, color: Color) {
     let [x, y] = at;
     let (w, h) = (size[0] / 2.0, size[1]);
+    b.doorway(x, y, size[0], size[1], z);
     let (frame, seam, handle) = (b.tint(color), b.shade(color), b.color("brass"));
     let rim = (size[0] * 0.12).clamp(0.003, 0.008);
     front(b, [x - w - rim, x + w + rim], [y, y + h + rim], z, frame);

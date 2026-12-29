@@ -470,6 +470,19 @@ pub(crate) struct Builder<'a> {
     /// Which drawing of its loop a model of the kit is asked for (`kit::motion::STEPS` to a
     /// loop), or `None` for the model at rest. Models that move read it; the rest ignore it.
     pub(crate) step: Option<u32>,
+    /// The doors of the model, as they were drawn: for whoever shuts them (`openings`).
+    pub(crate) doors: Vec<Doorway>,
+}
+
+/// A door on a front wall that faces +z: the middle of its sill, its size and how far out the
+/// wall stands, at the model's own scale.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Doorway {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub z: f32,
 }
 
 pub(crate) fn sub(a: Point, b: Point) -> Point {
@@ -500,7 +513,19 @@ impl<'a> Builder<'a> {
             palette,
             missing: Default::default(),
             step: None,
+            doors: Vec::new(),
         }
+    }
+
+    /// Notes that there is a door here (`at` the x and y of its sill).
+    pub(crate) fn doorway(&mut self, x: f32, y: f32, width: f32, height: f32, z: f32) {
+        self.doors.push(Doorway {
+            x,
+            y,
+            width,
+            height,
+            z,
+        });
     }
 
     /// A fresh builder with the same palette and at the same drawing of the loop: for a model

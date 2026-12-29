@@ -29,9 +29,13 @@ use std::collections::BTreeMap;
 pub const WATERMILL: &str = "agriculture.watermill";
 pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
+/// From parchment and ink on there are books to keep, so a town has a library while it holds it
+/// (`data/world/letters.json`). Whoever says where people go to read asks the same.
+pub const LIBRARY: &str = "letters.parchment";
 
 /// Working buildings with something that moves, redrawn at every step of the loop.
-pub const MOVING: [&str; 13] = [
+pub const MOVING: [&str; 14] = [
+    "building_library",
     "building_bakery",
     "building_brewery",
     "building_mill",
@@ -91,6 +95,8 @@ pub struct Yard {
     pub mill: bool,
     /// The town holds the schools technique.
     pub school: bool,
+    /// The town keeps books (`LIBRARY`).
+    pub library: bool,
     /// The town holds navigation charts: a lighthouse on its coast, if it has one.
     pub lighthouse: bool,
     /// Which buildings of `WORKS` the town's techniques have raised, a bit each.
@@ -118,6 +124,7 @@ impl Yard {
         sacks: MAX_SACKS,
         mill: true,
         school: true,
+        library: true,
         lighthouse: true,
         works: (1 << WORKS.len()) - 1,
         bakery: true,
@@ -137,6 +144,7 @@ impl Yard {
             (self.watchtower, "building_watchtower"),
             (self.mill, "building_mill"),
             (self.school, "building_school"),
+            (self.library, "building_library"),
             (self.bakery, "building_bakery"),
             (self.brewery, "building_brewery"),
         ]
@@ -350,6 +358,7 @@ impl Yards {
                 yard.still = WorkshopKind::ALL.map(|kind| !campaign.shop_works(town, kind));
             }
             yard.school = held.contains(&SCHOOLS);
+            yard.library = held.contains(&LIBRARY);
             yard.lighthouse = held.contains(&CHARTS);
             yard.works = works_of(&held);
             if let Some(month) = month {
@@ -707,7 +716,7 @@ mod tests {
     #[test]
     fn yards_name_models_that_exist_and_a_site_is_a_building_site_until_its_day() {
         assert!(Yard::default().models().is_empty());
-        assert_eq!(Yard::FULL.models().len(), 9 + WORKS.len());
+        assert_eq!(Yard::FULL.models().len(), 10 + WORKS.len());
         assert!(find("building_lighthouse").is_some());
         // The techniques the yard reads are ones the simulation has.
         for id in [WATERMILL, SCHOOLS, CHARTS] {
@@ -1068,6 +1077,25 @@ mod tests {
         let palette = Palette::load().unwrap();
         let oven = kit::find("building_bakery").unwrap();
         assert!(motion::moves(oven, &palette), "its oven smokes");
+    }
+
+    /// Books are kept from the day a town makes parchment, and only while it still does.
+    #[test]
+    fn a_town_has_a_library_while_it_holds_parchment() {
+        assert!(strata_sim::campaign::technique_ids().contains(&LIBRARY));
+        let mut world = crate::sim::Sim::new(42);
+        assert!(Yards::of(world.world()).towns.iter().all(|y| !y.library));
+        world.skip_days(20 * 336);
+        let now = Yards::of(world.world());
+        let campaign = world.world().campaign().unwrap();
+        let mut some = false;
+        for town in 0..world.world().town_count() {
+            let held = campaign.techniques(town).contains(&LIBRARY);
+            assert_eq!(now.towns[town].library, held, "town {town}");
+            assert_eq!(now.towns[town].models().contains(&"building_library"), held);
+            some |= held;
+        }
+        assert!(some, "no town has books after twenty years");
     }
 
     #[test]
