@@ -20,7 +20,7 @@ fn all_five_are_in_the_game_and_in_all() {
     for options in [CampaignOptions::GAME, CampaignOptions::ALL] {
         assert!(options.choices && options.surprises && options.promotions);
         assert!(options.childhood && options.childhood_surprises);
-        assert!(!options.psyche);
+        assert!(options.psyche);
     }
 }
 

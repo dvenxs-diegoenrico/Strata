@@ -19,8 +19,6 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
-    pub mind: bool,
     /// People also follow the ladders of the land and of the posts of a town (`--carreras`).
     pub careers: bool,
 }
@@ -29,7 +27,6 @@ pub struct Extras {
 /// game keeps the length it was started with.
 fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
-        psyche: extras.mind,
         land: extras.careers,
         offices: extras.careers,
         ..CampaignOptions::GAME

@@ -90,11 +90,9 @@ fn with_word(bytes: &[u8], at: usize, value: u32) -> Vec<u8> {
 }
 
 #[test]
-fn the_layer_is_off_in_the_game_and_in_all() {
-    const { assert!(!CampaignOptions::GAME.psyche && !CampaignOptions::ALL.psyche) };
+fn the_layer_is_in_the_game_and_in_all() {
+    const { assert!(CampaignOptions::GAME.psyche && CampaignOptions::ALL.psyche) };
     let world = new_game(1, CampaignOptions::GAME);
-    assert!(!world.campaign().unwrap().psyche_enabled());
-    let world = new_game(1, ON);
     assert!(world.campaign().unwrap().psyche_enabled());
 }
 

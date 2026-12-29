@@ -284,6 +284,7 @@ impl CampaignOptions {
         childhood_surprises: true,
         holdings: true,
         posts: true,
+        psyche: true,
         ties: true,
         ..Self::NONE
     };

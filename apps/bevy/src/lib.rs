@@ -81,8 +81,6 @@ pub struct StrataPlugin {
     pub seed: u32,
     /// Open on the start menu, as the game does. Tests and captures start on the island.
     pub title: bool,
-    /// New games have an inner life for everyone (`--mente`).
-    pub mind: bool,
     /// New games open the ladders of the land and of the posts of a town (`--carreras`).
     pub careers: bool,
 }
@@ -92,7 +90,6 @@ impl Default for StrataPlugin {
         Self {
             seed: SEED,
             title: false,
-            mind: false,
             careers: false,
         }
     }
@@ -107,7 +104,6 @@ impl Plugin for StrataPlugin {
         let sim = Sim::with(
             self.seed,
             sim::Extras {
-                mind: self.mind,
                 careers: self.careers,
             },
         );

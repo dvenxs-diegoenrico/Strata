@@ -20,10 +20,10 @@
 //! makes its flour, bread and beer).
 //! `--carreras` starts games where people also follow the ladders of the land and of the posts of a
 //! town: shepherds, miners, judges, soldiers... (off by default).
-//! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
-//! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
+//! Everyone has an inner life too, with a tab in the sheet of the life you follow: a capture's `--panel`
+//! also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
-//! `mente:dilema`.
+//! `mente:dilema`. `--mente`, which used to turn that on, is accepted and does nothing too.
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
 //! `alzamiento`, or a family moving house is half way (`mudanza`), and turns the view there; `--luego` then lives some days more.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
@@ -188,14 +188,11 @@ fn main() -> AppExit {
         args.retain(|arg| arg != flag);
         args.len() < before
     };
-    // Every new game asks the followed life: old commands that ask for it still work.
+    // Every new game has both: old commands that ask for them still work.
     given("--decisiones");
-    let (mind, careers) = (given("--mente"), given("--carreras"));
+    given("--mente");
+    let careers = given("--carreras");
     let capture = match capture_from_args(args) {
-        Ok(Some(capture)) if capture.mind.is_some() && !mind => {
-            eprintln!("Strata: --panel mente va con --mente");
-            std::process::exit(2);
-        }
         Ok(capture) => capture,
         Err(message) => {
             eprintln!("Strata: {message}");
@@ -556,7 +553,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--mente] [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
