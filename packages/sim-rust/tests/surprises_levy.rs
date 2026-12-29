@@ -83,9 +83,10 @@ fn books(world: &World) -> impl PartialEq + std::fmt::Debug {
 
 #[test]
 fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
-    let mut chances = 0;
-    // On island 1 the saver comes to rule a town, and a ruler who is followed waits for the player.
-    for seed in 2..=3 {
+    let (mut chances, mut islands) = (0, 0);
+    // A ruler who is followed waits for the player's orders, so the islands where the saver comes to
+    // rule a town, even for a while, are passed over.
+    for seed in 1..=12 {
         let (mut seat, id) = savers(seed);
         let mut none = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON);
         while none.tick() < seat.tick() {
@@ -94,15 +95,24 @@ fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
         for kind in MomentKind::ALL {
             seat.delegate(id, kind, true).unwrap();
         }
+        let mut ruled = false;
         for _ in 0..10 * YEAR {
             seat.advance_day();
             none.advance_day();
             assert!(seat.moment(id).is_none());
+            ruled |= rules(&seat, id);
         }
-        assert!(!rules(&seat, id), "seed {seed}: the saver came to rule");
+        if ruled {
+            continue;
+        }
         assert_eq!(books(&seat), books(&none), "seed {seed}");
         chances += seat.campaign().unwrap().choice_totals().asked[LEVY];
+        islands += 1;
+        if islands == 2 {
+            break;
+        }
     }
+    assert_eq!(islands, 2, "on too many islands the saver came to rule");
     assert!(chances > 0, "nobody could have hidden anything");
 }
 
