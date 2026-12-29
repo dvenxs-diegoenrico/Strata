@@ -131,7 +131,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if dir.y > 0.03 {
         let sheet = dir.xz / (dir.y + 0.12);
         let t = globals.time * 0.006;
-        let wisps = fbm(vec3(sheet.x * 0.9 + t, 2.0, sheet.y * 2.4));
+        let wisps = fbm(vec3(sheet.x * 0.9 - t, 2.0, sheet.y * 2.4));
         let cloud = smoothstep(0.54, 0.80, wisps) * smoothstep(0.03, 0.18, dir.y) * 0.62;
         let lamp = lights.directional_lights[0].color.rgb;
         let tint = mix(dome.shade.rgb * 0.85, lamp, 0.55) * mix(0.30, 1.0, max(day, low));

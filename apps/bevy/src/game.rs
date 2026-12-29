@@ -458,12 +458,7 @@ pub fn title_clicks(
     }
 }
 
-pub(crate) const BACK: Color = Color::srgba_u8(16, 24, 24, 242);
-pub(crate) const EDGE: Color = Color::srgb_u8(55, 72, 63);
-pub(crate) const PANEL: Color = Color::srgb_u8(24, 36, 35);
-pub(crate) const TEXT: Color = Color::srgb_u8(244, 235, 207);
-pub(crate) const MUTED: Color = Color::srgb_u8(180, 194, 176);
-pub(crate) const GOLD: Color = Color::srgb_u8(240, 190, 103);
+pub(crate) use crate::theme::{BACK, EDGE, GOLD, MUTED, PANEL, TEXT};
 
 pub(crate) fn words(
     font: &Handle<Font>,

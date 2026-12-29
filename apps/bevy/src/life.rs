@@ -1,5 +1,5 @@
 //! The small movements that make the island look lived in: smoke from the hearths of the homes
-//! people live in, the wind (which `woods` bends its plants by), the gulls and what sails. All
+//! people live in, the gulls and what sails. All
 //! advance in held drawings, twelve a second, like everything else that moves (ART_BIBLE §07),
 //! and all come from what is really there: a home that stands has a hearth, a ruin has none.
 use crate::kit::forms::LOOKS;
@@ -18,7 +18,7 @@ use crate::relief::ReliefMesh;
 use crate::scenery::{self, Builder, Point};
 use crate::seasons::{Climate, Season};
 use crate::sim::Sim;
-use crate::{Paints, Shown};
+use crate::{wind, Paints, Shown};
 
 /// One wisp of hearth smoke at one drawing of its loop, standing at the origin.
 pub fn wisp(palette: &Palette, step: u32) -> ReliefMesh {
@@ -56,19 +56,10 @@ pub fn smoke(hearths: &[(Point, usize)], season: Season) -> Vec<Wisp> {
         .filter(|&&(_, home)| lit(home, season))
         .map(|&(at, home)| Wisp {
             at,
-            yaw: home as f32 * 0.7,
+            yaw: wind::plume(home),
             late: (home * 5) as u32 % motion::STEPS,
         })
         .collect()
-}
-
-/// The hardest the wind blows, one way or the other.
-pub const GUST: f32 = 1.3;
-
-/// How hard the wind blows at a moment for a plant at `gust` along the island: a slow swell with
-/// a quicker flutter on top, never over `GUST`.
-pub fn wind(seconds: f32, gust: f32) -> f32 {
-    (seconds * 1.6 + gust).sin() + 0.3 * (seconds * 4.1 + gust * 1.7).sin()
 }
 
 /// The middle of the sea tile nearest a town's hall: where its ships put in and its gulls wheel.
@@ -510,16 +501,6 @@ mod tests {
         let late: std::collections::BTreeSet<u32> = cold.iter().map(|wisp| wisp.late).collect();
         assert!(late.len() > 3 && late.iter().all(|&late| late < motion::STEPS));
         assert!(smoke(&[], Season::Winter).is_empty());
-    }
-
-    #[test]
-    fn the_wind_stays_within_its_bounds_and_changes_with_time_and_place() {
-        for k in 0..200 {
-            let gust = wind(k as f32 * 0.13, k as f32 * 0.7);
-            assert!(gust.abs() <= GUST + 1e-5);
-        }
-        assert_ne!(wind(0.0, 0.0), wind(0.5, 0.0));
-        assert_ne!(wind(1.0, 0.0), wind(1.0, 2.0));
     }
 
     #[test]

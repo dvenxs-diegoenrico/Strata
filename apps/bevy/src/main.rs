@@ -745,13 +745,16 @@ fn capture_frame(
                 Some(seats::Act::Life(seats::life::Scene::Sickbed))
             );
             let sick = abed.then(|| seats::life::abed(sim.world())).flatten();
+            let owing = (stage.only == Some(seats::Act::Life(seats::life::Scene::Accounts)))
+                .then(|| seats::life::with_accounts(sim.world()))
+                .flatten();
             let working = capture
                 .calling
                 .and_then(|track| seats::life::of_calling(sim.world(), track));
             if capture.calling.is_some() && working.is_none() {
                 eprintln!("nadie sigue ese oficio todavía: prueba con más --dias");
             }
-            if let Some(person) = sick.or(working).or_else(|| whose.of(sim.world())) {
+            if let Some(person) = sick.or(working).or(owing).or_else(|| whose.of(sim.world())) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
                 let _ = Command::Follow(person).run(sim.world_mut());
             }

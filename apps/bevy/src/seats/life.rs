@@ -5,6 +5,7 @@
 
 use strata_sim::campaign::{Activity, Condition, WorkshopKind};
 
+use super::coffer;
 use super::pantry;
 use super::set::Set;
 use strata_sim::demo_world::World;
@@ -59,12 +60,14 @@ pub enum Scene {
     Bread,
     /// On the land or at a post of the town (`callings`).
     Calling,
+    /// What the home owes, is owed or has in the bank.
+    Accounts,
     /// The table, the hearth and whoever lives there.
     Home,
 }
 
 impl Scene {
-    pub const ALL: [Scene; 27] = [
+    pub const ALL: [Scene; 28] = [
         Self::Farewell,
         Self::Mourning,
         Self::Wedding,
@@ -91,6 +94,7 @@ impl Scene {
         Self::Brewer,
         Self::Bread,
         Self::Calling,
+        Self::Accounts,
         Self::Home,
     ];
 
@@ -123,6 +127,7 @@ impl Scene {
             Self::Brewer => "En la cervecería",
             Self::Bread => "El pan de casa",
             Self::Calling => "En su cargo",
+            Self::Accounts => "Las cuentas",
             Self::Home => "En casa",
         }
     }
@@ -156,6 +161,7 @@ impl Scene {
             Self::Brewer => "cervecero",
             Self::Bread => "pan",
             Self::Calling => "cargo",
+            Self::Accounts => "cuentas",
             Self::Home => "casa",
         }
     }
@@ -228,6 +234,9 @@ pub fn reel(seen: &Seen) -> Vec<Scene> {
     if seen.campaign.goods_enabled() {
         out.push(Scene::Bread);
     }
+    if coffer::has_accounts(seen) {
+        out.push(Scene::Accounts);
+    }
     out.push(Scene::Home);
     out
 }
@@ -240,6 +249,26 @@ pub fn abed(world: &World) -> Option<usize> {
         .chain((0..world.town_count()).flat_map(|town| world.residents(town)))
         .filter(|&id| world.person(id).died.is_none())
         .find(|&id| Ailment::of(campaign, id).is_some())
+}
+
+/// Someone grown whose home has the most to do with loans or a bank: for captures.
+pub fn with_accounts(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let weight = |id: usize| {
+        let home = campaign.life(id)?.household;
+        let (owes, owed) = (
+            campaign.household_debt(home),
+            campaign.household_claims(home),
+        );
+        let all = owes * 2 + owed + campaign.household_deposit(home);
+        (all > 0).then_some((all, std::cmp::Reverse(id)))
+    };
+    (0..world.town_count())
+        .flat_map(|town| world.residents(town))
+        .filter(|&id| world.person(id).age(world.month()) >= 18)
+        .filter_map(weight)
+        .max()
+        .map(|(_, id)| id.0)
 }
 
 /// Someone grown who follows a ladder, in the first town that has them: for captures.
@@ -279,6 +308,7 @@ pub fn set(seen: &Seen, scene: Scene) -> Set {
         Scene::Baker => pantry::shop(seen, WorkshopKind::Bakery, Some(seen.id), None),
         Scene::Brewer => pantry::shop(seen, WorkshopKind::Brewery, Some(seen.id), None),
         Scene::Bread => pantry::bread(seen),
+        Scene::Accounts => coffer::accounts(seen),
         Scene::Calling => callings::scene(seen, seen.trade(seen.id)),
     }
 }
@@ -354,6 +384,7 @@ pub fn caption(seen: &Seen, scene: Scene) -> String {
         Scene::Baker => shop(seen, WorkshopKind::Bakery),
         Scene::Brewer => shop(seen, WorkshopKind::Brewery),
         Scene::Bread => pantry::bread_caption(seen),
+        Scene::Accounts => coffer::accounts_caption(seen),
         Scene::Calling => format!("{me} {}.", callings::does(seen.trade(seen.id))),
     }
 }

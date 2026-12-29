@@ -14,7 +14,7 @@ use crate::library::{Cast, Copy, Gaze, Library, A_DRAWING};
 use crate::relief::ReliefMesh;
 use crate::scenery::{self, Aged, Building, Point, Stock};
 use crate::sim::Sim;
-use crate::{Matte, Paints, Shown, Towns};
+use crate::{wind, Matte, Paints, Shown, Towns};
 
 /// How many times its own size away from the eye a building is drawn coarser, and with how many
 /// cells along its longest side: under fourteen art pixels from end to end, and under six.
@@ -162,7 +162,12 @@ impl Workshop<'_> {
                 // No two houses' cocks swing together.
                 let shape = self.lively(model, (step + n as u32 * 5) % motion::STEPS);
                 // A little over true size, or it would be lost among the roofs.
-                out.push(Copy::at(shape, at, 0.0, 1.4));
+                let yaw = if model == "prop_vane" {
+                    wind::against()
+                } else {
+                    wind::yaw()
+                };
+                out.push(Copy::at(shape, at, yaw, 1.4));
             }
             if let Some((_, age)) = street.rising.iter().find(|(at, _)| *at == n) {
                 let shape = self.lively("disaster_dust", (*age).min(motion::STEPS - 1));
