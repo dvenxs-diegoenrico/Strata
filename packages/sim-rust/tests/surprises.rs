@@ -152,10 +152,11 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper and ties, on in every new
-    // game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 and 14.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties and lore, on in
+    // every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14 and 15.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 14
+    const FLAGS: u32 = 1 << 15
+        | 1 << 14
         | 1 << 13
         | 1 << 11
         | 1 << 10
@@ -172,9 +173,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 15 on nobody has asked for one.
+    // From bit 16 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 15)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 16)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -341,8 +342,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    // The game this digest was taken from had no necessity, credit, drive, hands or goods: `GAME`
-    // turned them, and ties, on afterwards.
+    // The game this digest was taken from had no necessity, credit, drive, hands, goods or land and
+    // office careers: `GAME` turned them, and ties, on afterwards.
     let options = CampaignOptions {
         necessity: false,
         credit: false,
@@ -355,6 +356,9 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         ties: false,
         era_steps: false,
         holdings: false,
+        land: false,
+        offices: false,
+        lore: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);

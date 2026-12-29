@@ -183,13 +183,13 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "land",
         land,
-        "Oficios de la tierra (labranza, pastoreo, pesca, bosque, minería) según el terreno; fuera de «all» hasta calibrarla",
+        "Oficios de la tierra (labranza, pastoreo, pesca, bosque, minería) según el terreno",
         ["careers"]
     ),
     layer!(
         "offices",
         offices,
-        "Oficios del Estado y de la Fuerza (guardia, recaudación, milicia...) con plazas por pueblo; fuera de «all» hasta calibrarla",
+        "Oficios del Estado y de la Fuerza (guardia, recaudación, milicia...) con plazas por pueblo",
         ["land"]
     ),
     layer!(
@@ -420,6 +420,12 @@ pub const LAYERS: &[Layer] = &[
         "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
         ["childhood"]
     ),
+    layer!(
+        "lore",
+        lore,
+        "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
+        ["discoveries", "land"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -487,6 +493,7 @@ impl CampaignOptions {
         era_steps: false,
         holdings: false,
         ties: false,
+        lore: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -546,6 +553,9 @@ impl CampaignOptions {
         holdings: true,
         posts: true,
         ties: true,
+        land: true,
+        offices: true,
+        lore: true,
         codes: true,
         ..Self::NONE
     };

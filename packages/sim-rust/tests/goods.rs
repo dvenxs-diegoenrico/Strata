@@ -59,10 +59,14 @@ fn goods_brings_what_it_needs() {
 
 #[test]
 fn nobody_sells_anything_at_the_start() {
-    // The islands this was written on, before ties joined the game. With and without them a first good hand
-    // comes in year 10 or 11, and on a few islands some weeks before the tenth year ends.
+    // The islands this was written on, before ties and the land and office careers joined the game. Without
+    // those careers a first good hand comes in year 10 or 11, and on a few islands some weeks before the
+    // tenth year ends; with them (`lore`) towns learn sooner.
     let before = CampaignOptions {
         ties: false,
+        land: false,
+        offices: false,
+        lore: false,
         ..GOODS
     };
     for seed in 1..=4 {

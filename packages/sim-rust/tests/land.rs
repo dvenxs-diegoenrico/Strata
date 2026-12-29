@@ -5,9 +5,16 @@ use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
+/// Every rule but the careers of the land and of the town, and what they teach.
+const PLAIN: CampaignOptions = CampaignOptions {
+    land: false,
+    offices: false,
+    lore: false,
+    ..CampaignOptions::ALL
+};
 const LAND: CampaignOptions = CampaignOptions {
     land: true,
-    ..CampaignOptions::ALL
+    ..PLAIN
 };
 
 fn run(seed: u32, days: u32, options: CampaignOptions) -> World {
@@ -31,7 +38,7 @@ fn the_data_adds_five_land_ladders_after_the_base_four() {
 
 #[test]
 fn without_the_layer_a_game_only_knows_the_base_ladders() {
-    let world = run(7, 2 * DAYS, CampaignOptions::ALL);
+    let world = run(7, 2 * DAYS, PLAIN);
     let campaign = world.campaign().unwrap();
     assert!(!campaign.land_enabled());
     assert_eq!(campaign.track_total(), 4);
@@ -122,7 +129,7 @@ fn a_land_game_replays_exactly_with_a_choice_of_the_ninth_ladder() {
 
 #[test]
 fn the_layer_changes_history_only_when_it_is_on() {
-    let plain = run(9, DAYS, CampaignOptions::ALL);
+    let plain = run(9, DAYS, PLAIN);
     let land = run(9, DAYS, LAND);
     assert_ne!(
         plain.campaign().unwrap().rank_histogram().len(),

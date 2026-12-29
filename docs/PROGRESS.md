@@ -1,5 +1,41 @@
 # STRATA — progress log
 
+## Los oficios de la tierra y los cargos, encendidos: lo que enseñan (capa `lore`) (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Con esos quince oficios ninguna isla llegaba a la era eléctrica en un siglo (entrada de abajo): el saber de los pueblos solo contaba artesanía, comercio y fe.
+El usuario pidió que enseñen también los nuevos, medir otra vez y encenderlos si las eras volvían. **Volvieron: `land`, `offices` y `lore` están en el juego y en `all`.**
+
+**Construido.** Capa `lore` (`campaign/discoveries/lore.rs`, `data/world/lore.json`; bit 15 de la segunda palabra; necesita `discoveries` y los oficios; sin dados ni monedas): la habilidad de
+labradores, pastores y pescadores suma a agricultura; la de bosque, minas y soldados, a artesanía; la de marinos, recaudadores y diplomáticos, a comercio; la de administración, judicatura
+y política, a letras. Desde ahora un cambio en sus reglas o en `lore.json` necesita su propia marca o versión.
+
+**Medido.** Los valores se ajustaron una sola vez con las semillas 1-24 y se comprobaron en 24 islas nuevas (semillas 25-48, 100 años; `docs/audit/lore_off_2026-12-29.txt` y `lore_on_2026-12-29.txt`):
+
+| | Sin los oficios | Con ellos y `lore` |
+|---|---|---|
+| Era agraria / industrial / eléctrica (año) | 15 / 47 / 69 | 14 / 38 / 75 |
+| Islas que llegan a la era eléctrica | todas | todas |
+| ... a internet / automatización / horizonte | 83 % / 17 % / 4 % | 96 % / 71 % / 42 % |
+| Muertes / de hambre (mediana) | 3 946 / 282 | 3 543 / 233 |
+| Población (mediana) | 2 897 | 2 919 |
+| Riqueza (mediana) | 1 492 | 1 137 |
+| Saben leer | 53 % | 94 % |
+| Motines / guerras (mediana) | 5 / 3 | 2 / 2 |
+| Islas que acaban en paz | 79 % | 79 % |
+
+**Lo que cambia de paso.** Las últimas eras llegan a más islas en un siglo, casi todos leen, la imprenta llega hacia el año 28 y la riqueza típica baja un cuarto. Hay más pescadores: el mar
+se cierra antes y más a menudo (67 vedas en vez de 53 en cuatro islas).
+
+**Las opciones del juego.** `--carreras` se acepta y no hace nada: apagaba los oficios si no se daba.
+
+**Pruebas movidas, sin tocar límites ni resultados congelados.** Las que piden una isla concreta la viven sin estas capas, con el motivo al lado: `economy` (las semillas 1-3), `land`, `offices`, `goods`,
+`credit`, `provision`, `story_lives`, `balance_revision`, las de sorpresas, `psyche_century` y las de `posts` y `wording`. Cuatro cambian de islas: `childhood` (semilla 6 a 5, su cabecera lo pide), `necessity`
+(de 4 a 12 islas: 82 % sobre un límite de 88), y `surprises_delegated` (6 a 5) y `surprises_levy` (1-2 a 2-3), porque en las antiguas la vida seguida llega a gobernar, y quien gobierna y es seguido
+nombra él mismo los cargos. Comprobado en 8 y 12 islas: la historia solo se separa donde pasa eso. `ecology` prueba ahora las dos partidas.
+Partida congelada nueva: `game_lore.save`.
+
+**Pendiente.** Con estos oficios y `psyche` encendida, la ira es lo más fuerte en el 40,8 % de los años de adulto (semilla 42; límite, 40 %): hay que mirarlo antes de encender `psyche`.
+
 ## Todo en movimiento (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Quien trabajaba movía siempre la misma mano arriba y abajo, los edificios acabados estaban quietos y las escenas aparecían de golpe. Solo vista:
@@ -20,7 +56,7 @@ ninguna regla cambia.
 
 ### Medido: encender los oficios de la tierra y los cargos en las partidas normales
 
-El usuario pidió encenderlos tras medir. **Se quedan apagados** porque frenan la historia. 24 islas de 100 años (semillas 1-24), reglas del juego sin y con `land,offices`
+El usuario pidió encenderlos tras medir. **Se quedaron apagados** porque frenaban la historia (encendidos después con `lore`: entrada de arriba). 24 islas de 100 años (semillas 1-24), reglas del juego sin y con `land,offices`
 (`docs/audit/careers_off_2026-12-29.txt` y `careers_on_2026-12-29.txt`):
 
 | | Sin | Con |
@@ -221,7 +257,7 @@ ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (
   política, judicatura, milicia, marinería, guardia, mercenarios y espionaje. Una sola tabla los viste de cerca y de lejos. Dieciséis útiles nuevos (`kit/gear.rs`).
 - **En el mapa cada cual va a su sitio** (`people.rs`, `posted`): el rebaño a la hierba, la pesca a la orilla, la mina a la roca, la guardia dando la vuelta a la plaza.
 - **Una escena de trabajo por oficio** (`seats/life/callings.rs`), y sus cosas en el linaje, las historias y el cambio de oficio.
-- `--carreras` empieza una partida con esos oficios; `--sigue OFICIO` hace que una captura siga a alguien.
+- `--carreras` empezaba una partida con esos oficios (hoy todas los tienen); `--sigue OFICIO` hace que una captura siga a alguien.
 - **Menos memoria.** Los dibujos de lejos de cada atuendo se hacen la primera vez que alguien lo lleva, no todos al arrancar.
 
 **Arreglado.** Los enfermos de un brote se dibujaban sanos y la ficha decía «Salud estable».
@@ -230,7 +266,7 @@ ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (
 
 **Decisiones.** En el juicio no se dice quién tiene razón, y de quien espía solo se ve que escucha.
 
-**Preguntas abiertas.** `land` y `offices` siguen apagadas en las partidas normales: estos atuendos solo se ven con `--carreras` hasta que el usuario decida
+**Resuelto el 2026-12-29** (encendidas: primera entrada). `land` y `offices` seguían apagadas en las partidas normales: estos atuendos solo se veían con `--carreras` hasta que el usuario decidiera
 encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el catálogo.
 
 
