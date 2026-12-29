@@ -40,8 +40,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         // Also on trial: being born, and what childhood leaves behind.
         childhood: extras.choices,
         childhood_surprises: extras.choices,
-        // Whom they know, and why each thinks what they do, which only the inner life keeps.
-        ties: extras.choices,
+        // Why each thinks what they do of whom they know, which only the inner life keeps.
         psyche: extras.mind || extras.choices,
         ..CampaignOptions::GAME
     };
