@@ -130,6 +130,9 @@ pub struct Draft {
     pub result: Option<(usize, u32)>,
     /// The pending decision card is on show instead of the life.
     pub card: bool,
+    /// The page of its people is on show, and whom it looks at.
+    pub people: bool,
+    pub person: Option<usize>,
     /// The page of the year is on show instead of the life.
     pub year: bool,
     /// The homes that expect a child are on show instead of the life.
@@ -172,6 +175,10 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     if let Some(card) = moment.as_ref().filter(|_| draft.card) {
         return crate::moment::sheet(world, card);
     }
+    let people = crate::people::button(world, id);
+    if draft.people && people.is_some() {
+        return crate::people::sheet(world, id, draft.person);
+    }
     let year = world.year_page(id);
     if let Some(page) = year.as_ref().filter(|_| draft.year) {
         let picks = draft.leanings.unwrap_or_else(|| crate::year::chosen(page));
@@ -189,6 +196,14 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     let health = life
         .death
         .map(|cause| format!("Falleció por {}", cause.name()))
+        .or_else(|| {
+            // What goes about the town is kept apart from an illness of one's own.
+            let case = campaign.outbreak_case(id)?;
+            Some(case.disease.map_or_else(
+                || "En cama por el brote".into(),
+                |(_, disease)| format!("En cama: {disease}"),
+            ))
+        })
         .or_else(|| life.condition.map(|condition| condition.name().into()))
         .unwrap_or_else(|| {
             if life.practitioner {
@@ -317,6 +332,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     }
     if year.is_some() {
         sheet.buttons.insert(0, ("Este año".into(), Action::Year));
+    }
+    if let Some(button) = people {
+        sheet.buttons.insert(1, button);
     }
     if card.is_some() || moment.is_some() {
         sheet

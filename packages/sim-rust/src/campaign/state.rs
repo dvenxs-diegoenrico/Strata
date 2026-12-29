@@ -200,6 +200,9 @@ pub struct CampaignOptions {
     /// Property (`data/world/holdings.json`): every field and house has an owner. Turns on `hands`,
     /// `building` and `ecology`.
     pub holdings: bool,
+    /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
+    /// warmth fades slowly, and a visit is something done together.
+    pub ties: bool,
 }
 
 impl CampaignOptions {
@@ -276,6 +279,7 @@ impl CampaignOptions {
         goods: true,
         holdings: true,
         posts: true,
+        ties: true,
         ..Self::NONE
     };
 }
@@ -580,6 +584,7 @@ impl World {
             campaign.goods.on = options.goods;
             campaign.drive_on = options.drive;
             campaign.era_steps_on = options.era_steps && options.discoveries;
+            campaign.ties.on = options.ties;
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();

@@ -112,6 +112,9 @@ pub fn sheet(world: &World, page: &YearPage, picks: u32) -> Sheet {
         Action::Run(Command::Year(page.person, 0)),
     ));
     sheet
+        .buttons
+        .extend(crate::people::button(world, page.person));
+    sheet
 }
 
 /// The picks a sheet shows, with one of them flipped.

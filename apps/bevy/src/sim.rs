@@ -19,11 +19,13 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// The followed life plans its years and is asked things, surprises and promotions
-    /// included (`--decisiones`).
+    /// The followed life plans its years and is asked things, surprises,
+    /// promotions and the people they know included (`--decisiones`).
     pub choices: bool,
     /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
     pub mind: bool,
+    /// People also follow the ladders of the land and of the posts of a town (`--carreras`).
+    pub careers: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -37,7 +39,10 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         // Also on trial: being born, and what childhood leaves behind.
         childhood: extras.choices,
         childhood_surprises: extras.choices,
-        psyche: extras.mind,
+        // Why each thinks what they do of whom they know, which only the inner life keeps.
+        psyche: extras.mind || extras.choices,
+        land: extras.careers,
+        offices: extras.careers,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

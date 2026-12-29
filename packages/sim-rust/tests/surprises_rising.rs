@@ -7,7 +7,7 @@ const YEAR: u32 = 336;
 const MONTH: u32 = 28;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit, drive, hands, goods, era steps and
+    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties and
     // the grain layers joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
@@ -16,6 +16,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     goods: false,
     hands: false,
     posts: false,
+    ties: false,
     era_steps: false,
     holdings: false,
     ..CampaignOptions::GAME

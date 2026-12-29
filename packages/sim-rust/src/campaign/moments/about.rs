@@ -42,6 +42,8 @@ pub(super) enum About {
     Leaving(Leaving),
     /// The town that rose, and the event that says so.
     Rising { town: usize, event: usize },
+    /// Someone at the door: a friend in trouble, or a rival who wants to argue.
+    Visit { visitor: usize, quarrel: bool },
     /// The trade they took, those they could change it for, and the skill anybody would begin with.
     Trade {
         taken: usize,
@@ -107,6 +109,11 @@ impl std::fmt::Debug for About {
                 .field("town", town)
                 .field("event", event)
                 .finish(),
+            Self::Visit { visitor, quarrel } => f
+                .debug_struct("Visit")
+                .field("visitor", visitor)
+                .field("quarrel", quarrel)
+                .finish(),
             Self::Trade {
                 taken,
                 home,
@@ -152,6 +159,7 @@ impl Moment {
             About::Plea { .. } => MomentKind::Plea,
             About::Leaving(_) => MomentKind::Leaving,
             About::Rising { .. } => MomentKind::Rising,
+            About::Visit { .. } => MomentKind::Visit,
             About::Trade { .. } => MomentKind::FirstTrade,
             About::Young(what) => what.kind(),
         }
@@ -183,6 +191,9 @@ impl Campaign {
                 About::Rising { town, event } => {
                     self.rising_stands(world, moment.person, town, event)
                 }
+                About::Visit { visitor, quarrel } => {
+                    self.visit_stands(world, moment.person, visitor, quarrel)
+                }
                 About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
                 About::Young(what) => self.young_stands(world, moment.person, what),
             }
@@ -202,6 +213,7 @@ impl Campaign {
                     any([Some(self.accuser(tale)), Some(asker), None])
                 }
                 About::Plea { asker, .. } => lives(asker),
+                About::Visit { visitor, .. } => lives(visitor),
                 About::Young(what) => lives(what.other()),
                 About::Levy(_) | About::Leaving(_) | About::Rising { .. } | About::Trade { .. } => {
                     false
@@ -238,6 +250,9 @@ impl Campaign {
             About::Leaving(leaving) => self.act_leaving(world, leaving, option),
             About::Rising { town, event } => {
                 self.act_rising(world, moment.person, town, event, option);
+            }
+            About::Visit { visitor, quarrel } => {
+                self.act_visit(world, moment.person, visitor, quarrel, option);
             }
             About::Trade {
                 home, other, skill, ..
@@ -282,6 +297,9 @@ impl Campaign {
             } => self.plea_face(world, moment.person, asker, [amount, days]),
             About::Leaving(leaving) => self.leaving_face(world, moment.person, leaving),
             About::Rising { town, .. } => self.rising_face(world, moment.person, town),
+            About::Visit { visitor, quarrel } => {
+                self.visit_face(world, moment.person, visitor, quarrel)
+            }
             About::Trade {
                 home, other, skill, ..
             } => self.trade_face(world, moment.person, home, other, skill),

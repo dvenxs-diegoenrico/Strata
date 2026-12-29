@@ -10,6 +10,7 @@ use strata_sim::terrain::Terrain;
 
 use crate::dressing::troupe::{Form, Pose, Stage, Stand, Troupe};
 use crate::dressing::{Coat, Moment};
+use crate::kit::ailments::Ailment;
 use crate::kit::{self, motion, stages};
 use crate::look::ToonMaterial;
 use crate::palette::Palette;
@@ -25,8 +26,8 @@ pub struct Signs {
     pub smoke: bool,
     /// The water is coming: a flood warning has become urgent.
     pub flood: bool,
-    /// An outbreak has begun and the town keeps its sick apart.
-    pub quarantine: bool,
+    /// An outbreak has begun and the town keeps its sick apart: of what.
+    pub quarantine: Option<Ailment>,
     /// A rebellion holds the streets.
     pub barricade: bool,
     /// The town is at war with another: its levy camps outside.
@@ -37,17 +38,18 @@ impl Signs {
     pub const EVERY: Signs = Signs {
         smoke: true,
         flood: true,
-        quarantine: true,
+        quarantine: Some(Ailment::Plague),
         barricade: true,
         camp: true,
     };
 
     /// The kit models that show these signs, in a fixed order.
     pub fn models(self) -> Vec<&'static str> {
+        let tent = self.quarantine.map_or("", Ailment::quarantine);
         [
             (self.smoke, "disaster_smoke"),
             (self.flood, "disaster_flood_house"),
-            (self.quarantine, "disaster_quarantine"),
+            (self.quarantine.is_some(), tent),
             (self.barricade, "disaster_barricade"),
             (self.camp, "disaster_war_camp"),
         ]
@@ -84,7 +86,8 @@ impl Crises {
                 flood: campaign.flood_watch(town).is_some_and(|watch| watch.urgent),
                 quarantine: campaign
                     .epidemic_watch(town)
-                    .is_some_and(|watch| watch.started && watch.quarantine),
+                    .filter(|watch| watch.started && watch.quarantine)
+                    .map(|_| Ailment::of_town(campaign, town)),
                 barricade: campaign.rebellion(town).is_some(),
                 camp: campaign
                     .wars()

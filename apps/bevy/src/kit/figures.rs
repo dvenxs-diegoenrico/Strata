@@ -2,12 +2,14 @@
 //! head, identity from hair or headwear, clothing and one defining tool). One `Look` describes a
 //! person: skin, hair, clothes, headwear and what they carry; `figure` builds it. They are drawn
 //! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
+use super::ailments::{self, Ailment};
+use super::callings::{self, Extra};
 use super::tools::{self, U};
 use super::{Builder, Frame, Model, Point};
 use crate::relief::ReliefMesh;
 
-#[derive(Clone, Copy, PartialEq)]
-enum Hat {
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Hat {
     None,
     /// Wide straw hat of field and sea workers.
     Straw,
@@ -21,10 +23,18 @@ enum Hat {
     Helmet,
     /// Circlet of whoever rules the town.
     Crown,
+    // Of the callings (`callings::on_top`).
+    /// A felt hat with a broad brim.
+    Brim,
+    /// A flat cap with a hard peak and a badge.
+    Peaked,
+    Beret,
+    Top,
+    Wig,
 }
 
 /// A tool as `tools` draws it: in a frame, which here is the figure's hand.
-type Tool = fn(&mut Builder, &Frame);
+pub(super) type Tool = fn(&mut Builder, &Frame);
 
 #[derive(Clone, Copy)]
 struct Look {
@@ -56,6 +66,8 @@ struct Look {
     era: u8,
     /// Hurt in an accident: a bandage round the head and an arm in a sling.
     wounded: bool,
+    /// Ill, and of what.
+    ill: Option<Ailment>,
     /// Whoever rules the town: the first eras put a circlet and a robe on them, the later ones
     /// a sash and a chain of office over what everyone wears.
     rules: bool,
@@ -64,6 +76,8 @@ struct Look {
     /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
     /// tool's foot would sink into the ground).
     tool: Option<(Tool, f32)>,
+    /// What a calling wears over its clothes.
+    extras: &'static [Extra],
 }
 
 const PLAIN: Look = Look {
@@ -83,9 +97,11 @@ const PLAIN: Look = Look {
     overall: false,
     era: 1,
     wounded: false,
+    ill: None,
     rules: false,
     carries: false,
     tool: None,
+    extras: &[],
 };
 
 /// What a figure's arms do when they are not swinging with the walk or working a tool.
@@ -110,6 +126,16 @@ pub enum Arms {
     Read,
     /// Hands together at the breast: praying.
     Pray,
+    /// Both arms over the belly.
+    Belly,
+    /// Arms round oneself, against the cold.
+    Hug,
+    /// A cloth to the mouth and a hand on the chest: coughing.
+    Cough,
+    /// The back of a hand on the brow.
+    Brow,
+    /// One hand scratching the other arm.
+    Scratch,
 }
 
 /// What a villager has in their hands, when it is not the tool of their trade.
@@ -303,8 +329,10 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         0.0
     };
     let bald = age >= 60 && !look.long_hair;
-    let skin = b.color(&format!("skin_{}", look.skin));
-    let skin_shade = b.color(&format!("skin_{}_shade", look.skin));
+    // The blood leaves the face of some of the sick.
+    let pale = look.ill.is_some_and(Ailment::pale);
+    let [skin, skin_shade] = if pale { ["_light", ""] } else { ["", "_shade"] }
+        .map(|tone| b.color(&format!("skin_{}{tone}", look.skin)));
     let hair = b.color(look.hair);
     let cloth = b.color(&format!("cloth_{}", look.cloth));
     let cloth_dark = b.color(&format!("cloth_{}_dark", look.cloth));
@@ -552,6 +580,11 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         solid(b, 0.0, 5.9, 2.0, 1.3, 1.3, 0.35, gold);
         solid(b, 0.0, 6.2, 2.15, 0.7, 0.7, 0.3, bright);
     }
+    let pen = ailments::pen(look.size, bob);
+    if let Some(ill) = look.ill {
+        ailments::on_body(b, &pen, ill, look.dye, pose.lie);
+    }
+    callings::on_body(b, &pen, look.extras);
     let torso_to = b.mesh.positions.len();
     let mut held = 0..0;
     // Arms. By default the left swings against the left leg and the right holds the tool and
@@ -577,6 +610,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
         );
         b.beam(at(elbow), at(hand), 1.15 * k, skin);
         b.beam(at(hand), at(step(hand, 0.95)), 1.5 * k, skin_light);
+        if let Some(ill) = look.ill {
+            ailments::on_arm(b, k, ill, at(elbow), at(hand));
+        }
     };
     let left_up = matches!(pose.arms, Arms::BothUp);
     let right_up = matches!(pose.arms, Arms::BothUp | Arms::RightUp);
@@ -602,6 +638,39 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                 reach_to(b, side, [side * 3.3, 6.8, 1.5], [side * 0.45, 8.3, 2.5]);
             }
         }
+        Arms::Belly => {
+            for side in [-1.0, 1.0] {
+                reach_to(b, side, [side * 3.9, 6.4, 1.2], [side * 1.1, 5.7, 2.5]);
+            }
+        }
+        Arms::Hug => {
+            // Each hand on the other arm.
+            for side in [-1.0, 1.0] {
+                let over = 0.5 * side;
+                reach_to(
+                    b,
+                    side,
+                    [side * 3.4, 6.5 + over, 2.3],
+                    [-side * 1.7, 7.4 + over, 2.9 + 0.5 * over],
+                );
+            }
+        }
+        Arms::Cough => {
+            reach_to(b, -1.0, [-3.5, 6.5, 1.5], [-0.9, 7.4, 2.5]);
+            reach_to(b, 1.0, [3.6, 7.7, 2.0], [0.9, 9.9, 3.1]);
+            let cloth = b.color("bone");
+            solid(b, 0.35, 9.7, 3.0, 1.9, 1.3, 0.8, cloth);
+            solid(b, 0.75, 8.8, 3.2, 1.0, 1.1, 0.5, cloth);
+        }
+        Arms::Brow => {
+            reach_to(b, -1.0, [-3.6, 6.0, 1.0], [-2.0, 5.0, 2.7]);
+            reach_to(b, 1.0, [3.7, 9.4, 2.2], [1.7, 12.6, 3.1]);
+        }
+        Arms::Scratch => {
+            let rub = 0.8 * pose.swing;
+            reach_to(b, -1.0, [-3.5, 6.3, 1.4], [-1.6, 6.5, 3.6]);
+            reach_to(b, 1.0, [3.3, 6.9, 1.9], [-0.7 - rub, 7.6, 3.5 + 0.2 * rub]);
+        }
         _ if left_up => {
             let low = 1.6 * pose.swing;
             reach_to(
@@ -624,11 +693,29 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             && !pose.perch
             && !matches!(
                 pose.arms,
-                Arms::Face | Arms::Read | Arms::Pray | Arms::Offer
+                Arms::Face
+                    | Arms::Read
+                    | Arms::Pray
+                    | Arms::Offer
+                    | Arms::Belly
+                    | Arms::Hug
+                    | Arms::Cough
+                    | Arms::Brow
+                    | Arms::Scratch
             )
     });
     match (pose.arms, tool) {
-        (Arms::Face | Arms::Read | Arms::Pray, _) => {}
+        (
+            Arms::Face
+            | Arms::Read
+            | Arms::Pray
+            | Arms::Belly
+            | Arms::Hug
+            | Arms::Cough
+            | Arms::Brow
+            | Arms::Scratch,
+            _,
+        ) => {}
         (Arms::Offer, _) => {
             reach_to(b, 1.0, [3.4, 6.8, 1.5], [2.8, 7.6, 3.5]);
             let coin = b.color("pale_gold");
@@ -771,7 +858,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             );
         }
     }
-    if look.long_hair || look.size < 0.9 {
+    if (look.long_hair || look.size < 0.9) && !pale {
         // A little color in the cheeks of women and children.
         let blush = b.color("cloth_madder_light");
         for side in [-1.0, 1.0] {
@@ -790,7 +877,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
     }
     // Hair: a rounded cap that is lighter on top, a fringe, the back and a lock before each ear;
     // long hair falls to the shoulders.
-    let hooded = matches!(look.hat, Hat::Hood | Hat::Scarf);
+    let hooded = matches!(look.hat, Hat::Hood | Hat::Scarf | Hat::Wig);
     if !hooded {
         let shine = b.tint(hair);
         if !bald {
@@ -830,9 +917,15 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             linen,
         );
     }
+    if let Some(ill) = look.ill {
+        ailments::on_head(b, &pen, ill, skin_shade);
+    }
     let hat = b.color(look.hat_color);
     match look.hat {
         Hat::None => {}
+        Hat::Brim | Hat::Peaked | Hat::Beret | Hat::Top | Hat::Wig => {
+            callings::on_top(b, &pen, look.hat, look.hat_color);
+        }
         Hat::Straw => {
             let band = b.color("thatch_dark");
             b.prism(
@@ -917,6 +1010,7 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             }
         }
     }
+    callings::on_head(b, &pen, look.extras);
     // The years, applied to what was drawn: the head grows about the neck, the trunk broadens
     // or thins about its axis, and the old lean forward from the hips (the tool they hold
     // stays upright).
@@ -992,9 +1086,54 @@ pub enum Trade {
     Craft,
     Faith,
     Medicine,
+    // Those who live off the land.
+    Farm,
+    Herd,
+    Fish,
+    Forest,
+    Mine,
+    // Those who hold a post, and those who bear arms.
+    Clerk,
+    Tax,
+    Envoy,
+    Politics,
+    Judge,
+    Soldier,
+    Sailor,
+    Guard,
+    Mercenary,
+    Spy,
 }
 
 impl Trade {
+    pub const ALL: [Trade; 20] = [
+        Trade::None,
+        Trade::Commerce,
+        Trade::Craft,
+        Trade::Faith,
+        Trade::Medicine,
+        Trade::Farm,
+        Trade::Herd,
+        Trade::Fish,
+        Trade::Forest,
+        Trade::Mine,
+        Trade::Clerk,
+        Trade::Tax,
+        Trade::Envoy,
+        Trade::Politics,
+        Trade::Judge,
+        Trade::Soldier,
+        Trade::Sailor,
+        Trade::Guard,
+        Trade::Mercenary,
+        Trade::Spy,
+    ];
+
+    /// Whether `callings` dresses it: the ladders of the land and of the posts.
+    pub fn is_calling(self) -> bool {
+        self as usize >= Trade::Farm as usize
+    }
+
     /// The trade of a career ladder, by the name the simulation gives it.
     pub fn of_track(name: &str) -> Trade {
         match name {
@@ -1002,6 +1141,21 @@ impl Trade {
             "Artesanía" => Trade::Craft,
             "Fe" => Trade::Faith,
             "Medicina" => Trade::Medicine,
+            "Labranza" => Trade::Farm,
+            "Pastoreo" => Trade::Herd,
+            "Pesca" => Trade::Fish,
+            "Bosque" => Trade::Forest,
+            "Minería" => Trade::Mine,
+            "Administración" => Trade::Clerk,
+            "Recaudación" => Trade::Tax,
+            "Diplomacia" => Trade::Envoy,
+            "Política" => Trade::Politics,
+            "Judicatura" => Trade::Judge,
+            "Milicia" => Trade::Soldier,
+            "Marinería" => Trade::Sailor,
+            "Guardia" => Trade::Guard,
+            "Mercenarios" => Trade::Mercenary,
+            "Espionaje" => Trade::Spy,
             _ => Trade::None,
         }
     }
@@ -1031,6 +1185,8 @@ pub struct Villager {
     pub age: u32,
     /// Carrying a wound: bandaged.
     pub wounded: bool,
+    /// Ill, and of what.
+    pub ill: Option<Ailment>,
     /// Whether they rule a town: it shows whatever their trade.
     pub rules: bool,
 }
@@ -1047,6 +1203,7 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
         age: who.age,
         era: who.era,
         wounded: who.wounded,
+        ill: who.ill,
         rules: who.rules,
         // Old men let their beards grow.
         beard: !who.female && who.age >= 66,
@@ -1084,6 +1241,8 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
                 look.carries = true;
                 look.tool = Some((tools::mortar, 1.0));
             }
+            // Dressed below, by the row of their calling and era.
+            _ => {}
         }
     }
     // A trade keeps its place and changes its dress with the era: the merchant's cap and
@@ -1229,6 +1388,23 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
             _ => {}
         }
     }
+    if let Some(dress) =
+        callings::dress(trade, who.era).filter(|_| !who.field || trade == Trade::Farm)
+    {
+        look.hat = dress.hat;
+        look.hat_color = dress.hat_color;
+        look.cloth = dress.cloth.unwrap_or(look.cloth);
+        look.legs = dress.legs.unwrap_or(look.legs);
+        look.apron = dress.apron;
+        look.robe = dress.robe;
+        look.overall = dress.overall;
+        look.tool = Some(dress.tool);
+        look.carries = dress.carries;
+        // The sick have taken off what they work in.
+        if who.ill.is_none() {
+            look.extras = dress.extras;
+        }
+    }
     // The era dresses whoever their trade does not: in the industrial one men wear a flat cap
     // and women a long dress and a headscarf; later, heads go bare.
     if who.era == 2 && who.trade == Trade::None && !who.field && who.size > 0.9 {
@@ -1240,6 +1416,10 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
             look.hat = Hat::Cap;
             look.hat_color = "warm_charcoal";
         }
+    }
+    if who.ill.is_some() && !matches!(look.hat, Hat::Hood | Hat::Scarf) {
+        // Nobody keeps a hat on over a fever.
+        look.hat = Hat::None;
     }
     match who.holds {
         Hold::Own => {}
@@ -1981,8 +2161,22 @@ const SAMPLE: Villager = Villager {
     era: 1,
     age: 30,
     wounded: false,
+    ill: None,
     rules: false,
 };
+
+/// Someone with an illness, for the catalog.
+pub(super) fn sick(b: &mut Builder, ill: Ailment, pose: Pose) {
+    let female = matches!(ill, Ailment::Flux | Ailment::Pox | Ailment::Plague);
+    let who = Villager {
+        ill: Some(ill),
+        female,
+        skin: if female { "b" } else { "c" },
+        cloth: ["moss", "indigo", "madder"][ill as usize % 3],
+        ..SAMPLE
+    };
+    villager(b, &who, pose);
+}
 
 fn pose_of(b: &mut Builder, trade: Trade, female: bool, pose: Pose) {
     let who = Villager {
@@ -2044,6 +2238,7 @@ pub const AGES: &[Model] = &[
         build: |b| {
             let who = Villager {
                 wounded: true,
+                ill: None,
                 ..SAMPLE
             };
             villager(b, &who, Pose::REST);
@@ -2230,8 +2425,18 @@ pub const OUTFITS: &[Model] = &[
     },
 ];
 
-fn outfit(b: &mut Builder, trade: Trade, era: u8) {
-    let female = trade == Trade::Medicine;
+pub(super) fn outfit(b: &mut Builder, trade: Trade, era: u8) {
+    let female = matches!(
+        trade,
+        Trade::Medicine
+            | Trade::Herd
+            | Trade::Forest
+            | Trade::Clerk
+            | Trade::Envoy
+            | Trade::Judge
+            | Trade::Guard
+            | Trade::Spy
+    );
     let who = Villager {
         trade,
         era,
@@ -2241,12 +2446,20 @@ fn outfit(b: &mut Builder, trade: Trade, era: u8) {
             Trade::Commerce => "berry",
             Trade::Craft => "indigo",
             Trade::Medicine => "moss",
+            Trade::Farm | Trade::Politics | Trade::Fish => "ochre",
+            Trade::Herd | Trade::Envoy => "berry",
+            Trade::Forest | Trade::Sailor => "madder",
+            Trade::Mine | Trade::Tax => "moss",
             _ => "indigo",
         },
         ..SAMPLE
     };
+    let carried = callings::dress(trade, era).is_some_and(|dress| dress.carries);
     let pose = match b.step {
-        Some(step) => Pose::at(step, !matches!(trade, Trade::Commerce | Trade::Faith)),
+        Some(step) => Pose::at(
+            step,
+            !matches!(trade, Trade::Commerce | Trade::Faith) && !carried,
+        ),
         None => Pose::REST,
     };
     villager(b, &who, pose);

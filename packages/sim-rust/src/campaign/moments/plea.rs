@@ -50,7 +50,7 @@ impl Campaign {
             .min_by_key(|&id| (self.lives[id].born_day, id))
     }
 
-    fn unpaid_hunger(&self, person: usize) -> bool {
+    pub(super) fn unpaid_hunger(&self, person: usize) -> bool {
         let life = &self.lives[person];
         life.hunger > 0 && life.unfed_unaffordable > 0
     }
@@ -62,9 +62,7 @@ impl Campaign {
         let dice = throw(world);
         let owes = self.in_debt(home);
         let home = self.lives[person].household;
-        // As many whole days as they can spare.
-        let spare = self.purse(home) / rule.purse_times;
-        let days = (spare / bread.max(1)).min(rule.bread_days);
+        let days = self.spare_days(home, bread);
         let until = self.day + rule.season_days;
         self.moments.asked_until.insert(home, until);
         Some(Moment {
@@ -77,6 +75,18 @@ impl Campaign {
                 home,
             },
         })
+    }
+
+    /// As many whole days of bread, at this much each, as this home can spare.
+    pub(super) fn spare_days(&self, home: usize, bread: u64) -> u64 {
+        let rule = &self.surprise_rules().plea;
+        let spare = self.purse(home) / rule.purse_times;
+        (spare / bread.max(1)).min(rule.bread_days)
+    }
+
+    /// Whether those who owe can ask for bread too.
+    pub(in super::super) fn debtors_ask(&self) -> bool {
+        self.surprise_rules().plea.debtors_ask
     }
 
     /// The adult of another home of the town who thinks best of the asker, and well, among the
@@ -103,7 +113,7 @@ impl Campaign {
 
     /// What character does with this throw of the dice (0 to 999). Nobody lends to a home that
     /// `owes`: of those who would, some give and the others refuse.
-    fn usual_help(&self, person: usize, owes: bool, dice: u32) -> usize {
+    pub(super) fn usual_help(&self, person: usize, owes: bool, dice: u32) -> usize {
         let rule = &self.surprise_rules().plea;
         let give = rule.give_permille * u32::from(self.lives[person].traits[3]) / 255;
         let instead = rule.lend_permille * rule.give_debtor_permille / 1_000;
@@ -132,7 +142,7 @@ impl Campaign {
     }
 
     /// Whether this home has a debt: anyone's in it to a neighbour, or one of the credit layer.
-    fn in_debt(&self, home: usize) -> bool {
+    pub(super) fn in_debt(&self, home: usize) -> bool {
         let members = &self.homes[home].members;
         self.household_debt(home) > 0 || members.iter().any(|id| self.obligations.contains_key(id))
     }

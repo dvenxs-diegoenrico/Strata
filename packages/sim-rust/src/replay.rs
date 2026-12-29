@@ -146,6 +146,12 @@ const NAME_TAG: u8 = 215;
 const DISMISS_TAG: u8 = 216;
 /// A kind of moment after the first two left to character: `person << 4 | kind << 1 | on`.
 const DELEGATE_WIDE_TAG: u8 = 217;
+/// `peer << 4 | act`: the person is the followed one. 220 to 222 are spoken for: childhood.
+const TALK_TAG: u8 = 228;
+/// `peer << 1 | on`.
+const SEE_TAG: u8 = 229;
+/// `person << 1 | on`: visits, whose kind does not fit in the tags above.
+const DELEGATE_VISIT_TAG: u8 = 230;
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
@@ -421,6 +427,10 @@ fn parts(world: &World) -> Parts {
                     kind,
                     on,
                 } => {
+                    if *kind == crate::campaign::MomentKind::Visit {
+                        let order = (*person as u32) << 1 | u32::from(*on);
+                        return (*tick, DELEGATE_VISIT_TAG, order);
+                    }
                     let young = crate::campaign::MomentKind::YOUNG;
                     if let Some(place) = young.iter().position(|known| known == kind) {
                         let order = (place as u32) << 1 | u32::from(*on);
@@ -433,6 +443,12 @@ fn parts(world: &World) -> Parts {
                     };
                     let order = (*kind as u32) << 1 | u32::from(*on);
                     (*tick, tag, (*person as u32) << shift | order)
+                }
+                Input::Talk {
+                    tick, peer, act, ..
+                } => (*tick, TALK_TAG, (*peer as u32) << 4 | *act as u32),
+                Input::See { tick, peer, on, .. } => {
+                    (*tick, SEE_TAG, (*peer as u32) << 1 | u32::from(*on))
                 }
                 Input::Irrigate { tick, town } => {
                     version = version.max(WELL_RULESET);
@@ -730,6 +746,8 @@ struct Save<'a> {
     /// Era steps; only layout 2 can record it.
     era_steps: bool,
     holdings: bool,
+    /// Ties; only layout 2 can record it.
+    ties: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -903,6 +921,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         drive: false,
         era_steps: false,
         holdings: false,
+        ties: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -965,6 +984,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         drive,
         era_steps,
         holdings,
+        ties,
         revision,
         surprise_level,
         end_month,
@@ -1118,6 +1138,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             drive,
             era_steps,
             holdings,
+            ties,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

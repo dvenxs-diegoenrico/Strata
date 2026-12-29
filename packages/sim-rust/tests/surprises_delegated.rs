@@ -40,7 +40,7 @@ fn live(world: &mut World, days: u32) {
 /// so is the side the followed life takes in a rising, but none of these three lives to see one.
 #[test]
 fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
-    let lived = [1, 2, 3].map(|seed| {
+    let lived = [4, 6, 8].map(|seed| {
         std::thread::spawn(move || {
             let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
             let id = follow_young(&mut seat);
@@ -66,7 +66,7 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        // With credit, drive or goods no rising comes to these lives.
+        // With credit, drive, goods or ties no rising comes to these lives.
         credit: false,
         temper: false,
         provision: false,
@@ -74,6 +74,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         goods: false,
         hands: false,
         posts: false,
+        ties: false,
         era_steps: false,
         holdings: false,
         ..ON

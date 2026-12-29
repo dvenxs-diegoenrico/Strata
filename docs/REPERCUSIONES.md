@@ -73,6 +73,10 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Un niño juega (`childhood`) | con otro de su edad: sube la **opinión** de ambos, y a veces acaba en **pelea** y baja → amistades y rivalidades en la **crónica**; de mayores se apagan casi todas, porque la opinión se olvida un punto por semana |
 | Un niño aprende (`childhood`) | entre los 5 y los 12, cada semana sube la probabilidad de **leer** que ya dan la escuela y los padres; sin una ni otros no hay nada que subir |
 | Un niño ayuda en casa desde los 8 (`childhood`) | la mitad de esas semanas las pasa en el **trabajo del padre o la madre** que más sabe de su oficio → **habilidad** de partida si a los 16 toma ese oficio, y con ella un **ascenso** más temprano |
+| Visita o ayuda de la semana (`ties`) | va a quien mejor quiere a esa persona hasta ganárselo, y luego al siguiente → **amistades** que duran, porque el cariño se enfría a la mitad de ritmo que el rencor; pesan en **bodas**, **ascensos** y ayuda al que **no puede pagar el pan** |
+| Duelo, enfermedad o hambre de alguien (`ties`) | sus amistades lo **consuelan**, o va él a buscarlas: sube la **opinión**, da **sentido**, y a veces unas **monedas** de casa a casa; quien lo deja «para otro día» pierde algo de su aprecio |
+| Rival en la puerta (`ties`) | discutir baja la **opinión** de los dos, dejar hablar la sube y cansa, marcharse no cambia nada |
+| Ratos con la gente (`ties` + `choices`) | cada acto gasta una **semana del año** de la vida seguida: menos días para el trabajo, el estudio o el descanso |
 | Padre o madre que enferma (`childhood_surprises`) | sus hijos de 5 a 15 lo cuidan o no: **la enfermedad dura menos** (y con ella el jornal perdido), mejor **opinión**, menos **energía** y convivencia del niño |
 | Pelea entre niños (`childhood_surprises`) | a veces culpan al hermano: decir la verdad, callar o cargar con ella mueve **opiniones** entre hermanos y con los padres |
 | Reto o burla (`childhood_surprises`) | **opinión** del otro niño, y a veces una **herida** (capa de enfermedades: puede matar) |

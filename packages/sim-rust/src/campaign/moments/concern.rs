@@ -62,6 +62,11 @@ pub enum Concern {
         home: Option<usize>,
         other: Option<usize>,
     },
+    /// Who is at the door: a friend in trouble, or a rival who comes to argue.
+    Visit {
+        visitor: usize,
+        quarrel: bool,
+    },
     /// From here on, those of childhood: who is ill at home.
     SickParent {
         parent: usize,
@@ -128,6 +133,7 @@ impl Campaign {
             About::Trade {
                 taken, home, other, ..
             } => Concern::Trade { taken, home, other },
+            About::Visit { visitor, quarrel } => Concern::Visit { visitor, quarrel },
             // Whether a dare or a fight would end in a wound is not on the card.
             About::Young(what) => what.concern(),
         })

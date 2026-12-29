@@ -133,6 +133,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             hands: false,
             posts: false,
             holdings: false,
+            ties: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -145,9 +146,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 3
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
-    // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood and
-    // 13 temper are known.
-    for bit in 14..32 {
+    // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
+    // 13 temper and 14 ties are known.
+    for bit in 15..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -184,6 +185,7 @@ fn older_saves_still_load_but_cannot_be_checked() {
         hands: false,
         posts: false,
         holdings: false,
+        ties: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

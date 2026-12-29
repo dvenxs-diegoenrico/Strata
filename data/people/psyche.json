@@ -170,6 +170,18 @@
       }
     },
     {
+      "kind": "Talk", "tone": -1, "subject": "last",
+      "reach": {
+        "subject": { "feel": "loneliness", "amount": 25, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Talk", "tone": 1, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "gratitude", "amount": 40, "blame": ["person"] }
+      }
+    },
+    {
       "kind": "Flood", "tone": -1,
       "reach": {
         "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
@@ -378,6 +390,7 @@
       "Rumor": { "own": "por lo que se dice en la calle", "other": "por lo que se dice de {otro}" },
       "Career": { "own": "por su oficio", "other": "por el oficio de {nombre}" },
       "Bond": { "own": "por su amistad con {nombre}", "other": "por {nombre} y {otro}" },
+      "Talk": { "own": "por el trato de {nombre}" },
       "Flood": { "own": "por la crecida" },
       "Fire": { "own": "por el incendio" },
       "Volcano": { "own": "por la erupción" },

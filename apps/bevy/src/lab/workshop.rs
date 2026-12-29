@@ -91,6 +91,8 @@ fn tool(rule: &str) -> &'static str {
         "childhood_surprises" => "prop_haystack",
         // Whoever comes to the door with a question.
         "surprises" => "tool_torch",
+        // Where people stop to talk.
+        "ties" => "prop_well",
         // The light each one carries inside.
         "psyche" => "prop_lamp",
         "hamlets" | "charters" | "districts" | "empty_hamlets" => "building_hut",

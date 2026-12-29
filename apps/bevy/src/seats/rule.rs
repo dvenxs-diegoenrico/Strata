@@ -15,6 +15,7 @@ mod alarms;
 mod hall;
 mod people;
 mod reign;
+mod sickness;
 mod stores;
 mod street;
 
@@ -183,7 +184,7 @@ pub fn set(reign: &Reign, scene: Scene) -> Set {
         Scene::Volcano => alarms::volcano(reign),
         Scene::Fire => alarms::fire(reign),
         Scene::Flood => alarms::flood(reign),
-        Scene::Sickness => alarms::sickness(reign),
+        Scene::Sickness => sickness::sickness(reign),
         Scene::Accession => street::accession(reign),
         Scene::Law => street::law(reign),
         Scene::Hall => hall::hall(reign),
@@ -281,10 +282,14 @@ pub fn caption(reign: &Reign, scene: Scene) -> String {
             .epidemic_watch(town)
             .map_or_else(String::new, |watch| {
                 let act = done(watch.quarantine, "Hay cuarentena.", "No hay cuarentena.");
+                let of = campaign
+                    .outbreak_disease(town)
+                    .map_or_else(String::new, |(_, name)| format!(" de {name}"));
                 if watch.started {
-                    format!("{} en {place}. {act}", many(watch.sick as usize, "enfermo"))
+                    let sick = many(watch.sick as usize, "enfermo");
+                    format!("{sick}{of} en {place}. {act}")
                 } else {
-                    format!("Puede venir un brote: {}. {act}", date(watch.day))
+                    format!("Puede venir un brote{of}: {}. {act}", date(watch.day))
                 }
             }),
         Scene::Accession => {

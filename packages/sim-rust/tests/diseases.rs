@@ -145,3 +145,26 @@ fn diseases_survive_a_save() {
         assert_eq!(replay::encode(&restored), bytes);
     }
 }
+
+/// Whoever is in an outbreak can be asked about: of what, and where. It is not their condition.
+#[test]
+fn the_sick_of_an_outbreak_say_what_they_have() {
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, ON);
+    let mut asked = 0;
+    for _ in 0..30 * DAYS {
+        world.advance_day();
+        let c = world.campaign().unwrap();
+        for town in 0..world.town_count() {
+            for id in c.epidemic_cases(town) {
+                let case = c.outbreak_case(id).unwrap();
+                assert_eq!((case.town, case.disease), (town, c.outbreak_disease(town)));
+                assert!(disease_ids().contains(&case.disease.unwrap().0));
+                asked += 1;
+            }
+        }
+        if asked > 200 {
+            break;
+        }
+    }
+    assert!(asked > 0);
+}

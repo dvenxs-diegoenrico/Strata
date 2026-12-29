@@ -21,6 +21,7 @@ pub mod lineage;
 pub mod menu;
 pub mod mind;
 pub mod moment;
+pub mod people;
 pub mod pictures;
 pub mod preview;
 pub mod rule;
@@ -302,7 +303,13 @@ impl View {
                 self.page = 0;
             }
             Action::Card => self.draft.card = !self.draft.card,
+            Action::People => {
+                self.draft.people = !self.draft.people;
+                self.draft.year = false;
+            }
+            Action::Person(id) => self.draft.person = Some(id),
             Action::Year => {
+                self.draft.people = false;
                 self.draft.year = !self.draft.year;
                 self.draft.leanings = None;
             }

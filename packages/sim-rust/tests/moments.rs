@@ -67,7 +67,7 @@ fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
     for seed in 1..=4 {
         let (mut seat, mut none) = (game(seed), game(seed));
         let id = follow_young(&mut seat);
-        for kind in KINDS {
+        for kind in KINDS.into_iter().chain([MomentKind::Visit]) {
             seat.delegate(id, kind, true).unwrap();
         }
         for _ in 0..10 * DAYS {
@@ -237,7 +237,10 @@ fn a_refused_match_does_not_come_back() {
             // once. Left waiting, a match is settled by character, and the person marries.
             while let Some(card) = world.moment(id) {
                 if card.options[0].label != "Casarse" {
-                    world.answer(id, Some(1)).unwrap();
+                    // What the home cannot pay for is left, and the next answer given.
+                    let mut free = (1..card.options.len()).chain([0]);
+                    let answer = free.find(|&at| card.options[at].blocked.is_none());
+                    world.answer(id, answer).unwrap();
                     continue;
                 }
                 let who = card.situation.split(',').next().unwrap().to_owned();

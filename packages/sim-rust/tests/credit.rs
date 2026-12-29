@@ -246,7 +246,8 @@ fn credit_grows_up_with_the_island() {
     assert_eq!(campaign.credit_totals().seized, 0, "a favour was seized");
     assert_eq!(campaign.credit_totals().house_loans, 0);
 
-    let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, ON);
+    // Island 1, for island 7 is a poor one whose towns empty and lose what they knew.
+    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, ON);
     world.use_end_month(LONG_END_MONTH).unwrap();
     for _ in 0..200 * DAYS {
         world.advance_day();

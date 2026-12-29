@@ -409,6 +409,12 @@ pub const LAYERS: &[Layer] = &[
         ["choices", "careers", "letters"]
     ),
     layer!(
+        "ties",
+        ties,
+        "Lazos: a quién se visita, qué se hace con esa persona y cuánto dura una amistad",
+        []
+    ),
+    layer!(
         "childhood_surprises",
         childhood_surprises,
         "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
@@ -480,6 +486,7 @@ impl CampaignOptions {
         drive: false,
         era_steps: false,
         holdings: false,
+        ties: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -533,6 +540,7 @@ impl CampaignOptions {
         goods: true,
         holdings: true,
         posts: true,
+        ties: true,
         codes: true,
         ..Self::NONE
     };

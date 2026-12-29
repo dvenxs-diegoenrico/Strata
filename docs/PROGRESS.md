@@ -1,5 +1,108 @@
 # STRATA — progress log
 
+## Tu gente: amistades que duran, charlas y porqués (capa `ties`, bit 14) (2026-12-29, rama `claude/relaxed-volta-qg0ad0`)
+
+Parte 2 de «Un mundo, muchos asientos» (`docs/superpowers/plans/2026-12-28-people-you-know.md`), aprobada por Diego. **El lado de los vecinos está encendido en las partidas nuevas y en
+`all`**: Diego lo aprobó si las pruebas no enseñaban daño, y no lo enseñan. El lado de quien juega va con `--decisiones`, que ahora enciende también `psyche` (sin ella no hay porqués).
+
+**El arreglo.** Casi nadie tenía amigos: cada visita iba a la primera cara conocida y el aprecio se olvidaba un punto por semana. Ahora se
+visita a quien mejor te quiere hasta ganárselo (80) y luego al siguiente, el cariño se enfría a la mitad de ritmo que el rencor y nadie va
+a ver a un rival. De 0,15-0,75 amistades por persona y cumpleaños se pasa a 1,4-1,9 (semillas 1-4, 8 vidas).
+
+**Construido.**
+
+- **La semana con alguien es un acto**: hablar, confiarle algo, consolar, regalar... Los vecinos hacen el que toca (`week_act`). Quien lleva una vida lo pide en la página
+  «Su gente» y le cuesta una semana del año; además puede pedir dinero, cortejar, proponer matrimonio, contar un rumor o discutir.
+- **«Su gente»** dice a quién conoce, cómo la miran, qué recuerda cada cual y cuándo se vieron, fuera quien fuera a ver a quién. No nombra nunca a un ladrón al que nadie vio.
+- **«Verle a menudo»**, hasta tres: van por delante de los demás mientras no estén ganados.
+- **Visitas**: una amistad con un duelo, una enfermedad o hambre de verdad viene a buscar consuelo; un rival, a discutir. La misma pareja, una vez cada 90 días.
+
+**Medido en la isla** (reglas de una partida nueva, con goods, hands y era_steps; misma semilla sin y con; media por isla, ± 2 errores):
+
+| | 100 islas, 100 años (semillas 51-150) | 24 islas, 200 años |
+|---|---|---|
+| Población | −52 ± 58 | −1 ± 66 |
+| Nacimientos | −91 ± 86 | +67 ± 201 |
+| Muertes | −40 ± 62 | +67 ± 185 |
+| Muertes de hambre (sin grano / sin poder pagar) | −24 ± 34 / −5 ± 10 | −1 ± 91 / +8 ± 46 |
+| Motines | +0,3 ± 1,6 | +1,5 ± 3,3 |
+| Protestas | +6 ± 5 | +4 ± 15 |
+| Hurtos | −68 ± 144 | +163 ± 642 |
+| Técnicas perdidas | +4 ± 3 | +1 ± 6 |
+| Terminan en continuidad | 88 → 86 | 22 → 24 |
+
+Las semillas 1-50 daban de 45 a 37 islas en continuidad y de 2 a 6 en hambruna; antes de que entraran goods y hands daban lo contrario (de 40 a 47 y de 5 a 0). Por eso se decidió con cien islas
+no usadas, fijando antes la regla: apagarla si la continuidad volvía a caer con claridad. Con unas cuarenta magnitudes comparadas, dos o tres saldrían «seguras» por azar. A vigilar: algo más de protestas.
+
+Otra vez con el abasto y el carácter al fiar, que llegaron la misma noche (50 islas nuevas, 151-200, 100 años): población −3 ± 57, hambre sin grano +3 ± 7 y sin poder pagar +10 ± 21,
+motines −0,1 ± 1,6; continuidad 43 → 44, hambruna 2 → 2. Nacen y mueren unas 90 personas más por siglo (+90 ± 108 y +94 ± 79): hay más relevo, no menos gente. En 36 islas el pan está por encima
+del mínimo el 39 % de los meses frente al 41 % (la peor isla, 26 frente a 30; antes del abasto).
+
+**La cosecha.** Encenderla llevaba la cosecha de las doce islas de `tests/economy.rs` al 113,3 % de lo comido (tope 112). La causa: confiarle algo a alguien daba además compañía
+(+20), así que se visitaba menos (16,6 → 15,6 % de las semanas) y se trabajaba más. Confiar ya no da esa compañía de más: 112,6, frente a 112,3 sin la capa; en doce islas
+no usadas para elegirlo, 112,5 y 112,4. El tope no se ha tocado.
+
+**Medido en una vida** (48 vidas, semillas 17-24, no usadas para ajustar; `--live 6`):
+
+| Plan | Amistades cada cumpleaños | Visitas entre lo que se pregunta |
+|---|---|---|
+| Siempre los tres | 2,43 | 22 % |
+| Siempre la gente | 1,89 | 20 % |
+| Decide su carácter | 1,53 | 16 % |
+| Siempre trabajar | 1,45 | 19 % |
+| Equilibrado | 1,25 | 11 % |
+| Siempre estudiar | 1,24 | 13 % |
+
+Elegir a quién ver sirve, y ningún plan gana en todo: estudiar da más habilidad y trabajar, más hijos.
+
+**Probado y descartado.** Ver a los tres por turnos (1,41 amistades frente a 2,55 del carácter: el trato se repartía y no llegaba a nada) y seguir con ellos una vez ganados
+(+0,23 ± 0,59: se perdía al resto). Que cualquier hambre contara como apuro y viniera quien tuviera 30 de aprecio: las visitas eran entre una y dos de cada cinco
+preguntas, y consolar, un suceso de cada cinco de la isla.
+
+**Decisiones.** Escuchar a quien viene cansa y no gasta semana, porque los vecinos no tienen calendario y la misma respuesta debe costar lo mismo. Pedir dinero y proponer
+matrimonio no dejan todavía huella en la mente cuando dicen que no. Mientras una carta espera respuesta no se hace nada con nadie: podría ser sobre esa misma persona.
+Números de guardado: bit 14 de la segunda palabra y órdenes 228-230 (visitas, 230); 224-227 quedan libres para `holdings`.
+
+**Pruebas que cambian.** Las que guardan islas o huellas de una partida anterior nombran `ties: false`, como ya hacían con goods y hands (`economy`, `charters`, `goods`, `era_steps`,
+`surprises*`, `story_lives`, `lab/news`, `districts`, `price_signal`; en esta última una crecida se lleva sesenta días de grano a mitad de mes y los aliados lo reponen antes de la media). `surprises_delegated.rs` pasa a las islas 4, 6 y 8 con las reglas de hoy: en la 1 y la 3 llega un alzamiento, y el bando de quien se sigue se cuenta.
+`tests/common/every_kind.rs` busca otra isla: hay un tipo de pregunta más y tienen que salir todos. La prueba de `years` que compara dados empieza en el quinto año: en el cuarto, una semana de ayuda
+cambiada por el plan deja a un vecino sin las monedas que le abrían otra actividad, y lo que no se puede pagar no tira dado (ya era así antes).
+
+**Con las reglas nuevas de las sorpresas** (nivel 1): quien sigues pide a un conocido los días de pan que este pueda dar (de dos a siete), puede pedir aunque deba (se le da o se le niega, nunca se le presta),
+y si le cuenta un rumor al quinto que lo cree, ese va a preguntar al acusado, igual que cuando se lo cuenta un vecino.
+
+**En escena.** Las visitas tienen las suyas, como las demás decisiones (`seats/choice/visit.rs`): la situación y cada respuesta. Capturas: `--decisiones --panel consuelo|rival --escena consuelo:1`.
+
+**En el navegador** la página puede decir con qué empieza el juego (`data-opciones` en su lienzo, `apps/bevy/src/start.rs`); la del repositorio no dice nada.
+
+**Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas. Se rehízo antes de llegar a `main`: el suceso `Holding` llegó primero y `Talk` va detrás.
+
+**Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos, que siguen siendo raras (una de cada cien).
+
+## Enfermedades y oficios con aspecto propio (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Las cinco enfermedades se veían igual, y quien seguía un oficio de la tierra o un cargo del pueblo vestía como cualquier vecino. Solo vista:
+ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (`Campaign::{outbreak_case, outbreak_disease}`).
+
+**Construido**
+- **Cinco males** (`kit/ailments.rs`, 17 modelos): cada uno con su piel, su postura y su gesto, de cerca, en cama y en la puerta de casa; y cada brote con
+  su señal en el pueblo. En Gobierno, el brote se ve en el patio o, en invierno, bajo techo.
+- **Quince oficios en siete eras** (`kit/callings.rs`, 105 atuendos): labranza, pastoreo, pesca, bosque, minería, administración, recaudación, diplomacia,
+  política, judicatura, milicia, marinería, guardia, mercenarios y espionaje. Una sola tabla los viste de cerca y de lejos. Dieciséis útiles nuevos (`kit/gear.rs`).
+- **En el mapa cada cual va a su sitio** (`people.rs`, `posted`): el rebaño a la hierba, la pesca a la orilla, la mina a la roca, la guardia dando la vuelta a la plaza.
+- **Una escena de trabajo por oficio** (`seats/life/callings.rs`), y sus cosas en el linaje, las historias y el cambio de oficio.
+- `--carreras` empieza una partida con esos oficios; `--sigue OFICIO` hace que una captura siga a alguien.
+- **Menos memoria.** Los dibujos de lejos de cada atuendo se hacen la primera vez que alguien lo lleva, no todos al arrancar.
+
+**Arreglado.** Los enfermos de un brote se dibujaban sanos y la ficha decía «Salud estable».
+
+**Prueba cambiada a propósito.** `of_track("Pesca")` daba «sin oficio» porque no tenía dibujo; ahora da la pesca, y un nombre inventado sigue sin dar nada.
+
+**Decisiones.** En el juicio no se dice quién tiene razón, y de quien espía solo se ve que escucha.
+
+**Preguntas abiertas.** `land` y `offices` siguen apagadas en las partidas normales: estos atuendos solo se ven con `--carreras` hasta que el usuario decida
+encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el catálogo.
+
 ## Propiedad, parte 1: campos y casas con dueño (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Hecho.** Capa `holdings` (`campaign/holdings*`, `data/world/holdings.json`, bit 3 de la segunda palabra, órdenes 224-227): cada campo y cada casa tiene
@@ -44,22 +147,41 @@ Queda: quien se aloja con una familia que se muda cuenta en la casa vieja hasta 
 «dejar descansar» un campo. Un campo vale 8 meses de lo que da a su dueño y una casa 4: la isla tiene unos dos meses y medio de ingresos en moneda, y más caro nadie compra.
 
 **Encendida, y con ella los cargos** (`posts`: una persona con nombre al frente de cada área del pueblo), por decisión de Diego: «Judge by fun, turn it all on». Ya no hacen falta
-`--propiedad` ni `--gobierno`; una partida guardada conserva sus reglas. En las mismas 48 islas los cargos, sobre la propiedad, dejan la población en 2 765 (−68 ± 65) y las muertes
-de quien no puede pagar el pan en 337 (+35 ± 30); motines, guerras y riqueza no cambian más de lo que da el azar. Acaban en continuidad 45 de 48. Partida congelada: `game_posts.save`.
+`--propiedad` ni `--gobierno`; una partida guardada conserva sus reglas. Medido otra vez sobre las reglas de hoy, con amistades (`ties`), en las mismas 48 islas de 100 años:
 
-- **La prueba de que los pueblos se distinguen** (`tests/divergence.rs`, 23 islas de 24): la propiedad sola se quedaba en 22 en la población del año 50; con los cargos pasa. El límite
-  no se ha tocado, por eso las dos capas entran juntas. No es holgura: en 72 islas fallan 7 con propiedad y 4 sin ella, que puede ser azar, y la distancia media entre pueblos sube.
-- **Pruebas que cambian de isla o de reglas**, sin bajar ningún límite. Quedan sin propiedad las que miden otra regla que ella sustituye o tapa: `empty_hamlets`, una de `hamlets`,
-  la de cuentas de `provision` (en la isla 40 ya nadie regala grano), los préstamos públicos de `credit`, y las preguntas de `moments/tests.rs` (las parejas sin techo se van antes).
-  Con más islas: `childhood_surprises` (8 en vez de 4), `districts` (añade la 7, porque hay menos guerras) y la espera de un alzamiento en las capturas (12 en vez de 6).
-- **Con los cargos** cambian además: `childhood` (isla 1, donde a esa vida nadie le pregunta nada más, y ahora la prueba lo comprueba; y 40 años en vez de 45, antes de que una escuela
-  enseñe cuanto puede), `era_steps` (isla 2, que sin su regla se salta una era) y `empty_hamlets` (sin cargos).
-- **Lo que se presta vuelve menos** (`tests/credit.rs`: lo devuelto, más del doble de lo perdido, en las islas 1-3 a los 60 años). En 24 islas se devuelven de media 3,09 monedas por
-  cada una perdida sin estas capas, 2,46 con propiedad y 2,30 con las dos; quedan por debajo de 2 una, dos y cuatro islas. La isla 2 da 1,76 y **la prueba falla**: el límite no se
-  ha tocado y es decisión de Diego.
+| Media por isla | Sin las dos | Con las dos | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 847 | 2 760 | −88 ± 62 |
+| Muertes sin grano en el pueblo | 5 | 9 | +5 ± 8 |
+| Muertes sin poder pagar el pan | 255 | 344 | +90 ± 32 |
+| Motines / protestas / guerras | 7 / 49 / 5 | 10 / 37 / 4 | +3 ± 2 / −12 ± 10 / −1 ± 1 |
+| Gobernantes depuestos | 4 | 4 | −0,5 ± 1,7 |
+| Riqueza de un hogar común | 1 691 | 1 791 | +100 ± 195 |
+| Parte de la décima más rica | 37 % | 48 % | +11 ± 2 |
+| Robos | 6 643 | 8 203 | +1 560 ± 307 |
+| Impagos | 10 820 | 14 617 | +3 798 ± 783 |
+
+Acaban en continuidad 41 islas de 48 (sin las dos, 44); en motines sin fin 4 (1) y en guerra civil 3 (3). Partida congelada: `game_posts.save`.
+
+- **Lo que cuesta**: unas 90 muertes más por isla y siglo de quien no puede pagar el pan, un tercio más que antes. El pan está; falta la moneda, que se queda en renta y en compras de
+  tierra. Es lo primero que mejorar en la parte siguiente. Un siglo tarda además cerca de un 40 % más en calcularse, y cargar una partida, lo mismo.
+- **El segundo siglo** (islas 1, 2, 4, 5, 7-11, 200 años): casi todas acaban como antes, con unas 2 900 personas y en la última era. Las islas pobres quedan algo peor: la 4 acaba con
+  1 826 (2 397 sin las capas), y la 7, que ya era la peor (1 158, con pueblos que se vacían 40 veces), con 219; lo que la hunde son los cargos. En las 48 islas de 100 años ninguna
+  baja de 1 000 personas, con las capas o sin ellas; una baja de 1 500.
+- **La prueba de que los pueblos se distinguen** (`tests/divergence.rs`, 23 islas de 24): antes de las amistades la propiedad sola se quedaba en 22 en la población del año 50; con los
+  cargos pasa, y con las reglas de hoy también. El límite no se ha tocado; tampoco sobra.
+- **Lo que se presta vuelve menos** (`tests/credit.rs`: lo devuelto, más del doble de lo perdido, en las islas 1-3 a los 60 años). La prueba pasa como estaba, pero en 24 islas se
+  devuelven de media 2,35 monedas por cada una perdida (3,19 sin las dos capas) y quedan por debajo de 2 cuatro islas (antes, dos). Es lo primero que vigilar en el crédito.
 - **Probado y descartado: que la tierra responda de las deudas** (el acreedor se queda con un campo o una casa en que nadie de la familia vive, y las deudas del muerto van antes que sus
-  herederos). Sube lo devuelto solo a 2,39 y dobla los motines (de 8 a 18 por isla), con 9 islas de 48 en guerra civil. Dejando a cada familia el campo que trabaja: 16 motines y 37
-  islas en continuidad de 48. Sin ella, 45.
+  herederos). Medido antes de las amistades, subía lo devuelto solo de 2,30 a 2,39 y doblaba los motines (de 8 a 18 por isla), con 9 islas de 48 en guerra civil. Dejando a cada
+  familia el campo que trabaja: 16 motines y 37 islas en continuidad de 48, donde sin ella había 45. Así que quien muere debiendo aún deja su campo a sus herederos y su deuda se pierde.
+- **Pruebas que cambian de isla o de reglas**, sin bajar ningún límite. Quedan sin estas capas las que miden otra regla que ellas sustituyen o tapan: `empty_hamlets`, una de `hamlets`,
+  la de cuentas de `provision` (en la isla 40 ya nadie regala grano), los préstamos públicos de `credit`, `era_steps` (que además vive hoy la isla) y las preguntas de `moments/tests.rs`
+  (las parejas sin techo se van antes). Con otras islas o años: `childhood_surprises` (8 islas en vez de 4), `districts` (añade la 7, porque hay menos guerras), `childhood` (isla 6,
+  donde a esa vida nadie le pregunta nada más, y ahora la prueba lo comprueba) y la espera de un alzamiento en las capturas (12 islas en vez de 6).
+- **Pruebas que decían de más**: la de la página que habla de leer miraba el año 45, cuando una escuela puede enseñar ya cuanto cabe (ahora mira al primer niño con un padre que lee); la
+  de los pasos del pan contaba como salto que un pueblo abandonado se vuelva a poblar (empieza en el paso que sus técnicas permiten, como dice la regla); la del crédito a 200 años usa
+  la isla 1.
 - **Errores vistos al encenderla.** Los sitios de pueblo sin usar decían tener la tierra agotada. En la tarjeta de quien pierde su puesto, un paseante empezaba fuera de la imagen.
 
 **Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.

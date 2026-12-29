@@ -19,14 +19,21 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
     world
 }
 
-/// Island 2 has the medicine of the last era before the machines of the one between, so without the
-/// layer it goes from Internet to the horizon in a day.
+/// Island 13 has the medicine of the last era before the machines of the one between, so without the
+/// layer it goes from Internet to the horizon in a day. It did before ties, property and named
+/// posts joined the game.
 #[test]
 fn no_era_is_skipped() {
-    let (on, off) = std::thread::scope(|scope| {
-        let run = |options| scope.spawn(move || game(2, 110, options));
-        let (a, b) = (run(ON), run(OFF));
-        (a.join().unwrap(), b.join().unwrap())
+    let (on, off, today) = std::thread::scope(|scope| {
+        let run = |options| scope.spawn(move || game(13, 110, options));
+        let before = |options| CampaignOptions {
+            ties: false,
+            holdings: false,
+            posts: false,
+            ..options
+        };
+        let runs = [run(before(ON)), run(before(OFF)), run(ON)];
+        runs.map(|run| run.join().unwrap()).into()
     });
     let history = |world: &World| world.campaign().unwrap().era_history().to_vec();
     let skips = |changes: &[(u32, usize)]| {
@@ -37,9 +44,9 @@ fn no_era_is_skipped() {
             skipped
         })
     };
-    let (on, off) = (history(&on), history(&off));
+    let (on, off, today) = (history(&on), history(&off), history(&today));
     assert!(skips(&off), "the island no longer shows the fault: {off:?}");
-    assert!(!skips(&on), "{on:?}");
+    assert!(!skips(&on) && !skips(&today), "{on:?} {today:?}");
     // The first day of each new era: at least five years after the one before.
     let (mut seen, mut since) = (0, 0);
     for (day, era) in on {

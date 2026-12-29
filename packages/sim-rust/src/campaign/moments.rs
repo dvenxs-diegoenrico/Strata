@@ -8,6 +8,8 @@
 //! option `surprises` five kinds from `Accusation` on (`data/people/surprises.json`). Option
 //! `childhood_surprises` adds the five of `young.rs`, which only come to children.
 //!
+//! Option `ties` adds `Visit` (`data/people/visits.json`), with the dice of `campaign.ties`.
+//!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
 //! that option; a promotion throws none); what only a card needs (whose house it was that nobody
 //! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
@@ -18,8 +20,10 @@ use std::collections::BTreeSet;
 
 mod about;
 mod accusation;
+mod asking;
 mod card;
 mod concern;
+pub(super) use card::coins as amount;
 mod leaving;
 mod levy;
 mod matches;
@@ -32,6 +36,7 @@ mod stakes;
 mod tests;
 mod theft;
 mod trade;
+mod visit;
 mod young;
 use self::about::{About, Moment};
 use self::card::{coins, Face};
@@ -59,6 +64,8 @@ pub enum MomentKind {
     Plea,
     Leaving,
     Rising,
+    /// Someone at the door (option `ties`).
+    Visit,
     /// From here on, those of childhood (option `childhood_surprises`): a parent falls ill.
     SickParent,
     /// A parent thinks they did what a sibling did.
@@ -74,7 +81,7 @@ pub enum MomentKind {
 
 impl MomentKind {
     /// Every kind of a grown life that can be left to character, by position.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Temptation,
         Self::Match,
         Self::Promotion,
@@ -83,6 +90,7 @@ impl MomentKind {
         Self::Plea,
         Self::Leaving,
         Self::Rising,
+        Self::Visit,
     ];
 
     /// Those that only come to children, by position after [`Self::ALL`].
@@ -97,13 +105,17 @@ impl MomentKind {
     /// How many kinds can be left to character.
     pub const COUNT: usize = Self::ALL.len() + Self::YOUNG.len();
 
-    /// Whether a game has this kind, with or without option `surprises`. Promotions can be left
-    /// to character even where nobody will ask about them: saves made so must load.
+    /// Whether a game has this kind, with or without option `surprises`. Promotions and
+    /// visits can be left to character even where nobody will ask about them: saves made so must load.
     fn in_a_game(self, surprises: bool, childhood_surprises: bool) -> bool {
         if Self::YOUNG.contains(&self) {
             return childhood_surprises;
         }
-        surprises || matches!(self, Self::Temptation | Self::Match | Self::Promotion)
+        surprises
+            || matches!(
+                self,
+                Self::Temptation | Self::Match | Self::Promotion | Self::Visit
+            )
     }
 }
 
@@ -249,7 +261,7 @@ impl Campaign {
     }
 
     /// What someone thinks of another, 0 when they have no opinion.
-    fn opinion_of(&self, of: usize, about: usize) -> i8 {
+    pub(super) fn opinion_of(&self, of: usize, about: usize) -> i8 {
         let mut opinions = self.lives[of].opinions.iter();
         let known = opinions.find(|(peer, _)| *peer == about);
         known.map_or(0, |(_, opinion)| *opinion)
@@ -300,6 +312,11 @@ impl Campaign {
             .iter()
             .position(|moment| moment.person == person && self.stands(world, moment))
             .filter(|_| self.has_seat(person))
+    }
+
+    /// Whether something waits for this person's answer.
+    pub(super) fn has_card(&self, world: &World, person: usize) -> bool {
+        self.waiting_for(world, person).is_some()
     }
 
     /// The start of a day: what still waits is decided by character.

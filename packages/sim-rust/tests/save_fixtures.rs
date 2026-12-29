@@ -12,7 +12,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use strata_sim::campaign::{
-    CampaignOptions, Difficulty, MomentKind, Owner, Post, WorkKind, WorkshopKind,
+    Act, CampaignOptions, Difficulty, MomentKind, Owner, Post, WorkKind, WorkshopKind,
 };
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
@@ -200,6 +200,69 @@ fn childhood(seed: u32) -> Option<World> {
         world.advance_day();
     }
     (carried && chose).then_some(world)
+}
+
+/// Twelve years of someone who talks to whoever they can, picks whom to see often and in the end
+/// leaves the visits to character.
+fn ties(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        choices: true,
+        ties: true,
+        psyche: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    let young = |world: &World| {
+        let mut lives = world.residents(0);
+        lives.find(|&id| (18..25).contains(&world.person(id).age(world.month())))
+    };
+    let mut id = young(&world).unwrap();
+    world.follow(id).unwrap();
+    let (mut acts, mut picks, mut visits) = (Vec::new(), 0, 0);
+    for day in 0..12 * DAYS {
+        if !world.alive(id) {
+            id = young(&world).unwrap();
+            world.follow(id).unwrap();
+        }
+        if world.year_due(id) {
+            world.begin_year(id).unwrap();
+        }
+        while world.moment(id).is_some() {
+            visits += u32::from(world.moment_kind(id) == Some(MomentKind::Visit));
+            world.answer(id, Some(0)).unwrap();
+        }
+        if day % 10 == 0 {
+            for one in world.people_known(id) {
+                if !one.picked && world.see(id, one.id, true).is_ok() {
+                    picks += 1;
+                }
+                // What was done least goes first, so that all kinds of act are in the file. One
+                // argument is enough: more would leave them nobody to confide in.
+                let mut free: Vec<Act> = one
+                    .acts
+                    .iter()
+                    .filter(|x| x.1.is_none())
+                    .map(|x| x.0)
+                    .collect();
+                free.retain(|act| *act != Act::Argue || !acts.contains(act));
+                free.sort_by_key(|act| acts.iter().filter(|done| *done == act).count());
+                if free
+                    .first()
+                    .is_some_and(|&act| world.talk(id, one.id, act).is_ok())
+                {
+                    acts.push(free[0]);
+                    break;
+                }
+            }
+        }
+        if day == 11 * DAYS {
+            world.delegate(id, MomentKind::Visit, true).unwrap();
+        }
+        world.advance_day();
+    }
+    acts.sort_by_key(|&act| act as usize);
+    acts.dedup();
+    (acts.len() >= 7 && picks > 0 && visits > 0).then_some(world)
 }
 
 /// Waits for the town's next birth and grows up answering what only children are asked, until the
@@ -447,14 +510,18 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     worlds.push(("game_era_steps", {
-        // The frozen file is seed 8, written before provision joined the game; now it is seed 2.
+        // The frozen file is seed 8, written before provision joined the game; now it is seed 13,
+        // without what joined later (ties, property and named posts).
         // A long game whose island holds the last era's techniques too soon, saved in year 104, when it
         // has climbed the seven eras one at a time.
         let options = CampaignOptions {
             era_steps: true,
+            ties: false,
+            holdings: false,
+            posts: false,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(2, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(13, 1_100, Difficulty::Gentle, options);
         world.use_end_month(LONG_END_MONTH).unwrap();
         for _ in 0..104 * DAYS {
             world.advance_day();
@@ -501,7 +568,7 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     worlds.push(("game_posts", {
-        // The game with everything it has on 2026-12-29: people at the head of each post, one of
+        // The game with property and posts: people at the head of each post, one of
         // them named by order, fields and houses with owners. Saved in year 60.
         let mut world =
             World::new_seeded_campaign(12, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
@@ -559,8 +626,9 @@ fn write_save_fixtures() {
     // `game_surprises.save` is frozen from seed 12, before credit and drive joined the game, and plays
     // by the first rules of surprises (level 0); `game_surprises_1` by those of level 1. No save of
     // level 0 can be written any more: were the first file lost, git has it.
+    // The second is frozen from seed 47, before ties joined the game; seed 34 meets them all now.
     worlds.push(("game_surprises_1", {
-        let (mut world, asked) = every_kind::play(47, 30);
+        let (mut world, asked) = every_kind::play(34, 30);
         assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();
@@ -581,7 +649,9 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
-    // The file keeps the seed it was made with: another set of rules may need another.
+    // These files keep the seed they were made with: another set of rules may need another.
+    let world = (1..=30).find_map(ties).expect("an island with visits");
+    worlds.push(("game_ties", replay::encode(&world)));
     let world = (1..=30)
         .find_map(childhood)
         .expect("an island that shows it all");

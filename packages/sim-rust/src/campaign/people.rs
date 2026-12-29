@@ -86,7 +86,7 @@ pub struct Life {
     /// Days unfed in the current spell because the town had no grain / the household could not pay.
     pub(super) unfed_no_grain: u16,
     pub(super) unfed_unaffordable: u16,
-    illness_event: Option<usize>,
+    pub(super) illness_event: Option<usize>,
     pub(super) illness_until: u32,
     pregnant: Option<(u32, usize)>,
     next_conception: u32,
@@ -210,6 +210,7 @@ impl Campaign {
         for &id in &world.living {
             by_town[world.people[id].town].push(id);
         }
+        self.ties_month();
         let mut news = Vec::new();
         // Once a day for each town, not for each person: the wood does not change by the hour.
         let wood: [i32; MAX_TOWNS] = std::array::from_fn(|town| self.wood_warmth(town));
@@ -237,7 +238,8 @@ impl Campaign {
                 resident.needs[1] = resident.needs[1].saturating_add(ease);
             }
             resident.needs[0] = 255 - felt * 2;
-            self.psyche.fade_opinions(id, &mut resident.opinions);
+            self.fade_opinions(id);
+            let resident = &self.lives[id];
             let pending = self.pending.remove(&id);
             let decision_rng = world
                 .rng
@@ -263,8 +265,12 @@ impl Campaign {
             // A planned week comes after what character would have done has thrown its dice, so
             // nobody else's change.
             let low = psyche::laid_low(&tilt);
+            let ties = self.ties_enabled();
             let mut at_work = false;
-            if let Some((planned, along)) = self.planned(world, id, pending.is_some(), low) {
+            let paid = self.pay_visit(id, pending.is_some() || low);
+            if paid {
+                (activity, target) = (Activity::Socialize, None);
+            } else if let Some((planned, along)) = self.planned(world, id, pending.is_some(), low) {
                 at_work = along;
                 if planned == Activity::Quarrel {
                     target = self.rival(world, id);
@@ -274,8 +280,17 @@ impl Campaign {
                 }
                 activity = planned;
             }
+            if ties && !paid && self.followed == Some(id) {
+                target = self.picked(world, id, activity).or(target);
+                self.ties.seat.saw(target, self.day);
+            }
+            if ties && target.is_some() && target == self.followed {
+                self.ties.seat.seen.insert(id, self.day);
+            }
             self.lives[id].activity = activity;
             let verb = &verbs()[activity as usize];
+            let act = target.and_then(|peer| self.week_act(world, id, activity, peer));
+            let effect = act.map_or(verb.effect, |act| act.effect());
             let cost = activity.coins_spent(self.homes[home].coins);
             let mut drunk = 0;
             let effect_applied = match (activity, target) {
@@ -291,12 +306,13 @@ impl Campaign {
                     true
                 }
                 (Activity::Help | Activity::Spend, _) => false,
-                _ => true,
+                // What it gave was felt the day of the visit.
+                _ => !paid,
             };
             let resident = &mut self.lives[id];
             let before = resident.needs;
             if effect_applied {
-                for (need, effect) in resident.needs.iter_mut().zip(verb.effect) {
+                for (need, effect) in resident.needs.iter_mut().zip(effect) {
                     *need = (i32::from(*need) + effect).clamp(0, 255) as u8;
                 }
             }
@@ -356,30 +372,16 @@ impl Campaign {
                 }
                 self.grow_up(&world.people, rng, id, at_work);
             }
-            if let Some(peer) = target.filter(|_| effect_applied) {
-                let (old, now) = self.move_opinion(peer, id, verb.opinion);
-                self.move_opinion(id, peer, verb.opinion / 2);
-                let bond = if old < 50 && now >= 50 {
-                    Some((MADE_FRIENDS, 1))
-                } else if old > -50 && now <= -50 {
-                    Some(("se volvieron rivales", -1))
-                } else {
-                    None
-                };
-                let bond = bond.filter(|&(_, tone)| self.first_told(id, peer, tone < 0));
-                if let Some((bond, tone)) = bond {
-                    let event = self.event_add(
-                        EventKind::Bond,
-                        Some(town),
-                        &[id, peer],
-                        decision_cause,
-                        format!(
-                            "{} y {} {bond}.",
-                            person.name(id),
-                            world.people[peer].name(peer)
-                        ),
-                    );
-                    self.psyche_tone(event, tone);
+            // Some come with something that needs an answer: that is what the visit leaves.
+            let asks = pending.is_none()
+                && target.is_some_and(|peer| self.comes_to(world, id, peer, activity));
+            if let Some(peer) = target.filter(|_| effect_applied && !asks) {
+                match act {
+                    Some(act) => self.after(world, id, peer, act, decision_cause),
+                    None => {
+                        let opinions = [verb.opinion, verb.opinion / 2];
+                        self.befriend(world, id, peer, opinions, decision_cause);
+                    }
                 }
             }
         }
@@ -390,7 +392,7 @@ impl Campaign {
 
     /// Whom an activity is done with: a familiar face most times, or someone of the town; `None`
     /// when it takes nobody.
-    fn neighbour(
+    pub(super) fn neighbour(
         &self,
         people: &[Person],
         options: &[usize],
@@ -402,11 +404,21 @@ impl Campaign {
             return None;
         }
         let (town, home) = (people[id].town, self.lives[id].household);
-        let reached = |peer: usize| is_neighbour(people, &self.lives, peer, town, home);
-        let mut known = self.lives[id].opinions.iter();
-        let familiar = known.find(|(peer, _)| reached(*peer));
-        if familiar.is_some() && roll(rng, 100) < 70 {
-            familiar.map(|(peer, _)| *peer)
+        let ties = self.ties_enabled();
+        let reached = |peer: usize| {
+            is_neighbour(people, &self.lives, peer, town, home)
+                && !(ties && activity != Activity::Quarrel && self.at_odds(id, peer))
+        };
+        let familiar = if ties {
+            self.closest(people, id, activity)
+        } else {
+            let mut known = self.lives[id].opinions.iter();
+            known
+                .find(|(peer, _)| reached(*peer))
+                .map(|(peer, _)| *peer)
+        };
+        let found = if familiar.is_some() && roll(rng, 100) < self.familiar_percent() {
+            familiar
         } else if options.len() > 1 {
             let start = roll(rng, options.len() as u64) as usize;
             options
@@ -418,7 +430,9 @@ impl Campaign {
                 .find(|&peer| reached(peer))
         } else {
             None
-        }
+        };
+        let alone = ties && found.is_none() && activity == Activity::Socialize;
+        found.or_else(|| alone.then(|| self.at_home(people, id)).flatten())
     }
 
     pub(super) fn health(&mut self, world: &mut World) {
@@ -664,6 +678,7 @@ impl Campaign {
         );
         self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
+        self.grieve(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);
     }
@@ -741,26 +756,29 @@ impl Campaign {
         for [men, mut women] in eligible {
             for groom in men {
                 let age = world.people[groom].age(world.month);
-                let found = women
-                    .iter()
-                    .take(24)
-                    .enumerate()
-                    .filter(|(_, bride)| {
-                        let bride = **bride;
-                        age.abs_diff(world.people[bride].age(world.month)) <= 12
-                            && !related(groom, bride, &world.people)
-                            && self.moments.may_match(groom, bride)
-                    })
-                    .min_by_key(|(_, bride)| {
-                        let a = &self.lives[groom];
-                        let b = &self.lives[**bride];
-                        a.values
-                            .iter()
-                            .zip(b.values)
-                            .map(|(a, b)| u32::from(a.abs_diff(b)))
-                            .sum::<u32>()
-                    })
-                    .map(|(i, _)| i);
+                let fits = |bride: usize| {
+                    age.abs_diff(world.people[bride].age(world.month)) <= 12
+                        && !related(groom, bride, &world.people)
+                        && self.moments.may_match(groom, bride)
+                };
+                let found = self.sweetheart(groom, &women, fits);
+                let found = found.or_else(|| {
+                    women
+                        .iter()
+                        .take(24)
+                        .enumerate()
+                        .filter(|(_, bride)| fits(**bride))
+                        .min_by_key(|(_, bride)| {
+                            let a = &self.lives[groom];
+                            let b = &self.lives[**bride];
+                            a.values
+                                .iter()
+                                .zip(b.values)
+                                .map(|(a, b)| u32::from(a.abs_diff(b)))
+                                .sum::<u32>()
+                        })
+                        .map(|(i, _)| i)
+                });
                 if let Some(i) = found.filter(|_| roll(rng, 1_000) < 660) {
                     couples.push((groom, women.swap_remove(i)));
                 }

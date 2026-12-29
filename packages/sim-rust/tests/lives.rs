@@ -1,4 +1,4 @@
-//! `strata-report --choices --live N`: the same lives lived under five simple plans.
+//! `strata-report --choices --live N`: the same lives lived under six simple plans.
 use std::process::Command;
 use strata_sim::campaign::{CampaignOptions, MomentKind, Stakes};
 use strata_sim::lives::{self, rates, Plan};

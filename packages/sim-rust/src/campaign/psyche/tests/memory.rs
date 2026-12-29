@@ -323,7 +323,8 @@ fn a_grudge_does_not_fade_while_remembered() {
         }
         [thief, other].map(|peer| thinks(&world, victim, peer).unwrap())
     };
-    assert_eq!(week(20), [-5, 10]);
+    // Between neighbours who keep their ties, warmth fades at half the pace.
+    assert_eq!(week(20), [-5, 20]);
     assert_eq!(week(300), [-5, 0], "forgotten this very week");
     assert_eq!(week(1), [-4, 0]);
     assert_eq!(week(4), [0, 0]);
