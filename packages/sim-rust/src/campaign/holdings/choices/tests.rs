@@ -21,6 +21,16 @@ fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &World) -> T) -> T
     result
 }
 
+fn look_at_property(campaign: &mut Campaign, world: &World, home: usize) {
+    let register = campaign.register();
+    campaign.look_at_property(world, home, &register);
+}
+
+fn buy_something(campaign: &mut Campaign, world: &World, home: usize) {
+    let register = campaign.register();
+    campaign.buy_something(world, home, &register);
+}
+
 /// Two homes of the first town: one that owns a field nobody of theirs works, and another.
 fn pair(campaign: &mut Campaign, world: &World) -> (usize, usize, usize) {
     let homes: Vec<usize> = (campaign.active_homes.iter().copied())
@@ -47,7 +57,7 @@ fn a_hungry_family_sells_and_eats() {
         let (poor, rich, field) = pair(campaign, world);
         campaign.holdings.income[poor] = [0; 2];
         campaign.homes[poor].coins = 0;
-        campaign.look_at_property(world, poor);
+        look_at_property(campaign, world, poor);
         // What they do not use goes first, and one thing at a time.
         let offered: Vec<usize> = campaign.holdings.offers.keys().copied().collect();
         assert_eq!(offered.len(), 1);
@@ -65,7 +75,7 @@ fn a_hungry_family_sells_and_eats() {
             }
         }
         let coins = campaign.total_coins();
-        campaign.look_at_property(world, rich);
+        look_at_property(campaign, world, rich);
         assert!(campaign.own_permille(rich, &campaign.holdings.all[field]) > 0);
         assert!(campaign.homes[poor].coins >= ask * 9 / 10);
         assert_eq!(campaign.total_coins(), coins);
@@ -89,7 +99,7 @@ fn an_offer_nobody_takes_comes_down_to_a_floor_and_is_withdrawn() {
         }
         campaign.day = day;
         campaign.homes[poor].coins = campaign.bread_cost(poor) * 60;
-        campaign.look_at_property(world, poor);
+        look_at_property(campaign, world, poor);
         assert!(
             !campaign.holdings.offers.contains_key(&field),
             "no longer in need"
@@ -185,7 +195,7 @@ fn a_family_that_rents_buys_a_home_long_before_it_is_rich() {
         campaign.homes[home].coins =
             campaign.price(house) + campaign.bread_cost(home) * (rules().choices.use_days + 5);
         campaign.holdings.offers.insert(house, campaign.day);
-        campaign.look_at_property(world, home);
+        look_at_property(campaign, world, home);
         assert!(campaign.own_permille(home, &campaign.holdings.all[house]) > 0);
     });
 }
@@ -205,13 +215,13 @@ fn whoever_would_let_it_waits_for_whoever_would_use_it() {
         }
         campaign.homes[rich].coins = 1_000_000;
         campaign.holdings.offers = Offers::from([(field, campaign.day)]);
-        campaign.buy_something(world, rich);
+        buy_something(campaign, world, rich);
         assert!(campaign.own_permille(seller, &campaign.holdings.all[field]) > 0);
         campaign.holdings.offers = Offers::from([(field, campaign.day - 28)]);
-        campaign.buy_something(world, rich);
+        buy_something(campaign, world, rich);
         assert!(campaign.own_permille(rich, &campaign.holdings.all[field]) > 0);
         // Each thing they let already makes the next one harder to want.
-        let few = campaign.kept_back(world, rich);
+        let few = campaign.kept_back(world, rich, &campaign.register());
         let head = campaign.heads(world, rich)[0];
         let more = campaign
             .holdings
@@ -220,6 +230,100 @@ fn whoever_would_let_it_waits_for_whoever_would_use_it() {
             .filter(|h| h.town == 0)
             .take(10);
         more.for_each(|holding| holding.parts = shared(&[head]));
-        assert!(campaign.kept_back(world, rich) > few);
+        assert!(campaign.kept_back(world, rich, &campaign.register()) > few);
+    });
+}
+
+/// A house of the first town on sale for a month by its owner, the only thing on sale there, and a
+/// household with neither house nor land that lodges elsewhere.
+fn house_on_sale(campaign: &mut Campaign, world: &World) -> (usize, usize) {
+    let (seller, buyer, _) = pair(campaign, world);
+    let head = campaign.heads(world, seller)[0];
+    for id in 0..campaign.holdings.all.len() {
+        let theirs = campaign.own_permille(buyer, &campaign.holdings.all[id]) > 0;
+        if theirs || matches!(campaign.holdings.all[id].parts[0].owner, Owner::Town(_)) {
+            campaign.holdings.all[id].gone = true;
+        }
+    }
+    let house = campaign.roof(seller).house().unwrap();
+    campaign.holdings.all[house].parts = shared(&[head]);
+    campaign.holdings.set_roof(buyer, Roof::Lodging(seller));
+    campaign.holdings.offers = Offers::from([(house, campaign.day - 28)]);
+    (house, buyer)
+}
+
+#[test]
+fn nobody_buys_an_empty_house_to_let_it() {
+    let mut world = start(1);
+    with(&mut world, |campaign, world| {
+        let (house, buyer) = house_on_sale(campaign, world);
+        let mine = campaign.heads(world, buyer)[0];
+        // They have a house of their own already.
+        let another = (0..campaign.holdings.all.len())
+            .find(|&id| id != house && campaign.holdings.all[id].kind == HoldingKind::House)
+            .unwrap();
+        campaign.holdings.all[another].parts = shared(&[mine]);
+        campaign.holdings.all[another].gone = false;
+        campaign.holdings.set_roof(buyer, Roof::Own(another));
+        campaign.homes[buyer].coins = 1_000_000;
+        let inside = campaign.households_in(house);
+        for &home in &inside {
+            campaign.holdings.set_roof(home, Roof::Rough);
+        }
+        buy_something(campaign, world, buyer);
+        assert_eq!(
+            campaign.own_permille(buyer, &campaign.holdings.all[house]),
+            0
+        );
+        campaign.holdings.set_roof(inside[0], Roof::Rented(house));
+        buy_something(campaign, world, buyer);
+        assert!(campaign.own_permille(buyer, &campaign.holdings.all[house]) > 0);
+    });
+}
+
+#[test]
+fn a_family_without_a_house_does_not_take_one_that_others_live_in_for_its_own() {
+    let mut world = start(1);
+    with(&mut world, |campaign, world| {
+        let (house, buyer) = house_on_sale(campaign, world);
+        let bread = campaign.bread_cost(buyer);
+        campaign.holdings.income[buyer] = [bread * 60; 2];
+        let days = rules().choices.use_days + 5;
+        campaign.homes[buyer].coins = campaign.price(house) + bread * days;
+        buy_something(campaign, world, buyer);
+        assert_eq!(
+            campaign.own_permille(buyer, &campaign.holdings.all[house]),
+            0
+        );
+        for home in campaign.households_in(house) {
+            campaign.holdings.set_roof(home, Roof::Rough);
+        }
+        // Having looked for one makes houses a little dearer.
+        campaign.homes[buyer].coins = campaign.price(house) + bread * days;
+        buy_something(campaign, world, buyer);
+        assert!(campaign.own_permille(buyer, &campaign.holdings.all[house]) > 0);
+    });
+}
+
+#[test]
+fn whoever_does_not_earn_their_bread_keeps_the_coin() {
+    let mut world = start(1);
+    with(&mut world, |campaign, world| {
+        let (house, buyer) = house_on_sale(campaign, world);
+        for home in campaign.households_in(house) {
+            campaign.holdings.set_roof(home, Roof::Rough);
+        }
+        let bread = campaign.bread_cost(buyer);
+        let days = rules().choices.use_days + 5;
+        campaign.homes[buyer].coins = campaign.price(house) + bread * days;
+        campaign.holdings.income[buyer] = [bread * 20; 2];
+        buy_something(campaign, world, buyer);
+        assert_eq!(
+            campaign.own_permille(buyer, &campaign.holdings.all[house]),
+            0
+        );
+        campaign.holdings.income[buyer] = [bread * 30; 2];
+        buy_something(campaign, world, buyer);
+        assert!(campaign.own_permille(buyer, &campaign.holdings.all[house]) > 0);
     });
 }

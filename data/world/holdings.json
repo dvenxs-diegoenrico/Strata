@@ -19,6 +19,7 @@
   },
   "rents": {
     "customDivisor": 15,
+    "breadDays": 7,
     "patience": 3,
     "fairFrom": 65,
     "greedyFrom": 65,

@@ -1528,7 +1528,7 @@ impl Campaign {
             // So does the body a childhood left (diet rules).
             let share = self.diet.strength(id, age, weight * wages[id] / 1_000);
             // And so does the ground they work (property rules).
-            let share = if self.holdings.on {
+            let share = if self.holdings.on && share > 0 {
                 share * self.land_weight(id) / 1_000
             } else {
                 share

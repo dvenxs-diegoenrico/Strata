@@ -344,7 +344,7 @@ impl Campaign {
             let mut free: Vec<usize> = (0..people)
                 .filter(|&i| roster[i].1 == Area::Fields)
                 .collect();
-            free.sort_by_key(|&i| {
+            free.sort_by_cached_key(|&i| {
                 let id = roster[i].0;
                 let fit = std::cmp::Reverse(self.fits(id)[area as usize]);
                 (self.rooted(id), fit)

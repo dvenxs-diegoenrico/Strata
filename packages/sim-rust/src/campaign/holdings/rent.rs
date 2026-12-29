@@ -6,6 +6,8 @@ use super::*;
 pub(super) struct Rents {
     /// A month's rent by custom is the median household's month over this.
     pub custom_divisor: u64,
+    /// Days of bread a household keeps before it pays: what is missing is owed.
+    pub bread_days: u64,
     /// Months owed before the owner has to decide.
     pub patience: u32,
     /// The owner is somebody who forgives, puts out, or waits for the winter to pass.
@@ -130,7 +132,8 @@ impl Campaign {
         }
         let mut arrears = (self.holdings.arrears.get(&home).copied()).unwrap_or_default();
         let due = holding.rent + arrears.coins;
-        let paid = due.min(self.purse(home));
+        let bread = self.bread_cost(home) * rules().rents.bread_days;
+        let paid = due.min(self.purse(home).saturating_sub(bread));
         self.give_owners(home, house, paid);
         arrears.coins = due - paid;
         if arrears.coins == 0 {

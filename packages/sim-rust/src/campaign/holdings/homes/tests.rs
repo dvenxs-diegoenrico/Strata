@@ -84,7 +84,8 @@ fn rent_moves_coin_and_makes_none() {
     with(&mut world, |campaign, world| {
         let (tenant, owner, house) = let_house(campaign, world);
         let host = campaign.lives[owner].household;
-        campaign.homes[tenant].coins = 25;
+        let bread = campaign.bread_cost(tenant) * rules().rents.bread_days;
+        campaign.homes[tenant].coins = bread + 25;
         let all = campaign.total_coins();
         let before = campaign.homes[host].coins;
         campaign.pay_rent(world, tenant, house);
@@ -95,11 +96,24 @@ fn rent_moves_coin_and_makes_none() {
         assert_eq!(campaign.homes[host].coins, before + 25);
         assert_eq!(
             (campaign.homes[tenant].coins, campaign.owed(tenant)),
-            (0, 5)
+            (bread, 5)
         );
         assert_eq!(campaign.total_coins(), all);
         let earned: u32 = campaign.holdings.all[house].earned.iter().sum();
         assert_eq!(earned, 25);
+    });
+}
+
+#[test]
+fn a_tenant_eats_before_paying() {
+    let mut world = start(1);
+    with(&mut world, |campaign, world| {
+        let (tenant, _, house) = let_house(campaign, world);
+        let bread = campaign.bread_cost(tenant) * 7;
+        campaign.homes[tenant].coins = bread + 4;
+        campaign.pay_rent(world, tenant, house);
+        assert_eq!(campaign.homes[tenant].coins, bread);
+        assert_eq!(campaign.owed(tenant), 6);
     });
 }
 

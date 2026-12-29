@@ -182,9 +182,10 @@ impl Campaign {
         let due = wage * u64::from(holding.rent_permille) / 1_000;
         // What it gives counts the same whether the owner or a tenant works it.
         holding.earned[((self.day - 1) / DAYS_PER_MONTH % 12) as usize] += due as u32;
-        let town = holding.town;
+        let (town, owners) = (holding.town, holding.parts.len());
         let mut left = wage;
-        for part in holding.parts.clone() {
+        for n in 0..owners {
+            let part = self.holdings.all[field].parts[n];
             let share = due * u64::from(part.permille) / 1_000;
             let payee = self.payee(part.owner);
             if payee == Some(home) {

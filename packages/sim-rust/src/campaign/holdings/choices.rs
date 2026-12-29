@@ -25,6 +25,16 @@ pub(super) struct Choices {
     pub rent_step: u16,
 }
 
+/// Who holds what, written down once for a month's choices instead of asked for each household.
+pub(super) struct Register {
+    /// Whether somebody lives in each house.
+    lived: Vec<bool>,
+    /// What each household has a part in, ascending.
+    of_home: Vec<Vec<usize>>,
+    /// What the towns own.
+    public: Vec<usize>,
+}
+
 /// Something for sale: since when.
 pub(super) type Offers = BTreeMap<usize, u32>;
 
@@ -32,10 +42,46 @@ impl Campaign {
     /// What is on sale in a town and what is asked for it: what its people offer, and all that
     /// came to the town for want of heirs.
     pub fn on_sale(&self, town: usize) -> Vec<(usize, u64)> {
-        let all = self.holdings.all.iter().enumerate();
-        all.filter(|(_, h)| h.town == town && !h.gone)
-            .filter_map(|(id, _)| Some((id, self.asked(id)?)))
+        self.asked_of(town, 0..self.holdings.all.len())
+    }
+
+    fn asked_of(&self, town: usize, among: impl Iterator<Item = usize>) -> Vec<(usize, u64)> {
+        let here = |&id: &usize| self.holdings.all[id].town == town && !self.holdings.all[id].gone;
+        among
+            .filter(here)
+            .filter_map(|id| Some((id, self.asked(id)?)))
             .collect()
+    }
+
+    pub(super) fn register(&self) -> Register {
+        let mut lived = vec![false; self.holdings.all.len()];
+        for &home in &self.active_homes {
+            if let Some(house) = self.roof(home).house() {
+                lived[house] = true;
+            }
+        }
+        let mut of_home = vec![Vec::new(); self.homes.len()];
+        let mut public = Vec::new();
+        for (id, holding) in self.holdings.all.iter().enumerate() {
+            if holding.gone {
+                continue;
+            }
+            if matches!(holding.parts[0].owner, Owner::Town(_)) {
+                public.push(id);
+            }
+            for part in &holding.parts {
+                if let Some(home) = self.payee(part.owner) {
+                    if of_home[home].last() != Some(&id) {
+                        of_home[home].push(id);
+                    }
+                }
+            }
+        }
+        Register {
+            lived,
+            of_home,
+            public,
+        }
     }
 
     /// What is asked for a thing that is on sale: less each month that nobody takes it.
@@ -74,22 +120,24 @@ impl Campaign {
                 *wanted = wanted.map(|count| count / 2);
             }
         }
+        let register = self.register();
         for home in self.active_homes.clone() {
             let theirs = home as u32 % 3 == month % 3 && !self.holdings.minded.contains_key(&home);
             if theirs && self.grown_head(world, home).is_some() {
-                self.look_at_property(world, home);
+                self.look_at_property(world, home, &register);
             }
         }
         self.count_worth();
     }
 
-    fn look_at_property(&mut self, world: &World, home: usize) {
+    fn look_at_property(&mut self, world: &World, home: usize, register: &Register) {
         let own = |id: &usize| {
             let holding = &self.holdings.all[*id];
             let decides = self.payee(holding.parts[0].owner) == Some(home);
             decides && !holding.gone && holding.town == self.homes[home].town
         };
-        let mut theirs: Vec<usize> = (0..self.holdings.all.len()).filter(own).collect();
+        let mut theirs = register.of_home[home].clone();
+        theirs.retain(own);
         // What would be missed least goes first.
         let used = |id: usize| self.uses(home, id);
         let rank = |id: usize| match (self.holdings.all[id].kind, used(id)) {
@@ -103,7 +151,7 @@ impl Campaign {
         let bread = self.bread_cost(home);
         let need = self.purse(home) < bread * rule.need_days
             && self.income(home) < bread * u64::from(DAYS_PER_MONTH);
-        let empty = |id: usize| rank(id) == 0 && self.households_in(id).is_empty();
+        let empty = |id: usize| rank(id) == 0 && !register.lived[id];
         let selling: Vec<usize> = if need {
             // One thing at a time.
             theirs.iter().copied().take(1).collect()
@@ -122,7 +170,7 @@ impl Campaign {
             }
         }
         if !need {
-            self.buy_something(world, home);
+            self.buy_something(world, home, register);
         }
     }
 
@@ -138,13 +186,16 @@ impl Campaign {
 
     /// What somebody keeps back who buys a thing to let: bread for a year, and more for each one
     /// they let already.
-    fn kept_back(&self, world: &World, home: usize) -> u64 {
+    fn kept_back(&self, world: &World, home: usize, register: &Register) -> u64 {
         let rule = &rules().choices;
         let head = self.heads(world, home)[0];
         let status = u64::from(self.lives[head].values[1]).min(100);
         let less = 1_000 - status * rule.status_permille / 100;
-        let theirs = self.holdings.all.iter().enumerate().filter(|(id, h)| {
-            !h.gone && self.payee(h.parts[0].owner) == Some(home) && !self.uses(home, *id)
+        let theirs = register.of_home[home].iter().filter(|&&id| {
+            let holding = &self.holdings.all[id];
+            !holding.gone
+                && self.payee(holding.parts[0].owner) == Some(home)
+                && !self.uses(home, id)
         });
         let days = rule.plenty_days + theirs.count() as u64 * rule.let_days;
         self.bread_cost(home) * days * less / 1_000
@@ -163,11 +214,13 @@ impl Campaign {
 
     /// Whoever has no house or land of their own gets them first, for what a family can spare;
     /// whoever has plenty buys what gives most for its price, a relative's first if it is alike.
-    fn buy_something(&mut self, world: &World, home: usize) {
+    fn buy_something(&mut self, world: &World, home: usize, register: &Register) {
         let rule = &rules().choices;
         let town = self.homes[home].town;
         let owns = |kind| {
-            let mut all = self.holdings.all.iter();
+            let mut all = register.of_home[home]
+                .iter()
+                .map(|&id| &self.holdings.all[id]);
             all.any(|h| h.kind == kind && !h.gone && self.own_permille(home, h) > 0)
         };
         let farms = |&id: &usize| self.standing_of(id).is_some();
@@ -175,19 +228,36 @@ impl Campaign {
             self.homes[home].members.iter().any(farms) && !owns(HoldingKind::Field),
             !owns(HoldingKind::House),
         ];
-        let purse = self.purse(home);
-        let to_use = purse.saturating_sub(self.bread_cost(home) * rule.use_days);
-        let to_let = purse.saturating_sub(self.kept_back(world, home));
+        let (purse, bread) = (self.purse(home), self.bread_cost(home));
+        // Whoever does not earn their bread will need the coin for it.
+        let earns = self.income(home) >= bread * u64::from(DAYS_PER_MONTH);
+        let days = if earns {
+            rule.use_days
+        } else {
+            rule.plenty_days
+        };
+        let to_use = purse.saturating_sub(bread * days);
+        let to_let = purse.saturating_sub(self.kept_back(world, home, register));
+        let looks = to_let > 0 || lacks.contains(&true) && to_use > 0;
+        if !looks {
+            return;
+        }
         let kin: BTreeSet<usize> = self.kin_homes(world, home).collect();
+        let offered = self.holdings.offers.keys().chain(&register.public);
         let best = self
-            .on_sale(town)
+            .asked_of(town, offered.copied())
             .into_iter()
             .filter(|&(id, _)| self.own_permille(home, &self.holdings.all[id]) == 0)
             .filter_map(|(id, ask)| {
                 let since = self.holdings.offers.get(&id);
                 let waited = since.is_none_or(|&day| self.day >= day + rule.first_refusal_days);
-                let use_it = lacks[self.holdings.all[id].kind as usize];
-                let can = use_it && ask <= to_use || waited && ask <= to_let;
+                // A house is a home if it is empty or already theirs to live in, and gives
+                // something to whoever lets it only while others live there.
+                let is_house = self.holdings.all[id].kind == HoldingKind::House;
+                let empty = is_house && !register.lived[id];
+                let livable = !is_house || empty || self.uses(home, id);
+                let use_it = lacks[self.holdings.all[id].kind as usize] && livable;
+                let can = use_it && ask <= to_use || waited && !empty && ask <= to_let;
                 let seller = self.payee(self.holdings.all[id].parts[0].owner);
                 let related = seller.is_some_and(|home| kin.contains(&home));
                 let gives = self.customary(id) * 1_000 / ask;
@@ -202,9 +272,7 @@ impl Campaign {
             self.raise_house(world, home, town, crews);
         }
         // Counted after: nobody makes a thing dearer for themselves by wanting it.
-        if to_let > 0 || lacks.contains(&true) && to_use > 0 {
-            self.holdings.wanted[town][0] += 1;
-        }
+        self.holdings.wanted[town][0] += 1;
     }
 
     /// Once a year, owners who care for wealth ask a little more of a field while somebody would

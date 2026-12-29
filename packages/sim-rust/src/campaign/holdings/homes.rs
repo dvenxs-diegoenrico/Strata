@@ -42,6 +42,8 @@ impl Roof {
 /// The houses of a town this week: which ones stand and how many households live in each.
 struct Street {
     standing: BTreeSet<usize>,
+    /// The standing houses each household has a part in.
+    owned: BTreeMap<usize, Vec<usize>>,
     lived: BTreeMap<usize, usize>,
     crews: usize,
 }
@@ -175,6 +177,7 @@ impl Campaign {
     pub(in super::super) fn weekly_roofs(&mut self, world: &World, town: usize, crews: usize) {
         let mut street = Street {
             standing: BTreeSet::new(),
+            owned: BTreeMap::new(),
             lived: BTreeMap::new(),
             crews,
         };
@@ -183,6 +186,13 @@ impl Campaign {
                 street
                     .standing
                     .extend(dwelling.holding.map(|id| id as usize));
+            }
+        }
+        for &house in &street.standing {
+            for part in &self.holdings.all[house].parts {
+                if let Some(home) = self.payee(part.owner) {
+                    street.owned.entry(home).or_default().push(house);
+                }
             }
         }
         let homes: Vec<usize> = (self.active_homes.iter().copied())
@@ -222,7 +232,7 @@ impl Campaign {
                 Roof::Own(_) => {}
                 // Whoever rents moves to a house of their own as soon as one stands empty.
                 Roof::Rented(house) => {
-                    let own = self.own_roof(home, &street);
+                    let own = Self::own_roof(home, &street);
                     if let Some(Roof::Own(own)) = own.filter(|roof| {
                         roof.house()
                             .is_some_and(|house| street.households(house) == 0)
@@ -258,8 +268,7 @@ impl Campaign {
     fn find_roof(&mut self, world: &World, home: usize, street: &mut Street) {
         let before = self.roof(home);
         let town = self.homes[home].town;
-        let found = self
-            .own_roof(home, street)
+        let found = Self::own_roof(home, street)
             .or_else(|| self.roof_to_let(home, street))
             .or_else(|| {
                 street.crews -= usize::from(self.raise_house(world, home, town, street.crews));
@@ -287,10 +296,9 @@ impl Campaign {
     }
 
     /// A house of their own with room in it, an empty one first.
-    fn own_roof(&self, home: usize, street: &Street) -> Option<Roof> {
-        let mine = |&house: &usize| self.own_permille(home, &self.holdings.all[house]) > 0;
+    fn own_roof(home: usize, street: &Street) -> Option<Roof> {
         let rooms = rules().homes.households;
-        let house = street.standing.iter().copied().filter(mine);
+        let house = street.owned.get(&home)?.iter().copied();
         let house = house.min_by_key(|&house| (street.households(house), house))?;
         (street.households(house) < rooms).then_some(Roof::Own(house))
     }
