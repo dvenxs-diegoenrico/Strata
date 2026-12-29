@@ -15,7 +15,7 @@ pub(in crate::seats) mod props;
 mod seen;
 mod turns;
 
-pub(in crate::seats) use home::furnished;
+pub(in crate::seats) use home::{furnished, in_bed, COT, COT_YAW};
 pub use seen::Seen;
 
 /// How many days a wedding, a birth or a loss is what the life is about.

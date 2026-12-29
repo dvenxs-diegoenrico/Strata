@@ -14,6 +14,7 @@ mod door;
 mod need;
 mod town;
 mod trades;
+mod young;
 
 pub(super) use ask::{direct, direct_year, Question};
 
@@ -33,10 +34,15 @@ pub enum Matter {
     Leaving,
     Rising,
     Trade,
+    SickParent,
+    Blamed,
+    Dare,
+    Bully,
+    Goodbye,
 }
 
 impl Matter {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 18] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -50,6 +56,11 @@ impl Matter {
         Self::Leaving,
         Self::Rising,
         Self::Trade,
+        Self::SickParent,
+        Self::Blamed,
+        Self::Dare,
+        Self::Bully,
+        Self::Goodbye,
     ];
 
     pub fn of(concern: &Concern) -> Self {
@@ -67,6 +78,11 @@ impl Matter {
             Concern::Leaving { .. } => Self::Leaving,
             Concern::Rising { .. } => Self::Rising,
             Concern::Trade { .. } => Self::Trade,
+            Concern::SickParent { .. } => Self::SickParent,
+            Concern::Blamed { .. } => Self::Blamed,
+            Concern::Dare { .. } => Self::Dare,
+            Concern::Bully { .. } => Self::Bully,
+            Concern::Goodbye { .. } => Self::Goodbye,
         }
     }
 
@@ -151,6 +167,42 @@ impl Matter {
                     "Probar otra cosa",
                 ],
             ),
+            Self::SickParent => (
+                "padre-enfermo",
+                &[
+                    "En cama desde hoy",
+                    "Quedarse a cuidar",
+                    "Seguir con lo tuyo",
+                ],
+            ),
+            Self::Blamed => (
+                "culpa",
+                &[
+                    "La culpa de otro",
+                    "Decir quién fue",
+                    "Callar",
+                    "Cargar con la culpa",
+                ],
+            ),
+            Self::Dare => ("reto", &["El reto", "Aceptar el reto", "Tomarlo a risa"]),
+            Self::Bully => (
+                "burla",
+                &[
+                    "La burla",
+                    "Plantar cara",
+                    "Contarlo en casa",
+                    "No acercarse",
+                ],
+            ),
+            Self::Goodbye => (
+                "amistad-que-se-va",
+                &[
+                    "Una amistad se va",
+                    "Salir a despedirse",
+                    "Prometer escribirse",
+                    "No salir",
+                ],
+            ),
         }
     }
 
@@ -230,6 +282,14 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
         Concern::Trade { taken, home, other } => {
             trades::first(seen, [Some(taken), home, other], option)
         }
+        Concern::SickParent { parent } => young::sick_parent(seen, parent, option),
+        Concern::Blamed { sibling, parent } => young::blamed(seen, sibling, parent, option),
+        Concern::Dare { mate } => young::dare(seen, mate, option),
+        Concern::Bully { rival } => young::bully(seen, rival, option),
+        Concern::Goodbye {
+            friend,
+            destination,
+        } => young::goodbye(seen, friend, destination, option),
     }
 }
 

@@ -18,6 +18,11 @@ pub fn name(kind: MomentKind) -> &'static str {
         MomentKind::Plea => "vecinos",
         MomentKind::Leaving => "marcharse",
         MomentKind::Rising => "alzamientos",
+        MomentKind::SickParent => "enfermedad en casa",
+        MomentKind::Blamed => "culpas ajenas",
+        MomentKind::Dare => "retos",
+        MomentKind::Bully => "burlas",
+        MomentKind::Goodbye => "despedidas",
     }
 }
 
@@ -45,6 +50,7 @@ pub fn sheet(world: &World, card: &Card) -> Sheet {
 pub fn taken_back(world: &World, person: usize) -> Vec<(String, Action)> {
     MomentKind::ALL
         .into_iter()
+        .chain(MomentKind::YOUNG)
         .filter(|&kind| {
             world
                 .campaign()
@@ -205,21 +211,21 @@ mod tests {
             choices: true,
             promotions: true,
             surprises: true,
+            childhood: true,
+            childhood_surprises: true,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
         let id = world.residents(0).next().unwrap();
         world.follow(id).unwrap();
-        for kind in MomentKind::ALL {
+        let every = || MomentKind::ALL.into_iter().chain(MomentKind::YOUNG);
+        for kind in every() {
             world.delegate(id, kind, true).unwrap();
         }
         let sheet = View::new(Kind::Life, 0).sheet(&world);
         let back = |(text, _): &&(String, Action)| text.starts_with("Volver a decidir");
-        assert_eq!(
-            sheet.buttons.iter().filter(back).count(),
-            MomentKind::ALL.len()
-        );
-        for kind in MomentKind::ALL {
+        assert_eq!(sheet.buttons.iter().filter(back).count(), MomentKind::COUNT);
+        for kind in every() {
             // The first button of a name: were it shared, it would take back another kind.
             let label = format!("Volver a decidir · {}", name(kind));
             assert_eq!(order(&sheet, &label), Command::Delegate(id, kind, false));

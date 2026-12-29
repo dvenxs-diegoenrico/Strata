@@ -348,7 +348,7 @@ impl View {
                     self.draft.year = false;
                     self.draft.leanings = None;
                 }
-                Command::Expect(_) => self.draft.cradles = false,
+                Command::Expect(_) | Command::ExpectNext(_) => self.draft.cradles = false,
                 Command::Turn(_) => {
                     self.draft.activity = None;
                     self.draft.result = turn_day;

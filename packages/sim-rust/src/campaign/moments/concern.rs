@@ -62,6 +62,26 @@ pub enum Concern {
         home: Option<usize>,
         other: Option<usize>,
     },
+    /// From here on, those of childhood: who is ill at home.
+    SickParent {
+        parent: usize,
+    },
+    /// Who fought, and the parent who thinks it was them.
+    Blamed {
+        sibling: usize,
+        parent: usize,
+    },
+    Dare {
+        mate: usize,
+    },
+    Bully {
+        rival: usize,
+    },
+    /// The friend whose family leaves for another town.
+    Goodbye {
+        friend: usize,
+        destination: usize,
+    },
 }
 
 impl Campaign {
@@ -107,6 +127,8 @@ impl Campaign {
             About::Trade {
                 taken, home, other, ..
             } => Concern::Trade { taken, home, other },
+            // Whether a dare or a fight would end in a wound is not on the card.
+            About::Young(what) => what.concern(),
         })
     }
 }
