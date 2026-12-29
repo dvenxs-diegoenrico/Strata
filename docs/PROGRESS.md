@@ -1,5 +1,24 @@
 # STRATA — progress log
 
+## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El pan y la cerveza están en todas las partidas nuevas y se veían con edificios prestados: el horno era una casa cualquiera y la cervecería, la
+posada. Dentro no había nada que ver. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Trece edificios** (`kit/shops.rs`, grupo `hornos`): el horno y la cervecería de cada era, del horno de barro bajo su tejadillo a la cúpula del lúpulo.
+- **Las obras se ven.** Un taller sube en el mapa al paso de su cuadrilla y está entero el día que abre; antes aparecía al abrir y «se construía» después.
+- **Escenas** (`seats/pantry.rs`), las mismas para una vida y para un pueblo: el molino, el horno y la cervecería con quien trabaja allí, quien compra y
+  tanto pan o tanta cerveza como hay; cerrados, quemados o en obras si lo están; y el pan de cada casa: grano hervido, horno propio, prestado, de un vecino
+  o del pueblo. En casa se ve su horno y su molino de mano, y la mesa sin pan lleva la olla.
+- **En Gobierno**, «El pan de cada casa» pone juntas las maneras de comer pan, con cuántas casas usa cada una. Con la página «Del campo a la mesa»
+  abierta solo se turnan estas escenas.
+- Consultas nuevas que solo leen: `Campaign::{bread_way, oven_guests, raising_shop, raising_thing}`.
+- Capturas: `--panel talleres`; `--panel gobierno --escena molino|horno|cerveceria|panes`; `--panel vida --escena pan`; `--catalogo hornos`.
+
+**Decisiones.** El juego no guarda a qué vecino compra cada casa cuando hay varios que hornean, así que no se nombra a ninguno. Tampoco dice quién bebe: en la
+cervecería solo sale quien trabaja.
+
 ## Las decisiones, en escena (2026-12-28, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Cuando la vida seguida tenía algo que decidir, al lado de la carta se veía una escena cualquiera de su día. Solo vista: ninguna regla cambia.

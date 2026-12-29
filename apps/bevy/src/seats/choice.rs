@@ -9,7 +9,7 @@ use super::life::Seen;
 use super::set::Set;
 
 mod ask;
-mod board;
+pub(in crate::seats) mod board;
 mod door;
 mod need;
 mod town;

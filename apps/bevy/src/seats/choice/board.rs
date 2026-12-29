@@ -12,7 +12,7 @@ use strata_sim::campaign::track_name;
 
 pub struct Board<'a, 'w> {
     pub seen: &'a Seen<'w>,
-    props: Vec<Prop>,
+    pub props: Vec<Prop>,
     actors: Vec<Actor>,
     names: Vec<(Point, String)>,
     room: Option<Use>,

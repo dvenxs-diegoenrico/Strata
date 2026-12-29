@@ -107,13 +107,13 @@ pub const MODELS: &[Model] = &[
 ];
 
 /// White, its shadow, the dark of openings and the light that runs along the seams.
-fn shell(b: &Builder) -> [Color; 4] {
+pub(super) fn shell(b: &Builder) -> [Color; 4] {
     ["bone", "plaster_shadow", "soft_black", "water_shallow"].map(|name| b.color(name))
 }
 
 /// A module: a white box with rounded edges, a wide window with rounded corners and a seam of
 /// light under it. `at` is the middle of its foot; it faces +z.
-fn module(b: &mut Builder, at: Point, size: Point, window: bool) {
+pub(super) fn module(b: &mut Builder, at: Point, size: Point, window: bool) {
     let [white, trim, dark, light] = shell(b);
     b.soft(at, 0.0, size, 0.014, white, white);
     let z = at[2] + size[2] / 2.0 + 0.003;
@@ -157,7 +157,7 @@ fn module(b: &mut Builder, at: Point, size: Point, window: bool) {
 }
 
 /// A door that slides: dark, with a light over it.
-fn slide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
+pub(super) fn slide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
     let [_, trim, dark, light] = shell(b);
     let half = size[0] / 2.0;
     front(
@@ -184,7 +184,7 @@ fn slide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
 }
 
 /// A flying machine: a body with an eye, four arms and a disc that spins at the end of each.
-fn drone(b: &mut Builder, at: Point, size: f32) {
+pub(super) fn drone(b: &mut Builder, at: Point, size: f32) {
     let [white, _, dark, light] = shell(b);
     ball(
         b,

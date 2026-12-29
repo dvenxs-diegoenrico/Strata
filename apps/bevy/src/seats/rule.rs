@@ -4,10 +4,11 @@
 //! stores, the neighbours, the works, and whatever is upon the town now, which comes first.
 //! Nothing is made up: people, stores, laws, wars and warnings are read from the world.
 use strata_panels::text::date;
-use strata_sim::campaign::{Campaign, DwellingState, EventKind, GROUPS};
+use strata_sim::campaign::{Campaign, DwellingState, EventKind, WorkshopKind, GROUPS};
 use strata_sim::demo_world::TOWN_NAMES;
 
 use super::line::many;
+use super::pantry::{self, State};
 use super::set::Set;
 
 mod alarms;
@@ -33,6 +34,11 @@ pub enum Scene {
     Street,
     Granary,
     Treasury,
+    /// The town's mill, its oven, its brewery, and how each home gets its bread.
+    Mill,
+    Bakery,
+    Brewery,
+    Bread,
     Towns,
     Works,
     Learning,
@@ -41,7 +47,7 @@ pub enum Scene {
 }
 
 impl Scene {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 20] = [
         Self::Rising,
         Self::War,
         Self::Volcano,
@@ -54,6 +60,10 @@ impl Scene {
         Self::Street,
         Self::Granary,
         Self::Treasury,
+        Self::Mill,
+        Self::Bakery,
+        Self::Brewery,
+        Self::Bread,
         Self::Towns,
         Self::Works,
         Self::Learning,
@@ -74,6 +84,10 @@ impl Scene {
             Self::Street => "La calle",
             Self::Granary => "El granero",
             Self::Treasury => "El tesoro",
+            Self::Mill => "El molino",
+            Self::Bakery => "El horno",
+            Self::Brewery => "La cervecería",
+            Self::Bread => "El pan de cada casa",
             Self::Towns => "Los otros pueblos",
             Self::Works => "Las obras",
             Self::Learning => "El saber",
@@ -95,6 +109,10 @@ impl Scene {
             Self::Street => "calle",
             Self::Granary => "granero",
             Self::Treasury => "tesoro",
+            Self::Mill => "molino",
+            Self::Bakery => "horno",
+            Self::Brewery => "cerveceria",
+            Self::Bread => "panes",
             Self::Towns => "pueblos",
             Self::Works => "obras",
             Self::Learning => "saber",
@@ -104,6 +122,21 @@ impl Scene {
 
     pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|scene| scene.key() == key)
+    }
+
+    /// The workshop it shows, if it is one.
+    fn shop(self) -> Option<WorkshopKind> {
+        match self {
+            Self::Mill => Some(WorkshopKind::Mill),
+            Self::Bakery => Some(WorkshopKind::Bakery),
+            Self::Brewery => Some(WorkshopKind::Brewery),
+            _ => None,
+        }
+    }
+
+    /// Whether it belongs to the page that goes from the field to the table.
+    pub fn of_the_table(self) -> bool {
+        self == Self::Bread || self.shop().is_some()
     }
 
     /// Whether it cannot wait: it takes the stage as soon as it begins.
@@ -130,6 +163,10 @@ pub fn reel(reign: &Reign) -> Vec<Scene> {
             Scene::Accession => reign.begun(),
             Scene::Law => reign.latest(EventKind::Law).is_some(),
             Scene::Hall | Scene::Street | Scene::Granary | Scene::Treasury => true,
+            Scene::Mill | Scene::Bakery | Scene::Brewery => scene
+                .shop()
+                .is_some_and(|kind| pantry::state(&reign.host, kind) != State::Missing),
+            Scene::Bread => campaign.goods_enabled(),
             Scene::Towns => !reign.neighbours().is_empty(),
             Scene::Works => !reign.works().is_empty(),
             Scene::Learning => !campaign.field_progress(town).is_empty(),
@@ -140,6 +177,7 @@ pub fn reel(reign: &Reign) -> Vec<Scene> {
 
 pub fn set(reign: &Reign, scene: Scene) -> Set {
     match scene {
+        Scene::Mill | Scene::Bakery | Scene::Brewery | Scene::Bread => table(reign, scene),
         Scene::Rising => street::rising(reign),
         Scene::War => street::war(reign),
         Scene::Volcano => alarms::volcano(reign),
@@ -157,6 +195,18 @@ pub fn set(reign: &Reign, scene: Scene) -> Set {
         Scene::Learning => stores::learning(reign),
         Scene::Empty => alarms::empty(reign),
     }
+}
+
+/// A workshop of the town, or how its homes get their bread.
+fn table(reign: &Reign, scene: Scene) -> Set {
+    let mut set = match scene.shop() {
+        Some(kind) => pantry::shop(&reign.host, kind, None, None),
+        None => pantry::ways(&reign.host),
+    };
+    for actor in &mut set.actors {
+        actor.who.rules = Some(actor.id) == reign.ruler;
+    }
+    set
 }
 
 /// What is to be seen, in a line or two.
@@ -294,6 +344,10 @@ pub fn caption(reign: &Reign, scene: Scene) -> String {
             many(campaign.treasury(town) as usize, "moneda"),
             Campaign::statute_text(0, reign.seat.laws[0])
         ),
+        Scene::Mill | Scene::Bakery | Scene::Brewery | Scene::Bread => match scene.shop() {
+            Some(kind) => pantry::shop_caption(&reign.host, kind),
+            None => pantry::ways_caption(&reign.host),
+        },
         Scene::Towns => {
             let friends = reign
                 .neighbours()

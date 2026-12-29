@@ -25,6 +25,7 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Atuendos | `atuendos` | 27 (los cuatro oficios en los seis aspectos que no son el agrario, y el vecino en los tres nuevos) | `figures.rs` |
 | Eras | `eras` | 22 (ayuntamiento y seis edificios de oficio, en tres aspectos, y el aerogenerador) | `eras.rs` |
 | Procesos | `procesos` | 28 (cuatro edificios en siete momentos de su vida) | `stages.rs` |
+| Hornos y cervecerías | `hornos` | 13 (el horno del pueblo y la cervecería, un aspecto por era) | `shops.rs` |
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 16 (garza, nenúfares, pasaderas, cascada, puentes de madera, piedra y acero, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |

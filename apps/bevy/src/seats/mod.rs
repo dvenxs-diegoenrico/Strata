@@ -11,7 +11,7 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
-use strata_panels::{ending, lineage, stories, Action, Kind, View};
+use strata_panels::{ending, goods, lineage, stories, Action, Kind, View};
 use strata_sim::demo_world::World as Isle;
 use strata_sim::stories::{sift, Story};
 
@@ -35,6 +35,7 @@ pub mod furniture;
 pub mod ground;
 pub mod life;
 pub mod line;
+pub mod pantry;
 pub mod room;
 pub mod rule;
 pub mod set;
@@ -123,6 +124,8 @@ pub struct Stage {
     tales: (Option<u32>, Vec<Story>),
     /// The card that is open, or has just been answered.
     question: Option<choice::Question>,
+    /// The town's page from the field to the table is open: only its scenes take turns.
+    pantry: bool,
     /// Who the start menu has put on, and in which scene (`cover`).
     billed: Option<Subject>,
     paint: Option<[Handle<ToonMaterial>; 2]>,
@@ -442,6 +445,12 @@ fn direct(
             direct_line(&mut stage, isle, root, time.delta_secs(), &mut library);
         }
         Some(Seat::Town(town)) => {
+            let page =
+                panels.view.as_ref().is_some_and(|view| view.goods) && goods::offered(isle, town);
+            if page != stage.pantry {
+                (stage.pantry, stage.held) = (page, false);
+                stage.seen = None;
+            }
             direct_rule(&mut stage, isle, town, time.delta_secs(), &mut library);
         }
         Some(Seat::Tales(page)) => {
@@ -594,7 +603,11 @@ fn direct_rule(stage: &mut Stage, isle: &Isle, town: usize, passed: f32, library
     let reign = stale.then(|| Reign::of(isle, town)).flatten();
     let mut reel = stage.reel.clone();
     if let Some(reign) = &reign {
-        reel = rule::reel(reign).into_iter().map(Act::Rule).collect();
+        let mut scenes = rule::reel(reign);
+        if stage.pantry {
+            scenes.retain(|scene| scene.of_the_table());
+        }
+        reel = scenes.into_iter().map(Act::Rule).collect();
     }
     if let Some(only) = stage.asked() {
         reel = vec![only];

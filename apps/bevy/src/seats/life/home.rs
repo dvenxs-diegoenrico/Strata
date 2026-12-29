@@ -8,7 +8,7 @@ use crate::seats::room::Use;
 use crate::seats::set::{toward, Actor, Gesture, Prop, Set};
 
 /// The walls, the hearth, the chest with what is in it and the shelf: every home has them.
-fn furnished(seen: &Seen) -> Vec<Prop> {
+pub(in crate::seats) fn furnished(seen: &Seen) -> Vec<Prop> {
     let mut out = walls(seen, Use::Home);
     out.extend([
         thing(seen, Thing::Hearth, [0.165, 0.0, -0.118], 0.0),
@@ -16,6 +16,7 @@ fn furnished(seen: &Seen) -> Vec<Prop> {
         thing(seen, Thing::Shelf(false), [0.06, 0.0, -0.138], 0.0),
         thing(seen, Thing::Hanging, [-0.035, 0.088, -0.147], 0.0),
     ]);
+    out.extend(crate::seats::pantry::kitchen(seen));
     out
 }
 
@@ -45,7 +46,12 @@ const SEATS: [Point; 6] = [
 pub fn table(seen: &Seen) -> Set {
     let mut props = furnished(seen);
     props.push(thing(seen, Thing::Rug, MIDDLE, 0.0));
-    props.push(thing(seen, Thing::Table(seen.food()), MIDDLE, 0.0));
+    let table = if seen.boils() {
+        Thing::Gruel(seen.food())
+    } else {
+        Thing::Table(seen.food())
+    };
+    props.push(thing(seen, table, MIDDLE, 0.0));
     if seen.food() == 3 {
         props.push(thing(
             seen,
