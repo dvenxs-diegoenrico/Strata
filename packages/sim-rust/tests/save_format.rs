@@ -131,6 +131,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             era_steps: false,
             goods: false,
             hands: false,
+            posts: false,
             holdings: false,
             ..CampaignOptions::GAME
         },
@@ -181,6 +182,7 @@ fn older_saves_still_load_but_cannot_be_checked() {
         drive: false,
         goods: false,
         hands: false,
+        posts: false,
         holdings: false,
         ..CampaignOptions::GAME
     };

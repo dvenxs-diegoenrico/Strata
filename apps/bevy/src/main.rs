@@ -15,7 +15,6 @@
 //! tempted, accused, could marry, or a seat of its trade is to be filled (off by default); with it a
 //! capture's `--panel` also takes `anio`, `momento` and one kind of moment: `ascenso`, `acusacion`,
 //! `gravamen`, `vecino`, `marcharse` or `alzamiento`.
-//! `--gobierno` starts games where someone is at the head of each post of a town (off by default).
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
 //! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
@@ -184,7 +183,7 @@ fn main() -> AppExit {
         args.retain(|arg| arg != flag);
         args.len() < before
     };
-    let (choices, govern) = (given("--decisiones"), given("--gobierno"));
+    let choices = given("--decisiones");
     let mind = given("--mente");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if (capture.ask.is_some() || capture.cradles) && !choices => {
@@ -220,7 +219,6 @@ fn main() -> AppExit {
         StrataPlugin {
             title: capture.is_none(),
             choices,
-            govern,
             mind,
             ..default()
         },
@@ -549,7 +547,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--decisiones] [--gobierno] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--decisiones] [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }

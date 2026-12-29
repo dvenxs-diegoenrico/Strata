@@ -73,6 +73,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         drive: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         holdings: false,
         ..ON

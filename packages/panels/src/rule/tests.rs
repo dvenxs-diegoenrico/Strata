@@ -253,6 +253,7 @@ fn another_town_starts_a_clean_draft() {
 fn without_the_layer_the_panel_is_unchanged() {
     let options = CampaignOptions {
         hands: false,
+        posts: false,
         holdings: false,
         goods: false,
         ..CampaignOptions::GAME

@@ -20,6 +20,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         holdings: false,
         ..CampaignOptions::GAME

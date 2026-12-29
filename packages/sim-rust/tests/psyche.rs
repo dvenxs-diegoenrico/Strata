@@ -35,7 +35,8 @@ const ERA_STEPS: u32 = 1 << 10;
 const TEMPER: u32 = 1 << 13;
 const PROVISION: u32 = 1 << 11;
 /// What every new game carries in that word.
-const GAME: u32 = NECESSITY | HOLDINGS | HANDS | GOODS | DRIVE | ERA_STEPS | TEMPER | PROVISION;
+const GAME: u32 =
+    NECESSITY | HOLDINGS | POSTS | HANDS | GOODS | DRIVE | ERA_STEPS | TEMPER | PROVISION;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";

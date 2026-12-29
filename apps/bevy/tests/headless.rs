@@ -1245,26 +1245,22 @@ fn new_games_keep_the_setting_and_a_loaded_one_its_own() {
     assert!(choices(&sim));
 }
 
+/// A game saved before people headed the posts goes on without them; the next new one has them.
 #[test]
-fn gobierno_turns_on_posts() {
-    let govern = Extras {
-        govern: true,
-        ..default()
+fn a_game_of_before_the_posts_keeps_its_own_rules() {
+    let on = |sim: &Sim| sim.world().campaign().unwrap().posts_enabled();
+    let mut sim = Sim::new(42);
+    assert!(on(&sim));
+    let before = CampaignOptions {
+        posts: false,
+        ..CampaignOptions::GAME
     };
-    let mut sim = Sim::with(42, govern);
-    let on = |sim: &Sim| {
-        let campaign = sim.world().campaign().unwrap();
-        (campaign.hands_enabled(), campaign.posts_enabled())
-    };
-    assert_eq!(on(&sim), (true, true));
-    assert!(!sim.world().campaign().unwrap().choices_enabled());
-    let plain = Sim::new(3);
-    assert_eq!(on(&plain), (true, false));
-    let saved = strata_sim::replay::encode(plain.world());
+    let plain = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, before);
+    let saved = strata_sim::replay::encode(&plain);
     sim.replace(strata_sim::replay::restore(&saved).unwrap());
-    assert_eq!(on(&sim), (true, false), "a loaded game keeps its own");
+    assert!(!on(&sim), "a loaded game keeps its own");
     sim.start(8, Difficulty::Gentle);
-    assert_eq!(on(&sim), (true, true), "a new one has them again");
+    assert!(on(&sim), "a new one has them again");
 }
 
 #[test]

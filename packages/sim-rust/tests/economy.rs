@@ -82,6 +82,7 @@ fn centuries() -> &'static [Century] {
     let before = CampaignOptions {
         goods: false,
         hands: false,
+        posts: false,
         holdings: false,
         ..CampaignOptions::ALL
     };

@@ -43,6 +43,25 @@ Queda: quien se aloja con una familia que se muda cuenta en la casa vieja hasta 
 **Decisiones.** Sin avisos ni preguntas al jugador por ofertas o atrasos: si no da órdenes, su casa sigue su carácter; una orden la deja en sus manos un año. No hay orden de
 «dejar descansar» un campo. Un campo vale 8 meses de lo que da a su dueño y una casa 4: la isla tiene unos dos meses y medio de ingresos en moneda, y más caro nadie compra.
 
+**Encendida, y con ella los cargos** (`posts`: una persona con nombre al frente de cada área del pueblo), por decisión de Diego: «Judge by fun, turn it all on». Ya no hacen falta
+`--propiedad` ni `--gobierno`; una partida guardada conserva sus reglas. En las mismas 48 islas los cargos, sobre la propiedad, dejan la población en 2 765 (−68 ± 65) y las muertes
+de quien no puede pagar el pan en 337 (+35 ± 30); motines, guerras y riqueza no cambian más de lo que da el azar. Acaban en continuidad 45 de 48. Partida congelada: `game_posts.save`.
+
+- **La prueba de que los pueblos se distinguen** (`tests/divergence.rs`, 23 islas de 24): la propiedad sola se quedaba en 22 en la población del año 50; con los cargos pasa. El límite
+  no se ha tocado, por eso las dos capas entran juntas. No es holgura: en 72 islas fallan 7 con propiedad y 4 sin ella, que puede ser azar, y la distancia media entre pueblos sube.
+- **Pruebas que cambian de isla o de reglas**, sin bajar ningún límite. Quedan sin propiedad las que miden otra regla que ella sustituye o tapa: `empty_hamlets`, una de `hamlets`,
+  la de cuentas de `provision` (en la isla 40 ya nadie regala grano), los préstamos públicos de `credit`, y las preguntas de `moments/tests.rs` (las parejas sin techo se van antes).
+  Con más islas: `childhood_surprises` (8 en vez de 4), `districts` (añade la 7, porque hay menos guerras) y la espera de un alzamiento en las capturas (12 en vez de 6).
+- **Con los cargos** cambian además: `childhood` (isla 1, donde a esa vida nadie le pregunta nada más, y ahora la prueba lo comprueba; y 40 años en vez de 45, antes de que una escuela
+  enseñe cuanto puede), `era_steps` (isla 2, que sin su regla se salta una era) y `empty_hamlets` (sin cargos).
+- **Lo que se presta vuelve menos** (`tests/credit.rs`: lo devuelto, más del doble de lo perdido, en las islas 1-3 a los 60 años). En 24 islas se devuelven de media 3,09 monedas por
+  cada una perdida sin estas capas, 2,46 con propiedad y 2,30 con las dos; quedan por debajo de 2 una, dos y cuatro islas. La isla 2 da 1,76 y **la prueba falla**: el límite no se
+  ha tocado y es decisión de Diego.
+- **Probado y descartado: que la tierra responda de las deudas** (el acreedor se queda con un campo o una casa en que nadie de la familia vive, y las deudas del muerto van antes que sus
+  herederos). Sube lo devuelto solo a 2,39 y dobla los motines (de 8 a 18 por isla), con 9 islas de 48 en guerra civil. Dejando a cada familia el campo que trabaja: 16 motines y 37
+  islas en continuidad de 48. Sin ella, 45.
+- **Errores vistos al encenderla.** Los sitios de pueblo sin usar decían tener la tierra agotada. En la tarjeta de quien pierde su puesto, un paseante empezaba fuera de la imagen.
+
 **Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.
 
 ## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)

@@ -10,6 +10,8 @@ const YEAR: u32 = 336;
 /// (`campaign/holdings/homes.rs`), whatever this option says.
 const WITH: CampaignOptions = CampaignOptions {
     holdings: false,
+    // Nor named people at the head of the works: these are the islands of before them.
+    posts: false,
     ..CampaignOptions::GAME
 };
 const WITHOUT: CampaignOptions = CampaignOptions {

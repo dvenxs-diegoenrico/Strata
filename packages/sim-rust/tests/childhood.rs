@@ -425,12 +425,14 @@ fn a_first_trade_cannot_be_left_to_character_for_ever() {
 fn a_childhood_left_to_character_is_the_one_a_resident_has() {
     // An island where nothing else is asked of this life meanwhile: a temptation or a match waits
     // a day for the seat's answer, and a resident gives theirs at once.
-    let (mut seat, id) = with_child(3, 12);
+    let (mut seat, id) = with_child(1, 12);
     let mut without = replay::restore(&replay::encode(&seat)).unwrap();
     seat.follow(id).unwrap();
     live(&mut seat, 6 * DAYS);
     live(&mut without, 6 * DAYS);
-    assert!(seat.campaign().unwrap().choice_totals().trades > 0);
+    let totals = seat.campaign().unwrap().choice_totals();
+    assert!(totals.trades > 0);
+    assert!(totals.asked.iter().all(|&n| n == 0), "{:?}", totals.asked);
     let told = |world: &World| {
         let events = world.campaign().unwrap().events();
         events.map(|event| event.text.clone()).collect::<Vec<_>>()
@@ -463,8 +465,9 @@ fn the_page_says_that_learning_helps_to_read() {
     let mut taught = false;
     for age in [7, 14] {
         for seed in 1..=4 {
+            // Before any town teaches all it can: from then on learning adds nothing.
             let mut world = game(seed, true);
-            live(&mut world, 45 * DAYS);
+            live(&mut world, 40 * DAYS);
             let ids: Vec<usize> = (0..5)
                 .flat_map(|t| world.residents(t).collect::<Vec<_>>())
                 .collect();

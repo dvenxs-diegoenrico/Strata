@@ -37,7 +37,7 @@ fn a_save_remembers_goods() {
         let loaded = replay::restore(&replay::encode(&world)).unwrap();
         let campaign = loaded.campaign().unwrap();
         assert!(campaign.goods_enabled() && campaign.hands_enabled());
-        assert!(!campaign.posts_enabled());
+        assert_eq!(campaign.posts_enabled(), GOODS.posts);
         assert_eq!(loaded.end_month(), world.end_month());
         assert_eq!(replay::state_digest(&loaded), replay::state_digest(&world));
     }

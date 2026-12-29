@@ -20,6 +20,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     drive: false,
     goods: false,
     hands: false,
+    posts: false,
     era_steps: false,
     holdings: false,
     ..CampaignOptions::GAME

@@ -532,6 +532,7 @@ impl CampaignOptions {
         hands: true,
         goods: true,
         holdings: true,
+        posts: true,
         codes: true,
         ..Self::NONE
     };

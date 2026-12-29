@@ -12,6 +12,7 @@ const OFF: CampaignOptions = CampaignOptions {
     // Hands and goods bring the woods with them.
     goods: false,
     hands: false,
+    posts: false,
     ..CampaignOptions::GAME
 };
 

@@ -22,8 +22,6 @@ pub struct Extras {
     /// The followed life plans its years and is asked things, surprises and promotions
     /// included (`--decisiones`).
     pub choices: bool,
-    /// People head each post of a town (`--gobierno`).
-    pub govern: bool,
     /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
     pub mind: bool,
 }
@@ -36,7 +34,6 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         // On trial with `choices`: five more things people decide, and who rises in a trade.
         surprises: extras.choices,
         promotions: extras.choices,
-        posts: extras.govern,
         // Also on trial: being born, and what childhood leaves behind.
         childhood: extras.choices,
         childhood_surprises: extras.choices,
@@ -305,19 +302,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_game_shares_hands_and_makes_goods() {
-        for govern in [false, true] {
-            let sim = Sim::with(
-                7,
-                Extras {
-                    govern,
-                    ..default()
-                },
-            );
-            let campaign = sim.world().campaign().unwrap();
-            assert!(campaign.goods_enabled() && campaign.hands_enabled());
-            assert_eq!(campaign.posts_enabled(), govern);
-        }
+    fn every_game_shares_hands_names_people_and_has_owners() {
+        let sim = Sim::new(7);
+        let campaign = sim.world().campaign().unwrap();
+        assert!(campaign.goods_enabled() && campaign.hands_enabled());
+        assert!(campaign.posts_enabled() && campaign.holdings_enabled());
     }
 
     #[test]

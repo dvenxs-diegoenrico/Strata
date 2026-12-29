@@ -25,6 +25,7 @@ fn islands() -> &'static [World] {
                 drive: false,
                 goods: false,
                 hands: false,
+                posts: false,
                 holdings: false,
                 ..CampaignOptions::GAME
             };

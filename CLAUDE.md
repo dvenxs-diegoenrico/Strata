@@ -258,8 +258,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   shares give exactly what the game gave before), and a named resident heads each of them and the treasury. Overworked fields tire
   (`field_rest`); extra public hands are paid monthly or forced, which costs unrest and legitimacy. What an area gives is multiplied by its
   holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
-  month, a player's order leaves the town alone for a year. No dice. **`hands` is on in the game and in `all`** since
-  2026-12-28 (with `goods`, by the user's decision); **`posts` is off in both** and the game starts with it under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
+  month, a player's order leaves the town alone for a year. No dice. **Both are on in the game and in `all`**, `hands` since
+  2026-12-28 (with `goods`) and `posts` since 2026-12-29 (with `holdings`), by the user's decision: from then on a change to their rules or data
+  needs its own flag or version, or saved games replay differently. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
 - Promotions (`campaign/careers/promotions.rs`, `data/world/promotions.json`, option `promotions`, second flag word, bit 6, needs
   careers): a free seat is given by whoever ranks highest in that trade and town (the same senior the sponsor gate asks), who adds to
   each candidate's merit (skill + recent study) what they think of them: opinion or first impression (likeness of values), kin, fear of

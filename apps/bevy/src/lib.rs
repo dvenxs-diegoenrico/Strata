@@ -82,8 +82,6 @@ pub struct StrataPlugin {
     pub title: bool,
     /// New games ask the followed life what it does (`--decisiones`).
     pub choices: bool,
-    /// New games have people at the head of each post (`--gobierno`).
-    pub govern: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
 }
@@ -94,7 +92,6 @@ impl Default for StrataPlugin {
             seed: SEED,
             title: false,
             choices: false,
-            govern: false,
             mind: false,
         }
     }
@@ -121,7 +118,6 @@ impl Plugin for StrataPlugin {
                 self.seed,
                 sim::Extras {
                     choices: self.choices,
-                    govern: self.govern,
                     mind: self.mind,
                 },
             ))

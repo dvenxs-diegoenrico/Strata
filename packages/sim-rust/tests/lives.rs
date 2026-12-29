@@ -71,6 +71,7 @@ fn every_moment_is_told_by_its_kind() {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         ..options()
     };
@@ -131,6 +132,7 @@ fn what_a_life_is_asked_is_counted_by_year_and_kind() {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         ..options()
     };
@@ -198,6 +200,7 @@ fn a_first_trade_is_no_surprise_and_stops_no_count() {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         era_steps: false,
         ..options()
     };

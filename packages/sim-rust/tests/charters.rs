@@ -11,6 +11,7 @@ const ON: CampaignOptions = CampaignOptions {
     // switched on (PROGRESS.md, 2026-12-28).
     goods: false,
     hands: false,
+    posts: false,
     holdings: false,
     ..CampaignOptions::GAME
 };

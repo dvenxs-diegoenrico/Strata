@@ -9,6 +9,7 @@ pub(super) fn scenario() -> (World, usize, usize) {
         // The islands these tests were written on: couples without a house of their own, first
         // to leave where fields and houses have owners, would take the place of the home watched.
         holdings: false,
+        posts: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);

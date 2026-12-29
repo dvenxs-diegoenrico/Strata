@@ -12,7 +12,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use strata_sim::campaign::{
-    CampaignOptions, Difficulty, MomentKind, Owner, WorkKind, WorkshopKind,
+    CampaignOptions, Difficulty, MomentKind, Owner, Post, WorkKind, WorkshopKind,
 };
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
@@ -447,14 +447,14 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     worlds.push(("game_era_steps", {
-        // The frozen file is seed 8, written before provision joined the game; now it is seed 13.
+        // The frozen file is seed 8, written before provision joined the game; now it is seed 2.
         // A long game whose island holds the last era's techniques too soon, saved in year 104, when it
         // has climbed the seven eras one at a time.
         let options = CampaignOptions {
             era_steps: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(13, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(2, 1_100, Difficulty::Gentle, options);
         world.use_end_month(LONG_END_MONTH).unwrap();
         for _ in 0..104 * DAYS {
             world.advance_day();
@@ -498,6 +498,28 @@ fn write_save_fixtures() {
             }
         }
         assert_eq!(ordered, [true; 3]);
+        replay::encode(&world)
+    }));
+    worlds.push(("game_posts", {
+        // The game with everything it has on 2026-12-29: people at the head of each post, one of
+        // them named by order, fields and houses with owners. Saved in year 60.
+        let mut world =
+            World::new_seeded_campaign(12, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        let mut named = false;
+        for day in 0..60 * DAYS + 100 {
+            world.advance_day();
+            if named || day % 28 != 0 {
+                continue;
+            }
+            for (town, post) in (0..5).flat_map(|t| Post::ALL.map(|post| (t, post))) {
+                let all = world.campaign().unwrap().candidates(&world, town, post);
+                named = named
+                    || all
+                        .iter()
+                        .any(|who| world.name_to_post(town, post, who.person).is_ok());
+            }
+        }
+        assert!(named);
         replay::encode(&world)
     }));
     worlds.push(("game_promotions", {
