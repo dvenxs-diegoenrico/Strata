@@ -267,6 +267,11 @@ pub const TIMELESS: &[(&str, &str)] = &[
     ("disaster_lava_vent", "a volcano knows no eras"),
     ("disaster_cold_vent", "a volcano knows no eras"),
     ("disaster_quarantine", "a rope and a warning"),
+    ("disaster_quarantine_flux", "a rope and a warning"),
+    ("disaster_quarantine_lung", "a rope and a warning"),
+    ("disaster_quarantine_pox", "a rope and a warning"),
+    ("disaster_quarantine_marsh", "a rope and a warning"),
+    ("disaster_quarantine_plague", "a rope and a warning"),
     ("disaster_barricade", "made of whatever is at hand"),
     ("disaster_war_camp", "a levy sleeps in tents"),
     ("works_counting_house", "of the era of its technique"),
@@ -415,13 +420,7 @@ mod tests {
         use crate::people::Kit;
         let palette = Palette::load().unwrap();
         for female in [false, true] {
-            for trade in [
-                Trade::None,
-                Trade::Commerce,
-                Trade::Craft,
-                Trade::Faith,
-                Trade::Medicine,
-            ] {
+            for trade in Trade::ALL {
                 let looks: Vec<_> = (0..LOOKS)
                     .map(|era| {
                         let kit = Kit {
@@ -432,6 +431,7 @@ mod tests {
                             child: false,
                             age: 30,
                             wounded: false,
+                            ill: None,
                             era,
                             character: 0,
                             trade,

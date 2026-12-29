@@ -29,8 +29,11 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Técnicas | `tecnicas` | 14 (un edificio por técnica) | `works.rs` |
 | Parajes | `parajes` | 16 (garza, nenúfares, pasaderas, cascada, puentes de madera, piedra y acero, roca de las gaviotas, resaca, redes, tronco caído, mariposas, osamenta, mojón, riscos, hielo) | `wild.rs` |
 | Edades | `edades` | 9 (una vida a ocho edades, a su tamaño real unas junto a otras, y un herido) | `figures.rs` |
+| Enfermedades | `enfermedades` | 17 (enfermos de cada mal, la señal de cada brote y lo que lo acompaña) | `ailments.rs` |
+| Oficios de la tierra y cargos | `oficios` | 105 (quince escalafones en las siete eras; `--pagina N` pone uno por hoja) | `callings.rs` |
+| Útiles de los oficios | `utiles` | 16 | `gear.rs` |
 
-Total: 403 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 541 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), siete bucles animados (`.gif`, entre ellos `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 

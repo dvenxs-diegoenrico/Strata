@@ -87,6 +87,8 @@ pub struct StrataPlugin {
     pub govern: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
+    /// New games open the ladders of the land and of the posts of a town (`--carreras`).
+    pub careers: bool,
     /// New games have an owner for every field and house (`--propiedad`).
     pub property: bool,
 }
@@ -99,6 +101,7 @@ impl Default for StrataPlugin {
             choices: false,
             govern: false,
             mind: false,
+            careers: false,
             property: false,
         }
     }
@@ -127,6 +130,7 @@ impl Plugin for StrataPlugin {
                     choices: self.choices,
                     govern: self.govern,
                     mind: self.mind,
+                    careers: self.careers,
                     property: self.property,
                 },
             ))

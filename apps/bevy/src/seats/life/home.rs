@@ -1,6 +1,7 @@
 //! The scenes under the home's own roof: the table, the sickbed, a birth, a book and a rest.
 use super::props::{indoors_eye, thing, walls};
 use super::Seen;
+use crate::kit::ailments::Ailment;
 use crate::kit::figures::Trade;
 use crate::scenery::Point;
 use crate::seats::furniture::{Thing, BED, TABLE};
@@ -66,7 +67,7 @@ pub fn table(seen: &Seen) -> Set {
         let own = seen.campaign.life(id);
         let gesture = if own.is_some_and(|life| life.hunger >= 40) || seen.food() == 0 {
             Gesture::SitHungry
-        } else if own.is_some_and(|life| life.condition.is_some()) {
+        } else if own.is_some_and(|life| life.condition.is_some()) || seen.ill(id).is_some() {
             Gesture::Sit
         } else if n == 1 {
             // Someone is always telling the rest about their day.
@@ -124,8 +125,41 @@ pub(in crate::seats) fn in_bed(seen: &Seen, id: usize, at: Point, yaw: f32) -> A
     seen.plain(id, Gesture::Sleep, [at[0], BED + 0.001, at[2]], head)
 }
 
+/// What is by the bed of someone ill, on the side the family does not take: the care that
+/// illness asks for, or the mosquitoes that bring it back every third day.
+pub(in crate::seats) fn care(seen: &Seen, id: usize) -> Vec<Prop> {
+    let by = [0.05, 0.0, 0.058];
+    let Some(ill) = seen.ill(id) else {
+        return Vec::new();
+    };
+    match ill {
+        Ailment::Fever => vec![thing(seen, Thing::Basin, by, 0.3)],
+        Ailment::Flux => vec![thing(seen, Thing::Pail, by, 0.2)],
+        Ailment::Lung => vec![thing(seen, Thing::Brazier, by, 0.0)],
+        Ailment::Pox => vec![
+            thing(seen, Thing::Stool, by, 0.0),
+            thing(seen, Thing::Salves, [by[0], 0.0205, by[2]], 0.2).sized(0.62),
+        ],
+        Ailment::Marsh => vec![
+            thing(seen, Thing::Basin, by, 0.3),
+            thing(seen, Thing::Gnats, [-0.03, 0.055, 0.0], 0.0),
+        ],
+        Ailment::Plague => vec![
+            thing(seen, Thing::Basin, by, 0.3),
+            thing(
+                seen,
+                Thing::Salves,
+                [by[0] + 0.045, 0.0, by[2] + 0.012],
+                0.4,
+            )
+            .sized(0.8),
+        ],
+    }
+}
+
 pub fn sickbed(seen: &Seen) -> Set {
     let mut props = furnished(seen);
+    props.extend(care(seen, seen.id));
     props.push(thing(seen, Thing::Bed, COT, COT_YAW));
     props.push(thing(seen, Thing::Stool, [0.105, 0.0, 0.03], 0.0));
     props.push(thing(seen, Thing::Candle, [0.105, 0.0205, 0.03], 0.0));
@@ -144,7 +178,7 @@ pub fn sickbed(seen: &Seen) -> Set {
     {
         let (at, gesture) = [
             ([0.0, 0.0, -0.055], Gesture::Listen),
-            ([0.1, 0.0, -0.03], Gesture::Grieve),
+            ([0.062, 0.0, -0.058], Gesture::Grieve),
             ([-0.1, 0.0, 0.055], Gesture::Listen),
         ][n];
         actors.push(seen.plain(id, gesture, at, toward(at, COT)));

@@ -2,6 +2,7 @@
 //! trades side by side, and the dead in their ground.
 use super::super::furniture::Thing;
 use super::super::ground::Ground;
+use super::super::life::callings;
 use super::super::life::props::{building, form, outdoors, thing};
 use super::super::life::Seen;
 use super::super::set::{toward, Actor, Eye, Gesture, Prop, Set, What};
@@ -170,21 +171,15 @@ pub fn homes(kin: &Kin) -> Set {
 
 /// The living of each trade, from the oldest; the trades in the order of `Trade`.
 pub fn by_trade(kin: &Kin) -> Vec<(Trade, Vec<usize>)> {
-    [
-        Trade::None,
-        Trade::Commerce,
-        Trade::Craft,
-        Trade::Faith,
-        Trade::Medicine,
-    ]
-    .into_iter()
-    .map(|trade| {
-        let ids = kin.living.iter().copied();
-        let ids = ids.filter(|&id| kin.age(id) >= WORKS && kin.host.trade(id) == trade);
-        (trade, ids.collect::<Vec<_>>())
-    })
-    .filter(|(_, ids)| !ids.is_empty())
-    .collect()
+    Trade::ALL
+        .into_iter()
+        .map(|trade| {
+            let ids = kin.living.iter().copied();
+            let ids = ids.filter(|&id| kin.age(id) >= WORKS && kin.host.trade(id) == trade);
+            (trade, ids.collect::<Vec<_>>())
+        })
+        .filter(|(_, ids)| !ids.is_empty())
+        .collect()
 }
 
 /// A place of work for each trade there is in the family, with two of those who do it.
@@ -223,6 +218,7 @@ pub fn trades(kin: &Kin) -> Set {
             Trade::Medicine => {
                 props.push(thing(host, Thing::Shelf(true), [x, 0.0, back - 0.03], 0.0));
             }
+            calling => props.extend(callings::things(host, *calling, [x, 0.0, back - 0.01])),
         }
         for (n, (&id, side)) in ids.iter().zip([-0.03, 0.036]).enumerate() {
             let at = [x + side, 0.0, 0.012 - 0.006 * n as f32];
@@ -233,6 +229,7 @@ pub fn trades(kin: &Kin) -> Set {
                 Trade::Medicine => Gesture::Read,
                 Trade::Commerce if n == 0 => Gesture::Talk,
                 Trade::Commerce => Gesture::Buy,
+                calling => callings::at_work(host, *calling),
             };
             let mut actor = person(kin, id, gesture, at, -side * 9.0);
             actor.who.field = *trade == Trade::None;

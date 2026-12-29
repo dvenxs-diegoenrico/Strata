@@ -10,7 +10,7 @@ use crate::seats::ground::Ground;
 use crate::seats::room::Use;
 use crate::seats::set::{round, toward, Actor, Gesture, Prop, Set};
 
-fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
+pub(super) fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
     Set {
         props,
         actors,
@@ -20,7 +20,7 @@ fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
     }
 }
 
-fn inside(usage: Use, props: Vec<Prop>, actors: Vec<Actor>) -> Set {
+pub(super) fn inside(usage: Use, props: Vec<Prop>, actors: Vec<Actor>) -> Set {
     Set {
         props,
         actors,

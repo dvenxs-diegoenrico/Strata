@@ -7,14 +7,17 @@
 //! a house is about 0.24 wide. `sheet` lays a whole group out on a plate for the catalog renders
 //! (`--captura x.png --catalogo <grupo>`), each model enlarged to the same size so tools and
 //! houses can be compared side by side.
+pub mod ailments;
 pub mod animals;
 pub mod automation;
 pub mod buildings;
+pub(crate) mod callings;
 pub mod disasters;
 pub mod eras;
 pub mod figures;
 pub mod forms;
 pub mod forsaken;
+pub mod gear;
 pub mod gestures;
 pub mod journey;
 pub mod later;
@@ -72,10 +75,16 @@ pub enum Group {
     Journeys,
     /// The town's oven and its brewery in every era.
     Shops,
+    /// The sick of each illness, the sign of each outbreak and what goes with them.
+    Ailments,
+    /// Who lives off the land and who holds a post, in every era.
+    Callings,
+    /// What they carry.
+    Gear,
 }
 
 impl Group {
-    pub const ALL: [Group; 23] = [
+    pub const ALL: [Group; 26] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -99,6 +108,9 @@ impl Group {
         Group::Levies,
         Group::Journeys,
         Group::Shops,
+        Group::Ailments,
+        Group::Callings,
+        Group::Gear,
     ];
 
     /// The name used on the command line and in file names.
@@ -127,6 +139,9 @@ impl Group {
             Group::Levies => "levas",
             Group::Journeys => "mudanzas",
             Group::Shops => "hornos",
+            Group::Ailments => "enfermedades",
+            Group::Callings => "oficios",
+            Group::Gear => "utiles",
         }
     }
 
@@ -159,6 +174,9 @@ impl Group {
             Group::Levies => levies::MODELS,
             Group::Journeys => journey::MODELS,
             Group::Shops => shops::MODELS,
+            Group::Ailments => ailments::MODELS,
+            Group::Callings => callings::MODELS,
+            Group::Gear => gear::MODELS,
         }
     }
 }
@@ -221,6 +239,11 @@ impl Group {
             // A loaded cart comes up to the chest of whoever pulls it.
             Group::Journeys => (0.8, 2.6),
             Group::Stages | Group::Shops => (0.3, 16.0),
+            // From a basin on the floor to the flag of a sick-tent.
+            Group::Ailments => (0.3, 5.0),
+            // A plume or a banner over the head.
+            Group::Callings => (1.4, 2.6),
+            Group::Gear => (0.2, 2.1),
         }
     }
 }
@@ -530,7 +553,9 @@ pub const CLOSE: f32 = 1.4;
 /// Page `n` of a group seen close: a few models in one row, each much bigger than on the sheet,
 /// to judge a model's drawing face by face. `None` past the last page.
 pub fn page_at(group: Group, n: usize, palette: &Palette, step: Option<u32>) -> Option<Sheet> {
-    let models = group.models().chunks(PAGE).nth(n)?;
+    // A calling is judged through the eras, all of them side by side.
+    let each = if group == Group::Callings { 7 } else { PAGE };
+    let models = group.models().chunks(each).nth(n)?;
     Some(sheet_of(
         models,
         palette,
