@@ -129,6 +129,8 @@ impl Plugin for StrataPlugin {
             .add_systems(
                 Update,
                 (
+                    // The hour of the day shown: it goes by behind the menu and a load too.
+                    sim::keep_hour,
                     // Input and the day: keys, clicks, the clock and what the day brings.
                     (
                         hud::speed_keys
