@@ -153,7 +153,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
     // 13 temper and 14 ties are known.
-    for bit in 15..32 {
+    for bit in 17..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

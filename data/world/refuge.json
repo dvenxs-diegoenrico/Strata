@@ -1,0 +1,23 @@
+{
+  "note": "Acogida (capa refuge, bit 15 de la segunda palabra de banderas; necesita state y polity). Un hogar sin nadie de adultAge a careUntil años no tiene quien lo mantenga. Cada mes se busca quién lo acoja, a todos juntos si se puede: primero el padre o la madre que viva, luego la familia (abuelos, hermanos mayores, tíos, hijos) y después un vecino. Quien acoge ha de tener pan para keepDays días de todos los que serían. Decide la cabeza de ese hogar: suma la cercanía (kinNear o kinFar), la mitad de lo que piensa de quien llega y lo que le falta de codicia, y acepta desde kinFrom si es familia y desde neighbourFrom si no. Quien tiene ownFrom años o más puede salir adelante sin que lo acojan, con sus hermanos, y desde proudFrom puede preferirlo: si encontrar comida cada día le sale a proudOdds de cada mil o más y valora su libertad en prideFrom o más. Los ancianos desde elderAge años que no pueden pagar elderDays días de pan van con sus hijos si estos pueden. Casa de acogida: la abre un pueblo que tiene la técnica law y una isla con medicina de nivel medicine o más; paga el pan de quien nadie ha acogido y se cierra si el pueblo pierde ese saber. La mantiene quien gobierna: con los propietarios, el negocio del pueblo (firmPermille de cada mil como mucho); con el pueblo, un impuesto a los más ricos, y con los devotos, limosnas de los hogares con fe desde faithFrom (richPermille de cada mil como mucho, de cada hogar con pan para giverDays días). Sin casa, los que no llegan a ownFrom años van al hogar con más monedas por cabeza, lo quiera o no. Sin dados.",
+  "adultAge": 16,
+  "careUntil": 72,
+  "keepDays": 25,
+  "kinNear": 40,
+  "kinFar": 25,
+  "kinFrom": 60,
+  "neighbourFrom": 65,
+  "ownFrom": 10,
+  "proudFrom": 12,
+  "proudOdds": 330,
+  "prideFrom": 60,
+  "elderAge": 60,
+  "elderDays": 5,
+  "thanks": 20,
+  "law": "letters.written_law",
+  "medicine": 2,
+  "firmPermille": 50,
+  "richPermille": 15,
+  "faithFrom": 60,
+  "giverDays": 60
+}

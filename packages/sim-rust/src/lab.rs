@@ -415,6 +415,18 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "survival",
+        survival,
+        "Buscarse la vida: lo que cada cual sabe, por don, práctica y carácter, para comer cuando no hay pan en casa",
+        []
+    ),
+    layer!(
+        "refuge",
+        refuge,
+        "Acogida: familia, vecinos y casa del pueblo para quien no tiene quien le mantenga",
+        ["state", "polity"]
+    ),
+    layer!(
         "childhood_surprises",
         childhood_surprises,
         "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
@@ -487,6 +499,8 @@ impl CampaignOptions {
         era_steps: false,
         holdings: false,
         ties: false,
+        survival: false,
+        refuge: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

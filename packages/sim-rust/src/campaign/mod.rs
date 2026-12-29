@@ -65,6 +65,7 @@ mod posts;
 mod provision;
 mod psyche;
 mod rebellion;
+mod refuge;
 mod relocation;
 mod rules;
 mod rumors;
@@ -73,6 +74,7 @@ mod settlement;
 mod shipping;
 mod spoilage;
 mod state;
+mod survival;
 mod ties;
 mod trade;
 mod traits;
@@ -107,6 +109,8 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use provision::{Policy, ProvisionTotals, TownDebt};
+pub use refuge::RefugeTotals;
+pub use survival::{way_name, way_told, Fend, Odds, Reason, SurvivalTotals, WAYS};
 pub use ties::{Acquaintance, Act};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
@@ -340,6 +344,12 @@ pub(crate) enum Input {
         on: bool,
     },
     /// Something the followed life does with someone it knows.
+    /// How the followed life finds food, and what it does if left alone.
+    Fend {
+        tick: u32,
+        person: usize,
+        choice: Fend,
+    },
     Talk {
         tick: u32,
         person: usize,
@@ -543,6 +553,10 @@ pub enum EventKind {
     /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
     /// in the digest of a save: the next one goes after this.
     Talk,
+    /// Somebody goes out to find food, or came of age that way (`survival.rs`).
+    Survival,
+    /// Who takes in those with nobody to keep them, and the houses of the towns (`refuge.rs`).
+    Refuge,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -779,6 +793,10 @@ pub struct Campaign {
     surprise_level: u8,
     /// Grain bought from other towns, as rulers see fit (`provision.rs`).
     provision: provision::Provision,
+    /// What everyone knows of finding food for themselves (`survival.rs`).
+    survival: survival::Survival,
+    /// Who takes in those with nobody to keep them (`refuge.rs`).
+    refuge: refuge::Refuge,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
@@ -1010,6 +1028,8 @@ impl Campaign {
             surprises_on: false,
             surprise_level: 0,
             provision: provision::Provision::default(),
+            survival: survival::Survival::default(),
+            refuge: refuge::Refuge::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
@@ -1378,6 +1398,7 @@ impl Campaign {
         self.make_decisions(world);
         self.finish_works();
         self.daily_making(world);
+        self.survival_day(world);
         self.feed(world);
         self.settle_debts(world);
         self.daily_funerals(world);
@@ -1429,6 +1450,7 @@ impl Campaign {
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world, None);
+            self.grown_alone(world);
             self.monthly_goods(world);
             self.monthly_careers(world);
             self.close_month(world);
@@ -1722,11 +1744,14 @@ impl Campaign {
         self.withhold_wages();
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();
+        let mut wild = self.wild_today(world);
         for i in 0..count {
             let index = self.active_homes[(i + self.day as usize) % count];
             if self.credit_enabled() {
                 self.borrow_for_bread(index);
             }
+            // What the wild gave today, already on the table.
+            let mut found = self.seek_food(world, index, &mut wild);
             let just = self.indexed(u64::from(posito::just_price())).max(1);
             let home = &mut self.homes[index];
             let market = &mut self.markets[home.town];
@@ -1737,6 +1762,18 @@ impl Campaign {
                 let need = self.rations[id];
                 market.daily.demand += need;
                 let resident = &mut self.lives[id];
+                if found > 0 {
+                    found -= 1;
+                    market.month.demand += need;
+                    resident.received_ration = false;
+                    resident.hunger = resident.hunger.saturating_sub(HUNGER_FED);
+                    if resident.hunger == 0 {
+                        resident.unfed_no_grain = 0;
+                        resident.unfed_unaffordable = 0;
+                    }
+                    market.daily.severe_hunger += u32::from(resident.hunger >= 70);
+                    continue;
+                }
                 if fish_left[home.town] >= need {
                     fish_left[home.town] -= need;
                     self.diet.ate_fish(id, need);

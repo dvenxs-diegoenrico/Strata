@@ -152,6 +152,8 @@ const TALK_TAG: u8 = 228;
 const SEE_TAG: u8 = 229;
 /// `person << 1 | on`: visits, whose kind does not fit in the tags above.
 const DELEGATE_VISIT_TAG: u8 = 230;
+/// How the followed life finds food and what it does if left alone: the place in `Fend::ALL`.
+const FEND_TAG: u8 = 231;
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
@@ -444,6 +446,7 @@ fn parts(world: &World) -> Parts {
                     let order = (*kind as u32) << 1 | u32::from(*on);
                     (*tick, tag, (*person as u32) << shift | order)
                 }
+                Input::Fend { tick, choice, .. } => (*tick, FEND_TAG, choice.place()),
                 Input::Talk {
                     tick, peer, act, ..
                 } => (*tick, TALK_TAG, (*peer as u32) << 4 | *act as u32),
@@ -748,6 +751,9 @@ struct Save<'a> {
     holdings: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
+    /// Fending for oneself and shelter; only layout 2 can record them.
+    survival: bool,
+    refuge: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -922,6 +928,8 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         era_steps: false,
         holdings: false,
         ties: false,
+        survival: false,
+        refuge: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -985,6 +993,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         era_steps,
         holdings,
         ties,
+        survival,
+        refuge,
         revision,
         surprise_level,
         end_month,
@@ -1139,6 +1149,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             era_steps,
             holdings,
             ties,
+            survival,
+            refuge,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
