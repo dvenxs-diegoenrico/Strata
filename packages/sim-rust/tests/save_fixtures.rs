@@ -165,6 +165,9 @@ fn childhood(seed: u32) -> Option<World> {
     let options = CampaignOptions {
         childhood: true,
         choices: true,
+        // Made before offers and rents were asked about.
+        deals: false,
+        landlords: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -214,6 +217,8 @@ fn ties(seed: u32) -> Option<World> {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        deals: false,
+        landlords: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -277,6 +282,9 @@ fn childhood_surprises(seed: u32) -> Option<World> {
         childhood: true,
         childhood_surprises: true,
         choices: true,
+        // Made before offers and rents were asked about.
+        deals: false,
+        landlords: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -320,16 +328,19 @@ fn childhood_surprises(seed: u32) -> Option<World> {
 
 /// A new game exactly as it starts, lived from a birth: the life plans its years and answers in turn
 /// whatever comes until 40, asked as a child, about its first trade and as an adult.
-fn whole_game(seed: u32, property: bool) -> Option<World> {
+fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option<World> {
     let options = CampaignOptions {
         holdings: property,
         posts: property,
+        deals,
+        landlords,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
     world.use_end_month(LONG_END_MONTH).unwrap();
     world.expect_next(0).unwrap();
     let (mut young, mut trade, mut grown) = (0, 0, 0);
+    let mut property = [0; 2];
     for day in 0..60 * DAYS {
         if let Some(id) = world.campaign()?.followed() {
             if !world.alive(id) {
@@ -337,6 +348,8 @@ fn whole_game(seed: u32, property: bool) -> Option<World> {
                 continue;
             }
             while let Some(kind) = world.moment_kind(id) {
+                property[0] += u32::from(kind == MomentKind::Deal);
+                property[1] += u32::from(kind == MomentKind::Rent);
                 *match kind {
                     MomentKind::FirstTrade => &mut trade,
                     kind if MomentKind::YOUNG.contains(&kind) => &mut young,
@@ -355,12 +368,19 @@ fn whole_game(seed: u32, property: bool) -> Option<World> {
                 }
             }
             if world.person(id).age(world.month()) >= 40 {
+                if deals {
+                    // Both left to character, and one taken back.
+                    world.delegate(id, MomentKind::Deal, true).unwrap();
+                    world.delegate(id, MomentKind::Rent, true).unwrap();
+                    world.delegate(id, MomentKind::Deal, false).unwrap();
+                }
                 break;
             }
         }
         world.advance_day();
     }
-    (young >= 3 && trade == 1 && grown >= 4).then_some(world)
+    let whole = young >= 3 && trade == 1 && grown >= 4;
+    (whole && (!deals || property[0] >= 2 && property[1] >= 1)).then_some(world)
 }
 
 #[test]
@@ -642,8 +662,12 @@ fn write_save_fixtures() {
     worlds.push(("game_lore", {
         // The game with the careers of the land and of the town, which teach their towns. Someone takes up
         // mining by order. Saved in year 45, past the first two eras.
-        let mut world =
-            World::new_seeded_campaign(21, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        let options = CampaignOptions {
+            deals: false,
+            landlords: false,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(21, 1_100, Difficulty::Gentle, options);
         for _ in 0..DAYS {
             world.advance_day();
         }
@@ -702,7 +726,7 @@ fn write_save_fixtures() {
     // The second is frozen from seed 47, before ties joined the game; seed 34 meets them all now.
     worlds.push(("game_surprises_1", {
         let (mut world, asked) = every_kind::play(34, 30);
-        assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+        assert!(every_kind::all_asked(&asked), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();
         }
@@ -722,10 +746,16 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
-    // The first was made before property and named posts joined the game; the second has them.
-    for (name, property) in [("game_decisions", false), ("game_decisions_1", true)] {
+    // The first was made before property and named posts joined the game; the second has them,
+    // the third asks about offers and rents too, and in the fourth very old rent debts end.
+    for (name, property, deals, landlords) in [
+        ("game_decisions", false, false, false),
+        ("game_decisions_1", true, false, false),
+        ("game_deals", true, true, false),
+        ("game_landlords", true, true, true),
+    ] {
         let world = (1..=30)
-            .find_map(|seed| whole_game(seed, property))
+            .find_map(|seed| whole_game(seed, property, deals, landlords))
             .expect("a life asked as a child and as an adult");
         worlds.push((name, replay::encode(&world)));
     }

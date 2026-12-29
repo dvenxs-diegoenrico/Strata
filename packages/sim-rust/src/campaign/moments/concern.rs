@@ -67,6 +67,18 @@ pub enum Concern {
         visitor: usize,
         quarrel: bool,
     },
+    /// Who owes them rent (`owed`), or whom they owe it.
+    Rent {
+        other: usize,
+        owed: bool,
+        house: usize,
+    },
+    /// A thing somebody wants of theirs (`sells`), or that somebody or the town has on sale.
+    Deal {
+        other: Option<usize>,
+        holding: usize,
+        sells: bool,
+    },
     /// From here on, those of childhood: who is ill at home.
     SickParent {
         parent: usize,
@@ -134,6 +146,7 @@ impl Campaign {
                 taken, home, other, ..
             } => Concern::Trade { taken, home, other },
             About::Visit { visitor, quarrel } => Concern::Visit { visitor, quarrel },
+            About::Property(ref ask) => self.property_concern(world, ask)?,
             // Whether a dare or a fight would end in a wound is not on the card.
             About::Young(what) => what.concern(),
         })

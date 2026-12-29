@@ -74,7 +74,7 @@ fn first_rising(seed: u32) -> (World, World, usize) {
 fn seat(eve: &World, id: usize) -> Option<World> {
     let mut seat = eve.clone();
     seat.follow(id).ok()?;
-    for kind in MomentKind::ALL {
+    for kind in seat.campaign().unwrap().moment_kinds() {
         if kind != MomentKind::Rising {
             seat.delegate(id, kind, true).unwrap();
         }

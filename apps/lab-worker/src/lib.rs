@@ -16,15 +16,17 @@ pub extern "C" fn medidas() -> usize {
 }
 
 /// Lives an island to the end of its years and says where its reading is: `medidas()` numbers of
-/// 64 bits. The rules come as two halves of `rule_bits`.
+/// 64 bits. The rules come as the four words of `rule_bits`, the lowest first.
 #[no_mangle]
 pub extern "C" fn vivir(
     seed: u32,
     dice: u32,
     years: u32,
     historical: u32,
-    low: u32,
-    high: u32,
+    a: u32,
+    b: u32,
+    c: u32,
+    d: u32,
 ) -> *const AtomicU64 {
     let trial = Trial {
         seed,
@@ -35,7 +37,11 @@ pub extern "C" fn vivir(
         } else {
             Difficulty::Gentle
         },
-        options: rules_from_bits(u64::from(high) << 32 | u64::from(low)),
+        options: rules_from_bits(
+            [d, c, b, a]
+                .into_iter()
+                .fold(0, |bits, word| bits << 32 | u128::from(word)),
+        ),
     };
     for (slot, value) in READING.iter().zip(trial.run().0) {
         slot.store(value, Ordering::Relaxed);
@@ -53,7 +59,8 @@ mod tests {
     fn the_worker_lives_the_same_island_as_the_game() {
         let options = CampaignOptions::GAME.with("trade", false).unwrap();
         let bits = rule_bits(&options);
-        vivir(42, 2, 3, 1, bits as u32, (bits >> 32) as u32);
+        let [a, b, c, d] = [0, 32, 64, 96].map(|at| (bits >> at) as u32);
+        vivir(42, 2, 3, 1, a, b, c, d);
         let trial = Trial {
             seed: 42,
             dice: 2,

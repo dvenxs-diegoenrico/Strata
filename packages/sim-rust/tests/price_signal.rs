@@ -16,7 +16,8 @@ const DAYS: u32 = 336;
 /// price goes up a little as it should, and its neighbours refill it before the month is averaged;
 /// with the decisions (2026-12-29) another has a flood that takes sixty days of grain on the last day of
 /// a month: the quote goes up by one coin the next morning, after the neighbours' relief;
-/// with ties a flood that takes sixty days of it does the same (seed 1, month 93).
+/// with ties a flood that takes sixty days of it does the same (seed 1, month 93). How old rent debts end
+/// (`landlords`) came later too, and moves who has grain after a drought.
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
     indexation: false,
@@ -28,6 +29,7 @@ const ON: CampaignOptions = CampaignOptions {
     childhood: false,
     childhood_surprises: false,
     ties: false,
+    landlords: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

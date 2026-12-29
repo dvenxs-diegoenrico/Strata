@@ -1,5 +1,6 @@
 //! Rents and arrears, the care of houses, and what an owner does with somebody who cannot pay.
 use super::*;
+use crate::campaign::moments::MomentKind;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -42,7 +43,7 @@ pub(super) struct Arrears {
     pub coins: u64,
     pub months: u32,
     pub house: usize,
-    event: Option<usize>,
+    pub event: Option<usize>,
     /// What the owner has said they will do.
     told: Option<Mercy>,
 }
@@ -94,6 +95,7 @@ impl Campaign {
             *income = [0, income[0]];
         }
         self.count_months();
+        self.landlords_month();
         let new_year = (self.day / DAYS_PER_MONTH).is_multiple_of(12);
         for town in 0..self.town_count {
             let homes: Vec<usize> = (self.active_homes.iter().copied())
@@ -142,12 +144,19 @@ impl Campaign {
         }
         let mut arrears = (self.holdings.arrears.get(&home).copied()).unwrap_or_default();
         arrears.house = house;
+        if self.time_is_up(home) {
+            arrears.told = None;
+        }
+        let holding = &self.holdings.all[house];
         let due = holding.rent + arrears.coins;
         let bread = self.bread_cost(home) * rules().rents.bread_days;
         let paid = due.min(self.purse(home).saturating_sub(bread));
         self.give_owners(home, house, paid);
         arrears.coins = due - paid;
         if arrears.coins == 0 {
+            if arrears.months >= rules().rents.patience {
+                self.owner_was_repaid(house);
+            }
             self.holdings.arrears.remove(&home);
             return;
         }
@@ -159,13 +168,48 @@ impl Campaign {
         self.holdings.arrears.insert(home, arrears);
         if arrears.months >= patience {
             // Whoever looks after their own things is waited for.
-            let minds = |id| self.minds_property(id);
+            let owner = self.landlord(house);
+            let minds = |id| self.minds_property(id) && !self.left_rents(id);
+            let theirs = |id: usize| self.lives[id].household;
+            let asks = |id| self.asks_home(world, theirs(id), MomentKind::Rent);
             let mercy = match arrears.told {
                 Some(told) => told,
-                None if self.landlord(house).is_some_and(minds) => Mercy::Wait,
-                None => self.mercy(world, home, house),
+                None if owner.is_some_and(asks) => self.owner_says(world, home, house),
+                None if owner.is_some_and(minds) => Mercy::Wait,
+                None => return self.judge_debt(world, home, house),
             };
             self.settle_arrears(world, home, house, mercy);
+        } else if self.landlord(house).is_some() {
+            self.ask_tenant(world, home, house, arrears.months);
+        }
+    }
+
+    /// Pays all that is owed at once, bread or no bread.
+    pub(super) fn pay_arrears(&mut self, world: &World, home: usize, house: usize, line: &str) {
+        let owed = self.owed(home);
+        if owed == 0 || self.purse(home) < owed {
+            return;
+        }
+        self.give_owners(home, house, owed);
+        self.holdings.arrears.remove(&home);
+        self.tell_rent(world, home, house, line, None);
+    }
+
+    /// What an owner left to character does about a debt today.
+    pub(super) fn judge_debt(&mut self, world: &World, home: usize, house: usize) {
+        let mercy = self.mercy(world, home, house);
+        if mercy != Mercy::Wait || !self.end_old_debt(world, home, house) {
+            self.settle_arrears(world, home, house, mercy);
+        }
+    }
+
+    /// From now on a household owes this and no more, and the wait begins anew.
+    pub(super) fn agree_on(&mut self, home: usize, coins: u64) {
+        if coins == 0 {
+            self.holdings.arrears.remove(&home);
+        } else if let Some(arrears) = self.holdings.arrears.get_mut(&home) {
+            arrears.coins = coins;
+            arrears.start_again();
         }
     }
 
@@ -192,8 +236,11 @@ impl Campaign {
             Mercy::Forgive => {
                 self.holdings.arrears.remove(&home);
                 self.tell_rent(world, home, house, &rules().rents.forgives, event);
+                self.tenant_learns(world, home, false);
             }
-            Mercy::PutOut => self.put_out(world, home, house, event),
+            Mercy::PutOut => {
+                self.put_out(world, home, house, event, &rules().rents.puts_out);
+            }
         }
     }
 
@@ -246,12 +293,20 @@ impl Campaign {
         }
     }
 
-    fn put_out(&mut self, world: &World, home: usize, house: usize, cause: Option<usize>) {
+    pub(super) fn put_out(
+        &mut self,
+        world: &World,
+        home: usize,
+        house: usize,
+        cause: Option<usize>,
+        line: &str,
+    ) {
         let rule = &rules().rents;
         let Some(owner) = self.landlord(house) else {
             return;
         };
-        self.tell_rent(world, home, house, &rule.puts_out, cause);
+        self.tell_rent(world, home, house, line, cause);
+        self.tenant_learns(world, home, true);
         self.holdings.evictions += 1;
         self.holdings.set_roof(home, Roof::Rough);
         self.holdings.barred.insert(home, (house, self.day));
@@ -280,7 +335,7 @@ impl Campaign {
         }
     }
 
-    fn tell_rent(
+    pub(super) fn tell_rent(
         &mut self,
         world: &World,
         home: usize,

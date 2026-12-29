@@ -10,6 +10,7 @@ use super::set::Set;
 
 mod ask;
 pub(in crate::seats) mod board;
+mod deals;
 mod door;
 mod need;
 mod town;
@@ -42,10 +43,14 @@ pub enum Matter {
     Goodbye,
     Comfort,
     Quarrel,
+    LateRent,
+    OwedRent,
+    Bid,
+    Bargain,
 }
 
 impl Matter {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 24] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -66,6 +71,10 @@ impl Matter {
         Self::Goodbye,
         Self::Comfort,
         Self::Quarrel,
+        Self::LateRent,
+        Self::OwedRent,
+        Self::Bid,
+        Self::Bargain,
     ];
 
     pub fn of(concern: &Concern) -> Self {
@@ -90,6 +99,10 @@ impl Matter {
             Concern::Goodbye { .. } => Self::Goodbye,
             Concern::Visit { quarrel: true, .. } => Self::Quarrel,
             Concern::Visit { .. } => Self::Comfort,
+            Concern::Rent { owed: true, .. } => Self::LateRent,
+            Concern::Rent { .. } => Self::OwedRent,
+            Concern::Deal { sells: true, .. } => Self::Bid,
+            Concern::Deal { .. } => Self::Bargain,
         }
     }
 
@@ -228,6 +241,32 @@ impl Matter {
                     "Marcharte",
                 ],
             ),
+            Self::LateRent => (
+                "inquilinos",
+                &[
+                    "Os deben el alquiler",
+                    "Esperar",
+                    "Perdonar la deuda",
+                    "Echarles de casa",
+                ],
+            ),
+            Self::OwedRent => (
+                "alquiler",
+                &[
+                    "Debéis el alquiler",
+                    "Pagarlo todo",
+                    "Pedir tiempo",
+                    "No decir nada",
+                ],
+            ),
+            Self::Bid => (
+                "comprador",
+                &["Quieren comprar", "Vender", "Pedir más", "No vender"],
+            ),
+            Self::Bargain => (
+                "en-venta",
+                &["En venta", "Comprar", "Ofrecer menos", "Dejarlo pasar"],
+            ),
         }
     }
 
@@ -320,6 +359,16 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
             quarrel: true,
         } => visit::quarrel(seen, visitor, option),
         Concern::Visit { visitor, .. } => visit::comfort(seen, visitor, option),
+        Concern::Rent {
+            other, owed: true, ..
+        } => deals::late(seen, other, option),
+        Concern::Rent { other, .. } => deals::owing(seen, other, option),
+        Concern::Deal {
+            other,
+            holding,
+            sells: true,
+        } => deals::bid(seen, other, holding, option),
+        Concern::Deal { other, holding, .. } => deals::bargain(seen, other, holding, option),
     }
 }
 

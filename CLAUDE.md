@@ -377,11 +377,23 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   2026-12-29, by the user's decision with `posts` (PROGRESS: fewer protests, families last, some 90 more hunger deaths an island in a century): from then on
   a change to its rules or to `holdings.json` needs its own flag or version, or saved games replay differently. Laws, boats, wills and workshops as property are later parts of
   `docs/superpowers/specs/2026-12-27-property-design.md`.
+- Offers and rents (`campaign/holdings/asked.rs`, `campaign/moments/property.rs`, `data/people/deals.json`, option `deals`, second flag word, bit 16,
+  command tag 231, needs `holdings` and `choices`): the followed life is asked (`MomentKind::Deal`, `Rent`) when a tenant owes three months, when its own home
+  owes two, when somebody comes to buy and when something its home could pay for is on sale. Asks are put aside during the month and one is told in
+  `property_evening`. A deal comes at most once in two years a home; an answer about a tenant goes for all of them for a year; time given ends after
+  `timeDays`. Leaving rents to character does not hand over the sales. No dice, and with nobody followed a history is the same without it (tested). **On in
+  the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or to `deals.json` needs its own flag, level or version. Tests whose
+  game has no property use `Campaign::moment_kinds` for what can be left to character. Captures `--panel inquilinos|alquiler|comprador|en-venta`.
+- Old rent debts (`campaign/holdings/landlords.rs`, `data/world/landlords.json`, option `landlords`, second flag word, bit 17, needs `holdings`): an owner who
+  would go on waiting ends a very old debt their own way (`ending_by`): written off, settled for three rents, or the family put out. Severity is
+  `greed` (with what lending taught) plus what they have lived with rents (`lived_with_rents`) and what they think of the tenant; patience says how
+  many months they wait (`waits_for_rents`: 8, 12 or 24). The player's own tenants still wait for the player's answer. No dice, no coin moved. **On in the game and in `all`** since
+  2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `psyche` does not move it yet.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties` and 15 `lore`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals` and 17 `landlords`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
