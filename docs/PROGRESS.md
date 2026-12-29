@@ -85,6 +85,10 @@ lleva una partida nueva; `game_decisions.save` queda como estaba, sin propiedad 
 cambiar límites ni semillas: las cuentas de `provision` (isla 40), el gravamen que se vuelve a preguntar, las cartas que vuelven, la suerte de los demás ante un plan, y la de los gobernantes
 apegados a su familia: con las decisiones nombran 45 parientes frente a 24, más pero sin llegar al doble que pide la prueba. No se ha mirado por qué.
 
+**Alzamientos y rivales, contados** (60 años por isla, desde la 42). Las decisiones no quitan alzamientos: 17 en 24 islas con ellas y 16 sin ellas, en 7 y 6 islas; por eso una captura busca ahora en
+24 islas y no en 12. **Un rival casi nunca viene a la puerta**: 118 visitas en 12 islas con las reglas de hoy (50 sin las decisiones, 26 sin propiedad ni cargos) y ninguna en 5 de las 12;
+con `psyche` encendida son 5 158. Es lo que más cambia de lo que se ve si se enciende. La captura mira ahora un mes por delante a qué puerta llama.
+
 **Siguiente.** El mínimo de reputación de los ascensos y si `psyche` acompaña a las decisiones. Después: algo que un niño con hambre
 pueda hacer, y menos peticiones del mismo vecino.
 

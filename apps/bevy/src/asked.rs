@@ -12,8 +12,9 @@ use crate::sim::{first_adult, Sim};
 
 const MONTH: u32 = 28;
 const YEARS: u32 = 60;
-/// Risings are rare since fields have owners: six islands may pass without one.
-const ISLANDS: u32 = 12;
+/// Risings are rare since fields have owners: of 24 islands from `SEED` on, five had one in these
+/// years (2026-12-29), the first of them the fourteenth.
+const ISLANDS: u32 = 24;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ask {
@@ -162,7 +163,7 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             follow(sim, richest(sim.world()));
         }
         if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
-            follow(sim, most_disliked(sim.world()));
+            follow(sim, about_to_quarrel(sim.world()));
         }
         sim.skip_days(1);
     }
@@ -419,19 +420,24 @@ fn richest(world: &World) -> Option<usize> {
     grown.max_by_key(|&id| (coins(id), std::cmp::Reverse(id)))
 }
 
-/// The adult whom most neighbours of their own town cannot stand: rivals come to argue.
-fn most_disliked(world: &World) -> Option<usize> {
-    let campaign = world.campaign()?;
-    let mut against = vec![0; world.people().len()];
-    for id in (0..world.town_count()).flat_map(|town| world.residents(town)) {
-        for &(peer, opinion) in &campaign.life(id)?.opinions {
-            let near = world.alive(peer) && world.person(peer).town == world.person(id).town;
-            against[peer] += u32::from(near && opinion <= -50);
-        }
+/// Whom a rival comes to argue with this month. Few do (some ten times an island in sixty years), so
+/// a copy of the island lives the month first and tells at whose door it was.
+fn about_to_quarrel(world: &World) -> Option<usize> {
+    let mut later = world.clone();
+    for _ in 0..MONTH {
+        later.advance_day();
     }
-    let grown = |id: &usize| against[*id] > 0 && world.person(*id).age(world.month()) >= 18;
-    let found = (0..against.len()).filter(grown);
-    found.max_by_key(|&id| (against[id], std::cmp::Reverse(id)))
+    let campaign = later.campaign()?;
+    let mut told = campaign.events().skip(world.campaign()?.events().count());
+    told.find_map(|event| {
+        let &[person, visitor] = event.actors.as_slice() else {
+            return None;
+        };
+        let opinions = &campaign.life(visitor)?.opinions;
+        let rival = opinions.iter().any(|&(id, o)| id == person && o <= -50);
+        let there = world.alive(person) && world.person(person).age(world.month()) >= 18;
+        (event.kind == EventKind::Choice && rival && there).then_some(person)
+    })
 }
 
 /// Few homes leave and few towns rise, so no single life would do: on the last day of a month a
