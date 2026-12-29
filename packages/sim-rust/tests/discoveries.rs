@@ -35,6 +35,11 @@ const ON: CampaignOptions = CampaignOptions {
     credit: false,
     provision: false,
     choices: false,
+    // This save layout has no flag for them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     necessity: false,
     drive: false,
     ties: false,

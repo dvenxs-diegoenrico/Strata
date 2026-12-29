@@ -5,7 +5,7 @@ use strata_sim::demo_world::World;
 const MONTH: u32 = 28;
 const KINDS: usize = MomentKind::ALL.len();
 
-/// Plays with the rules of `--decisiones` until every kind of moment was answered, or `years` are
+/// Plays with every kind of moment of a grown life until every kind of moment was answered, or `years` are
 /// over. The seat goes to a grown-up, to another when they die, and to whoever the evening of a
 /// month is about to ask what nobody was asked yet: a copy that lives it first says who. A levy is
 /// asked about only when it is worth a day's bread, so until one is, whoever is richest has the seat.
@@ -14,8 +14,10 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         choices: true,
         surprises: true,
         promotions: true,
-        // The islands that meet every kind were found before hands, goods, era steps and the grain
-        // layers joined the game; `surprises_goods.rs` lives today's game.
+        childhood: false,
+        childhood_surprises: false,
+        // The islands that meet every kind were found before hands, goods, era steps, the grain
+        // layers and childhood joined the game; `surprises_goods.rs` lives today's game.
         temper: false,
         provision: false,
         goods: false,

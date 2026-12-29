@@ -79,9 +79,16 @@ fn simulate(seed: u32, options: CampaignOptions) -> Century {
 
 fn centuries() -> &'static [Century] {
     static RUNS: OnceLock<Vec<Century>> = OnceLock::new();
+    // Under these rules decisions left the harvest where it was (111 % over 24 islands, with and
+    // without them) and changed which islands are the lucky ones (PROGRESS, 2026-12-29).
     let before = CampaignOptions {
         goods: false,
         hands: false,
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ties: false,
         ..CampaignOptions::ALL
     };

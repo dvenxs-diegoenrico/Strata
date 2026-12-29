@@ -4,10 +4,18 @@ use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions::GAME;
+/// Island 13 shows the fault in the game before decisions joined it.
+const ON: CampaignOptions = CampaignOptions {
+    choices: false,
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
+    ..CampaignOptions::GAME
+};
 const OFF: CampaignOptions = CampaignOptions {
     era_steps: false,
-    ..CampaignOptions::GAME
+    ..ON
 };
 
 fn game(seed: u32, years: u32, options: CampaignOptions) -> World {

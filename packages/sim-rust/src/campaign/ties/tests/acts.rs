@@ -470,8 +470,14 @@ fn acts_replay_and_keep_every_coin() {
 
 #[test]
 fn without_the_layer_or_its_seat_no_order_is_taken() {
+    // Without a seat there is none of what asks its life anything: any of them would bring it back.
     let options = CampaignOptions {
         ties: true,
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     let without = CampaignOptions {

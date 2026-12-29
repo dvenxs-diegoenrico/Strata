@@ -209,6 +209,11 @@ fn ties(seed: u32) -> Option<World> {
         choices: true,
         ties: true,
         psyche: true,
+        // The file was made before the rest of the decisions was on in the game.
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -311,6 +316,47 @@ fn childhood_surprises(seed: u32) -> Option<World> {
     ];
     let whole = world.moment_kind(world.campaign()?.followed()?) == Some(MomentKind::FirstTrade);
     (whole && usual.iter().all(|kind| answered.contains(kind))).then_some(world)
+}
+
+/// A new game exactly as it starts, lived from a birth: the life plans its years and answers in turn
+/// whatever comes until 40, asked as a child, about its first trade and as an adult.
+fn whole_game(seed: u32) -> Option<World> {
+    let options = CampaignOptions::GAME;
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    world.expect_next(0).unwrap();
+    let (mut young, mut trade, mut grown) = (0, 0, 0);
+    for day in 0..60 * DAYS {
+        if let Some(id) = world.campaign()?.followed() {
+            if !world.alive(id) {
+                world.carry_on().ok()?;
+                continue;
+            }
+            while let Some(kind) = world.moment_kind(id) {
+                *match kind {
+                    MomentKind::FirstTrade => &mut trade,
+                    kind if MomentKind::YOUNG.contains(&kind) => &mut young,
+                    _ => &mut grown,
+                } += 1;
+                if world.answer(id, Some(day as usize % 3)).is_err() {
+                    world.answer(id, None).unwrap();
+                }
+            }
+            if world.year_due(id) {
+                let page = world.year_page(id)?;
+                let pick = page.options.get(day as usize % page.options.len().max(1));
+                let picks = pick.map_or(0, |option| 1 << option.index);
+                if world.plan_year(id, picks).is_err() {
+                    world.begin_year(id).unwrap();
+                }
+            }
+            if world.person(id).age(world.month()) >= 40 {
+                break;
+            }
+        }
+        world.advance_day();
+    }
+    (young >= 3 && trade == 1 && grown >= 4).then_some(world)
 }
 
 #[test]
@@ -597,7 +643,7 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
-    // Every kind of moment answered under the rules of `--decisiones`, and a hundred days more.
+    // Every kind of moment answered under the rules `--decisiones` had then, and a hundred days more.
     // `game_surprises.save` is frozen from seed 12, before credit and drive joined the game, and plays
     // by the first rules of surprises (level 0); `game_surprises_1` by those of level 1. No save of
     // level 0 can be written any more: were the first file lost, git has it.
@@ -624,6 +670,10 @@ fn write_save_fixtures() {
         }
         replay::encode(&world)
     }));
+    let world = (1..=30)
+        .find_map(whole_game)
+        .expect("a life asked as a child and as an adult");
+    worlds.push(("game_decisions", replay::encode(&world)));
     // These files keep the seed they were made with: another set of rules may need another.
     let world = (1..=30).find_map(ties).expect("an island with visits");
     worlds.push(("game_ties", replay::encode(&world)));

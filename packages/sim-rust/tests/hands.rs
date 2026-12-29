@@ -9,10 +9,16 @@ const EXTRA: usize = 28;
 const HEADER: usize = 8 + 12 * 4;
 const MORE_FLAGS: u32 = 1 << 31;
 const YEAR: u32 = 336;
-/// The game without hands, nor the goods that need them.
+/// The game without hands, nor the goods that need them, nor the decisions, whose flags are in the
+/// same word of a save.
 const PLAIN: CampaignOptions = CampaignOptions {
     hands: false,
     goods: false,
+    choices: false,
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 const HANDS: CampaignOptions = CampaignOptions {

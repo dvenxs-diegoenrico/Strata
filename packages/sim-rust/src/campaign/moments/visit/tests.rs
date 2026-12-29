@@ -172,7 +172,8 @@ fn left_to_character_history_is_the_same_as_without_a_seat() {
         let mut ids = seat.living.iter().copied();
         let id = ids.find(|&id| seat.people[id].age(month) >= 20).unwrap();
         seat.follow(id).unwrap();
-        for kind in [MomentKind::Temptation, MomentKind::Match, MomentKind::Visit] {
+        // Every kind the game asks about, visits among them.
+        for kind in MomentKind::ALL {
             seat.delegate(id, kind, true).unwrap();
         }
         for _ in 0..10 * DAYS_PER_YEAR {

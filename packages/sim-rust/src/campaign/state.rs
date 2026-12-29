@@ -277,6 +277,11 @@ impl CampaignOptions {
         era_steps: true,
         hands: true,
         goods: true,
+        choices: true,
+        surprises: true,
+        promotions: true,
+        childhood: true,
+        childhood_surprises: true,
         ties: true,
         ..Self::NONE
     };

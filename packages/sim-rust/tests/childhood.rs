@@ -10,6 +10,10 @@ fn game(seed: u32, childhood: bool) -> World {
     let options = CampaignOptions {
         childhood,
         choices: true,
+        // Its lives and islands were found before these joined the game.
+        surprises: false,
+        promotions: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

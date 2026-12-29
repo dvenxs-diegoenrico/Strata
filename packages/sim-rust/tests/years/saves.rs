@@ -5,8 +5,8 @@ use strata_sim::hash::Hasher;
 use strata_sim::lab;
 
 #[test]
-fn the_layer_is_off_in_the_game() {
-    const { assert!(!CampaignOptions::GAME.choices && !CampaignOptions::ALL.choices) };
+fn the_layer_is_on_in_the_game() {
+    const { assert!(CampaignOptions::GAME.choices && CampaignOptions::ALL.choices) };
 }
 
 #[test]
@@ -79,7 +79,11 @@ fn a_forged_year_is_refused() {
         assert!(replay::restore(&forged(&bytes, 211, target)).is_err());
     }
     // A game without the layer has no years to plan.
-    let mut off = game(5, 0, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        choices: false,
+        ..CampaignOptions::GAME
+    };
+    let mut off = game(5, 0, without);
     let person = off.villager(0, None).unwrap();
     off.follow(person).unwrap();
     off.decide(person, Activity::Rest).unwrap();

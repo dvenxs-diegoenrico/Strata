@@ -10,6 +10,11 @@ const KINDS: [MomentKind; 2] = [MomentKind::Temptation, MomentKind::Match];
 fn game(seed: u32) -> World {
     let options = CampaignOptions {
         choices: true,
+        // The two kinds of `choices` alone: `decisions.rs` lives with all of them.
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -152,7 +157,11 @@ fn delegating_answers_what_waits() {
 
 #[test]
 fn without_the_layer_nobody_is_asked() {
-    let mut world = World::new_seeded_campaign(2, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        choices: false,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(2, 1_100, Difficulty::Gentle, without);
     let id = follow_young(&mut world);
     assert!(world.delegate(id, MomentKind::Match, true).is_err());
     for _ in 0..3 * DAYS {

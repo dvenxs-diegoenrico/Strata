@@ -14,12 +14,19 @@ const DAYS: u32 = 336;
 /// `a_well_stocked_town_never_sees_its_price_rise` does not cover (PROGRESS.md, 2026-12-27);
 /// with drive another has a fire that burns over a hundred days of a full granary's grain in mid-month, the
 /// price goes up a little as it should, and its neighbours refill it before the month is averaged;
+/// with the decisions (2026-12-29) another has a flood that takes sixty days of grain on the last day of
+/// a month: the quote goes up by one coin the next morning, after the neighbours' relief;
 /// with ties a flood that takes sixty days of it does the same (seed 1, month 93).
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
     indexation: false,
     necessity: false,
     drive: false,
+    choices: false,
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ties: false,
     ..CampaignOptions::GAME
 };

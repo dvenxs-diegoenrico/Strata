@@ -11,6 +11,12 @@ mod every_kind;
 const DAYS: u32 = 336;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
+    // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
+    // digest and island below is of the game without them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -51,14 +57,15 @@ fn enabled(world: &World) -> bool {
 }
 
 #[test]
-fn the_layer_is_off_in_the_game() {
-    const { assert!(!CampaignOptions::GAME.surprises && !CampaignOptions::ALL.surprises) };
-    assert!(!enabled(&new_game(1, CampaignOptions::GAME)));
+fn the_layer_is_on_in_the_game() {
+    const { assert!(CampaignOptions::GAME.surprises && CampaignOptions::ALL.surprises) };
+    assert!(enabled(&new_game(1, CampaignOptions::GAME)));
 }
 
 #[test]
 fn it_needs_choices() {
     let alone = CampaignOptions {
+        choices: false,
         surprises: true,
         ..CampaignOptions::GAME
     };

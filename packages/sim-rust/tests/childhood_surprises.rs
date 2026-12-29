@@ -9,6 +9,9 @@ const ON: CampaignOptions = CampaignOptions {
     choices: true,
     childhood: true,
     childhood_surprises: true,
+    // Its childhoods were found before these joined the game.
+    surprises: false,
+    promotions: false,
     ..CampaignOptions::GAME
 };
 
@@ -24,7 +27,7 @@ fn child(world: &World) -> usize {
 }
 
 #[test]
-fn it_needs_childhood_and_no_new_game_has_it() {
+fn it_needs_childhood_and_every_new_game_has_it() {
     let on = |options| {
         let world = game(1, options);
         world.campaign().unwrap().childhood_surprises_enabled()
@@ -34,7 +37,7 @@ fn it_needs_childhood_and_no_new_game_has_it() {
         childhood: false,
         ..ON
     }));
-    assert!(!on(CampaignOptions::GAME));
+    assert!(on(CampaignOptions::GAME));
 }
 
 #[test]

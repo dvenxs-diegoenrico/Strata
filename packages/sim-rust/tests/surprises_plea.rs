@@ -18,6 +18,12 @@ const CHOICES: CampaignOptions = CampaignOptions {
     hands: false,
     ties: false,
     era_steps: false,
+    // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
+    // digest and island below is of the game without them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

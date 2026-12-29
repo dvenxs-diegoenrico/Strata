@@ -9,6 +9,10 @@ const LEVY: usize = MomentKind::Levy as usize;
 const ON: CampaignOptions = CampaignOptions {
     choices: true,
     surprises: true,
+    // The savers of these seeds were found before the other layers of decisions joined the game.
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
     ..CampaignOptions::GAME
 };
 

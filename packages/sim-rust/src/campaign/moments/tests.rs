@@ -6,6 +6,10 @@ pub(super) fn scenario() -> (World, usize, usize) {
     let options = CampaignOptions {
         choices: true,
         surprises: true,
+        // Moments of a grown life that these tests do not put there would wait beside the ones they do.
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);

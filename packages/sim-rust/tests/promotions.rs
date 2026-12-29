@@ -9,6 +9,10 @@ fn game(seed: u32, promotions: bool, choices: bool) -> World {
     let options = CampaignOptions {
         promotions,
         choices,
+        // Promotions alone: the later kinds of moment are not theirs.
+        surprises: false,
+        childhood: false,
+        childhood_surprises: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

@@ -38,7 +38,11 @@ fn nobody_else_gets_a_page() {
     assert!(world.year_page(other).is_none());
     assert!(world.year_page(usize::MAX).is_none());
 
-    let mut plain = game(3, 0, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        choices: false,
+        ..CampaignOptions::GAME
+    };
+    let mut plain = game(3, 0, without);
     plain.follow(id).unwrap();
     assert!(plain.year_page(id).is_none(), "the layer is off");
 }

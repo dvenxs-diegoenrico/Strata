@@ -114,7 +114,7 @@ fn the_table_keeps_its_columns() {
 #[test]
 fn lives_need_the_layer() {
     let out = Command::new(env!("CARGO_BIN_EXE_strata-report"))
-        .args(["--juego", "--live", "2"])
+        .args(["--live", "2"])
         .output()
         .unwrap();
     assert!(!out.status.success());

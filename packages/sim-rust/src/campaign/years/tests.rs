@@ -287,7 +287,16 @@ fn a_plan_never_moves_the_luck_of_others() {
     // Years after the founding, when purses let some of them seek company by themselves.
     // An activity a home cannot pay for throws no die, so a planned week that takes the place of
     // one of help can cost its neighbour a throw (it does in the fourth year); not in this one.
-    let mut settled = island(1_100);
+    // The rest of the decisions is off for the same reason: with them this year has such a week too.
+    let options = CampaignOptions {
+        choices: true,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        ..CampaignOptions::GAME
+    };
+    let mut settled = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
     for _ in 0..5 * 12 * DAYS_PER_MONTH {
         settled.advance_day();
     }

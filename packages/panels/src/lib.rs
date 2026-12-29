@@ -624,6 +624,9 @@ mod tests {
         assert!(sheet
             .buttons
             .contains(&("Ir a la decisión".into(), Action::Run(Command::Turn(id)))));
+        // The page of the year goes first: the days do not run past it.
+        assert!(!life.run(&mut world, Command::Turn(id)));
+        assert!(life.run(&mut world, Command::Year(id, 0)));
         assert!(life.run(&mut world, Command::Turn(id)));
         assert!(world.campaign().unwrap().day() >= day);
         assert_eq!(life.draft.result, Some((id, day)));
