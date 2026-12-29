@@ -43,6 +43,7 @@ mod goods;
 mod govern_ai;
 mod hamlets;
 mod hands;
+mod holdings;
 mod husbandry;
 mod indexation;
 mod intervention;
@@ -128,6 +129,7 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
+pub use holdings::{rent_limits, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -386,6 +388,28 @@ pub(crate) enum Input {
         town: usize,
         on: bool,
     },
+    /// The followed household sells something it owns, buys something, sets a rent, or answers a
+    /// tenant who owes it.
+    Sell {
+        tick: u32,
+        holding: usize,
+        buyer: usize,
+    },
+    Buy {
+        tick: u32,
+        holding: usize,
+        buyer: usize,
+    },
+    Rent {
+        tick: u32,
+        holding: usize,
+        rent: u16,
+    },
+    Arrears {
+        tick: u32,
+        holding: usize,
+        answer: Mercy,
+    },
     /// A person put at the head of a post, or a post taken back.
     Name {
         tick: u32,
@@ -513,6 +537,8 @@ pub enum EventKind {
     Feeling,
     /// A home got its own oven or hand mill: news for those who live there, not for the island.
     Homemade,
+    /// A field or a house gets an owner, changes hands or is lost (`holdings.rs`).
+    Holding,
     /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
     /// in the digest of a save: the next one goes after this.
     Talk,
@@ -740,6 +766,8 @@ pub struct Campaign {
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
     era_steps_on: bool,
+    /// Who owns each field and house (`holdings.rs`).
+    holdings: holdings::Holdings,
     /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
     ties: ties::Ties,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
@@ -975,6 +1003,7 @@ impl Campaign {
             necessity_on: false,
             drive_on: false,
             era_steps_on: false,
+            holdings: holdings::Holdings::default(),
             ties: ties::Ties::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
@@ -1395,6 +1424,7 @@ impl Campaign {
             self.monthly_ecology(world);
             self.monthly_posts(world);
             self.monthly_hands(world);
+            self.monthly_rents(world);
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world, None);
@@ -1538,6 +1568,12 @@ impl Campaign {
             // Rank moves a worker's share of the wage pool, never the pool or the harvest.
             // So does the body a childhood left (diet rules).
             let share = self.diet.strength(id, age, weight * wages[id] / 1_000);
+            // And so does the ground they work (property rules).
+            let share = if self.holdings.on && share > 0 {
+                share * self.land_weight(id) / 1_000
+            } else {
+                share
+            };
             pay_workers[person.town] += share;
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
@@ -1672,7 +1708,11 @@ impl Campaign {
                     &mut self.homes,
                     &mut self.markets,
                 );
-                self.credit_earned(self.lives[id].household, total - paid[j]);
+                let mut wage = total - paid[j];
+                if self.holdings.on {
+                    wage = self.pay_owners(id, wage);
+                }
+                self.credit_earned(self.lives[id].household, wage);
                 paid[j] = total;
             }
         }

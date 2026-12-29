@@ -75,9 +75,54 @@ y si le cuenta un rumor al quinto que lo cree, ese va a preguntar al acusado, ig
 
 **En el navegador** la página puede decir con qué empieza el juego (`data-opciones` en su lienzo, `apps/bevy/src/start.rs`); la del repositorio no dice nada.
 
-**Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas.
+**Partida congelada:** `game_ties.save`, doce años de alguien que habla, elige a quién ver y recibe visitas. Se rehízo antes de llegar a `main`: el suceso `Holding` llegó primero y `Talk` va detrás.
 
 **Siguiente.** Parte 3 de la entrega. Pendiente: las palabras de cada edad y las bodas entre amigos, que siguen siendo raras (una de cada cien).
+
+## Propiedad, parte 1: campos y casas con dueño (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Hecho.** Capa `holdings` (`campaign/holdings*`, `data/world/holdings.json`, bit 3 de la segunda palabra, órdenes 224-227): cada campo y cada casa tiene
+dueño (una persona, varias, un pueblo o todos). Quien trabaja lo de otro deja un cuarto del jornal; la tierra se cansa y descansa; las casas se habitan, se
+alquilan, se prestan a la familia o se caen vacías; se compra, se vende, se construye y se hereda, y la tierra cuenta como riqueza para el gravamen, el
+descontento y el concejo. En el juego: panel «Propiedad» desde la vida, clic en una casa o un campo de la isla, y `N` pinta la tierra por dueños.
+**Apagada en el juego y fuera de `all`**; el juego empieza con ella con `--propiedad`. Falta que Diego decida.
+
+**Medido** con 100 años por isla, `all` frente a `all,holdings`. Las semillas 1-48 sirvieron para elegir; las 97-144 no se miraron hasta el final:
+
+| Media por isla (semillas 97-144) | Sin | Con | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 826 | 2 833 | +7 ± 59 |
+| Muertes sin grano en el pueblo | 3 | 2 | −1 ± 2 |
+| Muertes sin poder pagar el pan | 279 | 302 | +24 ± 22 |
+| Protestas | 50 | 33 | −18 ± 8 |
+| Motines | 9 | 6 | −2,5 ± 2,4 |
+| Guerras | 6 | 3 | −2,4 ± 0,8 |
+| Riqueza en manos del 10 % más rico (%) * | 37 | 50 | +13 ± 2 |
+| Gini (‰) * | 553 | 675 | +122 ± 16 |
+| Hurtos | 6 652 | 8 328 | +1 676 ± 307 |
+| Impagos | 10 577 | 15 259 | +4 682 ± 818 |
+
+\* Con la capa la riqueza cuenta también campos y casas; sin ella, solo la moneda: no se comparan de igual a igual.
+
+Acaban en continuidad 47 islas de 48 (sin la capa, 45). Es la medida sobre las reglas de hoy (con abasto y carácter) y tras la revisión. Antes de ellas el hambre
+subía 41 ± 53 en las mismas semillas. La subida de quien no puede pagar el pan sale en todas las medidas y es real.
+**Las familias duran y caen** (24 islas nuevas): de los adultos de la décima parte más rica del año 100, un 36 % ya estaba 25 años antes o tenía allí a su padre o su madre
+(se pedía 35-55), y un 17 % viene de la mitad más pobre (se pedía 20: no llega). **Tiempo:** un siglo tarda un 28 % más (se pedía 10).
+
+**Errores encontrados al medir y leer el informe.** El gravamen de la tierra, el de herencias y el alquiler se llevaban hasta la moneda del pan: ahora dejan un mes,
+un mes y una semana. Quien invertía compraba casas vacías, y quien no tenía casa compraba una donde vivían otros: una casa cambió de manos 11 veces en 6 años. Quien no gana
+para su pan ya no compra. Con eso el hambre de más bajó de 62 a 28 muertes por isla en las semillas 1-48. Probado y descartado por no curarlo: guardar más pan antes de comprar, tierra más cara,
+alquiler casi nulo y no gravar la tierra (peor: 34 en continuidad). Con un décimo del jornal en vez de un cuarto el hambre baja más, pero el cuarto es lo aprobado.
+
+**Revisión independiente** (sin fallos graves; corregido con una prueba que fallaba antes en cada caso): subir el alquiler ya no encarece lo que se vende; una orden retira lo que la
+casa tenía en venta y nadie contesta por ella a un inquilino; la deuda se queda con la casa y no sigue al inquilino a otra; las páginas cuentan la moneda que entra de verdad; un toque con el dedo abre
+un campo y un pellizco no. **Echar a alguien no costaba nada** (el 95 % tenía casa el mismo día): ahora nadie le alquila en tres meses y va con su familia, a una casa del pueblo o al raso.
+Queda: quien se aloja con una familia que se muda cuenta en la casa vieja hasta la semana siguiente.
+
+**Decisiones.** Sin avisos ni preguntas al jugador por ofertas o atrasos: si no da órdenes, su casa sigue su carácter; una orden la deja en sus manos un año. No hay orden de
+«dejar descansar» un campo. Un campo vale 8 meses de lo que da a su dueño y una casa 4: la isla tiene unos dos meses y medio de ingresos en moneda, y más caro nadie compra.
+
+**Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.
 
 ## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 

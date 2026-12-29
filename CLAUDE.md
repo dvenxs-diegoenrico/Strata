@@ -339,11 +339,22 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
   friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; the player's side comes with `--decisiones`.
+- Property (`campaign/holdings.rs` + `holdings/{fields,homes,rent,trade,estate,choices,view}.rs`, `data/world/holdings.json`, option `holdings`,
+  second flag word, bit 3, command tags 224-227, event `Holding`; turns on `hands` and `building`): every field and house is a `Holding` with one to
+  four parts, each a person's, a town's or common; never assume that an owner is a person. Founders draw the plot they stand on (the only dice,
+  stream `campaign.holdings`). Workers choose a field by what it leaves them and whose it is, and leave a quarter of their pay to its owner; a field
+  tires and rests; a house is lived in by its owner's household, rented, lent to kin (`Roof`), or falls empty. Prices are months of what a thing gives.
+  A household buys what it will use first and invests with what is left (`choices.rs`). Property counts as wealth for the levy, unrest and the council, but no
+  levy on it takes a household's month of bread (`beyond_bread`). An order leaves buying and selling to the player for a year (`minded`).
+  Panel `packages/panels/src/holding.rs`; `apps/bevy/src/deeds.rs` opens it with a click on the island and `N` colors the land by owner (paint,
+  never meshes). `strata-report --holdings` prints it (`reports/holdings.rs`). **Off in the game and out of `all`** until the user decides
+  (PROGRESS, 2026-12-29: fewer protests and wars, families last as asked, some 24 more hunger deaths an island in a century, 28 % more time); the game starts with it under `--propiedad`. Laws, boats, wills and workshops as property are later parts of
+  `docs/superpowers/specs/2026-12-27-property-design.md`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper` and 14 `ties`; 3 is spoken for by `holdings` (its command tags 222-225 need others: 224-227 are free). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper` and 14 `ties`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
@@ -438,4 +449,4 @@ change tick semantics.
   [--rules all|game|game,psyche] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
   (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
   map, which every baseline before 2026-12-23 used.
-- In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories.
+- In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories, `N` the land by owner.

@@ -26,6 +26,8 @@ pub struct Extras {
     pub govern: bool,
     /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
     pub mind: bool,
+    /// Every field and house has an owner (`--propiedad`).
+    pub property: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
@@ -42,6 +44,7 @@ fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
         childhood_surprises: extras.choices,
         // Why each thinks what they do of whom they know, which only the inner life keeps.
         psyche: extras.mind || extras.choices,
+        holdings: extras.property || CampaignOptions::GAME.holdings,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

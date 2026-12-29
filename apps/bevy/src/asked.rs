@@ -151,6 +151,9 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         if let Ask::Kind(kind @ (MomentKind::Leaving | MomentKind::Rising)) = ask {
             follow(sim, about_to_be_asked(sim.world(), kind));
         }
+        if ask == Ask::Kind(MomentKind::Levy) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
+            follow(sim, richest(sim.world()));
+        }
         if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
             follow(sim, most_disliked(sim.world()));
         }
@@ -389,6 +392,18 @@ fn leader(world: &World) -> Option<usize> {
             let rank = campaign.job(id).map_or(0, |job| job.rank);
             (rank, std::cmp::Reverse(id))
         })
+}
+
+/// The adult of the home with most coin: a levy worth less than a day's bread is not asked about.
+fn richest(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let coins = |id: usize| {
+        let home = campaign.life(id)?.household;
+        campaign.household(home).map(|home| home.coins)
+    };
+    let lives = (0..world.town_count()).flat_map(|town| world.residents(town));
+    let grown = lives.filter(|&id| world.person(id).age(world.month()) >= 18);
+    grown.max_by_key(|&id| (coins(id), std::cmp::Reverse(id)))
 }
 
 /// The adult whom most neighbours of their own town cannot stand: rivals come to argue.

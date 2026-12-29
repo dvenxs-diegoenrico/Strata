@@ -44,6 +44,7 @@ impl Campaign {
     /// A home left for another town: ovens do not travel.
     pub(in super::super) fn home_moved(&mut self, home: usize, origin: usize) {
         self.leave_shops(home, origin);
+        self.leave_holdings(home);
         if let Some(table) = self.goods.homes.table.get_mut(home) {
             *table = (0, 0);
         }

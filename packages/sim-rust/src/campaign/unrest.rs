@@ -133,7 +133,7 @@ impl Campaign {
                 .active_homes
                 .iter()
                 .filter(|&&id| self.homes[id].town == town)
-                .map(|&id| self.means(id))
+                .map(|&id| self.wealth_of_home(id))
                 .collect();
             coins.sort_unstable();
             let all: u64 = coins.iter().sum();
@@ -210,6 +210,7 @@ impl Campaign {
     /// The poor take a share of what the well-off hold above the exemption.
     fn riot(&mut self, world: &World, town: usize) {
         self.posito_concede(town);
+        self.riot_rents(town);
         let rule = &rules().loot;
         let mut taken = 0;
         let mut poor = Vec::new();
@@ -222,11 +223,12 @@ impl Campaign {
         let mut levies = Vec::new();
         let (poor_below, exempt) = (self.indexed(rule.poor_below), self.indexed(rule.exempt));
         for id in homes {
-            let coins = self.means(id);
+            let coins = self.wealth_of_home(id);
             if coins < poor_below {
                 poor.push(id);
             } else if coins > exempt {
-                let loot = (coins - exempt) * rule.from_permille / 1_000;
+                // Coin is what is taken: nobody carries a field away.
+                let loot = ((coins - exempt) * rule.from_permille / 1_000).min(self.means(id));
                 levies.push((id, loot));
                 taken += loot;
             }

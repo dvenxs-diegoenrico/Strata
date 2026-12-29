@@ -2,7 +2,7 @@
 use crate::sheet::{Item, Sheet, Tone};
 
 /// Keys and what they do, in the order the guide lists them.
-pub const CONTROLS: [(&str, &str); 19] = [
+pub const CONTROLS: [(&str, &str); 20] = [
     ("W A S D o flechas", "mover la cámara sobre el terreno"),
     ("Q y E, o arrastrar", "girar alrededor del centro"),
     (
@@ -23,6 +23,7 @@ pub const CONTROLS: [(&str, &str); 19] = [
     ("P", "censo"),
     ("O", "gobierno y sus órdenes"),
     ("G", "esta guía"),
+    ("N", "colorear la tierra por dueños"),
     ("M", "quitar o poner el sonido"),
     ("F5", "guardar la partida"),
     ("F9", "cargar la partida guardada"),
@@ -44,6 +45,7 @@ pub fn sheet() -> Sheet {
         "Tab cambia de pestaña.",
         "Las flechas izquierda y derecha pasan de página.",
         "Pulsa una fila para abrirla.",
+        "Sin panel, pulsa un campo o una casa para ver de quién es.",
         "Mientras hay un panel abierto la cámara se queda quieta.",
     ] {
         sheet.right.push(Item::Line(text.into(), Tone::Muted));

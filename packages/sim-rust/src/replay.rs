@@ -1,7 +1,9 @@
 //! Versioned command log. Restore by replaying inputs against the same rules.
 
 use crate::calendar::{HOURS_PER_DAY, HOURS_PER_MONTH};
-use crate::campaign::{Activity, CampaignOptions, Difficulty, Input, Post, WorkKind, MAX_INPUTS};
+use crate::campaign::{
+    Activity, CampaignOptions, Difficulty, Input, Owner, Post, WorkKind, MAX_INPUTS,
+};
 use crate::demo_world::{Decree, LifeAction, World, END_MONTH, MAX_LIVING, MAX_TOWNS, TOWN_COUNT};
 use crate::hash::Hasher;
 use crate::terrain::MapRules;
@@ -160,6 +162,12 @@ const CARRY_ON_TAG: u8 = 221;
 const DELEGATE_YOUNG_TAG: u8 = 222;
 /// Waiting for the next birth of a town, whoever the mother (`childhood.rs`).
 const EXPECT_NEXT_TAG: u8 = 223;
+/// Property (`holdings/trade.rs`): `holding << 16 | buyer` to sell and to buy, `holding << 16 |
+/// rent` for a rent, and `holding << 2 | answer` to a tenant who owes.
+const SELL_TAG: u8 = 224;
+const BUY_TAG: u8 = 225;
+const RENT_TAG: u8 = 226;
+const ARREARS_TAG: u8 = 227;
 const MAX_ORDERS: usize = TOWN_COUNT * (END_MONTH as usize / 6) + END_MONTH as usize;
 pub const MAX_SAVE_BYTES: usize = format2::MAX_HEADER_BYTES + MAX_INPUTS * ORDER_BYTES + HASH_BYTES;
 
@@ -488,6 +496,26 @@ fn parts(world: &World) -> Parts {
                     version = version.max(RELOCATION_RULESET);
                     (*tick, 9, (resident * pair_base + destination) as u32)
                 }
+                Input::Sell {
+                    tick,
+                    holding,
+                    buyer,
+                } => (*tick, SELL_TAG, (holding << 16 | buyer) as u32),
+                Input::Buy {
+                    tick,
+                    holding,
+                    buyer,
+                } => (*tick, BUY_TAG, (holding << 16 | buyer) as u32),
+                Input::Rent {
+                    tick,
+                    holding,
+                    rent,
+                } => (*tick, RENT_TAG, (*holding as u32) << 16 | u32::from(*rent)),
+                Input::Arrears {
+                    tick,
+                    holding,
+                    answer,
+                } => (*tick, ARREARS_TAG, (*holding as u32) << 2 | *answer as u32),
                 Input::Expect { tick, mother } => (*tick, EXPECT_TAG, *mother as u32),
                 Input::ExpectNext { tick, town } => (*tick, EXPECT_NEXT_TAG, *town as u32),
                 Input::CarryOn { tick, person } => (*tick, CARRY_ON_TAG, *person as u32),
@@ -717,6 +745,7 @@ struct Save<'a> {
     drive: bool,
     /// Era steps; only layout 2 can record it.
     era_steps: bool,
+    holdings: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     revision: u8,
@@ -891,6 +920,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         childhood_surprises: false,
         drive: false,
         era_steps: false,
+        holdings: false,
         ties: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
@@ -953,6 +983,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         childhood_surprises,
         drive,
         era_steps,
+        holdings,
         ties,
         revision,
         surprise_level,
@@ -1019,6 +1050,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || empty_hamlets && !hamlets
         || hands && !(justice && polity && ecology)
         || posts && !hands
+        || holdings && !(hands && building)
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1105,6 +1137,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             childhood_surprises,
             drive,
             era_steps,
+            holdings,
             ties,
         };
         let map_rules = match version {
@@ -1179,6 +1212,24 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             }
         }
         hasher.u32(count);
+        for holding in campaign.holdings() {
+            hasher
+                .u32(u32::from(holding.condition))
+                .u32(holding.rent as u32)
+                .u32(u32::from(holding.rent_permille))
+                .u32(u32::from(holding.gone));
+            for part in &holding.parts {
+                let owner = match part.owner {
+                    Owner::Person(id) => id as u32,
+                    Owner::Town(town) => u32::MAX - 1 - town as u32,
+                    Owner::Common => u32::MAX,
+                };
+                hasher.u32(owner).u32(u32::from(part.permille));
+            }
+        }
+        for told in campaign.roofs_and_debts() {
+            hasher.u32(told);
+        }
     } else {
         for entry in world.entries() {
             hasher.u32(entry.month);

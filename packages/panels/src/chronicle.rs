@@ -18,6 +18,7 @@ fn of_the_island(event: &Event) -> bool {
             | EventKind::Illness
             | EventKind::Default
             | EventKind::Homemade
+            | EventKind::Holding
             | EventKind::Talk
     )
 }

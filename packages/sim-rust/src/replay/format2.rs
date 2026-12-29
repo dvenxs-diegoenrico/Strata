@@ -92,13 +92,14 @@ const NECESSITY: u32 = 1;
 /// Hands and posts (`CampaignOptions::hands`, `CampaignOptions::posts`).
 const HANDS: u32 = 1 << 1;
 const POSTS: u32 = 1 << 2;
-/// Goods (`CampaignOptions::goods`). Bit 3 is kept for `holdings`.
+/// Property (`CampaignOptions::holdings`).
+const HOLDINGS: u32 = 1 << 3;
+/// Goods (`CampaignOptions::goods`).
 const GOODS: u32 = 1 << 4;
 /// The inner life of every resident (`CampaignOptions::psyche`). One more header word, the last
 /// one, holds its level.
 const PSYCHE: u32 = 1 << 5;
-/// Promotions (`CampaignOptions::promotions`). Bit 3 is spoken for on a branch and stays
-/// refused until its layer lands: `holdings`.
+/// Promotions (`CampaignOptions::promotions`).
 const PROMOTIONS: u32 = 1 << 6;
 /// Surprises (`CampaignOptions::surprises`).
 const SURPRISES: u32 = 1 << 7;
@@ -119,6 +120,7 @@ const TIES: u32 = 1 << 14;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
+    | HOLDINGS
     | GOODS
     | PSYCHE
     | PROMOTIONS
@@ -251,6 +253,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     let more = bit(campaign.necessity_enabled(), NECESSITY)
         | bit(campaign.hands_enabled(), HANDS)
         | bit(campaign.posts_enabled(), POSTS)
+        | bit(campaign.holdings_enabled(), HOLDINGS)
         | bit(campaign.goods_enabled(), GOODS)
         | bit(campaign.promotions_enabled(), PROMOTIONS)
         | bit(campaign.surprises_enabled(), SURPRISES)
@@ -421,6 +424,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         childhood_surprises: more & CHILDHOOD_SURPRISES != 0,
         drive: more & DRIVE != 0,
         era_steps: more & ERA_STEPS != 0,
+        holdings: more & HOLDINGS != 0,
         ties: more & TIES != 0,
         revision,
         surprise_level,

@@ -143,7 +143,7 @@ impl Campaign {
         let year = self.year.as_ref().filter(|year| year.person == person)?;
         let seen = self.ties.seat.met.get(&peer);
         // A waiting card may be about this very person: whatever it says must still be true.
-        if self.asked(world, person) {
+        if self.has_card(world, person) {
             Some(&texts.answer)
         } else if !year.begun {
             Some(&texts.year)

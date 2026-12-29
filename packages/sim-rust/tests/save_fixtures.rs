@@ -11,7 +11,9 @@
 use std::fs;
 use std::path::PathBuf;
 
-use strata_sim::campaign::{Act, CampaignOptions, Difficulty, MomentKind, WorkKind, WorkshopKind};
+use strata_sim::campaign::{
+    Act, CampaignOptions, Difficulty, MomentKind, Owner, WorkKind, WorkshopKind,
+};
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
 use strata_sim::replay;
@@ -522,6 +524,44 @@ fn write_save_fixtures() {
             world.advance_day();
         }
         assert_eq!(world.campaign().unwrap().era_index(), 6);
+        replay::encode(&world)
+    }));
+    worlds.push(("game_holdings", {
+        // Fields and houses with owners, saved in year 41, with a rent raised, a thing sold and
+        // another bought by order.
+        let options = CampaignOptions {
+            holdings: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        let mut ordered = [false; 3];
+        for day in 0..40 * DAYS + 100 {
+            world.advance_day();
+            if day % 28 != 0 || ordered == [true; 3] {
+                continue;
+            }
+            // Orders are the followed household's: its field's owner gives the first two, and
+            // whoever has most coin the last.
+            let things = world.campaign().unwrap().holdings().len();
+            for id in 0..things {
+                let campaign = world.campaign().unwrap();
+                let owner = match campaign.holdings()[id].parts[0].owner {
+                    Owner::Person(owner) => owner,
+                    _ => continue,
+                };
+                let buyer = campaign.buyers(&world, id).first().map(|&(who, _)| who);
+                let Some(buyer) = buyer else {
+                    continue;
+                };
+                if !(ordered[0] && ordered[1]) && world.follow(owner).is_ok() {
+                    ordered[0] = ordered[0] || world.set_rent(id, 300).is_ok();
+                    ordered[1] = ordered[1] || world.sell_holding(id, buyer).is_ok();
+                } else if !ordered[2] && world.follow(buyer).is_ok() {
+                    ordered[2] = world.buy_holding(id, buyer).is_ok();
+                }
+            }
+        }
+        assert_eq!(ordered, [true; 3]);
         replay::encode(&world)
     }));
     worlds.push(("game_promotions", {

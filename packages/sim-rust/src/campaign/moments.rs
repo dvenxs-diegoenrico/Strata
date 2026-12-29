@@ -315,7 +315,7 @@ impl Campaign {
     }
 
     /// Whether something waits for this person's answer.
-    pub(super) fn asked(&self, world: &World, person: usize) -> bool {
+    pub(super) fn has_card(&self, world: &World, person: usize) -> bool {
         self.waiting_for(world, person).is_some()
     }
 

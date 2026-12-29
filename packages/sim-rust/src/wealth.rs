@@ -40,7 +40,8 @@ pub(crate) fn wealth_of(world: &World, campaign: &Campaign) -> WealthStats {
         if seen.insert(home) {
             // What a household has in the bank is its own too (credit rules; 0 without banks).
             let purse = campaign.household(home).map_or(0, |home| home.coins);
-            coins.push(purse + campaign.household_deposit(home));
+            let owned = campaign.holdings_worth(home);
+            coins.push(purse + campaign.household_deposit(home) + owned);
         }
     }
     coins.sort_unstable();
