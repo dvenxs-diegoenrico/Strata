@@ -48,9 +48,13 @@ const GAME: u32 = NECESSITY
     | SURPRISES
     | CHILDHOOD
     | CHILDHOOD_SURPRISES
-    | TIES;
+    | TIES
+    | REFUGE
+    | SURVIVAL;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
+const REFUGE: u32 = 1 << 15;
+const SURVIVAL: u32 = 1 << 16;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";

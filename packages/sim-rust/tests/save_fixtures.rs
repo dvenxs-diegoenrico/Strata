@@ -592,6 +592,8 @@ fn write_save_fixtures() {
         let options = CampaignOptions {
             era_steps: true,
             ties: false,
+            survival: false,
+            refuge: false,
             holdings: false,
             posts: false,
             ..CampaignOptions::GAME

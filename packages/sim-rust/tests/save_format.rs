@@ -139,6 +139,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             posts: false,
             holdings: false,
             ties: false,
+            survival: false,
+            refuge: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -197,6 +199,8 @@ fn older_saves_still_load_but_cannot_be_checked() {
         posts: false,
         holdings: false,
         ties: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

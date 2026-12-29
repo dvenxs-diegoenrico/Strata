@@ -109,6 +109,8 @@ fn a_save_without_them_has_no_second_word() {
         drive: false,
         era_steps: false,
         ties: false,
+        survival: false,
+        refuge: false,
         temper: false,
         provision: false,
         ..PLAIN

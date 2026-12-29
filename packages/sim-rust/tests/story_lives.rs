@@ -28,6 +28,8 @@ fn islands() -> &'static [World] {
                 posts: false,
                 holdings: false,
                 ties: false,
+                survival: false,
+                refuge: false,
                 ..CampaignOptions::GAME
             };
             let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, game);

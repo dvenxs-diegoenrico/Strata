@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use strata_sim::campaign::Difficulty;
-use strata_sim::lab::trial::{rules_from_bits, Measure, Trial};
+use strata_sim::lab::trial::{rules_from_words, Measure, Trial};
 
 const MEASURES: usize = Measure::ALL.len();
 static READING: [AtomicU64; MEASURES] = [const { AtomicU64::new(0) }; MEASURES];
@@ -16,15 +16,17 @@ pub extern "C" fn medidas() -> usize {
 }
 
 /// Lives an island to the end of its years and says where its reading is: `medidas()` numbers of
-/// 64 bits. The rules come as two halves of `rule_bits`.
+/// 64 bits. The rules come as the four numbers of `rule_words`.
 #[no_mangle]
 pub extern "C" fn vivir(
     seed: u32,
     dice: u32,
     years: u32,
     historical: u32,
-    low: u32,
-    high: u32,
+    rules_a: u32,
+    rules_b: u32,
+    rules_c: u32,
+    rules_d: u32,
 ) -> *const AtomicU64 {
     let trial = Trial {
         seed,
@@ -35,7 +37,7 @@ pub extern "C" fn vivir(
         } else {
             Difficulty::Gentle
         },
-        options: rules_from_bits(u64::from(high) << 32 | u64::from(low)),
+        options: rules_from_words([rules_a, rules_b, rules_c, rules_d]),
     };
     for (slot, value) in READING.iter().zip(trial.run().0) {
         slot.store(value, Ordering::Relaxed);
@@ -47,13 +49,13 @@ pub extern "C" fn vivir(
 mod tests {
     use super::*;
     use strata_sim::campaign::CampaignOptions;
-    use strata_sim::lab::trial::rule_bits;
+    use strata_sim::lab::trial::rule_words;
 
     #[test]
     fn the_worker_lives_the_same_island_as_the_game() {
         let options = CampaignOptions::GAME.with("trade", false).unwrap();
-        let bits = rule_bits(&options);
-        vivir(42, 2, 3, 1, bits as u32, (bits >> 32) as u32);
+        let [a, b, c, d] = rule_words(&options);
+        vivir(42, 2, 3, 1, a, b, c, d);
         let trial = Trial {
             seed: 42,
             dice: 2,

@@ -9,6 +9,8 @@ fn followed(seed: u32) -> (World, usize) {
         holdings: false,
         posts: false,
         ties: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

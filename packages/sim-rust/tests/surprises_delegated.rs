@@ -75,6 +75,8 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         hands: false,
         posts: false,
         ties: false,
+        survival: false,
+        refuge: false,
         era_steps: false,
         holdings: false,
         ..ON

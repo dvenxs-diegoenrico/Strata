@@ -295,6 +295,8 @@ mod tests {
                 posts: false,
                 holdings: false,
                 ties: false,
+                survival: false,
+                refuge: false,
                 ..CampaignOptions::GAME
             },
         };
