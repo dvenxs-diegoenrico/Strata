@@ -20,6 +20,7 @@ pub mod forsaken;
 pub mod gear;
 pub mod gestures;
 pub mod journey;
+pub mod labors;
 pub mod later;
 pub mod levies;
 pub mod motion;
