@@ -167,6 +167,7 @@ fn childhood(seed: u32) -> Option<World> {
         choices: true,
         // Made before offers and rents were asked about.
         deals: false,
+        landlords: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -217,6 +218,7 @@ fn ties(seed: u32) -> Option<World> {
         childhood: false,
         childhood_surprises: false,
         deals: false,
+        landlords: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -282,6 +284,7 @@ fn childhood_surprises(seed: u32) -> Option<World> {
         choices: true,
         // Made before offers and rents were asked about.
         deals: false,
+        landlords: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -325,11 +328,12 @@ fn childhood_surprises(seed: u32) -> Option<World> {
 
 /// A new game exactly as it starts, lived from a birth: the life plans its years and answers in turn
 /// whatever comes until 40, asked as a child, about its first trade and as an adult.
-fn whole_game(seed: u32, property: bool, deals: bool) -> Option<World> {
+fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option<World> {
     let options = CampaignOptions {
         holdings: property,
         posts: property,
         deals,
+        landlords,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -716,14 +720,15 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     // The first was made before property and named posts joined the game; the second has them,
-    // and the third asks about offers and rents too.
-    for (name, property, deals) in [
-        ("game_decisions", false, false),
-        ("game_decisions_1", true, false),
-        ("game_deals", true, true),
+    // the third asks about offers and rents too, and in the fourth very old rent debts end.
+    for (name, property, deals, landlords) in [
+        ("game_decisions", false, false, false),
+        ("game_decisions_1", true, false, false),
+        ("game_deals", true, true, false),
+        ("game_landlords", true, true, true),
     ] {
         let world = (1..=30)
-            .find_map(|seed| whole_game(seed, property, deals))
+            .find_map(|seed| whole_game(seed, property, deals, landlords))
             .expect("a life asked as a child and as an adult");
         worlds.push((name, replay::encode(&world)));
     }

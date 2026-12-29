@@ -203,6 +203,9 @@ pub struct CampaignOptions {
     /// Offers and late rent (`data/people/deals.json`, needs `holdings` and `choices`): the followed
     /// life is asked about them. Nobody else's days change.
     pub deals: bool,
+    /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
+    /// would go on waiting ends it as they are and as they have lived.
+    pub landlords: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
@@ -287,6 +290,7 @@ impl CampaignOptions {
         childhood_surprises: true,
         holdings: true,
         deals: true,
+        landlords: true,
         posts: true,
         ties: true,
         ..Self::NONE
@@ -627,6 +631,9 @@ impl World {
             campaign.holdings.on = options.holdings;
             if options.deals && options.holdings && options.choices {
                 campaign.deals_turn_on();
+            }
+            if options.landlords && options.holdings {
+                campaign.landlords_turn_on();
             }
         }
         if options.holdings {

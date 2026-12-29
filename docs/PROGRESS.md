@@ -1,5 +1,32 @@
 # STRATA — progress log
 
+## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay
+una regla para todos. Queda **encendida en el juego y en «all»** (opción `landlords`, segunda palabra de banderas, bit 16). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/holdings/landlords.rs`, `data/world/landlords.json`)
+- Antes, quien a los tres meses decidía esperar, esperaba siempre. Ahora la termina: **la da por perdida, llega a un arreglo** (quedan tres meses por pagar) **o echa a la familia**.
+- **Su carácter:** la codicia que ya usa el crédito (riqueza, justicia, amabilidad y lo que le ha enseñado prestar) dice cómo; su paciencia, cuándo: a los 8, 12 o 24 meses de alquiler.
+- **Lo que ha vivido:** perder una deuda endurece; cobrar una atrasada ablanda; y a quien le perdonaron o echaron de joven se le nota si llega a tener casas. Se va borrando con los años.
+- También cuenta lo que piensa de quien le debe: a un amigo le perdona más y a un rival menos.
+- La crónica lo cuenta con sus nombres y los meses que se debían. `strata-report --holdings` los suma. Sin dados.
+- A los inquilinos de quien se sigue los sigue decidiendo el jugador. Partida congelada nueva: `game_landlords.save`.
+
+**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Casas que deben más de un año | 22,6 | 5,2 | **−17,5 ± 3,2** |
+| La deuda mayor vista, en meses de alquiler | 201 | 23 | **−178 ± 26** |
+| Familias echadas | 381 | 486 | **+106 ± 46** |
+| Gente al final | 1 620 | 1 618 | −3 ± 66 |
+| Muertes que nombran el hambre | 165 | 157 | −7 ± 18 |
+
+Motines, sin diferencia clara. Por isla: 239 arreglos, 135 familias echadas y 36 deudas perdonadas. Con el primer número (echar desde 55 de severidad en vez de 60) casi la mitad de las deudas acababan en la calle.
+
+**Por decidir:** nadie espera ya para siempre (los más pacientes, dos años de alquiler); si esta manera de ser debe guiar también otras cosas, como prestar o llevar un taller; y que la vida interior (`psyche`) la mueva cuando esté encendida.
+
 ## Ofertas y alquileres, preguntados (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** la propiedad pasa desapercibida si nadie pregunta por ella; se construyen las cartas y quedan **encendidas en el juego y en «all»** (opción `deals`, segunda
@@ -24,7 +51,7 @@ palabra de banderas, bit 15; orden 231). Las partidas guardadas conservan sus re
 0,08-0,20. Con todo lo demás, 0,97-1,35 momentos al año (antes, 0,64 en una medida mayor) y 8 como mucho en un año. Son pocas vidas: sirve de orden de magnitud.
 
 **Por decidir**
-- **Las deudas de alquiler crecen sin fin**, y no por estas cartas: un vecino paciente espera siempre. En cuatro islas de 40 años sin nadie a quien seguir hay de 18 a 84 casas con deuda y las mayores
+- *(Resuelto el mismo día: la entrada de arriba.)* **Las deudas de alquiler crecían sin fin**, y no por estas cartas: un vecino paciente espera siempre. En cuatro islas de 40 años sin nadie a quien seguir hay de 18 a 84 casas con deuda y las mayores
   pasan de 20 000 monedas, unos 20 años de alquiler. Quien las debe no levanta cabeza. Quien compra la casa hereda la deuda. Está en `holdings` desde que se encendió; arreglarlo cambia
   partidas y pide bandera propia.
 - `Holding` no tiene entrada en `psyche.json`: hace falta antes de encender `psyche`.

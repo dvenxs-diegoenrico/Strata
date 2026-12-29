@@ -757,6 +757,7 @@ struct Save<'a> {
     era_steps: bool,
     holdings: bool,
     deals: bool,
+    landlords: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     revision: u8,
@@ -933,6 +934,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         era_steps: false,
         holdings: false,
         deals: false,
+        landlords: false,
         ties: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
@@ -997,6 +999,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         era_steps,
         holdings,
         deals,
+        landlords,
         ties,
         revision,
         surprise_level,
@@ -1065,6 +1068,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || posts && !hands
         || holdings && !(hands && building)
         || deals && !(holdings && choices)
+        || landlords && !holdings
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1153,6 +1157,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             era_steps,
             holdings,
             deals,
+            landlords,
             ties,
         };
         let map_rules = match version {

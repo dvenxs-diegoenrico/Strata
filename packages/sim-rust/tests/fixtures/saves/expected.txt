@@ -59,3 +59,4 @@ game_posts.save 35 37d97ce227a49d22
 game_decisions.save 35 5e9f2dd6a087466e
 game_decisions_1.save 35 689901202a1802dd
 game_deals.save 35 1e6baaafb93d10b3
+game_landlords.save 35 41361256afa4c272

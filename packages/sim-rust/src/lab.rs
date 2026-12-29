@@ -403,6 +403,12 @@ pub const LAYERS: &[Layer] = &[
         ["holdings", "choices"]
     ),
     layer!(
+        "landlords",
+        landlords,
+        "Deudas viejas: cada dueño acaba a su manera con un alquiler que se debe desde hace mucho",
+        ["holdings"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -493,6 +499,7 @@ impl CampaignOptions {
         era_steps: false,
         holdings: false,
         deals: false,
+        landlords: false,
         ties: false,
         codes: false,
     };
@@ -552,6 +559,7 @@ impl CampaignOptions {
         childhood_surprises: true,
         holdings: true,
         deals: true,
+        landlords: true,
         posts: true,
         ties: true,
         codes: true,

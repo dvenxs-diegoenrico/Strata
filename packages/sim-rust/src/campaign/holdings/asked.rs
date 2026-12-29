@@ -456,8 +456,10 @@ impl Campaign {
                 let mercy = [Mercy::Wait, Mercy::Forgive, Mercy::PutOut][option];
                 if chosen {
                     self.holdings.asked.rents.insert(home, (day, Some(mercy)));
+                    self.settle_arrears(world, tenant, house, mercy);
+                } else {
+                    self.judge_debt(world, tenant, house);
                 }
-                self.settle_arrears(world, tenant, house, mercy);
             }
             (Ask::Owing { house }, 0) => {
                 self.pay_arrears(world, home, house, &haggling().owing.paid);
@@ -528,6 +530,8 @@ impl Campaign {
         let lines = &haggling().owing;
         match self.mercy(world, home, house) {
             Mercy::Forgive => self.settle_arrears(world, home, house, Mercy::Forgive),
+            // A debt that is very old by then is not given more time.
+            Mercy::Wait if self.end_old_debt(world, home, house) => {}
             Mercy::Wait => {
                 self.answered(home, Mercy::Wait);
                 let until = self.day + haggling().time_days;

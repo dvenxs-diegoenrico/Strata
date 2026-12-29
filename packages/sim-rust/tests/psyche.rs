@@ -49,10 +49,12 @@ const GAME: u32 = NECESSITY
     | CHILDHOOD
     | CHILDHOOD_SURPRISES
     | TIES
-    | DEALS;
+    | DEALS
+    | LANDLORDS;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const DEALS: u32 = 1 << 15;
+const LANDLORDS: u32 = 1 << 16;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -184,8 +186,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // From 16 on nobody has asked for a bit.
-    for bit in 16..32 {
+    // From 17 on nobody has asked for a bit.
+    for bit in 17..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

@@ -16,6 +16,7 @@ mod choices;
 mod estate;
 mod fields;
 mod homes;
+mod landlords;
 mod rent;
 #[cfg(test)]
 mod tests;
@@ -25,6 +26,7 @@ mod view;
 pub(super) use asked::Ask;
 pub use fields::Standing;
 pub use homes::Roof;
+pub use landlords::Ending;
 pub use rent::Mercy;
 pub use trade::rent_limits;
 pub use view::Owing;
@@ -156,6 +158,7 @@ pub(super) struct Holdings {
     /// Whether the followed household is asked about offers and rent (option `deals`).
     deals: bool,
     asked: asked::Asked,
+    landlords: landlords::Landlords,
     all: Vec<Holding>,
     /// Where each person works, by id.
     toil: Vec<fields::Toil>,

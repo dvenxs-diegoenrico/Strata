@@ -119,6 +119,8 @@ const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 /// Offers and late rent (`CampaignOptions::deals`).
 const DEALS: u32 = 1 << 15;
+/// How very old rent debts end (`CampaignOptions::landlords`).
+const LANDLORDS: u32 = 1 << 16;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -134,7 +136,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | TEMPER
     | CHILDHOOD_SURPRISES
     | TIES
-    | DEALS;
+    | DEALS
+    | LANDLORDS;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one.
 pub const PSYCHE_LEVEL: u32 = 1;
@@ -268,7 +271,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.era_steps_enabled(), ERA_STEPS)
         | bit(campaign.childhood_surprises_enabled(), CHILDHOOD_SURPRISES)
         | bit(campaign.ties_enabled(), TIES)
-        | bit(campaign.deals_enabled(), DEALS);
+        | bit(campaign.deals_enabled(), DEALS)
+        | bit(campaign.landlords_enabled(), LANDLORDS);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -431,6 +435,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         holdings: more & HOLDINGS != 0,
         ties: more & TIES != 0,
         deals: more & DEALS != 0,
+        landlords: more & LANDLORDS != 0,
         revision,
         surprise_level,
         end_month,

@@ -108,6 +108,7 @@ fn tool(rule: &str) -> &'static str {
         "holdings" => "prop_fence",
         // What a price is agreed over.
         "deals" => "prop_bench",
+        "landlords" => "prop_bench",
         _ => RULE_BOOK,
     }
 }
