@@ -228,7 +228,14 @@ fn most_of_what_is_lent_comes_back() {
 fn credit_grows_up_with_the_island() {
     // Founders lend by word; with tallies, law and banking the terms change, and houses are
     // bought on credit only once debts are signed.
-    let young = game(7, 3, ON);
+    // Without the lore of the land and office careers, with which a town may keep tallies by year 3.
+    let plain = CampaignOptions {
+        land: false,
+        offices: false,
+        lore: false,
+        ..ON
+    };
+    let young = game(7, 3, plain);
     let campaign = young.campaign().unwrap();
     for town in 0..young.town_count() {
         assert_eq!(

@@ -767,6 +767,8 @@ pub struct Campaign {
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
     era_steps_on: bool,
+    /// Lore (`discoveries/lore.rs`): every trade teaches its town.
+    lore_on: bool,
     /// Who owns each field and house (`holdings.rs`).
     holdings: holdings::Holdings,
     /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
@@ -1004,6 +1006,7 @@ impl Campaign {
             necessity_on: false,
             drive_on: false,
             era_steps_on: false,
+            lore_on: false,
             holdings: holdings::Holdings::default(),
             ties: ties::Ties::default(),
             promotions: careers::Promotions::default(),
