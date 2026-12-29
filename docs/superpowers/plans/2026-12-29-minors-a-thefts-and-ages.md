@@ -14,7 +14,7 @@ their `Offence`s to `weekly_rumors`. The sentence of any seen theft goes through
 ## Global Constraints
 
 - All hard rules of `CLAUDE.md`: pure sim, named streams, integer money through the ledger, ascending ids, events with `cause`, only `+ - * /` and `sqrt`.
-- Option `minors`; second flag word bit 14 (check `replay/format2.rs` on main: next free one if taken); needs `justice` and `rumors`. Own stream `campaign.minors`. Off in `GAME` and out of `ALL` until stage D.
+- Option `minors`; second flag word, the next free bit in `replay/format2.rs` on main when it is built (0-15 are taken and 16-17 spoken for, 2026-12-29); needs `justice` and `rumors`. Own stream `campaign.minors`. Off in `GAME` and out of `ALL` until stage D.
 - With the layer off, `strata-report --juego` is byte-identical to before and every frozen save replays. No frozen save of `minors` before it goes on in new games.
 - No violence against children, in rules or words. Suspicion alone never brings a sentence.
 - People from 16 steal by today's rules (`laws.json`), whatever the town's full age. Theft by a child: at most 60 coins.

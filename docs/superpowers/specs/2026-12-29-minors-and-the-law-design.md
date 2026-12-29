@@ -90,7 +90,7 @@ first case of a town, those of a third time, unjust ones and changes of the law;
 
 ## Rules of the build
 
-- Layer `minors` (`campaign/minors.rs` + `minors/`), data `data/world/minors.json`, second flag word bit 14 if free when it reaches main; needs justice, rumors and the council; uses `choices`, `childhood`,
+- Layer `minors` (`campaign/minors.rs` + `minors/`), data `data/world/minors.json`, second flag word, the next free bit when it is built (0-15 are taken on main and 16-17 spoken for, 2026-12-29); needs justice, rumors and the council; uses `choices`, `childhood`,
   `posts`, `offices` and `psyche` when on. Own streams `campaign.minors` (what residents do) and `campaign.seat` (only what a card needs). With the layer off every game is as it was, byte for byte.
 - The law on the young is its own field per town, not a fifth entry of `statutes.json`, whose table old games vote with.
 - Every coin moves through the ledger and the treasury; every step is an `Event` whose cause is the one before: theft, finding, sentence, answer of the home, amends.
