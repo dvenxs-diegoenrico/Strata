@@ -368,7 +368,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (gather, trap, errands, ask), with a ceiling from their genes, a gift some are born with and children inherit, and what they learn by living, by
   watching their home and by doing. In a home that cannot pay its bread and where somebody's hunger is `seekFrom`, each goes out: `Campaign::odds` is
   the chance **and** its reasons, which add up to it, so a page may show both. Woods, sea, errands and generous doors are scarce on purpose: with more of
-  them protests vanish and population soars. Panel `packages/panels/src/fend.rs`. New reasons go in `Reason::ALL`, never outside the sum.
+  them protests vanish and population soars. Woods and sea give by each town's land and errands by its firm's coin: a share per head made all towns alike (`tests/divergence.rs`).
+  Panel `packages/panels/src/fend.rs`, capture `--panel sustento`. New reasons go in `Reason::ALL`, never outside the sum. **On in the game and in `all`** with `refuge`
+  since 2026-12-29 (PROGRESS): from then on a change to the rules or data of either needs its own flag or version.
 - Shelter (`campaign/refuge.rs` + `refuge/house.rs`, `data/world/refuge.json`, option `refuge`, second flag word, bit 17, event `Refuge`, needs state and polity): takes the
   place of `guardians`. A home without anyone of 16 to 72 goes to a living parent, family, then a neighbour, if the head of that home is willing
   (closeness, opinion, `greed`) and can feed all; from 10 a child can live alone and from 12 may prefer it. A town with `letters.written_law` on an island
@@ -391,6 +393,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
   2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `survival` and 17 `refuge`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
+- The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
   no length, and `strata-report` takes any rule by its name in `LAYERS` (`--price-signal`). A branch that still has long lists, before it

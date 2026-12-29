@@ -1,5 +1,60 @@
 # STRATA — progress log
 
+## Salir adelante y acogida: quien no tiene quien lo mantenga (capas `survival` y `refuge`) (2026-12-29, rama `claude/elegant-curie-xsy2o1`)
+
+**Por qué.** La mayoría de las muertes por no poder pagar el pan eran de niños y mayores en hogares sin nadie en edad de ganar. Diego aprobó que los acojan la familia, un
+vecino o una casa del pueblo, y pidió que además cada cual pueda buscarse la vida según sus genes, talentos, lo aprendido, su carácter y sus decisiones, **todo el mundo y no solo la vida seguida**.
+Diseño: `docs/superpowers/specs/2026-12-29-survival-refuge-design.md`.
+
+**Construido. Las dos quedan encendidas en el juego y en `all`.**
+- **Buscarse la vida** (`campaign/survival.rs`, `data/people/survival.json`; bit 16 de la segunda palabra, orden 231, dados propios `campaign.survival`): recolectar, pescar y poner trampas, hacer
+  recados o pedir. La probabilidad de hallar comida es una suma de nueve razones (lo que sabe, el don, los genes, el carácter, la edad, la salud, el lugar, los amigos y la experiencia), y la página enseña las mismas que usa la regla. Se aprende viviendo, mirando en
+  casa y haciéndolo; los dones se heredan. El monte y el mar dan según la tierra de cada pueblo, y los recados según las monedas de su empresa.
+- **Acogida** (`campaign/refuge.rs`, `data/world/refuge.json`; bit 17, sin dados; sustituye a `guardians`): primero un padre o una madre en otro hogar, luego la familia, luego un vecino, si quiere y puede.
+  Desde los 10 años se puede vivir solo, y desde los 12 preferirlo. Con ley escrita y medicina 2 el pueblo abre una casa, pagada según quién gobierna; si pierde esas técnicas, la cierra.
+- **En la vida que sigues**: la página «Salir adelante» (`panels/src/fend.rs`, captura `--panel sustento`) deja elegir cómo buscar comida y si acogerse o quedarse solo.
+- Ninguna moneda se crea: las que se dan salen de un hogar, de la empresa o de la tesorería.
+- Partida congelada nueva: `game_refuge.save`. Desde ahora, cambiar las reglas o los datos de cualquiera de las dos necesita su propia marca o versión.
+
+**Medido** sobre el juego de hoy (con `land`, `offices` y `lore`), medias por isla; `docs/audit/refuge_{off,on}_{100,200}y_2026-12-29.txt`:
+
+| | 100 años, 50 islas: sin | con | 200 años, 24 islas: sin | con |
+|---|---|---|---|---|
+| Mueren por no poder pagar el pan | 238 | **58** | 357 | **108** |
+| Mueren por no haber grano | 9 | 11 (dentro del azar) | 11 | 5 |
+| Motines | 5 | 4 | 7 | 10 (dentro del azar) |
+| Riqueza mediana de un hogar | 1 428 | 1 587 | 1 634 | 2 418 |
+| Desigualdad (‰) | 680 | 663 | 683 | 631 |
+| Población | 2 835 | 2 838 | 2 723 | 2 737 |
+| Préstamos | 78 800 | 90 186 | 390 560 | 305 775 |
+| Finales en paz | 42 de 50 | 47 de 50 | 22 de 24 | 24 de 24 |
+
+Los demás finales a 100 años: hambruna 3 a 1, motines 2 a 2, guerra civil 2 a 0, destituciones 1 a 0. Dos islas vividas dos veces dan lo mismo.
+
+**Lo que se elige importa** (60 niños con hambre y solos, dos años con cada decisión, con las reglas de antes de repartir por tierra): mueren 13 si los acogen, 14 si decide su carácter, 17 pidiendo, 20 recolectando o con recados, 21 pescando
+y 23 viviendo solos.
+
+**Lo que cuesta, dicho claro**
+- **Menos drama**: casi todas las islas acaban en paz y a 100 años desaparecen la guerra civil y las destituciones como final.
+- El pan pasa más tiempo a su precio mínimo (por encima de él el 25 % del tiempo en vez del 30 %, 12 islas).
+- Un siglo tarda en torno a un 20 % más en calcularse (medido en dos islas), en parte porque vive más gente.
+
+**Errores encontrados y arreglados**
+- El monte daba lo mismo por cabeza en todas partes y los pueblos se parecían más; ahora depende de su tierra (de 48 islas, 45 con pueblos distintos: lo mismo que sin las capas).
+- El Laboratorio llevaba las reglas en 64 bits y ya son más: las dos últimas compartían sitio con las dos primeras. Ahora son 128.
+- `lore` llegó antes a `main` con el bit 15, así que la acogida pasó al 17; ninguna partida guardada lo usaba.
+
+**Pruebas cambiadas, con su motivo**
+- `divergence`: la de población pasa de 24 islas con 23 a **48 islas con 44**, consultado con Diego («No importa que cambie el resultado mientras la jugabilidad este»). La de riqueza queda igual.
+- `economy`: el pan por encima del mínimo sigue en 30 % de media y 20 % por isla con las reglas de antes; en el juego de hoy, 20 % y 15 %, por la misma respuesta.
+- Viven sin estas capas porque sus islas o sus límites son de antes: `posito`, `ecology` (una de las dos partidas), `land`, `era_steps`, `psyche_seeds`, `hands`, `story_lives` y las de sorpresas.
+- `childhood` y `surprises_levy` buscan ellas mismas una isla que cumpla lo que piden. Un gobernante que sigues espera tus órdenes, y por eso solo ahí se separan las dos historias.
+
+**Pendiente**
+- `psyche`: con menos hambre el carácter cambia algo menos (isla 7: 8 rasgos en los dos sentidos, y se piden 9), y los sucesos `Survival` y `Refuge` aún no provocan sentimientos (`appraisals`).
+- Las muertes por pobreza en hogares donde sí hay un adulto que gana.
+- `wageReservePerPerson` (`trade.json`) sigue en monedas de los fundadores, sin indexar.
+
 ## Un solo mundo: el mismo viento, la misma nieve y los mismos colores (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El usuario pidió que gráficos, animaciones, efectos y mundo vayan juntos. Se miraron dieciocho capturas de todo el juego y el código que las dibuja, y se
