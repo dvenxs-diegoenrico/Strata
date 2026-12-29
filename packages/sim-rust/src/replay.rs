@@ -754,6 +754,8 @@ struct Save<'a> {
     /// Fending for oneself and shelter; only layout 2 can record them.
     survival: bool,
     refuge: bool,
+    /// Lore; only layout 2 can record it.
+    lore: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -930,6 +932,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         ties: false,
         survival: false,
         refuge: false,
+        lore: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -995,6 +998,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         ties,
         survival,
         refuge,
+        lore,
         revision,
         surprise_level,
         end_month,
@@ -1151,6 +1155,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             ties,
             survival,
             refuge,
+            lore,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

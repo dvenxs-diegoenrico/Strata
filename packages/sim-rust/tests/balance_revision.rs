@@ -37,6 +37,9 @@ const LEGACY: CampaignOptions = CampaignOptions {
     provision: false,
     choices: false,
     // This save layout has no flag for them.
+    land: false,
+    offices: false,
+    lore: false,
     surprises: false,
     promotions: false,
     childhood: false,

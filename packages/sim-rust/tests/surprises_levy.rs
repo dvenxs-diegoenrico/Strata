@@ -84,7 +84,8 @@ fn books(world: &World) -> impl PartialEq + std::fmt::Debug {
 #[test]
 fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
     let mut chances = 0;
-    for seed in 1..=2 {
+    // On island 1 the saver comes to rule a town, and a ruler who is followed waits for the player.
+    for seed in 2..=3 {
         let (mut seat, id) = savers(seed);
         let mut none = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, ON);
         while none.tick() < seat.tick() {
@@ -98,6 +99,7 @@ fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
             none.advance_day();
             assert!(seat.moment(id).is_none());
         }
+        assert!(!rules(&seat, id), "seed {seed}: the saver came to rule");
         assert_eq!(books(&seat), books(&none), "seed {seed}");
         chances += seat.campaign().unwrap().choice_totals().asked[LEVY];
     }

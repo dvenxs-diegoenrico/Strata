@@ -297,14 +297,16 @@ fn a_town_owes_a_few_months_at_most() {
     }
 }
 
-/// The game has no farmers, fishers, foresters or guards by trade while the land and office careers are
-/// off: anyone good at their own trade is then a fair hand at the head of those posts.
+/// Without the land and office careers a game has no farmers, fishers, foresters or guards by trade: anyone good at their own trade is then a fair hand at the head of those posts.
 #[test]
 fn without_a_trade_for_a_post_skill_alone_counts() {
     let mut full = game(1);
     let options = CampaignOptions {
         hands: true,
         posts: true,
+        land: false,
+        offices: false,
+        lore: false,
         ..CampaignOptions::GAME
     };
     let mut plain = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);

@@ -141,6 +141,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             ties: false,
             survival: false,
             refuge: false,
+            lore: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -154,8 +155,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 3
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
-    // 13 temper and 14 ties are known.
-    for bit in 17..32 {
+    // 13 temper, 14 ties, 15 lore, 16 fending and 17 shelter are known.
+    for bit in 18..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -201,6 +202,10 @@ fn older_saves_still_load_but_cannot_be_checked() {
         ties: false,
         survival: false,
         refuge: false,
+        // Nor the land and office careers, which people take up from the first day.
+        land: false,
+        offices: false,
+        lore: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

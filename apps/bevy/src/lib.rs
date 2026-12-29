@@ -84,8 +84,6 @@ pub struct StrataPlugin {
     pub title: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
-    /// New games open the ladders of the land and of the posts of a town (`--carreras`).
-    pub careers: bool,
 }
 
 impl Default for StrataPlugin {
@@ -94,7 +92,6 @@ impl Default for StrataPlugin {
             seed: SEED,
             title: false,
             mind: false,
-            careers: false,
         }
     }
 }
@@ -105,13 +102,7 @@ impl Plugin for StrataPlugin {
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
         let mut game = game::Game::new(self.seed, self.title);
-        let sim = Sim::with(
-            self.seed,
-            sim::Extras {
-                mind: self.mind,
-                careers: self.careers,
-            },
-        );
+        let sim = Sim::with(self.seed, sim::Extras { mind: self.mind });
         let campaign = sim.world().campaign();
         game.title.births = campaign.is_some_and(|campaign| campaign.childhood_enabled());
         app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
