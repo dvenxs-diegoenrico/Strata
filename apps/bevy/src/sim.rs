@@ -19,28 +19,19 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// The followed life plans its years and is asked things, surprises and promotions
-    /// included (`--decisiones`).
-    pub choices: bool,
-    /// People head each post of a town (`--gobierno`).
-    pub govern: bool,
     /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
     pub mind: bool,
+    /// People also follow the ladders of the land and of the posts of a town (`--carreras`).
+    pub careers: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
 fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
-        choices: extras.choices,
-        // On trial with `choices`: five more things people decide, and who rises in a trade.
-        surprises: extras.choices,
-        promotions: extras.choices,
-        posts: extras.govern,
-        // Also on trial: being born, and what childhood leaves behind.
-        childhood: extras.choices,
-        childhood_surprises: extras.choices,
         psyche: extras.mind,
+        land: extras.careers,
+        offices: extras.careers,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -63,19 +54,7 @@ pub struct Sim {
 impl Sim {
     /// A new campaign on the generated world, with every rule set the game uses.
     pub fn new(seed: u32) -> Self {
-        Self::with_choices(seed, false)
-    }
-
-    /// The same, saying whether the followed life decides (the `choices`, `surprises` and
-    /// `promotions` rules).
-    pub fn with_choices(seed: u32, choices: bool) -> Self {
-        Self::with(
-            seed,
-            Extras {
-                choices,
-                ..default()
-            },
-        )
+        Self::with(seed, Extras::default())
     }
 
     /// The same, with the rules on trial that new games are to have.
@@ -305,19 +284,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_game_shares_hands_and_makes_goods() {
-        for govern in [false, true] {
-            let sim = Sim::with(
-                7,
-                Extras {
-                    govern,
-                    ..default()
-                },
-            );
-            let campaign = sim.world().campaign().unwrap();
-            assert!(campaign.goods_enabled() && campaign.hands_enabled());
-            assert_eq!(campaign.posts_enabled(), govern);
-        }
+    fn every_game_shares_hands_names_people_and_has_owners() {
+        let sim = Sim::new(7);
+        let campaign = sim.world().campaign().unwrap();
+        assert!(campaign.goods_enabled() && campaign.hands_enabled());
+        assert!(campaign.posts_enabled() && campaign.holdings_enabled());
     }
 
     #[test]

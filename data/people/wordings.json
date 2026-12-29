@@ -1,0 +1,78 @@
+{
+  "note": "Lo que dicen las cartas que se repiten (campaign/wording.rs). Solo se lee: ninguna regla mira este archivo, así que cambiar una frase no cambia ninguna partida. first: otras maneras de contar la primera vez, además de la frase que trae la propia regla (surprises.json, childhood_surprises.json, cards.json). again y often: cuando ya ha pasado antes (often, desde la tercera visita del mismo vecino). last dice cómo terminó la vez anterior, en el orden de las respuestas de la carta, y solo cuenta lo que esa persona vivió. {times} es la cuenta de veces, con la de hoy. Ninguna frase dice cómo acabará una respuesta ni inventa un motivo. Los retos son todos de subirse a una peña, que es lo que enseña la escena, y el riesgo es siempre el mismo.",
+  "plea": {
+    "first": [
+      "{other} viene a ver a {name} porque en su casa falta el pan de {bread}. Pide {coins}. {home} {regard}",
+      "A la puerta de {name} está {other}. Necesita {coins}, el pan de {bread}. {home} {regard}"
+    ],
+    "again": [
+      "{other} vuelve a la puerta de {name}. Esta vez pide {coins}, el pan de {bread}. {home} {last}",
+      "Otra vez {other} en la puerta de {name}: hoy pide {coins}, el pan de {bread}. {home} {last}",
+      "{other} viene de nuevo a ver a {name}. Pide {coins}, el pan de {bread}. {home} {last}"
+    ],
+    "often": [
+      "{name} ya sabe quién llama: es {other}, y pide {coins}, el pan de {bread}. {home} {last}",
+      "Con esta van {times} veces que {other} pide pan a {name}. Hoy pide {coins}, el de {bread}. {home} {last}",
+      "{other}, otra vez. Pide a {name} {coins}, el pan de {bread}. {home} {last}",
+      "En la puerta de {name} hay una cara conocida: {other} pide {coins}, el pan de {bread}. {home} {last}",
+      "{other} ha vuelto, y ya van {times} veces. Pide a {name} {coins}, el pan de {bread}. {home} {last}"
+    ],
+    "last": ["La última vez le diste lo que pedía.", "La última vez se lo prestaste.", "La última vez le dijiste que no."],
+    "owed": "La última vez se lo prestaste, y aún te debe {owed}."
+  },
+  "sickParent": {
+    "first": [
+      "{parent} no se ha levantado hoy: {illness}. {name} puede quedarse a su lado o seguir con su vida.",
+      "{parent} ha caído en cama: {illness}. {name} puede quedarse a su lado o seguir con su vida."
+    ],
+    "again": [
+      "{parent} vuelve a guardar cama desde hoy: {illness}. {last} {name} puede quedarse a su lado o seguir con su vida.",
+      "{parent} está otra vez en cama: {illness}. {last} ¿Se queda {name} a su lado o sigue con su vida?",
+      "{parent} no se ha levantado hoy, y no es la primera vez: {illness}. {last} {name} puede quedarse a su lado o seguir con su vida."
+    ],
+    "last": ["La otra vez te quedaste a cuidar.", "La otra vez seguiste con lo tuyo."]
+  },
+  "blamed": {
+    "first": [
+      "{sibling} y {mate} se han peleado hoy, pero en casa {parent} le echa la culpa a {name}.",
+      "Hoy ha habido pelea entre {sibling} y {mate}. En casa, {parent} cree que fue {name} quien se peleó."
+    ],
+    "again": [
+      "{sibling} ha vuelto a pelearse, hoy con {mate}, y en casa vuelven a mirar a {name}: {parent} cree que fue cosa suya. {last}",
+      "Otra pelea de {sibling}, hoy con {mate}, y otra vez la culpa es para {name}: {parent} cree que quien se peleó no fue {sibling}. {last}",
+      "Hoy se han peleado {sibling} y {mate}. En casa, {parent} cree que fue {name}, y no es la primera vez que le culpan de algo así. {last}"
+    ],
+    "last": ["La otra vez dijiste quién fue.", "La otra vez callaste.", "La otra vez cargaste con la culpa."]
+  },
+  "dare": {
+    "first": [
+      "Jugando, {mate} reta a {name} a trepar a la peña y saltar con los ojos cerrados.",
+      "Jugando, {mate} reta a {name} a quedarse a la pata coja en lo más alto de la peña.",
+      "Jugando, {mate} reta a {name} a cruzar la peña corriendo, de una punta a la otra.",
+      "Jugando, {mate} reta a {name} a subir a la peña sin usar las manos.",
+      "Jugando, {mate} reta a {name} a caminar de espaldas por el borde de la peña."
+    ]
+  },
+  "hunger": {
+    "first": ["En casa de {name} no alcanza para comer, y el hambre aprieta. ¿Qué hace?"],
+    "again": [
+      "{name} pasa hambre otra vez: en casa no alcanza para comer. {last} ¿Qué hace?",
+      "En casa de {name} vuelve a no alcanzar para comer, y el hambre aprieta. {last} ¿Qué hace?",
+      "Con esta van {times} veces que el hambre pone a {name} a elegir. En casa no alcanza para comer. {last} ¿Qué hace?"
+    ],
+    "last": ["La última vez elegiste «{choice}»."]
+  },
+  "illness": {
+    "first": ["{name} tiene {condition}, y las faenas siguen ahí. ¿Qué hace?"],
+    "again": [
+      "La salud vuelve a fallarle a {name}: {condition}. El trabajo no espera. {last} ¿Qué hace?",
+      "{name} padece {condition}, y no es la primera vez que la salud le pone a elegir. {last} ¿Qué hace?",
+      "Otra vez {name} ha de elegir entre curarse y trabajar: {condition}. {last} ¿Qué hace?"
+    ],
+    "still": [
+      "Han pasado {days} días y {name} sigue con {condition}. El trabajo no espera. {last} ¿Qué hace?",
+      "{name} sigue con {condition}, {days} días después, y las faenas siguen ahí. {last} ¿Qué hace?"
+    ],
+    "last": ["La última vez elegiste «{choice}»."]
+  }
+}

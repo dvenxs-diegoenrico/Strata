@@ -12,7 +12,7 @@ use strata_bevy::game::Game;
 use strata_bevy::hud::TimeButton;
 use strata_bevy::panels::{Panels, Scrolls};
 use strata_bevy::preview::Preview;
-use strata_bevy::sim::{Extras, Sim, SimClock};
+use strata_bevy::sim::{Sim, SimClock};
 use strata_bevy::{Relief, StrataPlugin};
 use strata_panels::menu::Order;
 use strata_panels::tutorial::Stage;
@@ -494,6 +494,11 @@ fn the_life_panel_follows_a_person_and_takes_their_turn() {
         .iter()
         .any(|w| w.contains("Todavía no sigues")));
     press(&mut app, Action::Run(Command::Follow(person)));
+    // Every new game asks whoever is followed for their year before the panel shows the rest.
+    assert!(app.world().resource::<Sim>().world().year_due(person));
+    press(&mut app, Action::Run(Command::Year(person, 0)));
+    // Beginning the year closes the page and lets the days run.
+    tap(&mut app, KeyCode::KeyV);
     let name = {
         let world = app.world().resource::<Sim>().world();
         world.person(person).name(person)
@@ -825,6 +830,19 @@ fn a_town_is_seen_to_raise_its_working_buildings() {
     }
 }
 
+/// A game of before new games asked the followed life anything (2026-12-29), as an old save holds it.
+fn old_game(seed: u32) -> World {
+    let options = CampaignOptions {
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        ..CampaignOptions::GAME
+    };
+    World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
+}
+
 /// A game with shared decisions, following an adult who fits, at full speed.
 fn choosing(seed: u32, fits: impl Fn(&World, usize) -> bool) -> (App, usize) {
     let mut app = App::new();
@@ -836,11 +854,7 @@ fn choosing(seed: u32, fits: impl Fn(&World, usize) -> bool) -> (App, usize) {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,
         )))
-        .add_plugins(StrataPlugin {
-            seed,
-            choices: true,
-            ..default()
-        });
+        .add_plugins(StrataPlugin { seed, ..default() });
     app.update();
     let mut sim = app.world_mut().resource_mut::<Sim>();
     let id = sim
@@ -1089,7 +1103,6 @@ fn begun(presses: usize) -> App {
     let mut app = app_with(StrataPlugin {
         seed: 3,
         title: true,
-        choices: true,
         ..default()
     });
     app.update();
@@ -1200,6 +1213,7 @@ fn without_the_layer_the_clock_is_as_before() {
     // An island where the followed life is asked old cards and outlives these three years: a death
     // would stop the days too, with its farewell.
     let mut app = app(1);
+    app.world_mut().resource_mut::<Sim>().replace(old_game(1));
     app.update();
     let id = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world()).unwrap();
     let mut sim = app.world_mut().resource_mut::<Sim>();
@@ -1228,43 +1242,65 @@ fn without_the_layer_the_clock_is_as_before() {
     }
 }
 
-#[test]
-fn new_games_keep_the_setting_and_a_loaded_one_its_own() {
-    let mut sim = Sim::with_choices(42, true);
-    let choices = |sim: &Sim| sim.world().campaign().unwrap().choices_enabled();
-    assert!(choices(&sim));
-    sim.start(7, Difficulty::Gentle);
-    assert!(choices(&sim), "a new game keeps it");
-    let mut other = Sim::new(3);
-    assert!(!choices(&other));
-    other.skip_days(2);
-    let saved = strata_sim::replay::encode(other.world());
-    sim.replace(strata_sim::replay::restore(&saved).unwrap());
-    assert!(!choices(&sim), "a loaded game has what it was saved with");
-    sim.start(8, Difficulty::Gentle);
-    assert!(choices(&sim));
+/// Whether a game has every rule that asks the followed life something, or none.
+fn asks(sim: &Sim) -> bool {
+    let campaign = sim.world().campaign().unwrap();
+    let on = [
+        campaign.choices_enabled(),
+        campaign.surprises_enabled(),
+        campaign.promotions_enabled(),
+        campaign.childhood_enabled(),
+        campaign.childhood_surprises_enabled(),
+    ];
+    assert!(on.iter().all(|&rule| rule == on[0]), "{on:?}");
+    on[0]
 }
 
 #[test]
-fn gobierno_turns_on_posts() {
-    let govern = Extras {
-        govern: true,
-        ..default()
-    };
-    let mut sim = Sim::with(42, govern);
-    let on = |sim: &Sim| {
-        let campaign = sim.world().campaign().unwrap();
-        (campaign.hands_enabled(), campaign.posts_enabled())
-    };
-    assert_eq!(on(&sim), (true, true));
-    assert!(!sim.world().campaign().unwrap().choices_enabled());
-    let plain = Sim::new(3);
-    assert_eq!(on(&plain), (true, false));
-    let saved = strata_sim::replay::encode(plain.world());
+fn every_new_game_asks_and_a_loaded_one_keeps_its_own_rules() {
+    let mut sim = Sim::new(42);
+    assert!(asks(&sim));
+    let mut old = old_game(3);
+    for _ in 0..2 {
+        old.advance_day();
+    }
+    let saved = strata_sim::replay::encode(&old);
     sim.replace(strata_sim::replay::restore(&saved).unwrap());
-    assert_eq!(on(&sim), (true, false), "a loaded game keeps its own");
+    assert!(!asks(&sim), "a loaded game has what it was saved with");
     sim.start(8, Difficulty::Gentle);
-    assert_eq!(on(&sim), (true, true), "a new one has them again");
+    assert!(asks(&sim), "a new one asks again");
+    // One in play comes back with what waits for an answer.
+    let id = strata_bevy::sim::first_adult(sim.world()).unwrap();
+    sim.world_mut().follow(id).unwrap();
+    assert!(sim.world().waiting(), "the first page");
+    let saved = strata_sim::replay::encode(sim.world());
+    let back = strata_sim::replay::restore(&saved).unwrap();
+    assert!(back.waiting());
+    assert_eq!(strata_sim::replay::encode(&back), saved);
+}
+
+#[test]
+fn the_menu_offers_how_a_life_begins() {
+    let app = app_on_menu(42);
+    assert!(app.world().resource::<Game>().title.births);
+}
+
+/// A game saved before people headed the posts goes on without them; the next new one has them.
+#[test]
+fn a_game_of_before_the_posts_keeps_its_own_rules() {
+    let on = |sim: &Sim| sim.world().campaign().unwrap().posts_enabled();
+    let mut sim = Sim::new(42);
+    assert!(on(&sim));
+    let before = CampaignOptions {
+        posts: false,
+        ..CampaignOptions::GAME
+    };
+    let plain = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, before);
+    let saved = strata_sim::replay::encode(&plain);
+    sim.replace(strata_sim::replay::restore(&saved).unwrap());
+    assert!(!on(&sim), "a loaded game keeps its own");
+    sim.start(8, Difficulty::Gentle);
+    assert!(on(&sim), "a new one has them again");
 }
 
 #[test]
@@ -1273,24 +1309,17 @@ fn mente_joins_the_other_flags_and_a_loaded_game_keeps_its_own() {
         let campaign = sim.world().campaign().unwrap();
         (campaign.psyche_enabled(), campaign.choices_enabled())
     };
-    let extras = |mind, choices| Extras {
-        mind,
-        choices,
-        ..default()
-    };
-    assert_eq!(on(&Sim::new(3)), (false, false));
-    assert_eq!(on(&Sim::with(3, extras(true, false))), (true, false));
-    // As the game itself is started, with both flags.
+    assert_eq!(on(&Sim::new(3)), (false, true));
+    // As the game itself is started, with its flag.
     let mut app = app_with(StrataPlugin {
         mind: true,
-        choices: true,
         ..default()
     });
     let mut sim = app.world_mut().resource_mut::<Sim>();
     assert_eq!(on(&sim), (true, true));
-    let saved = strata_sim::replay::encode(Sim::with(3, extras(true, false)).world());
+    let saved = strata_sim::replay::encode(&old_game(3));
     sim.replace(strata_sim::replay::restore(&saved).unwrap());
-    assert_eq!(on(&sim), (true, false), "a loaded game keeps its own");
+    assert_eq!(on(&sim), (false, false), "a loaded game keeps its own");
     sim.start(8, Difficulty::Gentle);
     assert_eq!(on(&sim), (true, true), "a new one has both again");
 }
@@ -1451,4 +1480,71 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
     assert_eq!(snapshot(&loaded), snapshot(world));
     // The table waits for the player to come back.
     assert!(app.world().resource::<Bench>().islands.is_some());
+}
+
+#[test]
+fn the_map_by_owner_adds_no_meshes() {
+    let mut app = app_with(StrataPlugin {
+        seed: 42,
+        ..default()
+    });
+    app.world_mut().resource_mut::<SimClock>().set_speed(0);
+    app.update();
+    let land = |app: &mut App| {
+        let world = app.world_mut();
+        let mut pieces = world.query_filtered::<(&Piece, &Mesh3d), With<Relief>>();
+        let meshes = world.resource::<Assets<Mesh>>();
+        let mut all: Vec<_> = pieces
+            .iter(world)
+            .map(|(piece, mesh)| {
+                let colors = meshes.get(&mesh.0).unwrap();
+                let colors = colors.attribute(Mesh::ATTRIBUTE_COLOR).unwrap();
+                ((piece.square, piece.detail), colors.get_bytes().to_vec())
+            })
+            .collect();
+        all.sort_by_key(|(piece, _)| *piece);
+        all
+    };
+    let settle = |app: &mut App| {
+        for _ in 0..20_000 {
+            app.update();
+            if app.world().resource::<Island>().is_done() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("the land is never painted");
+    };
+    settle(&mut app);
+    let (plain, count) = (land(&mut app), app.world().resource::<Assets<Mesh>>().len());
+    let entities = count_of::<Relief>(&mut app);
+    tap(&mut app, KeyCode::KeyN);
+    settle(&mut app);
+    let owned = land(&mut app);
+    assert!(owned != plain, "the land shows its owners");
+    let world = app.world_mut();
+    let mut legend = world.query_filtered::<&Text, With<strata_bevy::hud::Legend>>();
+    assert!(legend.single(world).unwrap().0.contains("oro, tuyo"));
+    assert_eq!(app.world().resource::<Assets<Mesh>>().len(), count);
+    assert_eq!(count_of::<Relief>(&mut app), entities);
+    // An island without the rules (a save of before) has no owners to tell apart.
+    let property = std::mem::replace(
+        app.world_mut().resource_mut::<Sim>().world_mut(),
+        World::new_seeded_campaign(
+            3,
+            1_100,
+            Difficulty::Gentle,
+            CampaignOptions {
+                holdings: false,
+                ..CampaignOptions::GAME
+            },
+        ),
+    );
+    app.update();
+    let world = app.world_mut();
+    assert_eq!(legend.single(world).unwrap().0, "");
+    *world.resource_mut::<Sim>().world_mut() = property;
+    tap(&mut app, KeyCode::KeyN);
+    settle(&mut app);
+    assert!(land(&mut app) == plain, "and goes back to what it was");
 }

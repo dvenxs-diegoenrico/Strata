@@ -15,7 +15,7 @@ pub(super) struct Face {
 }
 
 /// An amount as the cards and the chronicle say it: a levy can be of a single coin.
-pub(super) fn coins(amount: u64) -> String {
+pub(in super::super) fn coins(amount: u64) -> String {
     match amount {
         1 => "1 moneda".into(),
         _ => format!("{amount} monedas"),

@@ -122,6 +122,11 @@ impl Candidate {
     }
 }
 
+/// Where someone stands in a trade, whose members are in id order.
+fn place_of(group: &[(usize, Job)], id: usize) -> Option<usize> {
+    group.binary_search_by_key(&id, |&(member, _)| member).ok()
+}
+
 impl Campaign {
     pub fn promotions_enabled(&self) -> bool {
         self.promotions.on
@@ -214,13 +219,14 @@ impl Campaign {
             .map(|&(id, _)| id)
     }
 
-    /// What the workmates think of each member of a trade, the judge apart.
-    fn peer_points(&self, group: &[(usize, Job)], judge: Option<usize>) -> BTreeMap<usize, i32> {
-        let mut points: BTreeMap<usize, i32> = group.iter().map(|&(id, _)| (id, 0)).collect();
+    /// What the workmates think of each member of a trade, the judge apart, in
+    /// the order of the group.
+    fn peer_points(&self, group: &[(usize, Job)], judge: Option<usize>) -> Vec<i32> {
+        let mut points = vec![0; group.len()];
         for &(mate, _) in group.iter().filter(|(id, _)| Some(*id) != judge) {
             for (peer, value) in &self.lives[mate].opinions {
-                if let Some(sum) = points.get_mut(peer) {
-                    *sum += i32::from(*value);
+                if let Some(place) = place_of(group, *peer) {
+                    points[place] += i32::from(*value);
                 }
             }
         }
@@ -230,38 +236,33 @@ impl Campaign {
         } else {
             rules.peer_weight_alone
         };
-        for sum in points.values_mut() {
+        for sum in &mut points {
             *sum = (*sum).clamp(-rules.peer_limit, rules.peer_limit) * weight;
         }
         points
     }
 
-    /// Fills up to `free` seats of a rank from the rank below.
+    /// Fills up to `free` seats of a rank from the rank below. `group` is everyone in that town and
+    /// track, and takes the new ranks: giving a seat changes nothing else.
     pub(super) fn fill_seats(
         &mut self,
         world: &mut World,
-        town: usize,
-        track: usize,
-        target: usize,
+        seat: Seat,
         free: usize,
+        group: &mut [(usize, Job)],
     ) {
+        let target = seat.target;
         let rules = rules();
         // Whoever was offered a seat this month is thinking it over.
         let mut busy: Vec<usize> = Vec::new();
         for _ in 0..free {
-            let group = self.group(world, town, track as u8);
-            let judge = Self::judge(&group, target);
-            let seat = Seat {
-                town,
-                track,
-                target,
-                judge,
-            };
-            let mut candidates = self.seat_candidates(world, &group, seat);
+            let judge = Self::judge(group, target);
+            let seat = Seat { judge, ..seat };
+            let mut candidates = self.seat_candidates(world, group, seat);
             candidates.retain(|candidate| !busy.contains(&candidate.id));
             // Gates look at the whole trade, so they are asked only of those who could matter.
             let fits = |id: usize| {
-                self.gate_failures(world, id, self.jobs[&id], target, &group)
+                self.gate_failures(world, id, self.jobs[&id], target, group)
                     .iter()
                     .all(|reason| reason.starts_with("No hay plaza"))
             };
@@ -303,6 +304,9 @@ impl Campaign {
                 busy.push(pick);
             } else {
                 self.rise(world, seat, pick, passed);
+                for (id, job) in group.iter_mut() {
+                    *job = self.jobs[id];
+                }
             }
         }
     }
@@ -328,6 +332,7 @@ impl Campaign {
             return Vec::new();
         }
         let peers = self.peer_points(group, seat.judge);
+        let said = |id: usize| place_of(group, id).map_or(0, |place| peers[place]);
         able.into_iter()
             .map(|id| Candidate {
                 id,
@@ -335,7 +340,7 @@ impl Campaign {
                 views: seat
                     .judge
                     .map_or_else(Views::default, |judge| self.views(world, judge, id)),
-                peers: peers[&id],
+                peers: said(id),
             })
             .collect()
     }
@@ -393,7 +398,8 @@ impl Campaign {
         let name = |id: usize| world.people[id].name(id);
         let group = self.group(world, seat.town, seat.track as u8);
         let peers = self.peer_points(&group, seat.judge);
-        let peers = peers.get(&id).unwrap_or(&0) - peers.get(&better).unwrap_or(&0);
+        let said = |id: usize| place_of(&group, id).map_or(0, |place| peers[place]);
+        let peers = said(id) - said(better);
         let title = seat.title();
         let text = match seat.judge {
             Some(judge) => {
@@ -495,7 +501,8 @@ impl Campaign {
         let group = self.group(world, world.people[person].town, job.track);
         let name = world.people[person].name(person);
         let Some(judge) = Self::judge(&group, target) else {
-            let points = self.peer_points(&group, None)[&person];
+            let points = self.peer_points(&group, None);
+            let points = place_of(&group, person).map_or(0, |place| points[place]);
             let mood = match points {
                 1.. => ", que le aprecian",
                 0 => "",

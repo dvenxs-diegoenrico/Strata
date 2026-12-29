@@ -68,7 +68,7 @@ pub const MODELS: &[Model] = &[
     Model {
         id: "disaster_quarantine",
         nombre: "Tienda de cuarentena",
-        build: quarantine,
+        build: |b| quarantine(b, "berry"),
     },
     Model {
         id: "disaster_pyre",
@@ -664,7 +664,7 @@ fn flag(b: &mut Builder, foot: Point, shape: &[(f32, f32)], color: &str, beat: f
     extrude(b, &frame, &flying, -0.003, 0.003, color);
 }
 
-fn quarantine(b: &mut Builder) {
+pub(super) fn quarantine(b: &mut Builder, color: &str) {
     // A sick-tent set apart from the town, a warning flag and a rope that keeps people away.
     let (cloth, shade, pole) = (
         b.color("bone"),
@@ -679,7 +679,7 @@ fn quarantine(b: &mut Builder) {
     b.face(&door, dark, [0.0; 3]);
     b.beam([0.15, 0.0, 0.1], [0.15, 0.2, 0.1], 0.01, pole);
     let pennant = [(0.005, 0.14), (0.07, 0.155), (0.005, 0.195)];
-    flag(b, [0.15, 0.0, 0.1], &pennant, "berry", 0.0);
+    flag(b, [0.15, 0.0, 0.1], &pennant, color, 0.0);
     let rope = b.color("thatch_dark");
     let posts = [[-0.16, 0.13], [0.0, 0.16], [0.15, 0.1]];
     for post in posts {

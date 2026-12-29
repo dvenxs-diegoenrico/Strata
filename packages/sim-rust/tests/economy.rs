@@ -6,7 +6,7 @@ use strata_sim::calendar::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
 use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::{World, TOWN_COUNT};
 
-/// The islands the limits were set on, as they were: before goods and hands joined `ALL`.
+/// The islands the limits were set on, as they were: before goods, hands and ties joined `ALL`.
 const SEEDS: [u32; 3] = [1, 2, 3];
 /// `ALL` as it is. One island's harvest or friendships move with every layer added, so those two are
 /// asked of the average of a block of seeds that nobody picked.
@@ -79,9 +79,19 @@ fn simulate(seed: u32, options: CampaignOptions) -> Century {
 
 fn centuries() -> &'static [Century] {
     static RUNS: OnceLock<Vec<Century>> = OnceLock::new();
+    // Under these rules decisions left the harvest where it was (111 % over 24 islands, with and
+    // without them) and changed which islands are the lucky ones (PROGRESS, 2026-12-29).
     let before = CampaignOptions {
         goods: false,
         hands: false,
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        posts: false,
+        holdings: false,
+        ties: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))

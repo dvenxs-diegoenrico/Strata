@@ -7,14 +7,24 @@ const YEAR: u32 = 336;
 const MONTH: u32 = 28;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit, drive, hands and goods joined it
-    // (PROGRESS.md, 2026-12-28).
+    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties and
+    // the grain layers joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
     provision: false,
     drive: false,
     goods: false,
     hands: false,
+    posts: false,
+    ties: false,
+    era_steps: false,
+    // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
+    // digest and island below is of the game without them.
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
+    holdings: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -94,17 +104,17 @@ fn outcome(world: &World) -> impl PartialEq + std::fmt::Debug {
 }
 
 /// Every adult of the first town to rise is followed in turn; what their dice said leaves the
-/// same island that evening, after the first round and when the war is over.
+/// same island that evening, after each round and when the war is over.
 #[test]
 fn an_answer_does_what_the_resident_did() {
     let (eve, evening, town) = first_rising(8);
     let mut later = evening.clone();
     let mut steps = vec![outcome(&later)];
-    for _ in 0..2 {
+    while later.campaign().unwrap().rebellion(town).is_some() {
         live(&mut later, MONTH);
         steps.push(outcome(&later));
     }
-    assert!(later.campaign().unwrap().rebellion(town).is_none());
+    assert!(steps.len() > 2, "over before a round was fought");
     let (mut asked, mut told) = (0, 0);
     for id in evening.residents(town) {
         let Some(mut seat) = seat(&eve, id) else {

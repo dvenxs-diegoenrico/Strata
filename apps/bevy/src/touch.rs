@@ -17,14 +17,22 @@ pub struct TouchPlugin;
 
 impl Plugin for TouchPlugin {
     fn build(&self, app: &mut App) {
+        app.add_plugins(Pointing).add_systems(
+            Update,
+            slide_island
+                .run_if(game::free_view)
+                .before(crate::keep_focus_on_ground),
+        );
+    }
+}
+
+/// The fingers as a pointer, and nothing of the island.
+pub struct Pointing;
+
+impl Plugin for Pointing {
+    fn build(&self, app: &mut App) {
         app.init_resource::<Slide>()
-            .add_systems(PreUpdate, point_with_fingers.after(InputSystems))
-            .add_systems(
-                Update,
-                slide_island
-                    .run_if(game::free_view)
-                    .before(crate::keep_focus_on_ground),
-            );
+            .add_systems(PreUpdate, point_with_fingers.after(InputSystems));
     }
 }
 

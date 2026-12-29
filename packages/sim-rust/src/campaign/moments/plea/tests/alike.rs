@@ -30,7 +30,7 @@ fn whole(case: &Case) -> impl PartialEq + std::fmt::Debug {
 fn ahead(eve: &Case, skip: u32) -> Case {
     let mut case = eve.clone();
     let asked = case.asked;
-    // As kind as anyone can be: a fifth give, a fifth lend and the rest refuse.
+    // As kind as anyone can be: six in ten give, three lend and one refuses.
     case.edit().lives[asked].traits[3] = 255;
     let rng = case.world.rng.stream("campaign.surprises").unwrap();
     for _ in 0..skip {
@@ -89,7 +89,8 @@ fn a_resident_and_a_player_leave_the_same_state() {
 fn coin_owed_to_the_levy_is_not_counted() {
     let eve = eve();
     let rich = eve.homes[1];
-    let enough = 14 * eve.campaign().day_cost(eve.homes[0], &eve.world);
+    // Twice the least anyone asks for, two days of bread.
+    let enough = 4 * eve.campaign().day_cost(eve.homes[0], &eve.world);
     let due = 300;
     for (paid, asks) in [(enough, true), (enough - 1, false)] {
         let mut resident = eve.clone();
@@ -130,14 +131,26 @@ fn coin_owed_to_the_levy_is_not_counted() {
 fn residents_give_lend_or_refuse_by_their_kindness() {
     let mut case = eve();
     let asked = case.asked;
-    let usual = |case: &Case, dice| case.campaign().usual_help(asked, dice);
+    let usual = |case: &Case, owes, dice| case.campaign().usual_help(asked, owes, dice);
     case.edit().lives[asked].traits[3] = 255;
-    assert_eq!([0, 199].map(|r| usual(&case, r)), [GIVE; 2]);
-    assert_eq!([200, 399].map(|r| usual(&case, r)), [LEND; 2]);
-    assert_eq!([400, 999].map(|r| usual(&case, r)), [REFUSE; 2]);
+    let of = |case: &Case, owes, dice: [u32; 2]| dice.map(|dice| usual(case, owes, dice));
+    assert_eq!(of(&case, false, [0, 599]), [GIVE; 2]);
+    assert_eq!(of(&case, false, [600, 899]), [LEND; 2]);
+    assert_eq!(of(&case, false, [900, 999]), [REFUSE; 2]);
+    // Nobody lends to a home that owes: half of those who would, give.
+    assert_eq!(of(&case, true, [0, 749]), [GIVE; 2]);
+    assert_eq!(of(&case, true, [750, 999]), [REFUSE; 2]);
     case.edit().lives[asked].traits[3] = 0;
-    assert_eq!([0, 199].map(|r| usual(&case, r)), [LEND; 2]);
-    assert_eq!(usual(&case, 200), REFUSE);
+    assert_eq!(of(&case, false, [0, 299]), [LEND; 2]);
+    assert_eq!(usual(&case, false, 300), REFUSE);
+    assert_eq!(of(&case, true, [0, 149]), [GIVE; 2]);
+    assert_eq!(usual(&case, true, 150), REFUSE);
+    // Games from before play by the first values.
+    case.edit().surprise_level = 0;
+    case.edit().lives[asked].traits[3] = 255;
+    assert_eq!(of(&case, false, [0, 199]), [GIVE; 2]);
+    assert_eq!(of(&case, false, [200, 399]), [LEND; 2]);
+    assert_eq!(of(&case, true, [200, 999]), [REFUSE; 2]);
 }
 
 #[test]

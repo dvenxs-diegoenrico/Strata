@@ -79,7 +79,13 @@ fn stories_are_shown_as_they_happened() {
             for &id in &once {
                 let born = told.campaign.life(id).unwrap().born_day;
                 assert!(born <= world.campaign().unwrap().day() as i32, "{what}");
-                assert!(past || told.lived(id), "{what} shows {id}, dead that day");
+                // Whom the story is about can die that very day: a ruler of the island 7 was seated
+                // and fell in a war before the night. They were there; anyone else was not.
+                let last = story.cast.contains(&id) && told.died(id) == Some(story.day);
+                assert!(
+                    past || told.lived(id) || last,
+                    "{what} shows {id}, dead that day"
+                );
             }
             if scene == Scene::Books && !story.summary.contains("nadie sabía ya") {
                 let sign = set.names.iter().find_map(|(_, name)| {

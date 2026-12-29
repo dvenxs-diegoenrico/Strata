@@ -52,3 +52,9 @@ game_era_steps.save 35 af16d33fc9fccaa4
 game_childhood.save 35 89c0d60d64b0d494
 game_childhood_surprises.save 35 1aad2384b3752d38
 game_provision.save 35 422c605e1a04896f
+game_surprises_1.save 35 d5db1a81113dad96
+game_holdings.save 35 cad79dfb4fbd6114
+game_ties.save 35 be64e6669c3bc2d6
+game_posts.save 35 37d97ce227a49d22
+game_decisions.save 35 5e9f2dd6a087466e
+game_decisions_1.save 35 689901202a1802dd

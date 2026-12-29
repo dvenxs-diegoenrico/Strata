@@ -4,6 +4,7 @@
 //!
 //! Every gesture is made with the whole back and not only with an arm: people bend over what
 //! hurts or feeds them, lean into a quarrel and drop their weight behind a hoe.
+use super::ailments::Ailment;
 use super::figures::{Arms, Pose};
 use super::motion::STEPS;
 
@@ -93,6 +94,114 @@ pub fn ailing(step: u32) -> Pose {
     }
 }
 
+/// How an illness sits: sweating it out, doubled over, coughing, scratching, shivering, or with
+/// no strength to hold the head. `None` is a wound: still, and minding the arm.
+pub fn ill_with(step: u32, ill: Option<Ailment>) -> Pose {
+    let sat = Pose {
+        sit: true,
+        ..Pose::REST
+    };
+    match ill {
+        None => Pose {
+            bow: held(step, [0.12, 0.14, 0.14, 0.12]),
+            nod: held(step, [0.16, 0.24, 0.24, 0.16]),
+            look: held(step, [0.0, -0.2, -0.2, 0.0]),
+            ..sat
+        },
+        Some(Ailment::Fever) => Pose {
+            arms: Arms::Brow,
+            bow: held(step, [0.06, 0.09, 0.13, 0.13, 0.09, 0.06]),
+            nod: -0.05,
+            look: held(step, [-0.12, -0.04, 0.08, 0.08, 0.0, -0.12]),
+            shut: held(step, [1.0, 1.0, 1.0, 0.0, 0.0, 1.0]) > 0.5,
+            ..sat
+        },
+        Some(Ailment::Flux) => Pose {
+            arms: Arms::Belly,
+            bow: held(step, [0.2, 0.24, 0.38, 0.38, 0.32, 0.24]),
+            nod: held(step, [-0.12, -0.1, 0.0, 0.0, -0.05, -0.1]),
+            shut: held(step, [0.0, 0.0, 1.0, 1.0, 1.0, 0.0]) > 0.5,
+            ..sat
+        },
+        Some(Ailment::Lung) => Pose {
+            arms: Arms::Cough,
+            nod: held(step, [0.0, 0.0, 0.02, -0.04, 0.0, -0.04]),
+            ..ailing(step)
+        },
+        Some(Ailment::Pox) => Pose {
+            arms: Arms::Scratch,
+            swing: held(step, [0.0, 1.0, 0.0, 1.0, 0.0, 0.0]),
+            bow: 0.12,
+            nod: held(step, [0.04, 0.06, 0.04, 0.06, 0.0, 0.0]),
+            look: held(step, [-0.16, -0.16, -0.16, -0.16, 0.14, 0.14]),
+            ..sat
+        },
+        Some(Ailment::Marsh) => Pose {
+            arms: Arms::Hug,
+            turn: held(step, [0.07, -0.07, 0.07, -0.07, 0.05, -0.05]),
+            bob: held(step, [0.0, 0.1, 0.0, 0.1, 0.0, 0.0]),
+            bow: 0.12,
+            nod: 0.02,
+            ..sat
+        },
+        Some(Ailment::Plague) => Pose {
+            bow: held(step, [0.1, 0.13, 0.16, 0.16, 0.13, 0.1]),
+            nod: held(step, [0.08, 0.14, 0.2, 0.2, 0.14, 0.08]),
+            look: 0.3,
+            shut: held(step, [0.0, 1.0, 1.0, 1.0, 1.0, 0.0]) > 0.5,
+            ..sat
+        },
+    }
+}
+
+/// The same in bed: nobody ill sleeps like the healthy.
+pub fn in_bed(step: u32, ill: Option<Ailment>) -> Pose {
+    let laid = Pose {
+        lie: true,
+        shut: true,
+        ..Pose::REST
+    };
+    match ill {
+        None => asleep(step),
+        Some(Ailment::Fever) => Pose {
+            look: held(step, [-0.35, -0.2, 0.1, 0.35, 0.2, -0.1]),
+            ..laid
+        },
+        Some(Ailment::Flux) => Pose {
+            arms: Arms::Belly,
+            bow: held(step, [0.05, 0.08, 0.2, 0.2, 0.12, 0.05]),
+            look: held(step, [0.1, 0.1, -0.15, -0.15, 0.0, 0.1]),
+            shut: held(step, [0.0, 0.0, 1.0, 1.0, 1.0, 0.0]) > 0.5,
+            ..laid
+        },
+        // The cough lifts them off the pillow.
+        Some(Ailment::Lung) => Pose {
+            arms: Arms::Cough,
+            bow: held(step, [0.02, 0.02, 0.05, 0.3, 0.12, 0.3]),
+            nod: held(step, [0.0, 0.0, 0.0, 0.14, 0.05, 0.14]),
+            ..laid
+        },
+        Some(Ailment::Pox) => Pose {
+            arms: Arms::Scratch,
+            swing: held(step, [0.0, 1.0, 0.0, 1.0, 0.0, 0.0]),
+            look: held(step, [0.2, 0.2, 0.2, 0.2, -0.1, -0.1]),
+            shut: false,
+            ..laid
+        },
+        Some(Ailment::Marsh) => Pose {
+            arms: Arms::Hug,
+            turn: held(step, [0.06, -0.06, 0.06, -0.06, 0.04, -0.04]),
+            bow: 0.06,
+            ..laid
+        },
+        Some(Ailment::Plague) => Pose {
+            look: held(step, [0.3, 0.3, 0.34, 0.34, 0.3, 0.3]),
+            shut: held(step, [0.0, 1.0, 1.0, 1.0, 1.0, 1.0]) > 0.5,
+            ..laid
+        },
+    }
+}
+
 /// Resting on the ground, leaning back a little and looking at whoever goes by.
 pub fn resting(step: u32) -> Pose {
     Pose {
@@ -177,6 +286,20 @@ mod tests {
                 .filter(|&step| gesture(step) != gesture(step + 1))
                 .count();
             assert!((2..=8).contains(&changes), "{name} changes {changes} times");
+        }
+        // Each illness has its own way of sitting and of lying, and none of them is a statue.
+        for of in [ill_with, in_bed] {
+            let ways: Vec<Vec<Pose>> = std::iter::once(None)
+                .chain(Ailment::ALL.map(Some))
+                .map(|ill| (0..STEPS).map(|step| of(step, ill)).collect())
+                .collect();
+            for (n, way) in ways.iter().enumerate() {
+                let changes = (0..way.len())
+                    .filter(|&step| way[step] != way[(step + 1) % way.len()])
+                    .count();
+                assert!((2..=8).contains(&changes), "{n} changes {changes} times");
+                assert!(ways[..n].iter().all(|other| other != way), "{n}");
+            }
         }
     }
 }

@@ -49,6 +49,12 @@ fn rules() -> &'static Rules {
     })
 }
 
+/// Whether somebody of this age is near enough to any child who plays.
+pub(super) fn can_be_a_playmate(age: u32) -> bool {
+    let rule = rules();
+    (rule.from_age..=rule.to_age + rule.ages_apart).contains(&age)
+}
+
 /// The life the player waits for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Expecting {

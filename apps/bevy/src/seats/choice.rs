@@ -14,6 +14,7 @@ mod door;
 mod need;
 mod town;
 mod trades;
+mod visit;
 mod young;
 
 pub(super) use ask::{direct, direct_year, Question};
@@ -39,10 +40,12 @@ pub enum Matter {
     Dare,
     Bully,
     Goodbye,
+    Comfort,
+    Quarrel,
 }
 
 impl Matter {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 20] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -61,6 +64,8 @@ impl Matter {
         Self::Dare,
         Self::Bully,
         Self::Goodbye,
+        Self::Comfort,
+        Self::Quarrel,
     ];
 
     pub fn of(concern: &Concern) -> Self {
@@ -83,6 +88,8 @@ impl Matter {
             Concern::Dare { .. } => Self::Dare,
             Concern::Bully { .. } => Self::Bully,
             Concern::Goodbye { .. } => Self::Goodbye,
+            Concern::Visit { quarrel: true, .. } => Self::Quarrel,
+            Concern::Visit { .. } => Self::Comfort,
         }
     }
 
@@ -203,6 +210,24 @@ impl Matter {
                     "No salir",
                 ],
             ),
+            Self::Comfort => (
+                "consuelo",
+                &[
+                    "Alguien viene a verte",
+                    "Escuchar",
+                    "Darle unas monedas",
+                    "Otro día",
+                ],
+            ),
+            Self::Quarrel => (
+                "rival",
+                &[
+                    "Vienen a discutir",
+                    "Plantar cara",
+                    "Dejarle hablar",
+                    "Marcharte",
+                ],
+            ),
         }
     }
 
@@ -290,6 +315,11 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
             friend,
             destination,
         } => young::goodbye(seen, friend, destination, option),
+        Concern::Visit {
+            visitor,
+            quarrel: true,
+        } => visit::quarrel(seen, visitor, option),
+        Concern::Visit { visitor, .. } => visit::comfort(seen, visitor, option),
     }
 }
 

@@ -354,6 +354,13 @@ impl Campaign {
         sight().reworded.iter().fold(event.text.clone(), said)
     }
 
+    /// The event behind what someone thinks of another, no more than they know of it, and its year.
+    pub fn reason_told(&self, of: usize, about: usize) -> Option<(String, u32)> {
+        let event = self.opinion_reason(of, about)?;
+        let text = self.recalled(of, event);
+        (!text.is_empty()).then(|| (text, self.year_of(event)))
+    }
+
     /// Who did what a memory tells and what they were to whoever remembers it, if they were dear.
     pub(super) fn betrayed(&self, world: &World, memory: &Memory) -> String {
         let (Some(tie), Blame::Person(peer)) = (memory.dear, memory.blame) else {

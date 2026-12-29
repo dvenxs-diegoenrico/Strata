@@ -9,6 +9,7 @@
 use strata_sim::demo_world::MAX_TOWNS;
 use strata_sim::terrain::{Freshwater, Terrain, TownSite};
 
+use crate::deeds::Whose;
 use crate::palette::{Ground, Palette, Swatch};
 use crate::roads::{Made, Roads};
 use crate::seasons::Climate;
@@ -552,6 +553,8 @@ pub struct Brush<'a> {
     roads: &'a Roads,
     /// Asked once a tile, not once a triangle.
     fields: Vec<Option<usize>>,
+    /// Whose each tile is, while the map colors the land by owner; else empty.
+    owners: &'a [Option<Whose>],
     foam: Swatch,
 }
 
@@ -572,8 +575,22 @@ impl<'a> Brush<'a> {
             fields: (0..terrain.tiles.len())
                 .map(|index| is_field(terrain, index, climate))
                 .collect(),
+            owners: &[],
             foam: palette.get("water_foam").unwrap_or(palette.shallow_water),
         }
+    }
+
+    /// The same, with the land colored by owner.
+    pub fn owned(self, owners: &'a [Option<Whose>]) -> Self {
+        Self { owners, ..self }
+    }
+
+    fn colored(&self, index: usize, mut paint: Paint) -> Paint {
+        let whose = self.owners.get(index).copied().flatten();
+        if let Some(whose) = whose.filter(|_| paint.kind != WATER) {
+            paint.top = whose.over(paint.top);
+        }
+        paint
     }
 
     /// What a tile's own ground is painted with, low on the shore. All that a change of climate
@@ -589,7 +606,7 @@ impl<'a> Brush<'a> {
             false,
             field,
         );
-        (paint, self.roads.mark_of(index))
+        (self.colored(index, paint), self.roads.mark_of(index))
     }
 
     /// The coats of the two triangles of a cell.
@@ -625,7 +642,7 @@ impl<'a> Brush<'a> {
             let highest = tops[0].max(tops[1]).max(tops[2]);
             let land = (highest > 0.0).then(|| {
                 let up = corners.map(|(i, j)| lay.normal(i, j)[1]);
-                face(
+                let paint = face(
                     self.terrain,
                     self.palette,
                     self.climate,
@@ -636,7 +653,8 @@ impl<'a> Brush<'a> {
                         f32::from(cell.wet) / 255.0,
                     ),
                     road(corners),
-                )
+                );
+                self.colored(owner, paint)
             });
             let sea = (lowest < 0.004).then(|| {
                 if middle > SURF {

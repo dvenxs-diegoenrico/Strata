@@ -43,6 +43,7 @@ mod goods;
 mod govern_ai;
 mod hamlets;
 mod hands;
+mod holdings;
 mod husbandry;
 mod indexation;
 mod intervention;
@@ -72,11 +73,13 @@ mod settlement;
 mod shipping;
 mod spoilage;
 mod state;
+mod ties;
 mod trade;
 mod traits;
 mod unrest;
 mod volcano;
 mod weather;
+mod wording;
 mod wounds;
 mod years;
 pub use aftermath::AftermathTotals;
@@ -104,6 +107,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use provision::{Policy, ProvisionTotals, TownDebt};
+pub use ties::{Acquaintance, Act};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
 
@@ -116,7 +120,7 @@ pub fn era_fingerprint() -> u32 {
 pub fn era_fingerprint_known(fingerprint: u32) -> bool {
     fingerprint == era_fingerprint() || era_set::set_for(fingerprint).is_some()
 }
-pub use epidemics::{EpidemicTotals, EpidemicWatch};
+pub use epidemics::{EpidemicTotals, EpidemicWatch, OutbreakCase};
 pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
@@ -126,13 +130,16 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
+pub use holdings::{rent_limits, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
-pub use moments::{ChoiceTotals, Concern, MomentKind, YoungTotals};
+pub use moments::{
+    Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
+};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
@@ -332,6 +339,20 @@ pub(crate) enum Input {
         kind: MomentKind,
         on: bool,
     },
+    /// Something the followed life does with someone it knows.
+    Talk {
+        tick: u32,
+        person: usize,
+        peer: usize,
+        act: Act,
+    },
+    /// Someone the followed life is to see often, or no longer.
+    See {
+        tick: u32,
+        person: usize,
+        peer: usize,
+        on: bool,
+    },
     /// Government orders: open the pósito, strike coin, grant a charter.
     Posito {
         tick: u32,
@@ -367,6 +388,28 @@ pub(crate) enum Input {
         tick: u32,
         town: usize,
         on: bool,
+    },
+    /// The followed household sells something it owns, buys something, sets a rent, or answers a
+    /// tenant who owes it.
+    Sell {
+        tick: u32,
+        holding: usize,
+        buyer: usize,
+    },
+    Buy {
+        tick: u32,
+        holding: usize,
+        buyer: usize,
+    },
+    Rent {
+        tick: u32,
+        holding: usize,
+        rent: u16,
+    },
+    Arrears {
+        tick: u32,
+        holding: usize,
+        answer: Mercy,
     },
     /// A person put at the head of a post, or a post taken back.
     Name {
@@ -495,6 +538,11 @@ pub enum EventKind {
     Feeling,
     /// A home got its own oven or hand mill: news for those who live there, not for the island.
     Homemade,
+    /// A field or a house gets an owner, changes hands or is lost (`holdings.rs`).
+    Holding,
+    /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
+    /// in the digest of a save: the next one goes after this.
+    Talk,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -719,10 +767,16 @@ pub struct Campaign {
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
     era_steps_on: bool,
+    /// Who owns each field and house (`holdings.rs`).
+    holdings: holdings::Holdings,
+    /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
+    ties: ties::Ties,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
     surprises_on: bool,
+    /// Which rules of surprises (`moments/rules.rs`), 0 without them.
+    surprise_level: u8,
     /// Grain bought from other towns, as rulers see fit (`provision.rs`).
     provision: provision::Provision,
     /// The inner life of every resident (`psyche.rs`).
@@ -950,8 +1004,11 @@ impl Campaign {
             necessity_on: false,
             drive_on: false,
             era_steps_on: false,
+            holdings: holdings::Holdings::default(),
+            ties: ties::Ties::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
+            surprise_level: 0,
             provision: provision::Provision::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
@@ -1368,6 +1425,7 @@ impl Campaign {
             self.monthly_ecology(world);
             self.monthly_posts(world);
             self.monthly_hands(world);
+            self.monthly_rents(world);
             self.monthly_diet(world);
             self.families(world);
             self.guardians(world, None);
@@ -1388,6 +1446,7 @@ impl Campaign {
         self.scene_day(world);
         self.watch_cradle(world);
         self.turn_year(world);
+        self.daily_visits(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);
@@ -1510,6 +1569,12 @@ impl Campaign {
             // Rank moves a worker's share of the wage pool, never the pool or the harvest.
             // So does the body a childhood left (diet rules).
             let share = self.diet.strength(id, age, weight * wages[id] / 1_000);
+            // And so does the ground they work (property rules).
+            let share = if self.holdings.on && share > 0 {
+                share * self.land_weight(id) / 1_000
+            } else {
+                share
+            };
             pay_workers[person.town] += share;
             pay.push(share);
             self.rations[id] = (stage.ration_permille / 100).max(1);
@@ -1644,7 +1709,11 @@ impl Campaign {
                     &mut self.homes,
                     &mut self.markets,
                 );
-                self.credit_earned(self.lives[id].household, total - paid[j]);
+                let mut wage = total - paid[j];
+                if self.holdings.on {
+                    wage = self.pay_owners(id, wage);
+                }
+                self.credit_earned(self.lives[id].household, wage);
                 paid[j] = total;
             }
         }

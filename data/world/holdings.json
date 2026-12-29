@@ -1,0 +1,84 @@
+{
+  "note": "Propiedad (capa holdings, bit 3 de la segunda palabra de banderas). Cada campo y cada casa tiene dueño. Cada casilla con tierra de labor da plotsPerTile parcelas. Al fundar, de las parcelas más cercanas al centro (foundingPermille por cada mil familias) se sortea una por familia, con su propio dado (campaign.holdings): esa es la tierra que pisa, y vale lo que valga el suelo; no se iguala nada. ground dice cómo es la tierra según lo que da la casilla (de 0 a 81): cada franja vale hasta upTo, incluido. ownerPermille es la parte que por costumbre se lleva el dueño de lo que ganan quienes trabajan su campo. fields: en cada campo caben places personas; un día de campo pesa en el reparto de los jornales labourerWeight por mil para quien no tiene tierra, y foodWeight más por cada punto que da la casilla, según su estado; nunca cambia lo que hay para repartir. care es lo que un mes hace al estado de un campo (de floor a 1000, y empieza en start, que es el que da la cosecha de siempre): pierde worker por cada persona, letOut más si es arrendado y common más si es de todos, y recupera cada mes, por mil de lo que le falta, kept; ownHands si lo trabaja la casa de su dueño, idle si nadie lo pisa, y solo unpaid si su dueño no paga el cuidado (upkeep monedas de los fundadores al mes). Así cada campo acaba asentándose: con tres personas, el propio hacia 950, el arrendado hacia 870 y el común hacia 830. Sin eso las tierras comunes se agotaban y la isla entera pasaba hambre. homes: en una casa caben households familias, apretadas; nadie toma un alquiler de más de mostRentPermille por mil de lo que ganó el último mes; dormir al raso o de prestado quita comodidad cada semana, y al raso se enferma más (roughSickness por ciento) en otoño e invierno. rents: por costumbre se pide la parte customDivisor del mes de la familia mediana; cada mes se guarda antes el pan de breadDays días; a los patience meses sin pagar, el dueño decide según su justicia, su ansia de riqueza, su fe (nadie piadoso echa a nadie el primer mes del invierno) y su necesidad (menos de needDays días de pan). A quien echan nadie le alquila otra casa en closedDays días: va con su familia, a una casa del pueblo o al raso. houseCare: cuidar una casa cuesta upkeep monedas de los fundadores al mes; vacía pierde empty y en ruin se cae. prices: una cosa vale lo que da a su dueño en fieldMonths o houseMonths meses, según su estado y cuántos compran y venden; el dinero de la isla es poco, y con ocho años en vez de ocho meses nadie podría comprar un campo. estates: la herencia va como el dinero, un tercio a la pareja; una cosa tiene como mucho owners dueños; lo que no se paga de la herencia en graceDays días se lo queda el pueblo. choices: cada trimestre cada casa mira lo suyo: quien pasa necesidad vende, y baja lo que pide cada mes; quien no tiene casa o campo propios los compra, o levanta la casa, con que le quede pan para useDays días; para alquilar solo compra quien tiene pan para plentyDays días, y letDays más por cada cosa que ya alquila, y espera firstRefusalDays días por si la quiere quien la usaría. Las casas vacías se venden.",
+  "plotsPerTile": 2,
+  "foundingPermille": 1500,
+  "ownerPermille": 250,
+  "fields": {
+    "places": 3,
+    "labourerWeight": 750,
+    "foodWeight": 6,
+    "upkeep": 20,
+    "care": { "start": 900, "floor": 400, "worker": 1, "letOut": 1, "common": 2, "kept": 30, "ownHands": 60, "idle": 60, "unpaid": 8 }
+  },
+  "homes": {
+    "households": 2,
+    "mostRentPermille": 250,
+    "roughComfort": -15,
+    "lodgingComfort": -4,
+    "roughSickness": 20
+  },
+  "rents": {
+    "customDivisor": 15,
+    "breadDays": 7,
+    "patience": 3,
+    "fairFrom": 65,
+    "greedyFrom": 65,
+    "piousFrom": 60,
+    "needDays": 30,
+    "closedDays": 84,
+    "putOutOpinion": -40,
+    "winterOpinion": -10,
+    "owes": "La familia de {tenant} debe tres meses de alquiler a {owner}.",
+    "forgives": "{owner} perdona a la familia de {tenant} lo que debe de alquiler.",
+    "putsOut": "{owner} echa de casa a la familia de {tenant} por no pagar el alquiler."
+  },
+  "houseCare": { "upkeep": 10, "kept": 20, "unpaid": 5, "empty": 10, "ruin": 200 },
+  "prices": {
+    "fieldMonths": 8,
+    "houseMonths": 4,
+    "fieldPermille": 190,
+    "foundingDivisor": 4,
+    "leastPermille": 500,
+    "mostPermille": 2000,
+    "buyerBreadDays": 30,
+    "leastOpinion": -30,
+    "fieldRent": [100, 500],
+    "houseRent": [100, 3000],
+    "sold": "{seller} vende {what} a {buyer} por {coins} monedas.",
+    "aField": "un campo",
+    "aHouse": "una casa"
+  },
+  "estates": {
+    "partnerPermille": 333,
+    "owners": 4,
+    "graceDays": 672,
+    "riotPermille": 100,
+    "inherited": "De {name} heredan {count}: {heirs}.",
+    "heirless": "{name} muere sin herederos y deja {count} a {town}.",
+    "seized": "{town} se queda con una propiedad de la familia de {name}, que no pagó la herencia."
+  },
+  "choices": {
+    "needDays": 15,
+    "downPermille": 150,
+    "leastAskPermille": 400,
+    "oldAge": 65,
+    "plentyDays": 336,
+    "letDays": 168,
+    "useDays": 60,
+    "firstRefusalDays": 28,
+    "statusPermille": 200,
+    "greedyFrom": 60,
+    "fairFrom": 65,
+    "rentStep": 20
+  },
+  "ground": [
+    { "upTo": 9, "says": "casi todo piedra" },
+    { "upTo": 35, "says": "tierra flaca" },
+    { "upTo": 65, "says": "tierra que cumple" },
+    { "upTo": 255, "says": "tierra buena, de las que dan" }
+  ],
+  "founding": {
+    "withLand": "La familia de {name} levanta su casa en {town} y se queda con el campo que pisa: {ground}.",
+    "withoutLand": "La familia de {name} levanta su casa en {town}, pero ya no quedaba tierra para ella."
+  }
+}

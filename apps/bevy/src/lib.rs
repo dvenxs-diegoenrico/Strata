@@ -17,6 +17,7 @@ pub mod chunks;
 pub mod coarse;
 pub mod cover;
 pub mod crisis;
+pub mod deeds;
 pub mod dressing;
 pub mod ending;
 pub mod entries;
@@ -50,6 +51,7 @@ pub mod seats;
 pub mod sim;
 pub mod sky;
 pub mod sound;
+pub mod start;
 pub mod streets;
 pub mod sun;
 pub mod surface;
@@ -79,12 +81,10 @@ pub struct StrataPlugin {
     pub seed: u32,
     /// Open on the start menu, as the game does. Tests and captures start on the island.
     pub title: bool,
-    /// New games ask the followed life what it does (`--decisiones`).
-    pub choices: bool,
-    /// New games have people at the head of each post (`--gobierno`).
-    pub govern: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
+    /// New games open the ladders of the land and of the posts of a town (`--carreras`).
+    pub careers: bool,
 }
 
 impl Default for StrataPlugin {
@@ -92,9 +92,8 @@ impl Default for StrataPlugin {
         Self {
             seed: SEED,
             title: false,
-            choices: false,
-            govern: false,
             mind: false,
+            careers: false,
         }
     }
 }
@@ -105,7 +104,15 @@ impl Plugin for StrataPlugin {
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
         let mut game = game::Game::new(self.seed, self.title);
-        game.title.births = self.choices;
+        let sim = Sim::with(
+            self.seed,
+            sim::Extras {
+                mind: self.mind,
+                careers: self.careers,
+            },
+        );
+        let campaign = sim.world().campaign();
+        game.title.births = campaign.is_some_and(|campaign| campaign.childhood_enabled());
         app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
             .insert_resource(ClearColor(color(palette.ink)))
             .insert_resource(GroundArt {
@@ -115,14 +122,8 @@ impl Plugin for StrataPlugin {
             .init_resource::<library::Library>()
             .init_resource::<panels::Pointed>()
             .init_resource::<roads::Paths>()
-            .insert_resource(Sim::with(
-                self.seed,
-                sim::Extras {
-                    choices: self.choices,
-                    govern: self.govern,
-                    mind: self.mind,
-                },
-            ))
+            .insert_resource(sim)
+            .init_resource::<deeds::MapBy>()
             .insert_resource(SimClock::default())
             .insert_resource(folk)
             .insert_resource(panels::Panels::default())
@@ -147,6 +148,10 @@ impl Plugin for StrataPlugin {
                         warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
+                        deeds::open_deed.run_if(game::free_view),
+                        deeds::map_key
+                            .run_if(game::title_closed)
+                            .run_if(panels::not_typing),
                         plan::hold_founding,
                         game::title_clicks,
                         preview::preview_world,
@@ -166,6 +171,7 @@ impl Plugin for StrataPlugin {
                     (
                         rebuild_world,
                         refresh_world,
+                        deeds::color_land,
                         chunks::repaint,
                         library::tidy_after_the_turn,
                         streets::show_towns,
@@ -173,7 +179,7 @@ impl Plugin for StrataPlugin {
                         keep_focus_on_ground,
                         woods::show_woods,
                         people::show_people,
-                        hud::update_status,
+                        (hud::update_status, hud::update_legend),
                         hud::draw_time,
                         panels::draw_panels,
                         plan::mark_tiles,

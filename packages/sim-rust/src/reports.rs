@@ -6,6 +6,7 @@ use crate::campaign::{DeathCause, EventKind};
 use crate::demo_world::{World, MAX_TOWNS};
 
 pub mod goods;
+pub mod holdings;
 
 const BAND_YEARS: u32 = 5;
 const BANDS: usize = 20;

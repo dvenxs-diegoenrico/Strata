@@ -403,6 +403,7 @@ impl Campaign {
                 format!("{name} continúa el linaje de {old_name}."),
             );
         }
+        self.ties.new_seat();
         self.first_year(world, person);
         self.moments.new_seat();
     }

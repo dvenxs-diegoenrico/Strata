@@ -131,6 +131,14 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             era_steps: false,
             goods: false,
             hands: false,
+            choices: false,
+            surprises: false,
+            promotions: false,
+            childhood: false,
+            childhood_surprises: false,
+            posts: false,
+            holdings: false,
+            ties: false,
             ..CampaignOptions::GAME
         },
     ));
@@ -141,11 +149,11 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         replay::restore(&forged).err(),
         Some("La partida pertenece a otra versión de la simulación.")
     );
-    // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 4
-    // goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
-    // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood and
-    // 13 temper are known.
-    for bit in [3].into_iter().chain(14..32) {
+    // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 3
+    // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
+    // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
+    // 13 temper and 14 ties are known.
+    for bit in 15..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -180,6 +188,15 @@ fn older_saves_still_load_but_cannot_be_checked() {
         drive: false,
         goods: false,
         hands: false,
+        // Nor the layers of decisions, whose temptations and matches come from the first weeks too.
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        posts: false,
+        holdings: false,
+        ties: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

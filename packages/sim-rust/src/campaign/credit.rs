@@ -178,6 +178,7 @@ impl Campaign {
 
     /// Wages paid to a household today: what its credit rests on.
     pub(super) fn credit_earned(&mut self, home: usize, wages: u64) {
+        self.note_income(home, wages);
         if self.lending.on {
             self.lending.fit(self.homes.len());
             self.lending.earned[home] += wages;
@@ -186,7 +187,7 @@ impl Campaign {
     }
 
     /// A day's bread for a household at its town's price.
-    fn bread_cost(&self, home: usize) -> u64 {
+    pub(super) fn bread_cost(&self, home: usize) -> u64 {
         let household = &self.homes[home];
         u64::from(self.markets[household.town].price) * household.members.len() as u64
     }

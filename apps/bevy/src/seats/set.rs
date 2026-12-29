@@ -343,7 +343,13 @@ pub fn figure_name(actor: &Actor, step: u32) -> String {
 
 pub fn figure(actor: &Actor, step: u32, palette: &Palette) -> ReliefMesh {
     let mut b = Builder::new(palette);
-    figures::villager(&mut b, &actor.who, actor.gesture.pose(step));
+    let pose = match actor.gesture {
+        Gesture::Ail => gestures::ill_with(step, actor.who.ill),
+        // Only the healthy sleep soundly.
+        Gesture::Sleep => gestures::in_bed(step, actor.who.ill),
+        other => other.pose(step),
+    };
+    figures::villager(&mut b, &actor.who, pose);
     b.mesh
 }
 

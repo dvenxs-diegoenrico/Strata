@@ -43,8 +43,16 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../../../data/era_rules/strata-horizon.json"),
     ),
     (
+        "data/people/wordings.json",
+        include_str!("../../../data/people/wordings.json"),
+    ),
+    (
         "data/world/posito.json",
         include_str!("../../../data/world/posito.json"),
+    ),
+    (
+        "data/world/holdings.json",
+        include_str!("../../../data/world/holdings.json"),
     ),
     (
         "data/world/goods_rules.json",
@@ -97,6 +105,18 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "data/world/letters.json",
         include_str!("../../../data/world/letters.json"),
+    ),
+    (
+        "data/people/archive/surprises.v1.json",
+        include_str!("../../../data/people/archive/surprises.v1.json"),
+    ),
+    (
+        "data/people/ties.json",
+        include_str!("../../../data/people/ties.json"),
+    ),
+    (
+        "data/people/visits.json",
+        include_str!("../../../data/people/visits.json"),
     ),
     (
         "data/world/provision.json",

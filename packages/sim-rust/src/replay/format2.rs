@@ -11,7 +11,8 @@
 //! player when the history it rebuilt is not the one they saved, and whether the rules changed.
 //!
 //! Words, little-endian, after the 8-byte magic: ruleset, seed, founders, tick, layer flags,
-//! extra flags, era fingerprint, balance revision, rules fingerprint (2), state digest (2) and,
+//! extra flags, era fingerprint, balance revision (its low byte; the next one is the level of the
+//! rules of surprises, 0 in games without them or from before it was written), rules fingerprint (2), state digest (2) and,
 //! only when a flag says so and always in this order, three optional words: the last month of games
 //! longer than 100 years (`LENGTH`), a second flag word (`MORE`, in the first one), and the level of
 //! the inner life (`PSYCHE`, in the second one). Then
@@ -91,13 +92,14 @@ const NECESSITY: u32 = 1;
 /// Hands and posts (`CampaignOptions::hands`, `CampaignOptions::posts`).
 const HANDS: u32 = 1 << 1;
 const POSTS: u32 = 1 << 2;
-/// Goods (`CampaignOptions::goods`). Bit 3 is kept for `holdings`.
+/// Property (`CampaignOptions::holdings`).
+const HOLDINGS: u32 = 1 << 3;
+/// Goods (`CampaignOptions::goods`).
 const GOODS: u32 = 1 << 4;
 /// The inner life of every resident (`CampaignOptions::psyche`). One more header word, the last
 /// one, holds its level.
 const PSYCHE: u32 = 1 << 5;
-/// Promotions (`CampaignOptions::promotions`). Bit 3 is spoken for on a branch and stays
-/// refused until its layer lands: `holdings`.
+/// Promotions (`CampaignOptions::promotions`).
 const PROMOTIONS: u32 = 1 << 6;
 /// Surprises (`CampaignOptions::surprises`).
 const SURPRISES: u32 = 1 << 7;
@@ -113,9 +115,12 @@ const TEMPER: u32 = 1 << 13;
 const PROVISION: u32 = 1 << 11;
 /// Surprises of childhood (`CampaignOptions::childhood_surprises`).
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
+/// Ties (`CampaignOptions::ties`).
+const TIES: u32 = 1 << 14;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
+    | HOLDINGS
     | GOODS
     | PSYCHE
     | PROMOTIONS
@@ -125,10 +130,13 @@ const KNOWN_MORE: u32 = NECESSITY
     | ERA_STEPS
     | PROVISION
     | TEMPER
-    | CHILDHOOD_SURPRISES;
+    | CHILDHOOD_SURPRISES
+    | TIES;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
-/// level and still replay the games of this one.
-pub const PSYCHE_LEVEL: u32 = 1;
+/// level and still replay the games of this one. Level 1 was the layer on trial, before new games had
+/// it: its rules are gone, and a save made with `--mente` then is refused instead of replayed into
+/// another history.
+pub const PSYCHE_LEVEL: u32 = 2;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS
@@ -247,6 +255,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
     let more = bit(campaign.necessity_enabled(), NECESSITY)
         | bit(campaign.hands_enabled(), HANDS)
         | bit(campaign.posts_enabled(), POSTS)
+        | bit(campaign.holdings_enabled(), HOLDINGS)
         | bit(campaign.goods_enabled(), GOODS)
         | bit(campaign.promotions_enabled(), PROMOTIONS)
         | bit(campaign.surprises_enabled(), SURPRISES)
@@ -256,7 +265,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.childhood_enabled(), CHILDHOOD)
         | bit(campaign.drive_enabled(), DRIVE)
         | bit(campaign.era_steps_enabled(), ERA_STEPS)
-        | bit(campaign.childhood_surprises_enabled(), CHILDHOOD_SURPRISES);
+        | bit(campaign.childhood_surprises_enabled(), CHILDHOOD_SURPRISES)
+        | bit(campaign.ties_enabled(), TIES);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -274,7 +284,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         parts.flags,
         extra,
         era,
-        u32::from(campaign.balance_revision()),
+        u32::from(campaign.balance_revision()) | u32::from(campaign.surprise_level()) << 8,
         rules[0],
         rules[1],
         state[0],
@@ -325,7 +335,9 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
     if era_rules && !crate::campaign::era_fingerprint_known(era) || !era_rules && era != 0 {
         return Err("La partida usa otras reglas de era.");
     }
-    let revision = u8::try_from(at(7)).map_err(|_| "Archivo de partida inválido.")?;
+    let [revision, surprise_level, 0, 0] = at(7).to_le_bytes() else {
+        return Err("Archivo de partida inválido.");
+    };
     let (end_month, records) = if extra & LENGTH == 0 {
         (END_MONTH, &data[HEADER_BYTES..])
     } else {
@@ -414,7 +426,10 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         childhood_surprises: more & CHILDHOOD_SURPRISES != 0,
         drive: more & DRIVE != 0,
         era_steps: more & ERA_STEPS != 0,
+        holdings: more & HOLDINGS != 0,
+        ties: more & TIES != 0,
         revision,
+        surprise_level,
         end_month,
         seed: at(1),
         founders: at(2),

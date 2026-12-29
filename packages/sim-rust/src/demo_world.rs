@@ -752,7 +752,7 @@ fn roll(rng: &mut Rng, bound: u64) -> u32 {
         .expect("demo sampling bounds are constant and nonzero")
 }
 
-fn related(a: usize, b: usize, people: &[Person]) -> bool {
+pub(crate) fn related(a: usize, b: usize, people: &[Person]) -> bool {
     let parents_a = people[a].parents.unwrap_or([usize::MAX; 2]);
     let parents_b = people[b].parents.unwrap_or([usize::MAX; 2]);
     parents_a.contains(&b)

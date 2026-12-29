@@ -21,25 +21,29 @@ pub(super) enum About {
         next: Option<usize>,
         passed: Option<usize>,
     },
-    /// The tale that names them, the coins missed, and whether a denial would be believed:
-    /// decided already, and told to nobody.
+    /// The tale that names them, who asks, and whether a denial would be believed: decided already,
+    /// and told to nobody.
     Accusation {
         tale: usize,
-        taken: u64,
+        asker: usize,
         believed: bool,
     },
     /// What their home owes the town and could hide.
     Levy(Levy),
-    /// Someone whose home cannot pay its bread, the coins they ask for, and the home they ask.
+    /// Someone whose home cannot pay its bread, the coins they ask for, how many days of it they
+    /// buy, and the home they ask.
     Plea {
         asker: usize,
         amount: u64,
+        days: u64,
         home: usize,
     },
     /// Their home, about to leave a town in crisis, and where to.
     Leaving(Leaving),
     /// The town that rose, and the event that says so.
     Rising { town: usize, event: usize },
+    /// Someone at the door: a friend in trouble, or a rival who wants to argue.
+    Visit { visitor: usize, quarrel: bool },
     /// The trade they took, those they could change it for, and the skill anybody would begin with.
     Trade {
         taken: usize,
@@ -73,10 +77,10 @@ impl std::fmt::Debug for About {
                 .field("next", next)
                 .field("passed", passed)
                 .finish(),
-            Self::Accusation { tale, taken, .. } => f
+            Self::Accusation { tale, asker, .. } => f
                 .debug_struct("Accusation")
                 .field("tale", tale)
-                .field("taken", taken)
+                .field("asker", asker)
                 .finish_non_exhaustive(),
             Self::Levy(levy) => f
                 .debug_struct("Levy")
@@ -89,11 +93,13 @@ impl std::fmt::Debug for About {
             Self::Plea {
                 asker,
                 amount,
+                days,
                 home,
             } => f
                 .debug_struct("Plea")
                 .field("asker", asker)
                 .field("amount", amount)
+                .field("days", days)
                 .field("home", home)
                 .finish(),
             Self::Leaving(leaving) => leaving.fmt(f),
@@ -102,6 +108,11 @@ impl std::fmt::Debug for About {
                 .debug_struct("Rising")
                 .field("town", town)
                 .field("event", event)
+                .finish(),
+            Self::Visit { visitor, quarrel } => f
+                .debug_struct("Visit")
+                .field("visitor", visitor)
+                .field("quarrel", quarrel)
                 .finish(),
             Self::Trade {
                 taken,
@@ -148,6 +159,7 @@ impl Moment {
             About::Plea { .. } => MomentKind::Plea,
             About::Leaving(_) => MomentKind::Leaving,
             About::Rising { .. } => MomentKind::Rising,
+            About::Visit { .. } => MomentKind::Visit,
             About::Trade { .. } => MomentKind::FirstTrade,
             About::Young(what) => what.kind(),
         }
@@ -166,8 +178,8 @@ impl Campaign {
                 About::Offer { seat, next, .. } => {
                     self.seat_waits(world, seat, moment.person, next)
                 }
-                About::Accusation { tale, .. } => {
-                    self.accusation_stands(world, moment.person, tale)
+                About::Accusation { tale, asker, .. } => {
+                    self.accusation_stands(world, moment.person, tale, asker)
                 }
                 About::Plea { asker, home, .. } => {
                     self.plea_stands(world, moment.person, asker, home)
@@ -178,6 +190,9 @@ impl Campaign {
                 }
                 About::Rising { town, event } => {
                     self.rising_stands(world, moment.person, town, event)
+                }
+                About::Visit { visitor, quarrel } => {
+                    self.visit_stands(world, moment.person, visitor, quarrel)
                 }
                 About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
                 About::Young(what) => self.young_stands(world, moment.person, what),
@@ -194,8 +209,11 @@ impl Campaign {
                 About::Match { other } => lives(other),
                 About::Seat { seat, best, other } => any([seat.judge, Some(best), other]),
                 About::Offer { seat, next, .. } => any([seat.judge, next, None]),
-                About::Accusation { tale, .. } => lives(self.accuser(tale)),
+                About::Accusation { tale, asker, .. } => {
+                    any([Some(self.accuser(tale)), Some(asker), None])
+                }
                 About::Plea { asker, .. } => lives(asker),
+                About::Visit { visitor, .. } => lives(visitor),
                 About::Young(what) => lives(what.other()),
                 About::Levy(_) | About::Leaving(_) | About::Rising { .. } | About::Trade { .. } => {
                     false
@@ -220,9 +238,9 @@ impl Campaign {
             }
             About::Accusation {
                 tale,
-                taken,
+                asker,
                 believed,
-            } => self.act_accusation(world, moment.person, tale, taken, believed, option),
+            } => self.act_accusation(world, moment.person, tale, asker, believed, option),
             About::Levy(ref levy) => {
                 self.act_levy(world, moment.person, levy, option, chosen);
             }
@@ -238,6 +256,9 @@ impl Campaign {
             About::Leaving(leaving) => self.act_leaving(world, leaving, option),
             About::Rising { town, event } => {
                 self.act_rising(world, moment.person, town, event, option);
+            }
+            About::Visit { visitor, quarrel } => {
+                self.act_visit(world, moment.person, visitor, quarrel, option);
             }
             About::Trade {
                 home, other, skill, ..
@@ -270,15 +291,21 @@ impl Campaign {
                 self.seat_face(world, moment.person, seat, best, other)
             }
             About::Offer { seat, next, .. } => self.offer_face(world, moment.person, seat, next),
-            About::Accusation { tale, taken, .. } => {
-                self.accusation_face(world, moment.person, tale, taken)
+            About::Accusation { tale, asker, .. } => {
+                self.accusation_face(world, moment.person, tale, asker)
             }
             About::Levy(ref levy) => self.levy_face(world, moment.person, levy),
-            About::Plea { asker, amount, .. } => {
-                self.plea_face(world, moment.person, asker, amount)
-            }
+            About::Plea {
+                asker,
+                amount,
+                days,
+                ..
+            } => self.plea_face(world, moment.person, asker, [amount, days]),
             About::Leaving(leaving) => self.leaving_face(world, moment.person, leaving),
             About::Rising { town, .. } => self.rising_face(world, moment.person, town),
+            About::Visit { visitor, quarrel } => {
+                self.visit_face(world, moment.person, visitor, quarrel)
+            }
             About::Trade {
                 home, other, skill, ..
             } => self.trade_face(world, moment.person, home, other, skill),

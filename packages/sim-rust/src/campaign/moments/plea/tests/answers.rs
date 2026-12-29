@@ -46,6 +46,39 @@ fn the_amount_is_a_week_of_the_askers_bread() {
     assert_eq!(case.amount(), 7 * day);
 }
 
+/// Whoever cannot spare the week is asked for the whole days they can, and for no less than two.
+#[test]
+fn whoever_has_less_is_asked_for_less() {
+    let eve = eve();
+    let day = eve.campaign().day_cost(eve.homes[0], &eve.world);
+    for (coins, days, told) in [
+        (14 * day, Some(7), "el pan de una semana."),
+        (14 * day - 1, Some(6), "el pan de 6 días."),
+        (4 * day, Some(2), "el pan de 2 días."),
+        (4 * day - 1, None, ""),
+    ] {
+        let mut case = eve.clone();
+        let rich = case.homes[1];
+        case.edit().homes[rich].coins = coins;
+        case.month(MONTH);
+        assert_eq!(case.asked_times(), u32::from(days.is_some()));
+        let Some(days) = days else { continue };
+        assert_eq!(case.amount(), days * day);
+        let card = case.world.moment(case.asked).unwrap();
+        assert!(card.situation.contains(told), "{}", card.situation);
+        assert!(!card.situation.contains('{'), "{}", card.situation);
+        case.answer(GIVE).unwrap();
+        assert_eq!(case.coins()[1], coins - days * day);
+    }
+    // At first it was a week or nothing.
+    let mut case = eve;
+    let rich = case.homes[1];
+    case.edit().homes[rich].coins = 14 * day - 1;
+    case.edit().surprise_level = 0;
+    case.month(MONTH);
+    assert_eq!(case.asked_times(), 0);
+}
+
 #[test]
 fn coin_spent_since_blocks_giving() {
     let base = case();

@@ -542,6 +542,73 @@ fn what_is_no_longer_so_is_not_asked() {
     assert!(case.world.moment(child).is_none());
 }
 
+impl Case {
+    fn reads(&mut self, what: Young) -> String {
+        self.ask(what);
+        self.world.moment(self.child).unwrap().situation
+    }
+}
+
+#[test]
+fn no_two_dares_in_a_row_are_the_same_and_all_carry_the_same_risk() {
+    let mut case = case();
+    let what = Young::Dare {
+        mate: case.other,
+        hurt: None,
+    };
+    let mut before = String::new();
+    let mut risk = None;
+    for turn in 0..14 {
+        let now = case.reads(what);
+        let card = case.world.moment(case.child).unwrap();
+        assert_eq!(card.situation, now, "it reads the same twice");
+        assert_ne!(now, before);
+        assert!(now.contains(" reta a ") && !now.contains('{'), "{now}");
+        assert_eq!(
+            card.options[0].risk,
+            *risk.get_or_insert(card.options[0].risk)
+        );
+        case.world.answer(case.child, Some(turn % 2)).unwrap();
+        before = now;
+    }
+}
+
+#[test]
+fn blame_and_a_parent_ill_remember_the_last_answer() {
+    let mut case = case();
+    let blamed = Young::Blamed {
+        sibling: case.sibling,
+        mate: case.other,
+        parent: case.mother,
+    };
+    let ill = Young::SickParent {
+        parent: case.mother,
+    };
+    let mother = case.mother;
+    case.campaign().lives[mother].condition = Some(Condition::Wound);
+    for (what, endings) in [
+        (
+            blamed,
+            &["dijiste quién fue", "callaste", "cargaste con"][..],
+        ),
+        (ill, &["te quedaste a cuidar", "seguiste con lo tuyo"][..]),
+    ] {
+        let mut before = case.reads(what);
+        assert!(!before.contains("La otra vez"), "{before}");
+        assert!(!before.contains("  "), "{before}");
+        for turn in 0..7 {
+            let answer = turn % endings.len();
+            case.world.answer(case.child, Some(answer)).unwrap();
+            let now = case.reads(what);
+            assert!(now.contains(endings[answer]), "{now}");
+            assert_ne!(now, before);
+            before = now;
+        }
+        case.world.answer(case.child, Some(0)).unwrap();
+        case.campaign().lives[mother].condition = Some(Condition::Wound);
+    }
+}
+
 /// What a child decides is felt by whoever it is done to, and in the end of that day, not before:
 /// left alone when ill, they were failed by one of theirs. Whoever did fight and is told on is
 /// angry, and nobody has betrayed them: it is the truth.

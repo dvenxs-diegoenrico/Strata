@@ -5,7 +5,8 @@
 //! then waistcoats and long dresses, jackets and ties, hooded tops and jeans, white tabards, and
 //! one piece with seams of light. Only cloth and headgear are repainted.
 //! Skin, hair, ink and whatever is in the hands stay as drawn.
-use crate::kit::figures::Trade;
+use crate::kit::callings::{self, Extra};
+use crate::kit::figures::{Hat, Trade};
 use crate::kit::forms::{AGRARIAN, LOOKS};
 use crate::palette::Palette;
 use crate::people::{Layer, Pose};
@@ -24,31 +25,46 @@ pub struct Wear {
 }
 
 impl Wear {
-    /// Every way to dress in the looks the atlas does not draw.
+    /// Every way to dress that the atlas does not draw: in its own era, only the callings.
     pub fn all() -> impl Iterator<Item = Self> {
         (0..LOOKS)
-            .filter(|&look| look != AGRARIAN)
             .flat_map(|look| {
-                [
-                    (Trade::None, true),
-                    (Trade::None, false),
-                    (Trade::Commerce, true),
-                    (Trade::Craft, true),
-                    (Trade::Faith, true),
-                    (Trade::Medicine, true),
-                ]
-                .into_iter()
-                .map(move |(trade, grown)| Self { look, trade, grown })
+                std::iter::once(Self {
+                    look,
+                    trade: Trade::None,
+                    grown: false,
+                })
+                .chain(Trade::ALL.into_iter().map(move |trade| Self {
+                    look,
+                    trade,
+                    grown: true,
+                }))
             })
+            .filter(|wear| !wear.drawn())
+    }
+
+    /// Whether the atlas has it as it is.
+    pub fn drawn(self) -> bool {
+        self.look == AGRARIAN && !self.trade.is_calling()
     }
 
     fn robe(self, female: bool) -> bool {
+        if let Some(dress) = callings::dress(self.trade, self.look) {
+            return dress.robe;
+        }
         self.trade == Trade::Faith
             || (self.look == 2 && self.trade == Trade::None && self.grown && female)
     }
 
     /// The color over the top of the head, if this wears anything there.
     fn hat(self, female: bool) -> Option<&'static str> {
+        if let Some(dress) = callings::dress(self.trade, self.look) {
+            let band = dress.extras.iter().find_map(|extra| match extra {
+                Extra::Band(color) => Some(*color),
+                _ => None,
+            });
+            return (dress.hat != Hat::None).then_some(dress.hat_color).or(band);
+        }
         match (self.trade, self.look) {
             (Trade::Commerce, 0) => Some("wood_light"),
             (Trade::Faith, 0) => Some("wood_dark"),
@@ -64,12 +80,85 @@ impl Wear {
         }
     }
 
+    /// What a calling puts on a cloth texel, if it covers it: the same row of `callings` that
+    /// dresses the figure seen up close, in the few texels there are.
+    fn calling(self, down: usize, col: usize, tone: u8) -> Option<Result<&'static str, u8>> {
+        let dress = callings::dress(self.trade, self.look)?;
+        let chest = (1..=4).contains(&down);
+        let front = (9..=14).contains(&col);
+        for extra in dress.extras {
+            let color = match *extra {
+                Extra::Cloak(color) if down <= 9 && !(9..=14).contains(&col) => color,
+                Extra::Cloak(color) if down == 0 => color,
+                Extra::Plate(color) if chest => color,
+                Extra::Float(color) if chest && !matches!(col, 11 | 12) => color,
+                Extra::Sash(color) if down <= 5 && (13..=14).contains(&(col + down)) => color,
+                Extra::Belts(color)
+                    if chest && (col + down == 14 || col + 5 == down + 14 || col == down + 9) =>
+                {
+                    color
+                }
+                Extra::Straps(color) if chest && matches!(col, 10 | 13) => color,
+                Extra::Kerchief(color) if down == 0 || (down == 1 && matches!(col, 11 | 12)) => {
+                    color
+                }
+                Extra::Bands if down <= 2 && matches!(col, 11 | 12) => "bone",
+                Extra::Collar if down <= 1 && front => "bone",
+                Extra::Net if down <= 5 && col <= 10 && (col + down).is_multiple_of(2) => {
+                    "thatch_dark"
+                }
+                Extra::Coil if col + down == 14 && down <= 5 => "thatch_mid",
+                Extra::Satchel if col + down == 14 && down <= 5 => "wood_dark",
+                Extra::Satchel if (5..=7).contains(&down) && col <= 8 => "wood_mid",
+                Extra::Badge if down == 2 && matches!(col, 9 | 10) => "pale_gold",
+                Extra::Rosette if (2..=3).contains(&down) && matches!(col, 9 | 10) => {
+                    "cloth_madder"
+                }
+                Extra::Epaulettes if down <= 1 && matches!(col, 7 | 8 | 15 | 16) => "pale_gold",
+                Extra::Pass if (2..=3).contains(&down) && matches!(col, 11 | 12) => "bone",
+                _ => continue,
+            };
+            return Some(Ok(color));
+        }
+        let legs = down >= 7 && !dress.robe;
+        if let Some(apron) = dress.apron.filter(|_| front && (1..=6).contains(&down)) {
+            return Some(Ok(apron));
+        }
+        if let Some(color) = dress.legs.filter(|_| legs) {
+            return Some(Ok(color));
+        }
+        if legs && !dress.overall {
+            return None;
+        }
+        // The body of the cloth, where its color is the calling's and not the household's.
+        let shades = |family| match family {
+            "undyed" => Some(["cloth_undyed_light", "cloth_undyed", "cloth_undyed_dark"]),
+            "indigo" => Some(["cloth_indigo_light", "cloth_indigo", "cloth_indigo_dark"]),
+            "charcoal" => Some([
+                "cloth_charcoal_light",
+                "cloth_charcoal",
+                "cloth_charcoal_dark",
+            ]),
+            "madder" => Some(["cloth_madder_light", "cloth_madder", "cloth_madder_dark"]),
+            "moss" => Some(["cloth_moss_light", "cloth_moss", "cloth_moss_dark"]),
+            _ => None,
+        };
+        match dress.cloth.and_then(shades) {
+            Some(shades) => Some(Ok(shades[usize::from(tone.min(2))])),
+            None if dress.overall => Some(Err(tone.max(1))),
+            None => None,
+        }
+    }
+
     /// What covers the cloth texel `down` rows under the neck in column `col`: a palette color,
     /// or `Err` with a tone of the household's dye.
     fn cloth(self, female: bool, down: usize, col: usize, tone: u8) -> Result<&'static str, u8> {
         let chest = (1..=4).contains(&down);
         let front = (9..=14).contains(&col);
         let legs = down >= 7;
+        if let Some(worn) = self.calling(down, col, tone) {
+            return worn;
+        }
         match (self.trade, self.look) {
             // The priest: a black cassock and a white collar, then the plain robe.
             (Trade::Faith, 2) if down == 0 && (10..=13).contains(&col) => return Ok("bone"),
@@ -140,6 +229,7 @@ impl Wear {
                 _ if legs && !self.robe(female) => Ok("plaster_shadow"),
                 _ => Err(tone),
             },
+            AGRARIAN => Err(tone),
             _ => match (chest, col) {
                 (true, 8 | 15) => Ok("water_foam"),
                 (true, 10) if down == 1 => Ok("pale_gold"),
@@ -160,7 +250,7 @@ pub fn dress(
     wear: Wear,
 ) -> Vec<Option<Layer>> {
     let mut out = layers.to_vec();
-    if wear.look == AGRARIAN || layers.len() != SIDE * SIDE || texels.len() != layers.len() {
+    if wear.drawn() || layers.len() != SIDE * SIDE || texels.len() != layers.len() {
         return out;
     }
     // A sleeper is the same drawing lying down, head to the left.
@@ -249,6 +339,7 @@ mod tests {
             child: false,
             age: 30,
             wounded: false,
+            ill: None,
             era,
             character,
             trade,
@@ -302,6 +393,34 @@ mod tests {
             drawings.get(&kit(AGRARIAN, Trade::Craft, false, 0), Pose::Idle, 0),
             drawings.get(&kit(AGRARIAN, Trade::None, false, 0), Pose::Idle, 0)
         );
+    }
+
+    /// Every calling is told from a neighbour in every era, and from the other callings by what
+    /// the drawing has room for.
+    #[test]
+    fn a_calling_shows_from_afar_in_every_era() {
+        let palette = Palette::load().unwrap();
+        let drawings = Drawings::load(&Atlas::load().unwrap(), &palette);
+        let mut alike = std::collections::BTreeSet::new();
+        for look in 0..LOOKS {
+            for female in [false, true] {
+                let of = |trade| {
+                    let runs = drawings.get(&kit(look, trade, female, 0), Pose::Idle, 0);
+                    &runs.unwrap().runs[0]
+                };
+                let callings: Vec<_> = Trade::ALL.into_iter().filter(|t| t.is_calling()).collect();
+                for (n, &trade) in callings.iter().enumerate() {
+                    if of(trade) == of(Trade::None) {
+                        alike.insert(format!("{trade:?} and nobody in look {look}"));
+                    }
+                    let same = |other: &&Trade| of(**other) == of(trade);
+                    if let Some(other) = callings[..n].iter().find(same) {
+                        alike.insert(format!("{trade:?} and {other:?} in look {look}"));
+                    }
+                }
+            }
+        }
+        assert!(alike.is_empty(), "{alike:#?}");
     }
 
     #[test]

@@ -16,12 +16,19 @@ pub(super) struct Reason {
 
 impl Psyche {
     /// A person's opinions wear away with the week: all of them with the layer off, and with it on
-    /// those of anyone they do not still remember something they lay at the door of.
-    pub(in super::super) fn fade_opinions(&self, person: usize, opinions: &mut [(usize, i8)]) {
+    /// those of anyone they do not still remember something they lay at the door of. Without `warm`
+    /// only grudges do this week (`ties/friends.rs`).
+    pub(in super::super) fn fade_opinions(
+        &self,
+        person: usize,
+        opinions: &mut [(usize, i8)],
+        warm: bool,
+    ) {
         let mind = self.minds.get(person).filter(|mind| mind.names > 0);
         for (peer, opinion) in opinions {
             let about = |memory: &Memory| memory.blame == Blame::Person(*peer);
-            if !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
+            let wears = warm || *opinion < 0;
+            if wears && !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
                 *opinion -= opinion.signum();
             }
         }
@@ -198,7 +205,13 @@ impl Campaign {
 
     /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
     /// something moved it more.
-    fn give_reason(&mut self, person: usize, peer: usize, event: usize, change: i8) {
+    pub(in super::super) fn give_reason(
+        &mut self,
+        person: usize,
+        peer: usize,
+        event: usize,
+        change: i8,
+    ) {
         let reasons = &mut self.psyche.minds[person].reasons;
         let reason = Reason {
             peer,

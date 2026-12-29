@@ -7,20 +7,22 @@ const AGREEABLENESS: usize = 3;
 
 impl Campaign {
     /// A child's week of play: with whom, and whether they part as friends or fighting. Its dice
-    /// are its own, so no grown person's change.
+    /// are its own, so no grown person's change. `near` is whoever of the town can be a
+    /// playmate, in id order, with their age.
     pub(in super::super) fn play(
         &mut self,
         people: &[Person],
         rng: &mut Rng,
         id: usize,
-        town: &[usize],
+        near: &[(usize, u32)],
     ) {
         let rule = rules();
         let month = self.day / DAYS_PER_MONTH;
+        debug_assert!(people[id].age(month) <= rule.to_age, "someone grown plays");
         if people[id].age(month) < rule.from_age {
             return;
         }
-        let Some(mate) = self.playmate(people, rng, id, town) else {
+        let Some(mate) = self.playmate(people, rng, id, near) else {
             return;
         };
         let kind = [id, mate].map(|child| i32::from(self.lives[child].traits[AGREEABLENESS]));
@@ -47,7 +49,7 @@ impl Campaign {
             let bond = if fought {
                 "se volvieron rivales a fuerza de peleas".to_owned()
             } else {
-                format!("se {MADE_FRIENDS} jugando")
+                format!("{MADE_FRIENDS} jugando")
             };
             let text = format!("{} y {} {bond}.", names[0], names[1]);
             let place = people[id].town;
@@ -69,35 +71,37 @@ impl Campaign {
         people: &[Person],
         rng: &mut Rng,
         id: usize,
-        town: &[usize],
+        near: &[(usize, u32)],
     ) -> Option<usize> {
         let rule = rules();
         let month = self.day / DAYS_PER_MONTH;
         let age = people[id].age(month);
-        let mates: Vec<usize> = town
-            .iter()
-            .copied()
-            .filter(|&peer| {
-                let theirs = people[peer].age(month);
-                peer != id && theirs >= rule.from_age && theirs.abs_diff(age) <= rule.ages_apart
-            })
-            .collect();
-        if mates.is_empty() {
+        let fits = |peer: usize, theirs: u32| {
+            peer != id && theirs >= rule.from_age && theirs.abs_diff(age) <= rule.ages_apart
+        };
+        let mut mates = near.iter().filter(|mate| fits(mate.0, mate.1));
+        let count = mates.clone().count();
+        if count == 0 {
             return None;
         }
         let familiar = roll(rng, 100) < rule.familiar_percent;
-        let about = mates[roll(rng, mates.len() as u64) as usize];
+        let about = mates.clone().nth(roll(rng, count as u64) as usize);
+        let about = about.map(|&(peer, _)| peer);
         if !familiar {
-            return Some(about);
+            return about;
         }
         let life = &self.lives[id];
+        let here = |peer: usize| {
+            let place = near.binary_search_by_key(&peer, |&(id, _)| id);
+            place.is_ok_and(|place| fits(peer, near[place].1))
+        };
         let known = life.opinions.iter();
         let best = known
-            .filter(|(peer, opinion)| *opinion > 0 && mates.contains(peer))
+            .filter(|&&(peer, opinion)| opinion > 0 && here(peer))
             .max_by_key(|&&(peer, opinion)| (opinion, std::cmp::Reverse(peer)))
             .map(|&(peer, _)| peer);
-        let home = |&&peer: &&usize| self.lives[peer].household == life.household;
-        best.or_else(|| mates.iter().find(home).copied())
-            .or(Some(about))
+        let home = |mate: &&(usize, u32)| self.lives[mate.0].household == life.household;
+        best.or_else(|| mates.find(home).map(|&(peer, _)| peer))
+            .or(about)
     }
 }

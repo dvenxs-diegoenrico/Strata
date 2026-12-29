@@ -4,10 +4,18 @@ use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions::GAME;
+/// Island 13 shows the fault in the game before decisions joined it.
+const ON: CampaignOptions = CampaignOptions {
+    choices: false,
+    surprises: false,
+    promotions: false,
+    childhood: false,
+    childhood_surprises: false,
+    ..CampaignOptions::GAME
+};
 const OFF: CampaignOptions = CampaignOptions {
     era_steps: false,
-    ..CampaignOptions::GAME
+    ..ON
 };
 
 fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
@@ -20,13 +28,20 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 /// Island 13 has the medicine of the last era before the machines of the one between, so without the
-/// layer it goes from Internet to the horizon in a day.
+/// layer it goes from Internet to the horizon in a day. It did before ties, property and named
+/// posts joined the game.
 #[test]
 fn no_era_is_skipped() {
-    let (on, off) = std::thread::scope(|scope| {
+    let (on, off, today) = std::thread::scope(|scope| {
         let run = |options| scope.spawn(move || game(13, 110, options));
-        let (a, b) = (run(ON), run(OFF));
-        (a.join().unwrap(), b.join().unwrap())
+        let before = |options| CampaignOptions {
+            ties: false,
+            holdings: false,
+            posts: false,
+            ..options
+        };
+        let runs = [run(before(ON)), run(before(OFF)), run(ON)];
+        runs.map(|run| run.join().unwrap()).into()
     });
     let history = |world: &World| world.campaign().unwrap().era_history().to_vec();
     let skips = |changes: &[(u32, usize)]| {
@@ -37,9 +52,9 @@ fn no_era_is_skipped() {
             skipped
         })
     };
-    let (on, off) = (history(&on), history(&off));
+    let (on, off, today) = (history(&on), history(&off), history(&today));
     assert!(skips(&off), "the island no longer shows the fault: {off:?}");
-    assert!(!skips(&on), "{on:?}");
+    assert!(!skips(&on) && !skips(&today), "{on:?} {today:?}");
     // The first day of each new era: at least five years after the one before.
     let (mut seen, mut since) = (0, 0);
     for (day, era) in on {

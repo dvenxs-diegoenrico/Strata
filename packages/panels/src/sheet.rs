@@ -49,6 +49,10 @@ pub enum Action {
     Card,
     /// Switch the life panel between the followed life and the page of its year.
     Year,
+    /// Open or leave the page of the people of the followed life.
+    People,
+    /// Look at one of them.
+    Person(usize),
     /// Show the homes that expect a child, to be born in one, or go back.
     Cradles,
     /// Mark or unmark a leaning on the page of the year; nothing is ordered until the year is lived.
@@ -57,6 +61,8 @@ pub enum Action {
     Rule,
     /// Open or leave the way from the field to the table, in the government.
     Goods,
+    /// Show a field, a house, the plots of a tile or all that is theirs.
+    Deed(crate::holding::Deed),
     /// Put these shares of a town's hands on the table; nothing is ordered yet.
     Hands([u32; 5]),
     /// See who could be at the head of a post, or go back to the hands.

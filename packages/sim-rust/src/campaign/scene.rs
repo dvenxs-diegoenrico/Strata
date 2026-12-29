@@ -106,6 +106,8 @@ pub struct Dwelling {
     /// Where it stands: 0 is the town itself, n its nth hamlet (`Campaign::hamlets` of the town,
     /// in order of founding).
     pub place: u8,
+    /// Its record of ownership (`Campaign::holdings`), with the property rules.
+    pub holding: Option<u32>,
 }
 
 impl Dwelling {
@@ -201,7 +203,7 @@ pub struct SceneTotals {
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct Scene {
-    houses: [Vec<Dwelling>; MAX_TOWNS],
+    pub(super) houses: [Vec<Dwelling>; MAX_TOWNS],
     surplus_since: [Option<u32>; MAX_TOWNS],
     /// `homes_missing` and hunger deaths as last seen, to notice a disaster or a famine.
     seen_missing: [u32; MAX_TOWNS],
@@ -213,6 +215,12 @@ pub(super) struct Scene {
 }
 
 impl Scene {
+    /// A house nobody kept is left to fall.
+    pub(super) fn leave_house(&mut self, town: usize, index: usize, day: u32) {
+        self.houses[town][index].fallen = Some(Fall::Abandoned(day));
+        self.totals.houses_abandoned += 1;
+    }
+
     /// One more house of a town is left empty: in the town or the hamlet that has so far lost the
     /// smallest share of its houses (the town on a tie), the newest there. The last house of a
     /// hamlet is never left. False when there is none to leave.
@@ -300,6 +308,7 @@ impl Campaign {
                     fallen: None,
                     rebuilt: 0,
                     place: 0,
+                    holding: None,
                 };
                 homes
             ];
@@ -316,6 +325,7 @@ impl Campaign {
                 fallen: None,
                 rebuilt: 0,
                 place,
+                holding: None,
             });
             self.scene.totals.houses_built += 1;
         }
@@ -413,6 +423,30 @@ impl Campaign {
             .map_or(0, |(place, _)| place)
     }
 
+    /// Crews of a town with no house on their hands.
+    pub(super) fn free_crews(&self, world: &World, town: usize) -> usize {
+        let people = world.towns[town].population;
+        let crews = 1 + (people / rules().housing.people_per_crew) as usize;
+        let works = self.scene.houses[town].iter();
+        let busy = works.filter(|house| house.in_works(self.day)).count();
+        crews.saturating_sub(busy)
+    }
+
+    /// Starts a new house where there is a plot for it. Returns its place in the list.
+    pub(super) fn start_house(&mut self, town: usize) -> usize {
+        let place = self.free_plot(town);
+        self.scene.houses[town].push(Dwelling {
+            started: self.day,
+            finished: self.day + rules().housing.build_days,
+            fallen: None,
+            rebuilt: 0,
+            place,
+            holding: None,
+        });
+        self.scene.totals.houses_built += 1;
+        self.scene.houses[town].len() - 1
+    }
+
     fn weekly_houses(&mut self, world: &World, town: usize) {
         let rule = &rules().housing;
         let day = self.day;
@@ -427,7 +461,11 @@ impl Campaign {
         let houses = &mut scene.houses[town];
         // Ruins of abandoned houses wear away in the end.
         houses.retain(|house| {
-            !matches!(house.fallen, Some(Fall::Abandoned(since)) if day >= since + rule.ruin_lasts_days)
+            let worn = matches!(house.fallen, Some(Fall::Abandoned(since)) if day >= since + rule.ruin_lasts_days);
+            if let Some(holding) = house.holding.filter(|_| worn) {
+                self.holdings.end(holding as usize);
+            }
+            !worn
         });
         // Disaster: the share of housing the damage layer says is down lies in ruins, newest
         // houses first; as the town pays to rebuild, the oldest ruins go back into works.
@@ -469,12 +507,16 @@ impl Campaign {
                         finished: day + rule.rebuild_days,
                         fallen: None,
                         rebuilt: house.rebuilt + 1,
-                        place: house.place,
+                        ..*house
                     };
                     scene.totals.houses_rebuilt += 1;
                     left -= 1;
                 }
             }
+        }
+        if self.holdings.on {
+            let crews = self.free_crews(world, town);
+            return self.weekly_roofs(world, town, crews);
         }
         // Households without a house: repair an empty one, else a crew starts a new one.
         let homes = houses
@@ -500,29 +542,16 @@ impl Campaign {
                     finished: day + rule.rebuild_days,
                     fallen: None,
                     rebuilt: house.rebuilt + 1,
-                    place: house.place,
+                    ..*house
                 };
                 self.scene.totals.houses_reoccupied += 1;
                 wanted -= 1;
             }
-            let crews = 1 + (world.towns[town].population / rule.people_per_crew) as usize;
-            let busy = self.scene.houses[town]
-                .iter()
-                .filter(|house| house.in_works(day))
-                .count();
-            for _ in 0..wanted.min(crews.saturating_sub(busy)) {
+            for _ in 0..wanted.min(self.free_crews(world, town)) {
                 if !self.wood_for_houses(town) || !self.pay_for_house(town, false) {
                     return;
                 }
-                let place = self.free_plot(town);
-                self.scene.houses[town].push(Dwelling {
-                    started: day,
-                    finished: day + rule.build_days,
-                    fallen: None,
-                    rebuilt: 0,
-                    place,
-                });
-                self.scene.totals.houses_built += 1;
+                self.start_house(town);
             }
         } else if homes > need {
             // More houses than households for a long time: the newest are left empty.

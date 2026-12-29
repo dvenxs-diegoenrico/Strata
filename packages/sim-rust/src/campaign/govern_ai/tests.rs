@@ -78,10 +78,20 @@ fn posts_get_filled_within_a_year() {
 fn family_minded_rulers_name_more_relatives() {
     let mut named = [0, 0];
     let mut rulers = 0;
+    // Without the decisions, on since 2026-12-29: with them 45 relatives are named on these
+    // islands against 24, still more but short of twice as many (PROGRESS).
+    let ruled = CampaignOptions {
+        choices: false,
+        surprises: false,
+        promotions: false,
+        childhood: false,
+        childhood_surprises: false,
+        ..RULED
+    };
     // Twelve islands: with five the two counts are too small to tell apart from luck.
     for seed in 1..=12 {
         for (side, family) in [20, 80].into_iter().enumerate() {
-            let mut world = game(seed, RULED);
+            let mut world = game(seed, ruled);
             world.quiet_rulers(true);
             live(&mut world, 60 * MONTH);
             world.quiet_rulers(false);

@@ -13,6 +13,7 @@ pub mod ending;
 pub mod goods;
 pub mod government;
 pub mod guide;
+pub mod holding;
 pub mod inspector;
 pub mod lab;
 pub mod life;
@@ -20,6 +21,7 @@ pub mod lineage;
 pub mod menu;
 pub mod mind;
 pub mod moment;
+pub mod people;
 pub mod pictures;
 pub mod preview;
 pub mod rule;
@@ -58,12 +60,15 @@ pub enum Kind {
     Works,
     /// The developer's readings of a town or a tile.
     Inspector,
+    /// Whose a field or a house is, and all that the followed household has.
+    Holding,
     /// The last page of a game that reached its last year.
     Ending,
 }
 
 impl Kind {
-    /// The panels a player opens. The closing page is not one: it opens by itself (`ending`).
+    /// The panels a player opens. The closing page is not one: it opens by itself (`ending`). Nor
+    /// is property, which a click on the island or the followed life opens.
     pub const ALL: [Kind; 11] = [
         Kind::Life,
         Kind::Decrees,
@@ -101,6 +106,8 @@ pub struct View {
     pub rule: Option<rule::Draft>,
     /// Whether the government shows the way from the field to the table.
     pub goods: bool,
+    /// What the property panel shows.
+    pub deed: holding::Deed,
 }
 
 impl View {
@@ -124,6 +131,7 @@ impl View {
             census: census::Filter::default(),
             rule: None,
             goods: false,
+            deed: holding::Deed::default(),
         }
     }
 
@@ -216,6 +224,7 @@ impl View {
             Kind::Guide => guide::sheet(),
             Kind::Works => settlement::sheet(world, self.tab, self.open),
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
+            Kind::Holding => holding::page(world, followed, self.deed),
             Kind::Ending => ending::sheet(world),
         }
     }
@@ -294,7 +303,13 @@ impl View {
                 self.page = 0;
             }
             Action::Card => self.draft.card = !self.draft.card,
+            Action::People => {
+                self.draft.people = !self.draft.people;
+                self.draft.year = false;
+            }
+            Action::Person(id) => self.draft.person = Some(id),
             Action::Year => {
+                self.draft.people = false;
                 self.draft.year = !self.draft.year;
                 self.draft.leanings = None;
             }
@@ -309,6 +324,7 @@ impl View {
                 };
             }
             Action::Goods => self.goods = !self.goods,
+            Action::Deed(deed) => self.deed = deed,
             Action::Hands(shares) => {
                 self.rule.get_or_insert_default().shares = Some(shares);
             }
@@ -354,6 +370,7 @@ impl View {
                     self.draft.result = turn_day;
                 }
                 Command::Decree(..) => self.open = None,
+                Command::Sell(holding, _) => self.deed = holding::Deed::One(holding),
                 Command::Hands(..) | Command::Name(..) => {
                     self.rule = Some(rule::Draft::default());
                 }
@@ -607,6 +624,9 @@ mod tests {
         assert!(sheet
             .buttons
             .contains(&("Ir a la decisión".into(), Action::Run(Command::Turn(id)))));
+        // The page of the year goes first: the days do not run past it.
+        assert!(!life.run(&mut world, Command::Turn(id)));
+        assert!(life.run(&mut world, Command::Year(id, 0)));
         assert!(life.run(&mut world, Command::Turn(id)));
         assert!(world.campaign().unwrap().day() >= day);
         assert_eq!(life.draft.result, Some((id, day)));

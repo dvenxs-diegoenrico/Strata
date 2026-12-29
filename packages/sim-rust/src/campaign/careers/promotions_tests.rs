@@ -78,15 +78,22 @@ fn job(world: &World, id: usize) -> Job {
 
 /// Leaves a single free seat of rank 3 and lets the trade fill it.
 fn fill(world: &mut World, three: [usize; 3]) {
+    let person = three[OTHER];
+    fill_in(world, world.people[person].town, job(world, person).track);
+}
+
+fn fill_in(world: &mut World, town: usize, track: u8) {
     let mut campaign = world.campaign.take().unwrap();
-    let town = world.people[three[JUDGE]].town;
-    campaign.fill_seats(
-        world,
+    let mut group = campaign.group(world, town, track);
+    let seat = Seat {
         town,
-        usize::from(campaign.jobs[&three[JUDGE]].track),
-        3,
-        1,
-    );
+        track: usize::from(track),
+        target: 3,
+        judge: None,
+    };
+    campaign.fill_seats(world, seat, 1, &mut group);
+    let now: Vec<_> = group.iter().map(|(id, _)| campaign.jobs[id]).collect();
+    assert_eq!(group.iter().map(|(_, job)| *job).collect::<Vec<_>>(), now);
     world.campaign = Some(campaign);
 }
 
@@ -227,9 +234,7 @@ fn workmates_count_and_decide_when_nobody_ranks_above() {
         .map(|&(id, _)| id)
         .find(|id| !three.contains(id));
     opinion(&mut world, mate.expect("a workmate"), three[OTHER], 40);
-    let mut campaign = world.campaign.take().unwrap();
-    campaign.fill_seats(&mut world, town, usize::from(track), 3, 1);
-    world.campaign = Some(campaign);
+    fill_in(&mut world, town, track);
     assert_eq!(job(&world, three[OTHER]).rank, 3);
     let text = &last_texts(&world, 1)[0].text;
     assert!(text.contains("compañeros"), "{text}");

@@ -256,23 +256,25 @@ fn a_crisis_says_what_weighed_lately() {
 /// and what caused it.
 #[test]
 fn no_nought_reaches_the_page_through_what_it_opens() {
-    let nought = |event: usize| {
-        let text = &campaign().event(event).unwrap().text;
-        text.contains("le embargan 0 monedas")
+    let raw = |event: usize| {
+        let event = campaign().event(event).unwrap();
+        (Campaign::reworded(event) != event.text).then_some(&*event.text)
     };
     let (mut opened, mut caused) = (0, 0);
     for event in campaign().events() {
-        let Some(&person) = event.actors.first() else {
-            continue;
-        };
-        let cause = event.cause.is_some_and(nought);
-        if !cause && !nought(event.id) {
+        let (own, cause) = (raw(event.id), event.cause.and_then(raw));
+        if own.or(cause).is_none() {
             continue;
         }
+        let person = event.actors.first().copied().unwrap_or(0);
         let page = sheet_of(island(), person, Some(event.id));
-        assert!(!says(&page, "embargan 0 monedas"), "{:?}", page.words());
-        opened += u32::from(nought(event.id));
-        caused += u32::from(cause && says(&page, "Causa"));
+        for text in own.into_iter().chain(cause) {
+            assert!(!says(&page, text), "{:?}", page.words());
+        }
+        let told =
+            |event: usize| says(&page, &Campaign::reworded(campaign().event(event).unwrap()));
+        opened += u32::from(own.is_some() && told(event.id));
+        caused += u32::from(cause.is_some() && event.cause.is_some_and(told));
     }
     assert!(opened > 0 && caused > 0, "{opened} {caused}");
 }

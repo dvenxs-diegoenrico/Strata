@@ -391,6 +391,12 @@ pub const LAYERS: &[Layer] = &[
         ["discoveries"]
     ),
     layer!(
+        "holdings",
+        holdings,
+        "Propiedad: cada campo y cada casa tiene dueño, y cada familia empieza con la tierra que pisa",
+        ["hands", "building", "ecology"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -401,6 +407,12 @@ pub const LAYERS: &[Layer] = &[
         childhood,
         "Infancia: una vida puede seguirse desde la cuna, y los niños hacen amigos y rivales jugando",
         ["choices", "careers", "letters"]
+    ),
+    layer!(
+        "ties",
+        ties,
+        "Lazos: a quién se visita, qué se hace con esa persona y cuánto dura una amistad",
+        []
     ),
     layer!(
         "childhood_surprises",
@@ -473,6 +485,8 @@ impl CampaignOptions {
         childhood_surprises: false,
         drive: false,
         era_steps: false,
+        holdings: false,
+        ties: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -524,6 +538,14 @@ impl CampaignOptions {
         era_steps: true,
         hands: true,
         goods: true,
+        choices: true,
+        surprises: true,
+        promotions: true,
+        childhood: true,
+        childhood_surprises: true,
+        holdings: true,
+        posts: true,
+        ties: true,
         codes: true,
         ..Self::NONE
     };

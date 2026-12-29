@@ -274,6 +274,18 @@
       }
     },
     {
+      "kind": "Talk", "tone": -1, "subject": "last",
+      "reach": {
+        "subject": { "feel": "loneliness", "amount": 25, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Talk", "tone": 1, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "gratitude", "amount": 40, "blame": ["person"] }
+      }
+    },
+    {
       "kind": "Flood", "tone": -1,
       "reach": {
         "town": { "feel": "fear", "amount": 60, "blame": ["god", "ruler", "nobody"] }
@@ -549,6 +561,7 @@
         "own": "por su amistad con {nombre}", "other": "por {nombre} y {otro}",
         "tones": { "-1": { "own": "por su riña", "other": "por la riña de {nombre} y {otro}" } }
       },
+      "Talk": { "own": "por el trato de {nombre}" },
       "Politics": {
         "own": "por su cargo", "other": "por el cargo de {nombre}",
         "tones": {

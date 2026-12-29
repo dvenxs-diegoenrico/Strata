@@ -4,7 +4,7 @@ use crate::kit::figures::Trade;
 use crate::scenery::Point;
 use crate::seats::furniture::{Thing, TABLE};
 use crate::seats::ground::Ground;
-use crate::seats::life::props::form;
+use crate::seats::life::callings::things;
 use crate::seats::life::Seen;
 use crate::seats::room::Use;
 use crate::seats::set::{Gesture, Prop, Set};
@@ -12,30 +12,8 @@ use strata_sim::campaign::track_name;
 
 /// What a trade is worked with, at a place of its own out of doors.
 pub fn stand(board: &mut Board, trade: Trade, at: Point) {
-    let on = |x: f32, y: f32, z: f32| [at[0] + x, y, at[2] + z];
-    let seen = board.seen;
-    match trade {
-        Trade::None => {
-            let plough = form(seen, "prop_plough");
-            board.put(Prop::kit(plough, on(0.0, 0.0, 0.0), -0.5));
-            board.put(Prop::kit("prop_sacks", on(0.05, 0.0, -0.03), 0.4).sized(0.8));
-        }
-        Trade::Commerce => {
-            board.put(Prop::kit(form(seen, "prop_stall"), at, 0.0).sized(0.85));
-        }
-        Trade::Craft => {
-            board.thing(Thing::Workbench, at, 0.0);
-        }
-        Trade::Faith => {
-            board.thing(Thing::Altar, at, 0.0);
-            for x in [-0.035, 0.035] {
-                board.thing(Thing::Candle, on(x, 0.045, 0.0), 0.0);
-            }
-        }
-        Trade::Medicine => {
-            board.thing(Thing::Shelf(true), on(0.0, 0.0, -0.02), 0.0);
-            board.put(Prop::kit("tool_mortar", on(0.035, 0.0, 0.02), 0.0));
-        }
+    for prop in things(board.seen, trade, at) {
+        board.put(prop);
     }
 }
 

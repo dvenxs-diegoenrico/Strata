@@ -840,11 +840,13 @@ impl Campaign {
                         continue;
                     }
                     if self.promotions.on {
-                        self.fill_seats(world, town, track, target, slots - holders);
-                        // It gave the seats itself: the roster takes their new ranks.
-                        for (id, job) in group.iter_mut() {
-                            *job = self.jobs[id];
-                        }
+                        let seat = Seat {
+                            town,
+                            track,
+                            target,
+                            judge: None,
+                        };
+                        self.fill_seats(world, seat, slots - holders, group);
                         continue;
                     }
                     let mut candidates: Vec<(usize, Job)> = group

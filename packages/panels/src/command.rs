@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Activity, MomentKind, Post, WorkKind, WorkshopKind};
+use strata_sim::campaign::{Act, Activity, Mercy, MomentKind, Post, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,10 +53,21 @@ pub enum Command {
     Card(usize, usize),
     /// Give a followed life's year these leanings, a bit each, and begin it.
     Year(usize, u32),
+    /// Have the followed life do something with someone it knows.
+    Talk(usize, usize, Act),
+    /// Have it see someone often, or no longer.
+    See(usize, usize, bool),
     /// Answer what the followed life is asked, or let its character decide.
     Answer(usize, Option<usize>),
     /// Leave a kind of moment to the character from now on, or take it back.
     Delegate(usize, MomentKind, bool),
+    /// Sell a thing of the followed household to somebody, or buy one for a person of it.
+    Sell(usize, usize),
+    Buy(usize, usize),
+    /// What the followed household asks for something it lets, in permille.
+    Rent(usize, u16),
+    /// What it does about whoever owes it rent.
+    Arrears(usize, Mercy),
     /// Found Puerto on a tile, at the very start of a game.
     Found(usize),
     /// Set Puerto's crew to build a work on a tile.
@@ -180,6 +191,18 @@ impl Command {
                 .choose_card(person, option)
                 .map(|()| "Decisión tomada. Mira la crónica.".into()),
             Self::Year(person, picks) => crate::year::live(world, person, picks),
+            Self::Talk(person, peer, act) => world.talk(person, peer, act).map(|()| {
+                let came = world.campaign().and_then(|c| c.talk_outcome(peer));
+                came.map_or_else(|| format!("Hecho · {}.", act.label()), str::to_owned)
+            }),
+            Self::See(person, peer, on) => world.see(person, peer, on).map(|()| {
+                let name = world.person(peer).name(peer);
+                if on {
+                    format!("Desde ahora {name} va primero en sus visitas.")
+                } else {
+                    format!("{name} ya no va primero en sus visitas.")
+                }
+            }),
             Self::Answer(person, option) => {
                 let events = |world: &World| world.campaign().map_or(0, |c| c.events().count());
                 let before = events(world);
@@ -215,6 +238,33 @@ impl Command {
                 } else {
                     format!("Desde ahora decides tú · {kind}.")
                 }
+            }),
+            Self::Sell(holding, buyer) => {
+                let coins = world.campaign().map_or(0, |c| {
+                    if holding < c.holdings().len() {
+                        c.price(holding)
+                    } else {
+                        0
+                    }
+                });
+                world.sell_holding(holding, buyer).map(|()| {
+                    let name = world.person(buyer).name(buyer);
+                    format!("Vendido a {name} por {coins} monedas.")
+                })
+            }
+            Self::Buy(holding, buyer) => world
+                .buy_holding(holding, buyer)
+                .map(|()| "Comprado: ya es de tu casa.".into()),
+            Self::Rent(holding, rent) => world
+                .set_rent(holding, rent)
+                .map(|()| "Dicho: eso pagarán desde ahora.".into()),
+            Self::Arrears(holding, answer) => world.answer_arrears(holding, answer).map(|()| {
+                match answer {
+                    Mercy::Wait => "Esperarás a que puedan pagar.",
+                    Mercy::Forgive => "Les perdonas lo que deben.",
+                    Mercy::PutOut => "Los echas de la casa.",
+                }
+                .into()
             }),
             Self::Found(tile) => world
                 .found_puerto(tile)

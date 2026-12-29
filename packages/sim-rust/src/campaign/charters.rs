@@ -140,6 +140,7 @@ impl Campaign {
         world.towns[destination].population += members.len() as u32;
         for &id in &members {
             world.people[id].town = destination;
+            self.leave_field(id);
             if self.lives[id].practitioner {
                 self.practitioners[origin] -= 1;
                 self.practitioners[destination] += 1;
@@ -241,6 +242,9 @@ impl Campaign {
 
         let permille = u64::from(people) * 1_000 / u64::from(before.max(1));
         self.scene_charter(parent, place, town, permille);
+        if self.holdings.on {
+            self.holdings_charter();
+        }
         self.crowded_months[parent] = 0;
 
         let text = format!(

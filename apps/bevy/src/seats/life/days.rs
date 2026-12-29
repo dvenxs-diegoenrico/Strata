@@ -10,7 +10,7 @@ use crate::seats::ground::Ground;
 use crate::seats::room::Use;
 use crate::seats::set::{round, toward, Actor, Gesture, Prop, Set};
 
-fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
+pub(super) fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
     Set {
         props,
         actors,
@@ -20,7 +20,7 @@ fn outside(props: Vec<Prop>, actors: Vec<Actor>, wide: f32) -> Set {
     }
 }
 
-fn inside(usage: Use, props: Vec<Prop>, actors: Vec<Actor>) -> Set {
+pub(super) fn inside(usage: Use, props: Vec<Prop>, actors: Vec<Actor>) -> Set {
     Set {
         props,
         actors,
@@ -211,11 +211,14 @@ pub fn ward(seen: &Seen) -> Set {
         thing(seen, Thing::Candle, [0.12, TABLE, 0.07], 0.0),
     ]);
     let mut actors = vec![seen.actor(seen.id, Gesture::Talk, [-0.075, 0.0, -0.022], 0.0)];
-    if let Some(patient) = seen.patient() {
+    let patient = seen.patient();
+    if let Some(patient) = patient {
         actors.push(in_bed(seen, patient, near, half));
     }
-    if let Some(mate) = seen.workmates(1).first() {
-        actors.push(seen.actor(*mate, Gesture::Idle, [0.05, 0.0, 0.05], 0.5));
+    // Those who heal fall ill too: whoever is in the bed is not also beside it.
+    let mut mates = seen.workmates(2).into_iter();
+    if let Some(mate) = mates.find(|&mate| Some(mate) != patient) {
+        actors.push(seen.actor(mate, Gesture::Idle, [0.05, 0.0, 0.05], 0.5));
     }
     inside(Use::Shop, props, actors)
 }

@@ -45,6 +45,9 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Bond if says(&["amistad"]) => (Some(1), Some(2)),
             EventKind::Bond => (Some(-1), None),
             EventKind::Justice => (Some(-1), Some(3)),
+            // Comfort is the only talk that is told: given, or put off to whoever asked for it.
+            EventKind::Talk if says(&["consoló"]) => (Some(1), None),
+            EventKind::Talk => (Some(-1), None),
             // The blow alone, and not its warnings, its false alarms or its count of ruins.
             EventKind::Flood if says(&["golpea"]) => (Some(-1), Some(4)),
             EventKind::Fire if says(&["golpea"]) => (Some(-1), Some(5)),
@@ -59,6 +62,29 @@ fn the_emit_sites_tell_good_news_from_bad() {
             {
                 (Some(1), Some(10))
             }
+            // Whom the ones above or the town passed over, and who was given a post or lost it.
+            EventKind::Career if says(&["tenía más mérito"]) => (Some(-2), None),
+            EventKind::Politics if says(&["queda al frente"]) => (Some(1), None),
+            EventKind::Politics if says(&["deja de estar al frente"]) => (Some(-1), None),
+            EventKind::Politics if says(&["se quedó sin el cargo"]) => (Some(-2), None),
+            // What someone did to another: helped or not, let down, seen off or dared.
+            EventKind::Choice if says(&[" no ayudó a "]) => (Some(-1), None),
+            EventKind::Choice
+                if says(&[
+                    "siguió con lo suyo mientras",
+                    "quien se peleó",
+                    " no salió a",
+                ]) =>
+            {
+                (Some(-3), None)
+            }
+            EventKind::Choice if says(&["se quedó a cuidar", "cargó con la culpa"]) => {
+                (Some(1), None)
+            }
+            EventKind::Choice if says(&[" salió a despedir", "prometieron escribirse"]) => {
+                (Some(2), None)
+            }
+            EventKind::Choice if says(&["aceptó un reto", "plantó cara a"]) => (Some(3), None),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);

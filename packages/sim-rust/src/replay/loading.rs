@@ -184,6 +184,15 @@ impl Orders {
             NAME_TAG => world.name_to_post(target >> 3 & 15, post(target)?, target >> 7)?,
             DISMISS_TAG => world.dismiss(target >> 3, post(target)?)?,
             LEAN_TAG => world.lean(target >> 7, target >> 1 & 63, target & 1 == 1)?,
+            SELL_TAG => world.sell_holding(target >> 16, target & 0xffff)?,
+            BUY_TAG => world.buy_holding(target >> 16, target & 0xffff)?,
+            RENT_TAG => world.set_rent(target >> 16, (target & 0xffff) as u16)?,
+            ARREARS_TAG => {
+                use crate::campaign::Mercy;
+                let answer = [Mercy::Wait, Mercy::Forgive, Mercy::PutOut];
+                let answer = *answer.get(target & 3).ok_or("Orden desconocida.")?;
+                world.answer_arrears(target >> 2, answer)?;
+            }
             EXPECT_TAG => world.expect(target)?,
             EXPECT_NEXT_TAG => world.expect_next(target)?,
             CARRY_ON_TAG => world.carry_on()?,
@@ -195,6 +204,24 @@ impl Orders {
             DELEGATE_TAG => {
                 let kind = crate::campaign::MomentKind::ALL[target >> 1 & 1];
                 world.delegate(target >> 2, kind, target & 1 == 1)?;
+            }
+            TALK_TAG => {
+                let act = crate::campaign::Act::ALL.get(target & 15);
+                let act = *act.ok_or("Orden desconocida.")?;
+                let person = world.campaign().and_then(|campaign| campaign.followed());
+                world.talk(person.ok_or("Orden desconocida.")?, target >> 4, act)?;
+            }
+            SEE_TAG => {
+                let person = world.campaign().and_then(|campaign| campaign.followed());
+                world.see(
+                    person.ok_or("Orden desconocida.")?,
+                    target >> 1,
+                    target & 1 == 1,
+                )?;
+            }
+            DELEGATE_VISIT_TAG => {
+                let kind = crate::campaign::MomentKind::Visit;
+                world.delegate(target >> 1, kind, target & 1 == 1)?;
             }
             DELEGATE_WIDE_TAG => {
                 let kind = target >> 1 & 7;

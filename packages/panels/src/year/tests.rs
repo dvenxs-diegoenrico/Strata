@@ -217,27 +217,31 @@ fn a_birthday_tells_the_year_before() {
 #[test]
 fn the_life_panel_is_unchanged_without_the_layer() {
     let (with, id, _) = open();
-    let mut without =
-        World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    // As a save from before the layer joined the game holds it.
+    let old = CampaignOptions {
+        choices: false,
+        ..CampaignOptions::GAME
+    };
+    let mut without = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, old);
     without.follow(id).unwrap();
     let view = View::new(Kind::Life, 0);
     let (with, without) = (view.sheet(&with), view.sheet(&without));
     assert!(with.buttons.contains(&("Este año".into(), Action::Year)));
-    assert!(!without
-        .buttons
-        .iter()
-        .any(|(_, action)| *action == Action::Year));
+    // Childhood goes with the layer, and adds the homes where another life can begin.
+    let planned =
+        |action: &Action| matches!(action, Action::Year | Action::People | Action::Cradles);
+    assert!(!without.buttons.iter().any(|(_, action)| planned(action)));
     let kept: Vec<_> = with
         .buttons
         .iter()
-        .filter(|(_, action)| *action != Action::Year)
+        .filter(|(_, action)| !planned(action))
         .collect();
     assert_eq!(kept, without.buttons.iter().collect::<Vec<_>>());
     assert_eq!((with.left, with.right), (without.left, without.right));
     // Even a view that asks for the page shows the life when there is none.
     let mut asking = View::new(Kind::Life, 0);
     asking.press(Action::Year, &Sheet::default());
-    let mut plain = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let mut plain = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, old);
     plain.follow(id).unwrap();
     assert_eq!(asking.sheet(&plain), view.sheet(&plain));
 }

@@ -217,6 +217,7 @@ impl Campaign {
             self.hamlet_totals.founded += 1;
             self.crowded_months[town] = 0;
             self.scene_hamlet(town, own as u8 + 1, founders.len());
+            self.hamlet_houses(world, town, &founders);
         }
     }
 }

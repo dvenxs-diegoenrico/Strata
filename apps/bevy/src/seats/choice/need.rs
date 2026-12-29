@@ -19,6 +19,13 @@ fn at_work(seen: &Seen, change: impl FnOnce(Actor) -> Actor) -> Set {
     let Some(n) = set.actors.iter().position(|actor| actor.id == seen.id) else {
         return set;
     };
+    // Whoever only passes by comes from beyond the picture and leaves it: a card shows all it has.
+    let near = |at: Point| at[0].abs() < 0.16;
+    let me = set.actors[n].id;
+    set.actors.retain(|other| {
+        other.id == me || other.path.is_none_or(|(to, _)| near(other.at) && near(to))
+    });
+    let n = set.actors.iter().position(|a| a.id == me).unwrap_or(0);
     let before = set.actors[n].at;
     let me = change(set.actors[n]);
     set.actors[n] = me;
@@ -192,20 +199,15 @@ pub fn fall(seen: &Seen, track: usize, option: Option<usize>) -> Set {
         Some(1) => {
             let mut board = Board::outdoors(seen, Ground::Plaza);
             let old = seen.trade(seen.id);
-            let trades = [
-                Trade::None,
-                Trade::Commerce,
-                Trade::Craft,
-                Trade::Faith,
-                Trade::Medicine,
-            ];
+            // The base trades, which every island has: the rest open only where they can.
+            let trades = &Trade::ALL[..5];
             let spots = [
                 [-0.09, 0.0, -0.13],
                 [0.05, 0.0, -0.14],
                 [0.18, 0.0, -0.1],
                 [0.2, 0.0, 0.02],
             ];
-            for (trade, at) in trades.into_iter().filter(|&t| t != old).zip(spots) {
+            for (trade, at) in trades.iter().copied().filter(|&t| t != old).zip(spots) {
                 stand(&mut board, trade, at);
             }
             // The old one stays behind.
