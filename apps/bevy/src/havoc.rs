@@ -23,7 +23,7 @@ use crate::march::{facing, Theatre};
 use crate::palette::Palette;
 use crate::scenery::{self, Aged, Point, Stock};
 use crate::sim::{Sim, SimClock};
-use crate::Shown;
+use crate::{wind, Shown};
 
 /// How many days the lava runs after an eruption.
 pub const RUNS: u32 = 28;
@@ -49,6 +49,9 @@ fn still(model: &'static str, moves: bool) -> Form {
         centred: false,
     }
 }
+
+/// How far over its floor the smoke of a burning house begins.
+const PALL: f32 = 0.2;
 
 fn stand(model: &'static str, at: Point, yaw: f32, scale: f32, beat: u32) -> Stand {
     Stand {
@@ -87,10 +90,21 @@ pub fn fires(terrain: &Terrain, palette: &Palette, shown: &Shown) -> Vec<Stand> 
                 1.0
             };
             let beat = out.len() as u32 * 5;
+            if model == "disaster_flames" {
+                // The flames stand as the house does, and their smoke goes with the wind.
+                let [x, y, z] = floor;
+                let size = building.size * tall;
+                let top = [x, y + PALL * size, z];
+                out.push(stand("disaster_pall", top, wind::plume(0), size, beat));
+            }
             out.push(stand(
                 model,
                 floor,
-                building.yaw,
+                if model == "disaster_flames" {
+                    building.yaw
+                } else {
+                    wind::plume(out.len())
+                },
                 building.size * tall,
                 beat,
             ));
@@ -165,13 +179,13 @@ pub fn vents(terrain: &Terrain, mountains: &[(usize, Mountain)]) -> Vec<Stand> {
         let (rocks, rock) = match state {
             Mountain::Restless { urgent } => {
                 let size = if urgent { 2.6 } else { 1.7 };
-                out.push(stand("disaster_smoulder", at, yaw, size, 0));
+                out.push(stand("disaster_smoulder", at, wind::plume(0), size, 0));
                 continue;
             }
             Mountain::Erupting => {
                 out.push(stand("disaster_lava_vent", at, yaw, 2.5, 0));
                 let top = [at[0], at[1] + 0.26, at[2]];
-                out.push(stand("disaster_smoke", top, yaw, 2.6, 4));
+                out.push(stand("disaster_smoke", top, wind::plume(0), 2.6, 4));
                 (7, "nature_lava_rock")
             }
             Mountain::Cold => {

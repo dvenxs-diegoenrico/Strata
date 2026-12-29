@@ -123,6 +123,12 @@ pub enum Arms {
     Gesture,
     /// The right hand held out with a coin in it: buying, or offering.
     Offer,
+    /// The right hand out at the height of a shoulder: on somebody's.
+    Reach,
+    /// The right hand by the mouth, so that only one hears.
+    Cup,
+    /// A few flowers held out.
+    Posy,
     /// Both hands in front holding an open book: reading.
     Read,
     /// Hands together at the breast: praying.
@@ -717,6 +723,9 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                     | Arms::Read
                     | Arms::Pray
                     | Arms::Offer
+                    | Arms::Reach
+                    | Arms::Cup
+                    | Arms::Posy
                     | Arms::Belly
                     | Arms::Hug
                     | Arms::Cough
@@ -757,6 +766,34 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
             reach_to(b, 1.0, [3.4, 6.8, 1.5], [2.8, 7.6, 3.5]);
             let coin = b.color("pale_gold");
             solid(b, 2.8, 7.9, 4.1, 0.7, 0.25, 0.7, coin);
+        }
+        (Arms::Reach, _) => {
+            let pat = 0.8 * pose.swing;
+            reach_to(b, 1.0, [3.2, 7.9, 2.4], [2.2, 8.9 + pat, 5.4]);
+        }
+        (Arms::Cup, _) => reach_to(b, 1.0, [3.9, 8.0, 1.6], [2.5, 10.5, 3.2]),
+        (Arms::Posy, _) => {
+            let hand = [2.4, 7.8, 3.7];
+            reach_to(b, 1.0, [3.4, 6.9, 1.6], hand);
+            let stalk = b.color("grass_dark");
+            solid(
+                b,
+                hand[0],
+                hand[1] - 0.6,
+                hand[2] + 0.5,
+                0.45,
+                2.2,
+                0.45,
+                stalk,
+            );
+            let heads = ["cloth_madder_light", "pale_gold", "bone"].map(|name| b.color(name));
+            for ((dx, dy, dz), head) in [(-0.8, 1.5, 0.3), (0.0, 2.1, 0.6), (0.8, 1.5, 0.4)]
+                .into_iter()
+                .zip(heads)
+            {
+                let at = [hand[0] + dx, hand[1] + dy, hand[2] + dz];
+                solid(b, at[0], at[1], at[2], 1.0, 0.9, 1.0, head);
+            }
         }
         (Arms::Mouth, _) => {
             let hand = [

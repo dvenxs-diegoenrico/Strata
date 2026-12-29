@@ -30,7 +30,9 @@ pub const TERRACES: u32 = 12;
 pub const PLAIN: f32 = 0.0;
 /// Patterned ground where snow can settle in winter.
 pub const OPEN: f32 = 1.0;
-/// Patterned ground that never holds snow: water, sand, fields, plazas.
+/// Ploughed land: snow lies in its furrows and leaves the ridges bare.
+pub const TILLED: f32 = 1.25;
+/// Patterned ground that never holds snow: water, sand, plazas, what has just burnt.
 pub const BARE: f32 = 2.0;
 /// Water (sea, shallows, rivers): like `BARE`, and the shader makes it glint.
 pub const WATER: f32 = 3.0;
@@ -289,7 +291,7 @@ fn paint_land(
             top: swatch(palette, crop),
             side: ground.side,
             sprite: FIELD,
-            kind: BARE,
+            kind: if burnt { BARE } else { TILLED },
         };
     }
     let sprite = match tile.biome {
@@ -986,8 +988,8 @@ mod tests {
         let mesh = build(&terrain, &palette);
         assert_eq!(mesh.uvs.len(), mesh.positions.len());
         assert_eq!(mesh.ground.len(), mesh.positions.len());
-        let kinds = [PLAIN, OPEN, BARE, WATER];
-        let mut seen = [0usize; 4];
+        let kinds = [PLAIN, OPEN, BARE, WATER, TILLED];
+        let mut seen = [0usize; 5];
         for (ground, normal) in mesh.ground.iter().zip(&mesh.normals) {
             let kind = kinds
                 .iter()
@@ -1002,6 +1004,7 @@ mod tests {
         }
         assert!(seen[1] > 0, "some ground can hold snow");
         assert!(seen[3] > 0, "there is water");
+        assert!(seen[4] > 0, "snow lies in the furrows of the fields");
     }
 
     #[test]

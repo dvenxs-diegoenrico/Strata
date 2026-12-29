@@ -65,6 +65,8 @@ fn everything_a_day_can_be_spent_on_has_its_scene() {
         Scene::Baker,
         Scene::Brewer,
         Scene::Bread,
+        // And what it owes or has put by.
+        Scene::Accounts,
     ];
     for scene in Scene::ALL {
         assert_ne!(seen.contains(&scene), turns.contains(&scene), "{scene:?}");
@@ -398,4 +400,56 @@ fn a_scene_opens_like_a_pop_up_book_and_then_stays_as_it_is() {
     }
     // One after another.
     assert!(opening(0.2, 0) > opening(0.2, 4));
+}
+
+#[test]
+fn only_what_turns_with_the_year_is_drawn_again_each_season() {
+    let world = island(300);
+    let palette = Palette::load().unwrap();
+    let seen = Seen::of(&world, first_adult(&world).unwrap()).unwrap();
+    let mut told = std::collections::BTreeSet::new();
+    for scene in Scene::ALL {
+        for prop in life::set(&seen, scene).props {
+            if !told.insert(format!("{:?}", prop.what)) {
+                continue;
+            }
+            let drawn = |season| {
+                let mesh = set::shape(&prop.what, season, None, &palette);
+                (mesh.positions, mesh.colors)
+            };
+            let summer = drawn(Season::Summer);
+            let same = [Season::Spring, Season::Harvest, Season::Winter]
+                .into_iter()
+                .all(|season| drawn(season) == summer);
+            assert_ne!(set::turns(&prop.what), same, "{:?}", prop.what);
+            let names = [Season::Summer, Season::Winter].map(|s| set::name(&prop.what, s, None));
+            assert_eq!(names[0] == names[1], same, "{:?}", prop.what);
+        }
+    }
+}
+
+#[test]
+fn what_stays_in_a_scene_keeps_its_drawing() {
+    let world = island(300);
+    let seen = Seen::of(&world, first_adult(&world).unwrap()).unwrap();
+    let old = life::set(&seen, Scene::Home);
+    let count = old.props.len() + old.actors.len();
+    let last: Vec<Option<usize>> = (0..count).map(Some).collect();
+    assert_eq!(set::carried(&old, &last, &old), last);
+    // Someone comes, and a thing goes: everything else is as it was.
+    let mut new = old.clone();
+    new.props.remove(2);
+    let mut guest = new.actors[0];
+    guest.id = usize::MAX;
+    new.actors.insert(0, guest);
+    let kept = set::carried(&old, &last, &new);
+    assert_eq!(kept.len(), count);
+    let props = new.props.len();
+    assert_eq!(kept.iter().filter(|slot| slot.is_none()).count(), 1);
+    assert_eq!(kept[props], None);
+    assert_eq!(kept[props + 1], Some(old.props.len()));
+    // Drawings that were never made are not invented.
+    assert!(set::carried(&old, &[] as &[Option<usize>], &new)
+        .iter()
+        .all(Option::is_none));
 }
