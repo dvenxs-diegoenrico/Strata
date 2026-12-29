@@ -63,7 +63,7 @@ fn bad_data_is_refused() {
         assert!(good.contains(from), "{from}");
         assert!(parse(&good.replace(from, to)).is_err(), "{to}");
     }
-    assert!(ON.holdings);
+    const { assert!(ON.holdings) };
 }
 
 fn start(seed: u32) -> World {
