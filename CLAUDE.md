@@ -322,10 +322,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
   Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
-  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -2 to 2 (2: a seat in
-  the government; -2: passed over, or a side taken against you). A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
+  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -3 to 3 (2: a seat in
+  the government; -2: passed over, or a side taken against you; what a child decides is told in `moments/young/acts.rs`: 1 a kindness, 2 a goodbye, 3 a dare, -3 somebody let down). A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
   lower a weight to make room: raise the others (`psyche/tests/{weight,loves,betrayal,deeds}.rs`; `weight.rs` pins illness, hunger and death). A row of `bends` with `first`
-  acts only for the first of a kind someone remembers, or their first child. At most `mostForLife` memories are for life (childhood's always stay): there is room for what
+  acts only for the first of a kind someone remembers, or their first child. A love does not do the same to everybody: `temper` and `leans` choose the row by what they were **born**
+  with (never by what they are now, or the island would tip), so births, weddings, hard-time friendships and a partner's rise or fall bend a lot, both ways, and the mean stays put. To give
+  something more weight add the row for the opposite temper, not a bigger uniform one. `again` rows also act when a memory is renewed (each later child). At most `mostForLife` memories are for life (childhood's always stay): there is room for what
   comes next, and what finds none bends all the same. On the page a feeling from `builtFrom` on always says why, and `tones` and `wronged` in `about` word it for that event.
   Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands) it halved riots and
   protests; what feelings make people do with their week accounts for all of it in protests and about 60 % in riots (saving and helping are the largest known part; how

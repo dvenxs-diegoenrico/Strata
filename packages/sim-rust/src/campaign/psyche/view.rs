@@ -237,6 +237,9 @@ impl Campaign {
                     }),
                 times: 1,
                 age,
+                born: mind.born,
+                then: memory.then,
+                again: false,
             };
             let depth = i64::from(memory.weight) * i64::from(plasticity(age));
             (pulls(&lesson)[side as usize] * depth, memory.event)

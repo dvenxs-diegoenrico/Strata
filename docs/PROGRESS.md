@@ -12,7 +12,7 @@ prueba los compara); lo demás sube.
 - **Logros.** Un ascenso pesa según el rango y si costó; llegar al gobierno, a un cargo o abrir un taller también cuentan.
 - Lo propio se recuerda aparte: la boda de un hijo ya no renueva la de uno.
 - La alegría se apaga más despacio (12 → 5 por semana).
-- El suceso dice cómo de bueno o malo es, de −2 a 2 (`psyche_tone`), donde se emite.
+- El suceso dice cómo de bueno o malo es, de −3 a 3 (`psyche_tone`), donde se emite.
 
 **Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
 88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
@@ -35,7 +35,20 @@ boda y el primer oficio (salvo a quien se le pregunta). Darles un suceso cambiar
 - En la ficha: «y otra vez en la familia», un sentimiento fuerte dice siempre por qué (o que se ha ido acumulando), «dando gracias a Dios por el pan del pósito», quien pierde un
   cargo no lo lee como «por su cargo», y no se recuerdan «0 raciones» ni «0 monedas». Son solo palabras: cuatro islas acaban el siglo con el mismo mundo y las mismas mentes.
 - **Deriva del carácter:** en la primera versión, las semillas 2 y 4 de 32 pasaban de 15 puntos de media (16,4 y 15,3); antes, ninguna. Con los arreglos y las reglas ya unidas, 1 de 12 (la 5, con
-  15,9 de amor propio). Las semillas de las pruebas cumplen.
+  15,9 de amor propio). Las semillas de las pruebas cumplen. (Resuelto en la segunda ronda.)
+
+**Segunda ronda: el amor no hace lo mismo a todos.** Un mismo empujón para todos solo podía mover la media de la isla. Ahora cada amor moldea según el temperamento de nacimiento, y en los
+dos sentidos, así que pesa más sin desviarla. Vuelven los pesos que se habían recortado (primer hijo 130 %, boda 140 %).
+- **Primer hijo:** los tranquilos se abren (compasión, apego); los nerviosos temen perderlo (valor, confianza); los ambiciosos encuentran disciplina o pierden ambición por la casa, según qué
+  valor pese más; los orgullosos se vuelven humildes. **Cada hijo siguiente** deja algo más, también cuando solo renueva el recuerdo.
+- **Boda:** confianza y apego para la mayoría; los desconfiados y los independientes se despegan al principio; el amor propio sube solo en los inseguros; los seguros ganan honra y valor.
+- **Los de casa:** el hermano protege o cela, un mayor se ablanda, quien sigue soltero se siente más cerca o de sobra. **Una amistad de tiempos duros y el ascenso o la caída de la pareja** también.
+- **Lo que decide un niño** (`childhood_surprises`) ya se siente: que un hermano cargue con la culpa, que te cuiden, una despedida, un reto; y que te delaten, te dejen solo en cama o no salgan a
+  despedirte es una traición.
+- **Medido en 12 semillas.** El amor es la razón del 43,8 % de los cambios de carácter (29,0 antes de la tarea, 27,5 tras la primera ronda); amor, traición y logros, el 52,9 % (44 en la primera
+  versión). Ninguna media se aparta más de 12,7 puntos (límite 15), en ninguna semilla. Los logros
+  bajan de 11,1 a 9,1 % solo porque hay más cambios por amor: explican los mismos que antes (4 122 por isla, y 4 067 tras la primera ronda).
+- El temperamento que cuenta es el de nacimiento, no el de ahora: si contara el de ahora, un amor inclinaría el siguiente y la isla volvería a desviarse.
 
 **Sabido.** La alegría casi nunca es lo más fuerte que se siente, aunque lo es más que antes. En las partidas nuevas las traiciones son pocas: ascensos, cargos y decisiones compartidas,
 que dan la mayoría, siguen apagados. No hay partida congelada con la capa, así que cambiar sus datos no rompe ninguna. **Siguiente:** las 50 semillas tras la unión.

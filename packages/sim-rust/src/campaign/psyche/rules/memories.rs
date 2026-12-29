@@ -49,6 +49,15 @@ struct RawBend {
     betrayed: bool,
     #[serde(default)]
     first: bool,
+    from: Option<u32>,
+    #[serde(default)]
+    temper: BTreeMap<String, [u8; 2]>,
+    leans: Option<[String; 2]>,
+    alone: Option<bool>,
+    #[serde(default)]
+    hard: bool,
+    #[serde(default)]
+    again: bool,
     bend: BTreeMap<String, i32>,
     proud: Option<RawProud>,
     #[serde(default)]
@@ -115,6 +124,19 @@ pub(in super::super) struct Bend {
     pub(in super::super) betrayed: bool,
     /// Only for the first of the kind that they remember, or for their first child.
     pub(in super::super) first: bool,
+    /// Only from this age.
+    pub(in super::super) from: Option<u32>,
+    /// Only for whoever was born with each of these between its two levels, both included. What
+    /// life has made of them since does not count: two births cannot tip an island one way.
+    pub(in super::super) temper: Vec<(Disposition, [u8; 2])>,
+    /// Only for whoever was born with more of the first than of the second.
+    pub(in super::super) leans: Option<[Disposition; 2]>,
+    /// Only for whoever had nobody then, or only for whoever had.
+    pub(in super::super) alone: Option<bool>,
+    /// Only in a hard time (`Mark::Hard`).
+    pub(in super::super) hard: bool,
+    /// Also when it renews a memory they had, by what it adds to it.
+    pub(in super::super) again: bool,
     pub(in super::super) bend: Pull,
     /// For the proud: this share of `bend`, in percent, and this besides.
     pub(in super::super) proud: Option<(u32, Pull)>,
@@ -195,6 +217,20 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
         }
         Ok((proud.share, pull(&format!("{field}.proud"), proud.bend)?))
     });
+    let side =
+        |name: &String| disposition(name).ok_or(format!("{field}: no disposition is {name}"));
+    let temper = raw.temper.iter().map(|(name, levels)| {
+        if levels[0] > levels[1] {
+            return Err(format!("{field}.temper.{name}: two levels, rising"));
+        }
+        Ok((side(name)?, *levels))
+    });
+    let leans = raw.leans.as_ref().map(|[one, other]| {
+        if one == other {
+            return Err(format!("{field}.leans: two dispositions"));
+        }
+        Ok([side(one)?, side(other)?])
+    });
     Ok(Bend {
         feel: feel.collect::<Result<_, _>>()?,
         blame: candidates(&format!("{field}.blame"), &raw.blame)?,
@@ -203,6 +239,12 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
         before: raw.before,
         betrayed: raw.betrayed,
         first: raw.first,
+        from: raw.from,
+        temper: temper.collect::<Result<_, _>>()?,
+        leans: leans.transpose()?,
+        alone: raw.alone,
+        hard: raw.hard,
+        again: raw.again,
         bend: pull(&format!("{field}.bend"), raw.bend)?,
         proud: proud.transpose()?,
         hardened: pull(&format!("{field}.hardened"), raw.hardened)?,

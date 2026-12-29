@@ -276,6 +276,7 @@ fn a_great_anger_says_what_was_done_to_them() {
         (Rumor, 0, false, "por un robo"),
         (Bond, -1, true, "por su riña"),
         (Choice, -1, true, "por no haberle ayudado"),
+        (Choice, -3, true, "por haberle fallado"),
     ] {
         let mut world = island(1_100);
         let people = neighbours(&world, 0, 2);

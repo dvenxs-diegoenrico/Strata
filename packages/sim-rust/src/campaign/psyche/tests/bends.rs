@@ -91,6 +91,44 @@ fn whom_they_blame_decides_what_changes() {
     );
 }
 
+/// Everyone the rows for a kind of event tell apart: each temper on both sides of the levels they
+/// ask about, with or without a partner, in good times and bad, young and old.
+fn everyone(kind: EventKind) -> Vec<([u8; 12], Then, u32)> {
+    let mut levels: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+    let rows = &super::super::rules::rules().bends.rows;
+    for row in rows.iter().filter(|row| row.kind == Some(kind)) {
+        for &(side, [from, to]) in &row.temper {
+            let known = levels.entry(side as usize).or_default();
+            known.extend([from, from.saturating_sub(1), to, to.saturating_add(1)]);
+        }
+        for side in row.leans.into_iter().flatten() {
+            levels.entry(side as usize).or_default().extend([0, 255]);
+        }
+    }
+    let mut tempers = vec![[128; 12]];
+    for (side, mut known) in levels {
+        known.sort_unstable();
+        known.dedup();
+        tempers = (tempers.iter())
+            .flat_map(|born| {
+                known.iter().map(move |&level| {
+                    let mut born = *born;
+                    born[side] = level;
+                    born
+                })
+            })
+            .collect();
+    }
+    let stood = [(false, false), (false, true), (true, false), (true, true)];
+    let mut all = Vec::new();
+    for born in tempers {
+        for (alone, hard) in stood {
+            all.extend([18, 50].map(|age| (born, Then { alone, hard }, age)));
+        }
+    }
+    all
+}
+
 /// No single memory remakes an adult: of all that can be made of an event, whoever is blamed and
 /// whatever they are like, a memory of 100 moves nothing by more than 25.
 #[test]
@@ -124,24 +162,31 @@ fn no_memory_remakes_an_adult() {
                     if feeling != blow.feel && (entry.thanks || !turned) {
                         continue;
                     }
-                    for (proud, times) in [(false, 1), (true, 1), (false, 3), (true, 3)] {
-                        let kind = entry.kind;
-                        let moved = pulls(&Lesson {
-                            first: true,
-                            kind,
-                            feeling,
-                            blame,
-                            role,
-                            proud,
-                            betrayed: blow.betrays,
-                            times,
-                            age: 18,
-                        });
-                        for (side, pull) in Disposition::ALL.into_iter().zip(moved) {
-                            let moved = pull.abs() * i64::from(plasticity(18)) / 100;
-                            if moved > most.0 {
-                                let told = format!("{kind:?} {feeling:?} {blame:?} {side:?}");
-                                most = (moved, told);
+                    let kind = entry.kind;
+                    for (born, then, age) in &everyone(kind) {
+                        for (proud, times) in [(false, 1), (true, 1), (false, 3), (true, 3)] {
+                            let moved = pulls(&Lesson {
+                                first: true,
+                                kind,
+                                feeling,
+                                blame,
+                                role,
+                                proud,
+                                betrayed: blow.betrays,
+                                times,
+                                age: *age,
+                                born: *born,
+                                then: *then,
+                                again: false,
+                            });
+                            for (side, pull) in Disposition::ALL.into_iter().zip(moved) {
+                                let moved = pull.abs() * i64::from(plasticity(*age)) / 100;
+                                if moved > most.0 {
+                                    let told = format!(
+                                        "{kind:?} {role:?} {feeling:?} {blame:?} {side:?} {born:?}"
+                                    );
+                                    most = (moved, told);
+                                }
                             }
                         }
                     }
@@ -153,21 +198,21 @@ fn no_memory_remakes_an_adult() {
     assert!(most.0 <= 2_500, "{most:?}");
 }
 
-/// Whoever is chosen thinks the better of themselves: with a rise of their own, what gives back the
-/// self-esteem that hunger and falls take. Their homes are glad, and no surer for it.
+/// Whoever is unsure and is chosen thinks the better of themselves: with a rise of their own, what
+/// gives back the self-esteem that hunger and falls take. The sure had no need of it.
 #[test]
-fn a_wedding_makes_those_who_marry_surer_of_themselves() {
+fn a_wedding_makes_the_unsure_surer_of_themselves() {
     let mut world = island(1_100);
     let people = neighbours(&world, 0, 2);
-    let mate = housemate(&world, people[0]);
-    for person in [people[0], people[1], mate] {
+    for (&person, level) in people.iter().zip([100, 150]) {
         aged(&mut world, person, 30);
+        campaign(&mut world).psyche.minds[person].born[Disposition::SelfEsteem as usize] = level;
     }
     tell(&mut world, EventKind::Marriage, 0, &people);
     day_ends(&mut world);
     let more = |person| i32::from(is(&world, person, Disposition::SelfEsteem)) - 128;
-    assert_eq!([people[0], people[1], mate].map(more), [13, 13, 0]);
-    assert!(!mind(&world, mate).memories.is_empty());
+    assert!(more(people[0]) >= 13);
+    assert_eq!(more(people[1]), 0);
 }
 
 /// The third of a kind is survived, and gives back the courage the first two took: no more.

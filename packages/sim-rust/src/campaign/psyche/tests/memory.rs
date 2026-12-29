@@ -42,6 +42,7 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
             role: Role::Subject,
             tone: 0,
         },
+        then: Then::default(),
     }
 }
 

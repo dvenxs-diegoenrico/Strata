@@ -173,6 +173,37 @@ pub struct Memory {
     /// The last day it hurt again, if it is a wound that has.
     reopened: Option<u32>,
     latest: Latest,
+    then: Then,
+}
+
+impl Memory {
+    #[cfg(test)]
+    pub(super) fn is_betrayal(&self) -> bool {
+        self.dear.is_some()
+    }
+}
+
+impl Campaign {
+    /// Leaves these people with nothing felt nor remembered, and what has happened judged.
+    #[cfg(test)]
+    pub(super) fn psyche_forget(&mut self, people: &[usize]) {
+        for &person in people {
+            let mind = &mut self.psyche.minds[person];
+            mind.feelings = [0; 10];
+            mind.memories.clear();
+            self.lives[person].traits[4] = 50;
+        }
+        self.psyche.seen = self.events.len();
+    }
+}
+
+/// How someone stood when what they remember came: it says how it bent them (`character.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Then {
+    /// They had no partner.
+    alone: bool,
+    /// They were hungry, ill or in mourning.
+    hard: bool,
 }
 
 /// The last time what someone remembers befell them, which is the first when it never came back.

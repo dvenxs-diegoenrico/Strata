@@ -77,24 +77,24 @@ impl Campaign {
         }
     }
 
-    /// Keeps a judgement strong enough to be remembered, and says whether it is news to them: one
-    /// that finds no room is, too, and leaves its mark on them all the same. Another of the same
+    /// Keeps a judgement strong enough to be remembered, and says what it weighs in them and whether
+    /// it only renewed what they remembered; one that finds no room leaves its mark all the same. Another of the same
     /// kind and feeling renews the memory there is, unless one of them is laid at someone's door and
     /// the other is not, or at someone else's, or stands apart. It keeps the event it began with, and
     /// the latest that was theirs to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
         judgement: &Appraised,
-        role: Role,
+        (role, then): (Role, Then),
         own: bool,
         age: impl Fn() -> u32,
-    ) -> bool {
+    ) -> Option<(u32, bool)> {
         let tuning = &rules().memory;
         let weight = judgement.weight;
         let more = u32::from(weight) * tuning.again_percent / 100;
         if more == 0 && weight < tuning.keep_from {
             // Most of a town's news: too little to renew a memory or to be one.
-            return false;
+            return None;
         }
         // What marks a child is for life; and at any age, what the data says is.
         let for_life = |weight: u8, age: &dyn Fn() -> u32| {
@@ -131,10 +131,10 @@ impl Campaign {
             memory.formative |= for_life(memory.weight, &age);
             mind.make_room();
             mind.tally();
-            return false;
+            return Some((more, true));
         }
         if weight < tuning.keep_from {
-            return false;
+            return None;
         }
         if memories.len() >= tuning.most {
             let faint = (0..memories.len())
@@ -142,7 +142,7 @@ impl Campaign {
                 .min_by_key(|&i| memories[i].weight);
             match faint.filter(|&i| memories[i].weight < weight) {
                 Some(faint) => memories.remove(faint),
-                None => return true,
+                None => return Some((weight.into(), false)),
             };
         }
         memories.push(Memory {
@@ -159,10 +159,11 @@ impl Campaign {
             kind,
             reopened: None,
             latest,
+            then,
         });
         mind.make_room();
         mind.tally();
-        true
+        Some((weight.into(), false))
     }
 
     /// Whoever is blamed or thanked by name is thought the worse or the better of.

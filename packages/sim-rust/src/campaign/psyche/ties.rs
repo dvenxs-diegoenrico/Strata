@@ -91,6 +91,22 @@ impl Campaign {
         })
     }
 
+    fn is_hard_for(&self, person: usize) -> bool {
+        let life = &self.lives[person];
+        let grief = self.psyche.minds[person].feelings[Feeling::Grief as usize];
+        life.hunger >= rules().appraisal.hard_hunger
+            || life.condition.is_some()
+            || grief >= rules().appraisal.hard_grief
+    }
+
+    /// How someone stands when something befalls them. Before they judge it.
+    pub(super) fn stood(&self, world: &World, person: usize) -> Then {
+        Then {
+            alone: world.people[person].partner.is_none(),
+            hard: self.is_hard_for(person),
+        }
+    }
+
     /// Whether an event is that to a person: their first child, a step of their trade.
     fn is_marked(&self, person: usize, event: usize, mark: Mark) -> bool {
         let event = &self.events[event];
@@ -100,12 +116,7 @@ impl Campaign {
                 .children
                 .first()
                 .is_some_and(|child| event.actors.last() == Some(child)),
-            Mark::Hard => {
-                let grief = self.psyche.minds[person].feelings[Feeling::Grief as usize];
-                life.hunger >= rules().appraisal.hard_hunger
-                    || life.condition.is_some()
-                    || grief >= rules().appraisal.hard_grief
-            }
+            Mark::Hard => self.is_hard_for(person),
             Mark::Chosen => event
                 .cause
                 .is_some_and(|cause| self.psyche.tones.get(&cause) == Some(&PASSED_OVER)),

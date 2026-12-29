@@ -12,6 +12,7 @@ mod sight;
 mod strain;
 mod weights;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
+pub(super) use memories::Bend;
 pub(super) use sight::{About, Lines, Sight};
 pub(super) use strain::{Level, Tilts};
 pub(super) use weights::{Mark, Weighing};

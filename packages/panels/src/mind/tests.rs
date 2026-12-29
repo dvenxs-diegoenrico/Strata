@@ -16,11 +16,12 @@ const ON: CampaignOptions = CampaignOptions {
 const LINE: usize = 44;
 const WORD: usize = 18;
 
-/// An island forty years old: lives with a past, and people who died.
+/// An island forty years old: lives with a past, and people who died. Of this seed, for on others
+/// (7) nobody happens to be under strain that day, and the tab has to show someone who is.
 fn island() -> &'static World {
     static ISLAND: OnceLock<World> = OnceLock::new();
     ISLAND.get_or_init(|| {
-        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, ON);
+        let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, ON);
         for _ in 0..40 * 336 {
             world.advance_day();
         }
@@ -98,7 +99,7 @@ fn headings(items: &[Item]) -> Vec<&str> {
 #[test]
 fn the_mind_tab_exists_only_with_the_layer() {
     let sheets = [CampaignOptions::GAME, ON].map(|options| {
-        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, options);
         world.advance_day();
         let id = world.villager(0, None).unwrap();
         assert!(View::new(Kind::Life, 0).sheet(&world).tabs.is_empty());

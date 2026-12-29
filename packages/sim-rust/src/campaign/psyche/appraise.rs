@@ -1,7 +1,7 @@
 //! Appraisal: at the end of a day each person judges the events that reached them (`reach.rs`),
 //! by who they were in them, how used to it they are, and whom they hold answerable. The judgement,
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
-use super::character::Turn;
+use super::character::{Lesson, Turn};
 use super::reach::{Reached, Role};
 use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS, USED};
 use super::ties::Tie;
@@ -107,14 +107,29 @@ impl Campaign {
         // Asked only of what is remembered: most of a town's news is not.
         let month = self.day / DAYS_PER_MONTH;
         let age = || world.people[person].age(month);
+        let then = self.stood(world, person);
         let before = self.psyche.minds[person].character;
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
         let first = self.psyche.minds[person].is_first(entry.kind, judgement);
-        let news = self.remember(judgement, role, entry.is_own_news(role), age);
+        let left = self.remember(judgement, (role, then), entry.is_own_news(role), age);
         let mind = &mut self.psyche.minds[person];
-        if news {
-            mind.bend(entry.kind, role, judgement, (times, first), age());
+        if let Some((weight, again)) = left {
+            let lesson = Lesson {
+                kind: entry.kind,
+                feeling: judgement.feeling,
+                blame: judgement.blame,
+                role,
+                proud: mind.is_proud(),
+                betrayed: judgement.dear.is_some(),
+                first,
+                times,
+                age: age(),
+                born: mind.born,
+                then,
+                again,
+            };
+            mind.bend(&lesson, weight);
         }
         if mind.character != before {
             mind.mark(person, judgement.event, turns);
