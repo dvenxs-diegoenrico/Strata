@@ -93,9 +93,11 @@ fn the_player_is_tempted_as_often_as_anyone() {
         let id = follow_young(&mut held);
         follow_young(&mut alone);
         alone.delegate(id, MomentKind::Temptation, true).unwrap();
-        // Neither marries, so nothing else tells the two worlds apart.
+        // Matches and visits are left to character, so nothing else tells the two worlds apart.
         for world in [&mut held, &mut alone] {
-            world.delegate(id, MomentKind::Match, true).unwrap();
+            for kind in [MomentKind::Match, MomentKind::Visit] {
+                world.delegate(id, kind, true).unwrap();
+            }
         }
         for day in 0..60 * DAYS {
             if !held.alive(id) {

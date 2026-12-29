@@ -8,6 +8,11 @@ const ON: CampaignOptions = CampaignOptions {
     ..CampaignOptions::GAME
 };
 
+const OFF: CampaignOptions = CampaignOptions {
+    holdings: false,
+    ..CampaignOptions::GAME
+};
+
 fn start(seed: u32, options: CampaignOptions) -> World {
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
 }
@@ -45,9 +50,9 @@ fn homes(world: &World, town: usize) -> Vec<usize> {
 }
 
 #[test]
-fn it_is_off_in_the_game_and_leaves_no_trace() {
-    const { assert!(!CampaignOptions::GAME.holdings && !CampaignOptions::ALL.holdings) };
-    let world = live(start(42, CampaignOptions::GAME), 30);
+fn it_is_on_in_the_game_and_leaves_no_trace_without_it() {
+    const { assert!(CampaignOptions::GAME.holdings && CampaignOptions::ALL.holdings) };
+    let world = live(start(42, OFF), 30);
     let campaign = world.campaign().unwrap();
     assert!(!campaign.holdings_enabled() && campaign.holdings().is_empty());
     assert!(!campaign.events().any(|e| e.kind == EventKind::Holding));
@@ -115,7 +120,7 @@ fn parts_always_add_up() {
 
 #[test]
 fn the_founding_dice_touch_no_other_stream() {
-    let (on, off) = (start(9, ON), start(9, CampaignOptions::GAME));
+    let (on, off) = (start(9, ON), start(9, OFF));
     let (a, b) = (on.campaign().unwrap(), off.campaign().unwrap());
     assert_eq!(a.total_coins(), b.total_coins());
     for (id, person) in off.people() {

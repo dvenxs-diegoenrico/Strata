@@ -269,8 +269,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   shares give exactly what the game gave before), and a named resident heads each of them and the treasury. Overworked fields tire
   (`field_rest`); extra public hands are paid monthly or forced, which costs unrest and legitimacy. What an area gives is multiplied by its
   holder's effect (`post_permille`): the ruler and the panels only get `PostCandidate::said`, never a number. Resident rulers decide once a
-  month, a player's order leaves the town alone for a year. No dice. **`hands` is on in the game and in `all`** since
-  2026-12-28 (with `goods`, by the user's decision); **`posts` is off in both** and the game starts with it under `--gobierno`. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
+  month, a player's order leaves the town alone for a year. No dice. **Both are on in the game and in `all`**, `hands` since
+  2026-12-28 (with `goods`) and `posts` since 2026-12-29 (with `holdings`), by the user's decision: from then on a change to their rules or data
+  needs its own flag or version, or saved games replay differently. The page is `packages/panels/src/rule.rs`; `strata-report --hands --posts` prints who heads what.
 - Promotions (`campaign/careers/promotions.rs`, `data/world/promotions.json`, option `promotions`, second flag word, bit 6, needs
   careers): a free seat is given by whoever ranks highest in that trade and town (the same senior the sponsor gate asks), who adds to
   each candidate's merit (skill + recent study) what they think of them: opinion or first impression (likeness of values), kin, fear of
@@ -359,8 +360,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   A household buys what it will use first and invests with what is left (`choices.rs`). Property counts as wealth for the levy, unrest and the council, but no
   levy on it takes a household's month of bread (`beyond_bread`). An order leaves buying and selling to the player for a year (`minded`).
   Panel `packages/panels/src/holding.rs`; `apps/bevy/src/deeds.rs` opens it with a click on the island and `N` colors the land by owner (paint,
-  never meshes). `strata-report --holdings` prints it (`reports/holdings.rs`). **Off in the game and out of `all`** until the user decides
-  (PROGRESS, 2026-12-29: fewer protests and wars, families last as asked, some 24 more hunger deaths an island in a century, 28 % more time); the game starts with it under `--propiedad`. Laws, boats, wills and workshops as property are later parts of
+  never meshes). `strata-report --holdings` prints it (`reports/holdings.rs`). **On in the game and in `all`** since
+  2026-12-29, by the user's decision with `posts` (PROGRESS: fewer protests, families last, some 90 more hunger deaths an island in a century): from then on
+  a change to its rules or to `holdings.json` needs its own flag or version, or saved games replay differently. Laws, boats, wills and workshops as property are later parts of
   `docs/superpowers/specs/2026-12-27-property-design.md`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is

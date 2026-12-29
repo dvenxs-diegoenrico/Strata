@@ -37,7 +37,7 @@ fn a_save_remembers_goods() {
         let loaded = replay::restore(&replay::encode(&world)).unwrap();
         let campaign = loaded.campaign().unwrap();
         assert!(campaign.goods_enabled() && campaign.hands_enabled());
-        assert!(!campaign.posts_enabled());
+        assert_eq!(campaign.posts_enabled(), GOODS.posts);
         assert_eq!(loaded.end_month(), world.end_month());
         assert_eq!(replay::state_digest(&loaded), replay::state_digest(&world));
     }
@@ -98,6 +98,7 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                 let mut world = start(seed, GOODS);
                 let mut reached = vec![None; world.town_count()];
                 let mut before = vec![GoodsStep::Home; world.town_count()];
+                let mut deserted = vec![false; world.town_count()];
                 let mut changes = 0;
                 for month in 0..1_200 {
                     live(&mut world, MONTH);
@@ -115,12 +116,15 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                                 assert!(held.contains(&"craft.iron_tools"));
                             }
                         }
-                        if step > before[town] {
+                        // An abandoned town goes back without news, and whoever settles it again starts at
+                        // the step its techniques allow, also without news.
+                        let empty = world.towns()[town].population == 0;
+                        let settled_again = deserted[town] && !empty;
+                        if step > before[town] && !settled_again {
                             assert!(step as u8 == before[town] as u8 + 1, "one step at a time");
                         }
-                        // An abandoned town goes back without news.
-                        let empty = world.towns()[town].population == 0;
-                        changes += usize::from(step != before[town] && !empty);
+                        changes += usize::from(step != before[town] && !empty && !settled_again);
+                        deserted[town] = empty;
                         before[town] = step;
                         if step == GoodsStep::Workshops {
                             reached[town].get_or_insert(month);

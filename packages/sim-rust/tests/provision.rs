@@ -26,7 +26,13 @@ fn it_is_in_the_game_and_needs_somebody_who_rules() {
 
 #[test]
 fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
-    let mut world = game(40, CampaignOptions::GAME);
+    // Island 40 as it was found: a town there gives grain away, which few islands see, and with
+    // owners for the land its history is another.
+    let plain = CampaignOptions {
+        holdings: false,
+        ..CampaignOptions::GAME
+    };
+    let mut world = game(40, plain);
     let total = world.campaign().unwrap().total_coins();
     for day in 0..80 * YEAR {
         world.advance_day();

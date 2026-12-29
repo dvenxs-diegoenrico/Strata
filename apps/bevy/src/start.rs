@@ -1,10 +1,10 @@
 //! What the game is started with: the words of the command line or, in a browser, those the page
-//! writes in its canvas (`<canvas id="strata" data-opciones="--mente --gobierno">`).
+//! writes in its canvas (`<canvas id="strata" data-opciones="--mente">`).
 
 /// The start flags a page may ask for. The rest of the command line is for captures, which a
 /// browser cannot save.
 #[cfg(any(target_arch = "wasm32", test))]
-const PAGE_FLAGS: [&str; 3] = ["--decisiones", "--gobierno", "--mente"];
+const PAGE_FLAGS: [&str; 2] = ["--decisiones", "--mente"];
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn arguments() -> Vec<String> {
@@ -42,6 +42,6 @@ mod tests {
             ["--decisiones", "--mente"]
         );
         // A capture stops the game, and a word nobody knows would too.
-        assert_eq!(page_flags("--captura a.png --gobierno"), ["--gobierno"]);
+        assert_eq!(page_flags("--captura a.png --mente"), ["--mente"]);
     }
 }

@@ -54,7 +54,8 @@ fn districts_are_out_of_the_game_and_need_charters() {
 #[test]
 fn no_town_makes_war_inside_its_district_and_only_mother_towns_declare() {
     let mut declared = 0;
-    for seed in [3, 42] {
+    // Few wars are left once fields have owners: island 7 has some every century.
+    for seed in [3, 42, 7] {
         let world = game(seed, 100, ON);
         let campaign = world.campaign().unwrap();
         assert!(

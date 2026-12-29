@@ -543,6 +543,8 @@ impl CampaignOptions {
         promotions: true,
         childhood: true,
         childhood_surprises: true,
+        holdings: true,
+        posts: true,
         ties: true,
         codes: true,
         ..Self::NONE

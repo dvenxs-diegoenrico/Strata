@@ -89,6 +89,8 @@ fn centuries() -> &'static [Century] {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        posts: false,
+        holdings: false,
         ties: false,
         ..CampaignOptions::ALL
     };

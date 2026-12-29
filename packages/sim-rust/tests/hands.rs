@@ -13,6 +13,8 @@ const YEAR: u32 = 336;
 /// same word of a save.
 const PLAIN: CampaignOptions = CampaignOptions {
     hands: false,
+    posts: false,
+    holdings: false,
     goods: false,
     choices: false,
     surprises: false,
@@ -55,9 +57,9 @@ fn resealed(bytes: &[u8], change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
 }
 
 #[test]
-fn hands_are_on_in_the_game_and_posts_are_not() {
-    const { assert!(CampaignOptions::GAME.hands && !CampaignOptions::GAME.posts) };
-    const { assert!(CampaignOptions::ALL.hands && !CampaignOptions::ALL.posts) };
+fn hands_and_posts_are_on_in_the_game() {
+    const { assert!(CampaignOptions::GAME.hands && CampaignOptions::GAME.posts) };
+    const { assert!(CampaignOptions::ALL.hands && CampaignOptions::ALL.posts) };
 }
 
 #[test]

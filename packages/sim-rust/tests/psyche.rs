@@ -36,6 +36,8 @@ const TEMPER: u32 = 1 << 13;
 const PROVISION: u32 = 1 << 11;
 /// What every new game carries in that word.
 const GAME: u32 = NECESSITY
+    | HOLDINGS
+    | POSTS
     | HANDS
     | GOODS
     | DRIVE

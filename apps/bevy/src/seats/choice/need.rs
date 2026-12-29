@@ -19,6 +19,13 @@ fn at_work(seen: &Seen, change: impl FnOnce(Actor) -> Actor) -> Set {
     let Some(n) = set.actors.iter().position(|actor| actor.id == seen.id) else {
         return set;
     };
+    // Whoever only passes by comes from beyond the picture and leaves it: a card shows all it has.
+    let near = |at: Point| at[0].abs() < 0.16;
+    let me = set.actors[n].id;
+    set.actors.retain(|other| {
+        other.id == me || other.path.is_none_or(|(to, _)| near(other.at) && near(to))
+    });
+    let n = set.actors.iter().position(|a| a.id == me).unwrap_or(0);
     let before = set.actors[n].at;
     let me = change(set.actors[n]);
     set.actors[n] = me;

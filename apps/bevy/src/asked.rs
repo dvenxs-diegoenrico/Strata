@@ -12,7 +12,8 @@ use crate::sim::{first_adult, Sim};
 
 const MONTH: u32 = 28;
 const YEARS: u32 = 60;
-const ISLANDS: u32 = 6;
+/// Risings are rare since fields have owners: six islands may pass without one.
+const ISLANDS: u32 = 12;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ask {

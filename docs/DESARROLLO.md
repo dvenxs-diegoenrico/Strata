@@ -11,11 +11,9 @@ cargo strata pruebas
 | Comando | Qué hace |
 | --- | --- |
 | `cargo strata jugar` | Abre el juego en Bevy (3D, estilo de la Biblia de arte v2). La vida que sigues está en tus manos: planeas cada año y te pregunta si roba, si se casa, qué oficio toma a los 16, quién asciende en él, qué responde si sospechan de ella, si esconde el gravamen, si ayuda a un vecino, si se marcha y de qué lado está en un alzamiento; el menú deja empezar con una persona adulta, con alguien joven o al nacer, y en el panel Vida «Nacer en otra casa» empieza otra desde la cuna; de niño, qué hace si un padre enferma, si le culpan de lo de un hermano, si le retan, si se burlan o si se va un amigo (capas `choices`, `promotions`, `surprises`, `childhood` y `childhood_surprises`). Ya no hace falta `--decisiones`: se acepta y no cambia nada. |
-| `cargo strata jugar -- --gobierno` | Lo mismo, y en «Quién lleva qué» (panel Gobierno) nombras además a quien está al frente de cada cargo (capa `posts`, en pruebas). |
 | `cargo strata jugar -- --carreras` | Lo mismo, y la gente sigue también los oficios de la tierra y los cargos del pueblo (capas `land` y `offices`, apagadas en las partidas normales): pastores, mineros, jueces, soldados... En una captura: `--carreras --captura x.png --dias 700 --panel vida --escena cargo --sigue Judicatura`. |
-| `cargo strata jugar -- --propiedad` | Lo mismo, y cada campo y cada casa tiene dueño: se compra, se vende, se alquila y se hereda (capa `holdings`, en pruebas; se suma a las otras). |
 | `cargo strata jugar -- --mente` | Lo mismo, y todos tienen vida interior: la ficha de la vida que sigues (`V`) gana la pestaña «Mente», con lo que siente y por qué, su carga, su carácter y lo que recuerda; las líneas con `›` abren el suceso (capa `psyche`, en pruebas; se suma a las otras). En una captura: `--mente --captura x.png --dias 13440 --panel mente`, o `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` y `mente:dilema` para elegir a quién. |
-| `<canvas id="strata" data-opciones="--mente --gobierno">` | Lo mismo en el navegador: la página dice con qué empieza (solo `--gobierno` y `--mente`; `--decisiones` ya no cambia nada) |
+| `<canvas id="strata" data-opciones="--mente">` | Lo mismo en el navegador: la página dice con qué empieza (solo `--mente`; `--decisiones` ya no cambia nada) |
 | `cargo strata pruebas` | Ejecuta las pruebas del workspace Rust. |
 | `cargo strata simular --seed 42 --years 100 --houses` | Ejecuta una campaña sin gráficos y muestra sus casas. |
 | `cargo strata web` | Escribe la versión para navegador (WebGPU) en `dist/strata-web`. |
@@ -45,7 +43,7 @@ Los comandos de empaquetado aceptan una carpeta de salida. Windows acepta ademá
 Quién trabaja en qué y quién está al frente de cada cargo, por pueblo: `cargo run --release -p strata-sim --bin strata-report -- --juego --hands --posts`.
 
 De quién es cada campo y cada casa, quién vive de alquiler, la mayor hacienda con su historia y cuántas familias siguen arriba 25 años después:
-`cargo run --release -p strata-sim --bin strata-report -- --juego --holdings`. En el juego, con `--propiedad`, `N` pinta la tierra por dueños y un clic en una casa o en un campo abre su página;
+`cargo run --release -p strata-sim --bin strata-report -- --juego --holdings`. En el juego `N` pinta la tierra por dueños y un clic en una casa o en un campo abre su página;
 en una captura: `--duenos si`, `--panel hacienda` o `--panel campo`.
 
 Quién muele, hornea y hace cerveza, desde qué año, y cuánto gastan las casas en ello: `cargo run --release -p strata-sim --bin strata-report -- --juego --goods`.

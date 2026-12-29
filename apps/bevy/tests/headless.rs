@@ -1285,25 +1285,22 @@ fn the_menu_offers_how_a_life_begins() {
     assert!(app.world().resource::<Game>().title.births);
 }
 
+/// A game saved before people headed the posts goes on without them; the next new one has them.
 #[test]
-fn gobierno_turns_on_posts() {
-    let govern = Extras {
-        govern: true,
-        ..default()
+fn a_game_of_before_the_posts_keeps_its_own_rules() {
+    let on = |sim: &Sim| sim.world().campaign().unwrap().posts_enabled();
+    let mut sim = Sim::new(42);
+    assert!(on(&sim));
+    let before = CampaignOptions {
+        posts: false,
+        ..CampaignOptions::GAME
     };
-    let mut sim = Sim::with(42, govern);
-    let on = |sim: &Sim| {
-        let campaign = sim.world().campaign().unwrap();
-        (campaign.hands_enabled(), campaign.posts_enabled())
-    };
-    assert_eq!(on(&sim), (true, true));
-    let plain = Sim::new(3);
-    assert_eq!(on(&plain), (true, false));
-    let saved = strata_sim::replay::encode(plain.world());
+    let plain = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, before);
+    let saved = strata_sim::replay::encode(&plain);
     sim.replace(strata_sim::replay::restore(&saved).unwrap());
-    assert_eq!(on(&sim), (true, false), "a loaded game keeps its own");
+    assert!(!on(&sim), "a loaded game keeps its own");
     sim.start(8, Difficulty::Gentle);
-    assert_eq!(on(&sim), (true, true), "a new one has them again");
+    assert!(on(&sim), "a new one has them again");
 }
 
 #[test]
@@ -1489,7 +1486,6 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
 fn the_map_by_owner_adds_no_meshes() {
     let mut app = app_with(StrataPlugin {
         seed: 42,
-        property: true,
         ..default()
     });
     app.world_mut().resource_mut::<SimClock>().set_speed(0);

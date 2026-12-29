@@ -9,6 +9,11 @@ const ON: CampaignOptions = CampaignOptions {
     ..CampaignOptions::GAME
 };
 
+const OFF: CampaignOptions = CampaignOptions {
+    holdings: false,
+    ..CampaignOptions::GAME
+};
+
 fn start(seed: u32, options: CampaignOptions) -> World {
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
 }
@@ -145,7 +150,7 @@ fn every_household_has_exactly_one_roof_4() {
 
 #[test]
 fn without_the_layer_houses_are_as_before() {
-    let mut world = start(1, CampaignOptions::GAME);
+    let mut world = start(1, OFF);
     for _ in 0..336 {
         world.advance_day();
     }

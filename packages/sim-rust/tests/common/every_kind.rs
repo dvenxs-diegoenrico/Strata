@@ -22,8 +22,10 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         ties: true,
         era_steps: false,
+        holdings: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

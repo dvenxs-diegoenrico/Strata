@@ -13,6 +13,8 @@ const LEGACY: CampaignOptions = CampaignOptions {
     later_eras: false,
     goods: false,
     hands: false,
+    posts: false,
+    holdings: false,
     letters: false,
     politics: false,
     learned_health: false,

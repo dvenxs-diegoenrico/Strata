@@ -152,11 +152,20 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, goods, drive, era steps, provision, temper and ties, on in every new
-    // game, its bits 0, 1, 4, 9, 10, 11, 13 and 14.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper and ties, on in every new
+    // game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 and 14.
     const AT: usize = 56;
-    const FLAGS: u32 =
-        1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 7 | 1 << 4 | 1 << 1 | 1;
+    const FLAGS: u32 = 1 << 14
+        | 1 << 13
+        | 1 << 11
+        | 1 << 10
+        | 1 << 9
+        | 1 << 7
+        | 1 << 4
+        | 1 << 3
+        | 1 << 2
+        | 1 << 1
+        | 1;
     let with_flags = |flags: u32| {
         let mut data = bytes[..bytes.len() - 8].to_vec();
         data[AT..AT + 4].copy_from_slice(&flags.to_le_bytes());
@@ -342,8 +351,10 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         drive: false,
         goods: false,
         hands: false,
+        posts: false,
         ties: false,
         era_steps: false,
+        holdings: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -384,8 +395,10 @@ fn answer_everything(seed: u32, town: usize) -> [u32; MomentKind::ALL.len()] {
         provision: false,
         goods: false,
         hands: false,
+        posts: false,
         ties: true,
         era_steps: false,
+        holdings: false,
         ..ON
     };
     let young = |world: &World| match town {

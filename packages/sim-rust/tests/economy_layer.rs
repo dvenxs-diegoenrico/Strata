@@ -10,6 +10,8 @@ fn run(economy: bool) -> World {
         // Goods bring the economy and discoveries with them.
         goods: false,
         hands: false,
+        posts: false,
+        holdings: false,
         traits: false,
         era_rules: false,
         discoveries: false,

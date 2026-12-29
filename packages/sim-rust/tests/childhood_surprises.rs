@@ -120,7 +120,8 @@ fn answer_everything(seed: u32, years: u32) -> [u32; MomentKind::YOUNG.len()] {
 
 #[test]
 fn childhoods_asked_about_everything_replay_and_keep_the_coin() {
-    let lived = [1, 2, 3, 4].map(|seed| std::thread::spawn(move || answer_everything(seed, 12)));
+    let lived = [1, 2, 3, 4, 5, 6, 7, 8]
+        .map(|seed| std::thread::spawn(move || answer_everything(seed, 12)));
     let mut asked = [0; MomentKind::YOUNG.len()];
     for island in lived {
         for (sum, one) in asked.iter_mut().zip(island.join().unwrap()) {

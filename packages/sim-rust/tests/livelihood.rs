@@ -7,6 +7,7 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const OFF: CampaignOptions = CampaignOptions {
     building: false,
+    holdings: false,
     husbandry: false,
     wounds: false,
     ..CampaignOptions::GAME

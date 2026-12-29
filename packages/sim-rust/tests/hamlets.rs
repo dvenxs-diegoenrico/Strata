@@ -112,6 +112,8 @@ fn a_hamlets_founders_build_their_houses_there() {
     // (`tests/empty_hamlets.rs`).
     let kept = CampaignOptions {
         empty_hamlets: false,
+        // Whose houses they are decides it where houses have owners (`holdings/homes.rs`).
+        holdings: false,
         ..ON
     };
     let world = game(42, 100, kept);

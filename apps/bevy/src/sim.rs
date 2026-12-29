@@ -19,25 +19,19 @@ pub const FOUNDERS: u32 = 1_100;
 /// Rules on trial that a new game can add to the ones every game has.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Extras {
-    /// People head each post of a town (`--gobierno`).
-    pub govern: bool,
     /// Everyone has an inner life, and the sheet of the followed one a page for it (`--mente`).
     pub mind: bool,
     /// People also follow the ladders of the land and of the posts of a town (`--carreras`).
     pub careers: bool,
-    /// Every field and house has an owner (`--propiedad`).
-    pub property: bool,
 }
 
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
 fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
-        posts: extras.govern,
         psyche: extras.mind,
         land: extras.careers,
         offices: extras.careers,
-        holdings: extras.property || CampaignOptions::GAME.holdings,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
@@ -290,19 +284,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_game_shares_hands_and_makes_goods() {
-        for govern in [false, true] {
-            let sim = Sim::with(
-                7,
-                Extras {
-                    govern,
-                    ..default()
-                },
-            );
-            let campaign = sim.world().campaign().unwrap();
-            assert!(campaign.goods_enabled() && campaign.hands_enabled());
-            assert_eq!(campaign.posts_enabled(), govern);
-        }
+    fn every_game_shares_hands_names_people_and_has_owners() {
+        let sim = Sim::new(7);
+        let campaign = sim.world().campaign().unwrap();
+        assert!(campaign.goods_enabled() && campaign.hands_enabled());
+        assert!(campaign.posts_enabled() && campaign.holdings_enabled());
     }
 
     #[test]

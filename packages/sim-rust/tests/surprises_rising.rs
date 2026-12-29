@@ -15,6 +15,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     drive: false,
     goods: false,
     hands: false,
+    posts: false,
     ties: false,
     era_steps: false,
     // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
@@ -23,6 +24,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
+    holdings: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

@@ -136,6 +136,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             promotions: false,
             childhood: false,
             childhood_surprises: false,
+            posts: false,
+            holdings: false,
             ties: false,
             ..CampaignOptions::GAME
         },
@@ -192,6 +194,8 @@ fn older_saves_still_load_but_cannot_be_checked() {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        posts: false,
+        holdings: false,
         ties: false,
         ..CampaignOptions::GAME
     };

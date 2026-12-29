@@ -191,7 +191,7 @@ encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el cat
 dueño (una persona, varias, un pueblo o todos). Quien trabaja lo de otro deja un cuarto del jornal; la tierra se cansa y descansa; las casas se habitan, se
 alquilan, se prestan a la familia o se caen vacías; se compra, se vende, se construye y se hereda, y la tierra cuenta como riqueza para el gravamen, el
 descontento y el concejo. En el juego: panel «Propiedad» desde la vida, clic en una casa o un campo de la isla, y `N` pinta la tierra por dueños.
-**Apagada en el juego y fuera de `all`**; el juego empieza con ella con `--propiedad`. Falta que Diego decida.
+**Encendida en el juego y en `all`** desde el 2026-12-29 (ver al final de esta entrada).
 
 **Medido** con 100 años por isla, `all` frente a `all,holdings`. Las semillas 1-48 sirvieron para elegir; las 97-144 no se miraron hasta el final:
 
@@ -227,6 +227,44 @@ Queda: quien se aloja con una familia que se muda cuenta en la casa vieja hasta 
 
 **Decisiones.** Sin avisos ni preguntas al jugador por ofertas o atrasos: si no da órdenes, su casa sigue su carácter; una orden la deja en sus manos un año. No hay orden de
 «dejar descansar» un campo. Un campo vale 8 meses de lo que da a su dueño y una casa 4: la isla tiene unos dos meses y medio de ingresos en moneda, y más caro nadie compra.
+
+**Encendida, y con ella los cargos** (`posts`: una persona con nombre al frente de cada área del pueblo), por decisión de Diego: «Judge by fun, turn it all on». Ya no hacen falta
+`--propiedad` ni `--gobierno`; una partida guardada conserva sus reglas. Medido otra vez sobre las reglas de hoy, con amistades (`ties`), en las mismas 48 islas de 100 años:
+
+| Media por isla | Sin las dos | Con las dos | Diferencia (± 2 errores) |
+|---|---|---|---|
+| Población a los 100 años | 2 847 | 2 760 | −88 ± 62 |
+| Muertes sin grano en el pueblo | 5 | 9 | +5 ± 8 |
+| Muertes sin poder pagar el pan | 255 | 344 | +90 ± 32 |
+| Motines / protestas / guerras | 7 / 49 / 5 | 10 / 37 / 4 | +3 ± 2 / −12 ± 10 / −1 ± 1 |
+| Gobernantes depuestos | 4 | 4 | −0,5 ± 1,7 |
+| Riqueza de un hogar común | 1 691 | 1 791 | +100 ± 195 |
+| Parte de la décima más rica | 37 % | 48 % | +11 ± 2 |
+| Robos | 6 643 | 8 203 | +1 560 ± 307 |
+| Impagos | 10 820 | 14 617 | +3 798 ± 783 |
+
+Acaban en continuidad 41 islas de 48 (sin las dos, 44); en motines sin fin 4 (1) y en guerra civil 3 (3). Partida congelada: `game_posts.save`.
+
+- **Lo que cuesta**: unas 90 muertes más por isla y siglo de quien no puede pagar el pan, un tercio más que antes. El pan está y falta la moneda; lo más probable es que se
+  quede en renta y en compras de tierra, pero no está medido. Es lo primero que mejorar en la parte siguiente. Un siglo tarda además cerca de un 40 % más en calcularse, y cargar una partida, lo mismo.
+- **El segundo siglo** (islas 1, 4, 5, 7, 8 y 10, 200 años): casi todas acaban como antes, con unas 2 900 personas y en la última era. Las islas pobres quedan algo peor: la 4 acaba con
+  1 826 (2 397 sin las capas), y la 7, que ya era la peor (1 158, con pueblos que se vacían 40 veces), con 219; lo que la hunde son los cargos. En las 48 islas de 100 años ninguna
+  baja de 1 000 personas, con las capas o sin ellas; una baja de 1 500.
+- **La prueba de que los pueblos se distinguen** (`tests/divergence.rs`, 23 islas de 24): antes de las amistades la propiedad sola se quedaba en 22 en la población del año 50; con los
+  cargos pasa, y con las reglas de hoy también. El límite no se ha tocado; tampoco sobra.
+- **Lo que se presta vuelve menos** (`tests/credit.rs`: lo devuelto, más del doble de lo perdido, en las islas 1-3 a los 60 años). La prueba pasa como estaba, pero en 24 islas se
+  devuelven de media 2,35 monedas por cada una perdida (3,19 sin las dos capas) y quedan por debajo de 2 cuatro islas (antes, dos). Es lo primero que vigilar en el crédito.
+- **Probado y descartado: que la tierra responda de las deudas** (el acreedor se queda con un campo o una casa en que nadie de la familia vive, y las deudas del muerto van antes que sus
+  herederos). Medido antes de las amistades, subía lo devuelto solo de 2,30 a 2,39 y doblaba los motines (de 8 a 18 por isla), con 9 islas de 48 en guerra civil. Dejando a cada
+  familia el campo que trabaja: 16 motines y 37 islas en continuidad de 48, donde sin ella había 45. Así que quien muere debiendo aún deja su campo a sus herederos y su deuda se pierde.
+- **Pruebas que cambian de isla o de reglas**, sin bajar ningún límite. Quedan sin estas capas las que miden otra regla que ellas sustituyen o tapan: `empty_hamlets`, una de `hamlets`,
+  la de cuentas de `provision` (en la isla 40 ya nadie regala grano), los préstamos públicos de `credit`, `era_steps` (que además vive hoy la isla) y las preguntas de `moments/tests.rs`
+  (las parejas sin techo se van antes). Con otras islas o años: `childhood_surprises` (8 islas en vez de 4), `districts` (añade la 7, porque hay menos guerras), `childhood` (isla 6,
+  donde a esa vida nadie le pregunta nada más, y ahora la prueba lo comprueba) y la espera de un alzamiento en las capturas (12 islas en vez de 6).
+- **Pruebas que decían de más**: la de la página que habla de leer miraba el año 45, cuando una escuela puede enseñar ya cuanto cabe (ahora mira al primer niño con un padre que lee); la
+  de los pasos del pan contaba como salto que un pueblo abandonado se vuelva a poblar (empieza en el paso que sus técnicas permiten, como dice la regla); la del crédito a 200 años usa
+  la isla 1.
+- **Errores vistos al encenderla.** Los sitios de pueblo sin usar decían tener la tierra agotada. En la tarjeta de quien pierde su puesto, un paseante empezaba fuera de la imagen.
 
 **Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.
 
