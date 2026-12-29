@@ -32,6 +32,7 @@ se cierra antes y más a menudo (67 vedas en vez de 53 en cuatro islas).
 `credit`, `provision`, `story_lives`, `balance_revision`, las de sorpresas, `psyche_century`, `length` (con `lore` esa isla abre la automatización en el año 81, y una partida larga le pide menos), una de `year`, la de noticias del Laboratorio y las de `posts` y `wording`. Cuatro cambian de islas: `childhood` (semilla 6 a 5, su cabecera lo pide), `necessity`
 (de 4 a 12 islas: 82 % sobre un límite de 88), y `surprises_delegated` (6 a 5) y `surprises_levy` (1-2 a 2-3), porque en las antiguas la vida seguida llega a gobernar, y quien gobierna y es seguido
 nombra él mismo los cargos. Comprobado en 8 y 12 islas: la historia solo se separa donde pasa eso. `ecology` prueba ahora las dos partidas.
+En el juego, `era_crossing` pasa de la isla 2 a la 4 (la 2 pierde una era recién llegada; su cabecera pide buscar otra) y `headless` admite que una carta de enfermedad llegue el día del cumpleaños, tras la página.
 Partida congelada nueva: `game_lore.save`.
 
 **Pendiente.** Con estos oficios y `psyche` encendida, la ira es lo más fuerte en el 40,8 % de los años de adulto (semilla 42; límite, 40 %): hay que mirarlo antes de encender `psyche`.
