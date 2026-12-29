@@ -7,8 +7,11 @@ use strata_sim::campaign::{
     Campaign, CampaignOptions, Difficulty, EventKind, Feeling, Load, MindView,
 };
 
+/// The island these pages were written on, before old rent debts came to an end (`landlords`): with
+/// that rule nobody mourns above all else on the day it is read.
 const ON: CampaignOptions = CampaignOptions {
     psyche: true,
+    landlords: false,
     ..CampaignOptions::GAME
 };
 /// Letters that fit a line of the sheet at the side (`life.rs` wraps at them), and a word in the

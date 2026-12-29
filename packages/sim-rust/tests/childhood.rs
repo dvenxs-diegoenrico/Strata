@@ -429,7 +429,7 @@ fn a_first_trade_cannot_be_left_to_character_for_ever() {
 fn a_childhood_left_to_character_is_the_one_a_resident_has() {
     // An island where nothing else is asked of this life meanwhile: a temptation or a match waits
     // a day for the seat's answer, and a resident gives theirs at once.
-    let (mut seat, id) = with_child(6, 12);
+    let (mut seat, id) = with_child(5, 12);
     let mut without = replay::restore(&replay::encode(&seat)).unwrap();
     seat.follow(id).unwrap();
     live(&mut seat, 6 * DAYS);

@@ -659,6 +659,33 @@ fn write_save_fixtures() {
         assert!(named);
         replay::encode(&world)
     }));
+    worlds.push(("game_lore", {
+        // The game with the careers of the land and of the town, which teach their towns. Someone takes up
+        // mining by order. Saved in year 45, past the first two eras.
+        let options = CampaignOptions {
+            deals: false,
+            landlords: false,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(21, 1_100, Difficulty::Gentle, options);
+        for _ in 0..DAYS {
+            world.advance_day();
+        }
+        let beginner = |world: &World, id: usize| {
+            let job = world.campaign().unwrap().job(id);
+            job.is_some_and(|job| job.rank == 1 && job.track != 8)
+        };
+        let ids: Vec<usize> = world.people().map(|(id, _)| id).collect();
+        assert!(ids.into_iter().any(|id| world.alive(id)
+            && beginner(&world, id)
+            && world.choose_track(id, 8).is_ok()));
+        for _ in 0..44 * DAYS + 100 {
+            world.advance_day();
+        }
+        let campaign = world.campaign().unwrap();
+        assert!(campaign.lore_enabled() && campaign.era_history().len() >= 2);
+        replay::encode(&world)
+    }));
     worlds.push(("game_promotions", {
         // Seats given by people, one of them the followed life, saved in year 9: answers and the
         // wide delegation tag are in the file.

@@ -927,6 +927,12 @@ fn the_days_stop_at_every_birthday_at_full_speed() {
             let months = world.month() as i32 - world.person(id).born;
             pages.push((months, world.tick() % (28 * 24)));
             press(&mut app, Action::Run(Command::Year(id, 0)));
+            let world = app.world().resource::<Sim>().world();
+            if world.card(id).is_some() && asked(&app).is_some() {
+                // Ill on the very birthday: the old card, which waited its turn, comes after the page.
+                assert_eq!((asked(&app), speed(&app)), (Some((false, true)), 0));
+                continue;
+            }
             assert!(
                 !app.world().resource::<Panels>().is_open(),
                 "the page closes"

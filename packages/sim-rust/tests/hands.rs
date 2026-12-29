@@ -102,7 +102,7 @@ fn hands_bring_the_layers_they_need() {
 
 #[test]
 fn a_save_without_them_has_no_second_word() {
-    // Necessity, drive, era steps, temper, provision and ties, part of the game, are flags of the second word: a save without that
+    // Necessity, drive, era steps, temper, provision, ties and lore, part of the game, are flags of the second word: a save without that
     // word is a game without them either.
     let plain = CampaignOptions {
         necessity: false,
@@ -111,6 +111,7 @@ fn a_save_without_them_has_no_second_word() {
         ties: false,
         temper: false,
         provision: false,
+        lore: false,
         ..PLAIN
     };
     let mut world = start(42, plain);
@@ -125,8 +126,8 @@ fn a_save_without_them_has_no_second_word() {
     assert_eq!(bytes.len(), HEADER + 4 + 8);
     assert_eq!(
         word(&bytes, HEADER),
-        1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
-        "hands, and the game's necessity, drive, era steps, temper, provision and ties"
+        1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
+        "hands, and the game's necessity, drive, era steps, temper, provision, ties and lore"
     );
 }
 

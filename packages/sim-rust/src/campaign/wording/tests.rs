@@ -4,11 +4,14 @@ use crate::replay;
 
 fn followed(seed: u32) -> (World, usize) {
     // These lives were chosen because a card comes back to them soon. Ties change whom they meet,
-    // and so do owners for the land and named posts.
+    // and so do owners for the land, named posts and the trades of the land and the town.
     let options = CampaignOptions {
         holdings: false,
         posts: false,
         ties: false,
+        land: false,
+        offices: false,
+        lore: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

@@ -19,6 +19,7 @@ use serde::Deserialize;
 use std::sync::OnceLock;
 
 mod letters;
+mod lore;
 pub(super) use letters::learned_health;
 
 #[derive(Deserialize)]
@@ -736,8 +737,8 @@ impl Campaign {
                         Source::Scholars { permille } => wits[town] * u64::from(*permille),
                         Source::Readers { permille } => readers[town] * u64::from(*permille),
                     })
-                    .sum::<u64>()
-                    / 1_000;
+                    .sum::<u64>();
+                let raw = (raw + self.lore_points(r, f, town, &skill)) / 1_000;
                 let boost = (u64::from(d.hungry[town]) * u64::from(field.hunger_boost))
                     .min(u64::from(field.max_hunger_boost));
                 let learning = self.yearly_effects(d, town).learning_permille.max(0) as u64;

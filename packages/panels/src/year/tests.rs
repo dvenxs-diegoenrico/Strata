@@ -250,6 +250,10 @@ fn the_life_panel_is_unchanged_without_the_layer() {
 fn a_turn_does_not_run_past_the_birthday() {
     let options = CampaignOptions {
         choices: true,
+        // With the land and office careers somebody asks for this hand in marriage on that very day.
+        land: false,
+        offices: false,
+        lore: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);

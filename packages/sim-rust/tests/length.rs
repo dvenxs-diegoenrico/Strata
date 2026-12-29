@@ -15,7 +15,11 @@ const LENGTH_FLAG: u32 = 1 << 20;
 const MORE_WORD: usize = 4;
 
 fn new(long: bool) -> World {
-    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    with(long, CampaignOptions::GAME)
+}
+
+fn with(long: bool, options: CampaignOptions) -> World {
+    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
     if long {
         world.use_end_month(LONG_END_MONTH).unwrap();
     }
@@ -105,10 +109,18 @@ fn a_forged_length_is_refused() {
 
 #[test]
 fn a_classic_game_still_stops_at_year_100_and_a_long_one_goes_on() {
+    // A long game asks less of the automation era, and from the day it begins the two part. With the lore
+    // of the land and office careers this island is there in year 81; without it, not in the first 90.
+    let slower = CampaignOptions {
+        land: false,
+        offices: false,
+        lore: false,
+        ..CampaignOptions::GAME
+    };
     let (classic, long) = std::thread::scope(|scope| {
         let run = |long: bool| {
             scope.spawn(move || {
-                let mut world = play(new(long), 90 * DAYS);
+                let mut world = play(with(long, slower), 90 * DAYS);
                 let at_90 = replay::state_digest(&world);
                 // Loaded in its last years, it keeps its own end.
                 world = replay::restore(&replay::encode(&world)).unwrap();

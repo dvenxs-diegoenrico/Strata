@@ -4,7 +4,7 @@
 //! have lived: the patient wait longer; the severe put the family out, the kind write it all off,
 //! and those between them agree on a part. A debt lost hardens; having been put out or forgiven
 //! oneself softens. No dice. Switched on per game (`CampaignOptions::landlords`, needs `holdings`;
-//! bit 16 of the save's second flag word), so earlier saves replay as they did.
+//! bit 17 of the save's second flag word), so earlier saves replay as they did.
 use super::*;
 
 /// The place of patience in `Life::traits` (`rules.rs`).

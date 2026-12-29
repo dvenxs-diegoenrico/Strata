@@ -117,10 +117,12 @@ const PROVISION: u32 = 1 << 11;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 /// Ties (`CampaignOptions::ties`).
 const TIES: u32 = 1 << 14;
+/// What every trade teaches (`CampaignOptions::lore`).
+const LORE: u32 = 1 << 15;
 /// Offers and late rent (`CampaignOptions::deals`).
-const DEALS: u32 = 1 << 15;
+const DEALS: u32 = 1 << 16;
 /// How very old rent debts end (`CampaignOptions::landlords`).
-const LANDLORDS: u32 = 1 << 16;
+const LANDLORDS: u32 = 1 << 17;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -136,6 +138,7 @@ const KNOWN_MORE: u32 = NECESSITY
     | TEMPER
     | CHILDHOOD_SURPRISES
     | TIES
+    | LORE
     | DEALS
     | LANDLORDS;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
@@ -271,6 +274,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.era_steps_enabled(), ERA_STEPS)
         | bit(campaign.childhood_surprises_enabled(), CHILDHOOD_SURPRISES)
         | bit(campaign.ties_enabled(), TIES)
+        | bit(campaign.lore_enabled(), LORE)
         | bit(campaign.deals_enabled(), DEALS)
         | bit(campaign.landlords_enabled(), LANDLORDS);
     let extra = extra | bit(more != 0, MORE);
@@ -436,6 +440,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         ties: more & TIES != 0,
         deals: more & DEALS != 0,
         landlords: more & LANDLORDS != 0,
+        lore: more & LORE != 0,
         revision,
         surprise_level,
         end_month,

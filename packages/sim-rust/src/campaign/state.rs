@@ -209,6 +209,9 @@ pub struct CampaignOptions {
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
+    /// Lore (`data/world/lore.json`): the land and office trades teach their town too. Needs
+    /// discoveries and one of `land` or `offices`.
+    pub lore: bool,
 }
 
 impl CampaignOptions {
@@ -293,6 +296,9 @@ impl CampaignOptions {
         landlords: true,
         posts: true,
         ties: true,
+        land: true,
+        offices: true,
+        lore: true,
         ..Self::NONE
     };
 }
@@ -598,6 +604,8 @@ impl World {
             campaign.drive_on = options.drive;
             campaign.era_steps_on = options.era_steps && options.discoveries;
             campaign.ties.on = options.ties;
+            campaign.lore_on =
+                options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();

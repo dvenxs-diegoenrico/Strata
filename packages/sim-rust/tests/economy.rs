@@ -92,6 +92,10 @@ fn centuries() -> &'static [Century] {
         posts: false,
         holdings: false,
         ties: false,
+        // Nor the land and office careers: with them today's harvest is 111 % over seeds 1-12.
+        land: false,
+        offices: false,
+        lore: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))

@@ -1,0 +1,17 @@
+{
+  "note": "Saber de todos los oficios (capa lore, bit 15 de la segunda palabra de banderas; pide discoveries y land u offices). Los pueblos aprenden de quien practica: sin la capa solo enseñan artesanía, comercio y fe, y con quince oficios más repartiéndose a la gente el saber se quedaba corto y ninguna isla pasaba de la era industrial. Cada fuente suma al campo la maestría de quien sigue ese oficio, por permille / 1000, como las de discoveries.json. Sin dados y sin mover moneda.",
+  "sources": [
+    { "track": "farmer", "field": "agriculture", "permille": 5 },
+    { "track": "herder", "field": "agriculture", "permille": 5 },
+    { "track": "fisher", "field": "agriculture", "permille": 5 },
+    { "track": "forester", "field": "craft", "permille": 18 },
+    { "track": "miner", "field": "craft", "permille": 18 },
+    { "track": "soldier", "field": "craft", "permille": 12 },
+    { "track": "sailor", "field": "trade", "permille": 12 },
+    { "track": "collector", "field": "trade", "permille": 12 },
+    { "track": "diplomat", "field": "trade", "permille": 12 },
+    { "track": "bureaucrat", "field": "letters", "permille": 5 },
+    { "track": "judge", "field": "letters", "permille": 5 },
+    { "track": "politician", "field": "letters", "permille": 5 }
+  ]
+}

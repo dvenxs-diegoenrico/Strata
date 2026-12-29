@@ -5,9 +5,16 @@ use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
+/// Every rule but the careers of the land and of the town, and what they teach.
+const PLAIN: CampaignOptions = CampaignOptions {
+    land: false,
+    offices: false,
+    lore: false,
+    ..CampaignOptions::ALL
+};
 const OFFICES: CampaignOptions = CampaignOptions {
     offices: true,
-    ..CampaignOptions::ALL
+    ..PLAIN
 };
 
 fn run(seed: u32, days: u32, options: CampaignOptions) -> World {
@@ -78,7 +85,7 @@ fn guards_raise_the_watch_and_tax_collectors_the_catch() {
         bonus.iter().all(|b| b[0] <= 150 && b[1] <= 200),
         "{bonus:?}"
     );
-    let plain = run(11, 2 * DAYS, CampaignOptions::ALL);
+    let plain = run(11, 2 * DAYS, PLAIN);
     let plain = plain.campaign().unwrap();
     assert!((0..TOWN_COUNT).all(|t| plain.office_bonus(t) == [0, 0]));
 }

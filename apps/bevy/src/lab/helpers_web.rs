@@ -91,6 +91,8 @@ fn send(shared: &Shared, worker: &Worker) -> Option<Job> {
         u32::from(trial.difficulty == Difficulty::Historical),
         bits as u32,
         (bits >> 32) as u32,
+        (bits >> 64) as u32,
+        (bits >> 96) as u32,
     ]
     .into_iter()
     .map(JsValue::from)
