@@ -92,6 +92,9 @@ fn centuries() -> &'static [Century] {
         posts: false,
         holdings: false,
         ties: false,
+        // The inner life, too, changes which islands are lucky: seed 2 lands at 115 %. The game of
+        // today, feelings and all, is measured below.
+        psyche: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))

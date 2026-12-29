@@ -215,7 +215,6 @@ fn main() -> AppExit {
     .add_plugins((
         StrataPlugin {
             title: capture.is_none(),
-            mind,
             careers,
             ..default()
         },
