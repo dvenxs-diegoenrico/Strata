@@ -307,7 +307,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   levy on it takes a household's month of bread (`beyond_bread`). An order leaves buying and selling to the player for a year (`minded`).
   Panel `packages/panels/src/holding.rs`; `apps/bevy/src/deeds.rs` opens it with a click on the island and `N` colors the land by owner (paint,
   never meshes). `strata-report --holdings` prints it (`reports/holdings.rs`). **Off in the game and out of `all`** until the user decides
-  (PROGRESS, 2026-12-28: homes gain, but 13 % more people die of hunger); the game starts with it under `--propiedad`. Laws, boats, wills and workshops as property are later parts of
+  (PROGRESS, 2026-12-29: families last and fall as asked, some 8 % more hunger deaths, 28 % more time per century); the game starts with it under `--propiedad`. Laws, boats, wills and workshops as property are later parts of
   `docs/superpowers/specs/2026-12-27-property-design.md`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
