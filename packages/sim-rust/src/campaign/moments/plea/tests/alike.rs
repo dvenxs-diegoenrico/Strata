@@ -84,6 +84,19 @@ fn a_resident_and_a_player_leave_the_same_state() {
     }
 }
 
+/// What happens is judged when there is nothing more to answer, or at dawn when nobody answers.
+#[test]
+fn the_day_waits_for_the_answer_and_no_longer_than_dawn() {
+    let mut case = eve();
+    case.world.advance_day();
+    assert!(!case.campaign().psyche_judged());
+    let mut silent = case.clone();
+    case.answer(GIVE).unwrap();
+    assert!(case.campaign().psyche_judged());
+    silent.world.advance_day();
+    assert!(silent.campaign().psyche_judged());
+}
+
 /// A levy the followed home was asked about is still in its purse; a resident home has paid it.
 #[test]
 fn coin_owed_to_the_levy_is_not_counted() {

@@ -48,6 +48,12 @@ impl Campaign {
         self.psyche.unnamed.get(&event).map_or(&[], Vec::as_slice)
     }
 
+    /// Whether everything that has happened is judged.
+    #[cfg(test)]
+    pub(in super::super) fn psyche_judged(&self) -> bool {
+        !self.psyche.late && self.psyche.seen == self.events.len()
+    }
+
     /// The day is over. While the followed life still has something to answer it is judged after
     /// that, so an answer is felt on the day it is given, like what a resident does at once.
     pub(in super::super) fn psyche_evening(&mut self, world: &World) {
