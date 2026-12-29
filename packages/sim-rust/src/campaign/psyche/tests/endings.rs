@@ -82,6 +82,8 @@ fn the_same_burdens_never_break_them_again_and_a_new_loss_can() {
         let (person, _) = collapsed_twice(&mut world);
         assert_eq!(breaks(&mut world, person).0, Crisis::Acceptance);
         assert!(!breaks_again(&mut world, person));
+        // What the collapses took is given back (`tests/mourning.rs`).
+        campaign(&mut world).psyche.minds[person].fall.worn = 0;
         (world, person)
     };
     let heavy = rules().crises.heavy_from;

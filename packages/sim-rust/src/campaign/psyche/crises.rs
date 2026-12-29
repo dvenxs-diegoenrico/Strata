@@ -3,7 +3,9 @@
 //! kinds in the order of the data (`rules/strain.rs`), the first that fits and is not what happened
 //! to them the last time. Whoever has collapsed twice does not a third time, unless a heavy blow has
 //! just fallen on them: they come to terms with what they carry or harden, and those burdens never
-//! break them again. Another such blow can. Each crisis is told in the chronicle with what is behind it.
+//! break them again. Another such blow can: each collapse lowers what they can bear, and how heavy such a
+//! blow has to be, until years of calm give it back. Each crisis is told in the chronicle with what is behind it.
+use super::mourning::LIFTED_BY_TERMS;
 use super::rules::{rules, Breaking};
 use super::*;
 
@@ -69,11 +71,13 @@ impl Crisis {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Fall {
     /// Their collapses up to the end of their story.
-    times: u8,
+    pub(super) times: u8,
     /// They have come to terms or hardened: from then on it takes a heavy blow to break them.
     ended: bool,
     /// They have turned to God, and have not lost their faith since.
     turned: bool,
+    /// What the collapses have worn away of what they can bear, until calm gives it back.
+    pub(super) worn: u16,
 }
 
 /// What somebody breaks over.
@@ -110,8 +114,7 @@ impl Campaign {
     pub(super) fn break_down(&mut self, world: &World, person: usize) {
         let crises = &rules().crises;
         let mind = &self.psyche.minds[person];
-        let resilience = u16::from(mind.character[Disposition::Resilience as usize]);
-        if mind.stress < crises.base + crises.per_resilience * resilience {
+        if mind.stress < mind.breaking_point() {
             return;
         }
         let age = world.people[person].age(self.day / DAYS_PER_MONTH);
@@ -127,6 +130,12 @@ impl Campaign {
         };
         let (crisis, over) = self.breaks_into(world, person, age, worst);
         self.go_through(world, person, crisis, &over);
+    }
+
+    /// How long it is since they last broke, if they have.
+    pub(super) fn days_since_crisis(&self, person: usize) -> Option<u32> {
+        let (_, told) = self.psyche.minds[person].crisis?;
+        Some(self.day - self.events[told].day)
     }
 
     /// The first kind that fits and is not the last they had, if there is another; and, in place of
@@ -153,7 +162,7 @@ impl Campaign {
             return chosen;
         }
         if times == COLLAPSES {
-            if let Some(fresh) = mind.heaviest(|memory| memory.is_fresh(self.day)) {
+            if let Some(fresh) = mind.heaviest(|memory| mind.is_struck_by(memory, self.day)) {
                 let event = mind.memories[fresh].latest.event;
                 let over = Over {
                     memory: Some(fresh),
@@ -205,7 +214,13 @@ impl Campaign {
     }
 
     /// They break: what is told of it, and what it leaves in them.
-    fn go_through(&mut self, world: &World, person: usize, crisis: Crisis, over: &Over) {
+    pub(super) fn go_through(
+        &mut self,
+        world: &World,
+        person: usize,
+        crisis: Crisis,
+        over: &Over,
+    ) -> usize {
         let crises = &rules().crises;
         let kind = &crises.kinds[crisis as usize];
         let actors: Vec<usize> = std::iter::once(person).chain(over.other).collect();
@@ -219,6 +234,7 @@ impl Campaign {
             text,
         );
         let mind = &mut self.psyche.minds[person];
+        let mourned = mind.carries_a_death();
         mind.crisis = Some((crisis, told));
         mind.stress = (u32::from(mind.stress) * kind.load / 100) as u16;
         for &(side, by) in &kind.bend {
@@ -231,6 +247,7 @@ impl Campaign {
             Crisis::Collapse => {
                 mind.resting = crises.collapse_weeks;
                 mind.fall.times = mind.fall.times.saturating_add(1);
+                mind.fall.worn = (mind.fall.worn + crises.mark.collapse).min(crises.mark.most);
             }
             Crisis::Acceptance | Crisis::Hardening => {
                 mind.fall.ended = true;
@@ -262,6 +279,11 @@ impl Campaign {
         if mind.fall.ended {
             mind.settle(|_| true);
         }
+        // They have come to terms with whom they lost.
+        if mourned && !mind.carries_a_death() {
+            self.lift_mourning(world, person, told, LIFTED_BY_TERMS, 0);
+        }
+        told
     }
 }
 
@@ -285,12 +307,12 @@ impl Memory {
 
     /// Whether it is recent and was a heavy blow by itself, however much it had piled up before. A
     /// death in their own home is, however used to them they were; unless it hardly touched them.
-    fn is_fresh(&self, day: u32) -> bool {
+    fn is_fresh(&self, day: u32, heavy: u8) -> bool {
         let home = matches!(self.latest.role, Role::Partner | Role::Household);
         let from = if home && self.kind == EventKind::Death {
             rules().memory.keep_from
         } else {
-            rules().crises.heavy_from
+            heavy
         };
         self.latest.amount >= from && self.is_recent(day)
     }
@@ -313,7 +335,48 @@ impl Mind {
     /// The memory that weighs the most of those that hurt and still can, the oldest of two as heavy.
     /// A wedding may weigh more, and breaks nobody. After the end of a story, only a fresh blow.
     fn heaviest_burden(&self, day: u32) -> Option<usize> {
-        self.heaviest(|memory| !self.fall.ended || memory.is_fresh(day))
+        self.heaviest(|memory| !self.fall.ended || self.is_struck_by(memory, day))
+    }
+
+    /// Whether a memory is of a blow of this year heavy enough to break them anew: the more they have
+    /// collapsed, the less it takes.
+    fn is_struck_by(&self, memory: &Memory, day: u32) -> bool {
+        let crises = &rules().crises;
+        let less = self.fall.worn * crises.mark.blow_percent / 100;
+        let heavy = u16::from(crises.heavy_from).saturating_sub(less) as u8;
+        memory.is_fresh(day, heavy.max(rules().memory.keep_from))
+    }
+
+    pub(super) fn has_fresh_blow(&self, day: u32) -> bool {
+        self.heaviest(|memory| self.is_struck_by(memory, day))
+            .is_some()
+    }
+
+    pub(super) fn collapses(&self) -> u8 {
+        self.fall.times
+    }
+
+    /// The load they break at: more in the resilient, less in whoever has collapsed.
+    pub(super) fn breaking_point(&self) -> u16 {
+        let crises = &rules().crises;
+        let resilience = u16::from(self.character[Disposition::Resilience as usize]);
+        (crises.base + crises.per_resilience * resilience).saturating_sub(self.fall.worn)
+    }
+
+    pub(super) fn is_worn(&self) -> bool {
+        self.fall.worn > 0
+    }
+
+    /// Weeks without breaking give back what the collapses took, and sooner with somebody dear at home.
+    pub(super) fn mend(&mut self, since: Option<u32>, dear: bool) {
+        let mark = &rules().crises.mark;
+        let Some(weeks) = since.map(|days| days / DAYS_PER_WEEK) else {
+            return;
+        };
+        if self.fall.worn > 0 && weeks > 0 && weeks.is_multiple_of(mark.calm_weeks) {
+            let back = if dear { mark.dear } else { mark.calm };
+            self.fall.worn = self.fall.worn.saturating_sub(back);
+        }
     }
 
     pub(super) fn heaviest(&self, of: impl Fn(&Memory) -> bool) -> Option<usize> {

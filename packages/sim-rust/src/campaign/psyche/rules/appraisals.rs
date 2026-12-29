@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 pub(in super::super) const USED: u8 = 15;
 /// How many kinds of event the data may judge, with the tones that are counted apart: each person
 /// counts them all (`Mind::habits`).
-pub(in super::super) const MOST_KINDS: usize = 32;
+pub(in super::super) const MOST_KINDS: usize = 34;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 

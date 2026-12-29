@@ -75,6 +75,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
                 (Some(-3), None)
             }
             // The truth of who fought, told at home.
+            EventKind::Death if says(&["se quitó la vida"]) => (Some(-1), None),
+            EventKind::Feeling if says(&["no se apartó de"]) => (Some(1), None),
             // Bread given, a warning, a debt never paid and a wedding that was not to be.
             EventKind::Choice if says(&[" nunca pagó a "]) => (Some(-3), None),
             EventKind::Choice if says(&[" dio ", " avisó a "]) => (Some(1), None),

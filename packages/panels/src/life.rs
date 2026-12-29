@@ -195,7 +195,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         .map_or(0, |home| home.coins);
     let health = life
         .death
-        .map(|cause| format!("Falleció por {}", cause.name()))
+        .map(|cause| cause.told())
         .or_else(|| {
             // What goes about the town is kept apart from an illness of one's own.
             let case = campaign.outbreak_case(id)?;
@@ -369,8 +369,8 @@ pub fn farewell(world: &World, id: usize, life: &Life) -> Sheet {
     if let Some(cause) = life.death {
         sheet.line(
             format!(
-                "Falleció por {} · {}",
-                cause.name(),
+                "{} · {}",
+                cause.told(),
                 date(life.died_day.unwrap_or_default())
             ),
             Tone::Accent,

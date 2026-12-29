@@ -59,14 +59,24 @@ impl Campaign {
         let lonely = self.has_nobody(world, person);
         let last = self.lives[person].activity;
         let mind = &mut self.psyche.minds[person];
-        mind.calm_down();
+        mind.calm_down(self.day);
         if lonely {
             let felt = &mut mind.feelings[Feeling::Loneliness as usize];
             *felt = felt.saturating_add(rules().stress.lonely);
         }
+        if !mind.griefs.is_empty() {
+            self.mourn(world, person);
+        }
+        let home = self.psyche.minds[person].is_worn() && self.has_dear_at_home(world, person);
+        let mended = self.days_since_crisis(person);
+        let mind = &mut self.psyche.minds[person];
+        mind.mend(mended, home);
+        mind.hold_on();
         mind.weigh(last);
         let mut tilt = mind.lean();
-        self.break_down(world, person);
+        if !self.worst_days(world, person) {
+            self.break_down(world, person);
+        }
         let mind = &mut self.psyche.minds[person];
         if mind.resting > 0 {
             mind.resting -= 1;
@@ -90,17 +100,27 @@ impl Campaign {
 impl Mind {
     /// Every feeling loses something, more in the resilient. This, with what people are used to
     /// (`appraise.rs`), is how fortune and misfortune fade into the ordinary.
-    fn calm_down(&mut self) {
+    fn calm_down(&mut self, day: u32) {
         if self.feelings == [0; 10] {
             return;
         }
         let tuning = &rules().stress;
         let resilience = i32::from(self.character[Disposition::Resilience as usize]);
         let faithful = self.character[Disposition::Devotion as usize] >= tuning.comfort_from;
-        for (i, felt) in self.feelings.iter_mut().enumerate() {
+        let mut lost = [0; 10];
+        for (i, feeling) in Feeling::ALL.into_iter().enumerate() {
             let fades = nearest(i32::from(tuning.fade[i]) * (100 + resilience - 128), 100).max(1);
             let comfort = if faithful { tuning.comfort[i] } else { 0 };
-            *felt = (i32::from(*felt) - fades - i32::from(comfort)).max(0) as u8;
+            let mut fades = fades + i32::from(comfort);
+            if !self.griefs.is_empty() {
+                fades = self.mourns_at(feeling, day, fades);
+            }
+            let left = (i32::from(self.feelings[i]) - fades).max(0) as u8;
+            lost[i] = self.feelings[i] - left;
+            self.feelings[i] = left;
+        }
+        if !self.griefs.is_empty() {
+            self.turn_to_grief(&lost);
         }
     }
 
@@ -114,10 +134,13 @@ impl Mind {
         let devotion = self.character[Disposition::Devotion as usize];
         let rested = tuning.restful.contains(&last)
             || last == Activity::Pray && devotion >= tuning.pray_from;
+        // Whoever cannot stop works off nothing.
+        let extreme = self.extreme().map(|(extreme, ..)| extreme);
+        let restless = extreme == Some(Extreme::Toil);
         let change = nearest(sum(&tuning.burdens), tuning.burden_per)
             - nearest(sum(&tuning.reliefs), tuning.relief_per)
-            - tuning.always
-            - if rested { tuning.rest } else { 0 };
+            - if restless { 0 } else { tuning.always }
+            - if rested && !restless { tuning.rest } else { 0 };
         self.stress = (i32::from(self.stress) + change).clamp(0, MOST.into()) as u16;
     }
 
@@ -135,6 +158,9 @@ impl Mind {
             if felt > 0 {
                 add(tilts, felt.into());
             }
+        }
+        if let Some((extreme, ..)) = self.griefs.first().and_then(|_| self.extreme()) {
+            add(&rules().mourning.extremes[extreme as usize].tilt, 255);
         }
         self.coping = None;
         if self.stress >= tuning.cope_from {

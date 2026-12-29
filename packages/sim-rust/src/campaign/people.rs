@@ -55,6 +55,8 @@ pub enum DeathCause {
     Illness,
     Childbirth,
     War,
+    /// Only with the inner life on (`psyche/worst.rs`).
+    Suicide,
 }
 
 impl DeathCause {
@@ -67,7 +69,16 @@ impl DeathCause {
             "enfermedad",
             "parto",
             "guerra",
+            "suicidio",
         ][self as usize]
+    }
+
+    /// How a page says it of somebody.
+    pub fn told(self) -> String {
+        match self {
+            Self::Suicide => "Se quitó la vida".to_owned(),
+            _ => format!("Falleció por {}", self.name()),
+        }
     }
 }
 
@@ -698,8 +709,9 @@ impl Campaign {
             Some(town),
             &[id],
             event,
-            format!("{} falleció por {}.", person.name(id), cause.name()),
+            self.death_told(&person.name(id), cause),
         );
+        self.mark_parting(death, cause);
         self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
         self.grieve(world, id, death);

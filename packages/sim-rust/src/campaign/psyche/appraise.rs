@@ -143,6 +143,12 @@ impl Campaign {
             (entry.is_own_news(role), times),
             age,
         );
+        if entry.kind == EventKind::Death && role != Role::Subject && role != Role::Rival {
+            let loss = (judgement.event, judgement.feeling);
+            self.begin_mourning(world, person, role, loss);
+        } else if !self.psyche.minds[person].griefs.is_empty() {
+            self.console(world, person, role, (judgement.event, judgement.feeling));
+        }
         let mind = &mut self.psyche.minds[person];
         if let Some((weight, again)) = left {
             let lesson = Lesson {

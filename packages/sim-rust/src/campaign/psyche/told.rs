@@ -14,6 +14,8 @@ pub enum MindPart {
     Now,
     Load,
     Character,
+    /// Whom they mourn, and that they can bear no more.
+    Grief,
     Change,
     Pull,
     Memory,
@@ -27,6 +29,7 @@ impl MindPart {
             Self::Now => &lines.now,
             Self::Load => &lines.load,
             Self::Character => &lines.character,
+            Self::Grief => &lines.grief,
             Self::Change => &lines.change,
             Self::Pull => &lines.pull,
             Self::Memory => &lines.memory,
@@ -151,6 +154,12 @@ impl Campaign {
                 when.replace("{año}", &self.year_of(event).to_string()),
             )
         };
+        if page.alone {
+            told.push(Told::new(MindPart::Grief, &*words.worst[female]));
+        }
+        if let Some(line) = &page.mourning {
+            told.push(self.mourned(world, person, line, words));
+        }
         told.extend(page.changes.iter().map(|&(side, by, event)| {
             let word = &rules().marked.words[side as usize][usize::from(by < 0)][female];
             // Said in their words, though the page may not lead to the event.
@@ -198,6 +207,35 @@ impl Campaign {
             }
         }));
         told
+    }
+
+    /// Whom they mourn and how long, with what it has come to; or what is lifting it.
+    fn mourned(&self, world: &World, person: usize, line: &MourningLine, words: &Lines) -> Told {
+        let text = match line.years {
+            _ if line.lifting => &words.lifting,
+            years => &words.mourns[years.min(2) as usize],
+        };
+        let text = text.replace("{otro}", &world.people[line.dead].name(line.dead));
+        let event = match line.extreme {
+            Some((_, told)) => Some(told),
+            None => line.since,
+        };
+        let note = match (line.extreme, line.since) {
+            (Some((extreme, _)), _) => extreme.name().to_owned(),
+            (None, Some(why)) => {
+                let what = words.event.replace("{suceso}", &self.recalled(person, why));
+                words.since.replace("{texto}", &what)
+            }
+            _ => String::new(),
+        };
+        Told {
+            note,
+            event: event.and_then(|event| self.known(person, event)),
+            ..Told::new(
+                MindPart::Grief,
+                text.replace("{n}", &line.years.to_string()),
+            )
+        }
     }
 
     /// The words for whom a memory's feeling is towards, when it is towards someone.

@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 mod appraisals;
 mod memories;
+mod mourning;
 mod sight;
 mod strain;
 mod weights;
@@ -36,6 +37,7 @@ struct Raw {
     marked: memories::RawMarked,
     stress: strain::RawStress,
     crises: strain::RawCrises,
+    mourning: mourning::RawMourning,
     view: sight::RawSight,
 }
 
@@ -78,6 +80,7 @@ pub(super) struct Rules {
     pub(super) marked: memories::Marked,
     pub(super) stress: strain::Strain,
     pub(super) crises: strain::Crises,
+    pub(super) mourning: mourning::Mourning,
     pub(super) view: sight::Sight,
 }
 
@@ -134,6 +137,7 @@ fn parse(text: &str) -> Result<Rules, String> {
         marked: memories::marked(raw.marked)?,
         stress: strain::strain(raw.stress)?,
         crises: strain::crises(raw.crises)?,
+        mourning: mourning::mourning(raw.mourning)?,
     })
 }
 

@@ -1,5 +1,6 @@
 //! What the page of a mind shows, and in what words (`view` in the data).
 use super::super::crises::Crisis;
+use super::super::extremes::Extreme;
 use super::super::stress::{Coping, MOST};
 use super::super::ties::Tie;
 use super::super::{Disposition, Feeling};
@@ -100,6 +101,12 @@ pub(in super::super) struct Lines {
     pub(in super::super) change: String,
     /// What brought a change.
     pub(in super::super) since: String,
+    /// A mourning: whom it is for in its first year, after one, after more, and once it lifts; and
+    /// that they can bear no more and have nobody, of a man and of a woman.
+    pub(in super::super) grief: String,
+    pub(in super::super) mourns: [String; 3],
+    pub(in super::super) lifting: String,
+    pub(in super::super) worst: [String; 2],
     pub(in super::super) pull: String,
     pub(in super::super) sides: String,
     pub(in super::super) memory: String,
@@ -153,6 +160,8 @@ pub(in super::super) struct Sight {
     pub(in super::super) loads: [String; 3],
     pub(in super::super) coping: [String; Coping::ALL.len()],
     pub(in super::super) crises: [String; Crisis::ALL.len()],
+    /// By `Extreme`: their names go with those of the crises.
+    pub(in super::super) extremes: [String; Extreme::ALL.len()],
     /// By feeling, what weighs on someone: «el duelo».
     pub(in super::super) weighs: [String; 10],
     /// By disposition: [low, high], each [of a man, of a woman].
@@ -177,7 +186,13 @@ impl Sight {
     }
 }
 
-pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String> {
+pub(super) fn sight(mut raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String> {
+    let keys = Extreme::ALL.map(Extreme::key);
+    let extremes = keys.iter().map(|key| {
+        let word = raw.crises.remove_entry(*key);
+        word.ok_or(format!("view.crises.{key}: missing"))
+    });
+    let extremes = extremes.collect::<Result<BTreeMap<_, _>, String>>()?;
     if raw.load[0] > raw.load[1] || raw.load[1] > MOST {
         return Err("view.load: two levels of stress, rising".into());
     }
@@ -255,6 +270,7 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         loads: raw.loads,
         coping: by_key("view.coping", &Coping::ALL.map(Coping::key), raw.coping)?,
         crises: by_key("view.crises", &Crisis::ALL.map(Crisis::key), raw.crises)?,
+        extremes: by_key("view.crises", &keys, extremes)?,
         weighs: by_key("view.weighs", &Feeling::ALL.map(Feeling::key), raw.weighs)?,
         traits: by_key("view.traits", &dispositions, raw.traits)?
             .map(|words| [words.low, words.high]),
@@ -298,6 +314,11 @@ impl Lines {
             ("character", &self.character, &["{texto}"]),
             ("change", &self.change, &["{texto}"]),
             ("since", &self.since, &["{texto}"]),
+            ("grief", &self.grief, &["{texto}"]),
+            ("mourns", &self.mourns[0], &["{otro}"]),
+            ("mourns", &self.mourns[1], &["{otro}"]),
+            ("mourns", &self.mourns[2], &["{otro}", "{n}"]),
+            ("lifting", &self.lifting, &["{otro}"]),
             ("pull", &self.pull, &["{texto}"]),
             ("sides", &self.sides, &["{uno}", "{otro}", "{gana}"]),
             ("memory", &self.memory, &["{texto}"]),

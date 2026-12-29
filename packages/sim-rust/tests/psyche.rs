@@ -372,7 +372,25 @@ fn every_feeling_event_has_a_cause() {
         .filter(|event| event.kind == EventKind::Feeling);
     let (changes, crises): (Vec<_>, Vec<_>) =
         told.partition(|event| event.text.contains(" se ha vuelto "));
-    assert!(!changes.is_empty() && !crises.is_empty());
+    // What a long mourning comes to, and who stayed with somebody, are told too, and are no crisis.
+    let mourning = [
+        " se encerró en su duelo por ",
+        " no ha vuelto a parar desde que murió ",
+        " ha vuelto a descansar, por primera vez desde que murió ",
+        " no se apartó de ",
+        " no perdona a quien gobierna la muerte de ",
+        " ha dejado de vivir para la rabia por la muerte de ",
+        " ha vuelto a salir, después de encerrarse en su duelo por ",
+    ];
+    let (mourned, crises): (Vec<_>, Vec<_>) = crises
+        .into_iter()
+        .partition(|event| mourning.iter().any(|words| event.text.contains(words)));
+    assert!(!changes.is_empty() && !crises.is_empty() && !mourned.is_empty());
+    for event in &mourned {
+        let cause = campaign.event(event.cause.expect("a cause")).unwrap();
+        assert!(cause.id < event.id, "{}", event.text);
+        assert_eq!(campaign.crisis_told(&world, event.id), None);
+    }
     for event in &changes {
         let cause = event.cause.expect("a cause");
         assert!(cause < event.id && campaign.event(cause).unwrap().day == event.day);
@@ -383,7 +401,9 @@ fn every_feeling_event_has_a_cause() {
     for event in &crises {
         let cause = campaign.event(event.cause.expect("a cause")).unwrap();
         assert!(cause.id < event.id && cause.kind != EventKind::Feeling);
-        let kind = campaign.crisis_told(&world, event.id).expect("a crisis");
+        let kind = campaign
+            .crisis_told(&world, event.id)
+            .unwrap_or_else(|| panic!("no crisis: {}", event.text));
         let with = matches!(kind, Crisis::Vow | Crisis::Reconciliation);
         assert_eq!(event.actors.len(), 1 + usize::from(with), "{kind:?}");
         seen[kind as usize] = true;
