@@ -259,6 +259,9 @@ pub const TIMELESS: &[(&str, &str)] = &[
         "the dead are laid out as they always were",
     ),
     ("disaster_smoke", "smoke"),
+    ("disaster_dust", "dust"),
+    ("prop_flag", "a town flies its colors whatever the era"),
+    ("prop_vane", "old weathercocks stay on the roofs"),
     ("disaster_smoulder", "smoke"),
     (
         "disaster_flames",

@@ -614,6 +614,45 @@ pub fn draw_panels(
     );
 }
 
+/// Seconds a panel takes to come in, and from how many pixels away.
+const COMES_IN: f32 = 0.22;
+const FROM: f32 = 46.0;
+
+/// A panel that has just been opened slides into its place: from the side when it stands beside
+/// the island, from below when it covers it. One that is only drawn again, because a day went by
+/// or another tab was opened, stays where it is.
+pub fn slide_in(
+    panels: Res<Panels>,
+    time: Res<Time<Real>>,
+    mut papers: Query<&mut Node, With<Paper>>,
+    mut last: Local<(Option<Kind>, f32)>,
+) {
+    let open = panels.view.as_ref().map(|view| view.kind);
+    if last.0 != open {
+        *last = (open, 0.0);
+    } else {
+        last.1 += time.delta_secs().min(0.05);
+    }
+    let left = (1.0 - last.1 / COMES_IN).clamp(0.0, 1.0);
+    let away = px(FROM * left * left * left);
+    for mut node in &mut papers {
+        let place = if panels.docked() {
+            &node.left
+        } else {
+            &node.top
+        };
+        let rests = left == 0.0 && *place == Val::Auto;
+        if rests || *place == away {
+            continue;
+        }
+        if panels.docked() {
+            node.left = away;
+        } else {
+            node.top = away;
+        }
+    }
+}
+
 /// The part of a panel that moves under the wheel when it does not fit.
 #[derive(Component)]
 pub struct Scrolls;
