@@ -12,27 +12,33 @@ descontento y el concejo. En el juego: panel «Propiedad» desde la vida, clic e
 
 | Media por isla (semillas 97-144) | Sin | Con | Diferencia (± 2 errores) |
 |---|---|---|---|
-| Población a los 100 años | 2 718 | 2 695 | −23 ± 75 |
-| Muertes de hambre, todas | 421 | 463 | +41 ± 53 |
-| de ellas, sin poder pagar el pan | 258 | 284 | +26 ± 19 |
-| Protestas | 40 | 28 | −12 ± 6 |
-| Guerras | 5 | 3 | −2,1 ± 1,1 |
-| Riqueza en manos del 10 % más rico (%) * | 37 | 50 | +12 ± 2 |
-| Gini (‰) * | 546 | 666 | +120 ± 18 |
-| Hurtos | 6 728 | 8 370 | +1 642 ± 326 |
-| Impagos | 10 247 | 14 415 | +4 169 ± 862 |
+| Población a los 100 años | 2 826 | 2 833 | +7 ± 59 |
+| Muertes sin grano en el pueblo | 3 | 2 | −1 ± 2 |
+| Muertes sin poder pagar el pan | 279 | 302 | +24 ± 22 |
+| Protestas | 50 | 33 | −18 ± 8 |
+| Motines | 9 | 6 | −2,5 ± 2,4 |
+| Guerras | 6 | 3 | −2,4 ± 0,8 |
+| Riqueza en manos del 10 % más rico (%) * | 37 | 50 | +13 ± 2 |
+| Gini (‰) * | 553 | 675 | +122 ± 16 |
+| Hurtos | 6 652 | 8 328 | +1 676 ± 307 |
+| Impagos | 10 577 | 15 259 | +4 682 ± 818 |
 
 \* Con la capa la riqueza cuenta también campos y casas; sin ella, solo la moneda: no se comparan de igual a igual.
 
-Acaban en continuidad 41 islas de 48 (sin la capa, 44). En las semillas 1-48 el hambre sube 28 ± 46 y acaban 41 (43). Dos grupos de 48 islas sin la capa se diferencian
-hasta en 77 muertes de hambre: el límite de la especificación se cumple, aunque la subida de quien no puede pagar sale en los dos grupos y es real.
-**Las familias duran y caen** (24 islas nuevas): de los adultos de la décima parte más rica del año 100, un 35 % ya estaba 25 años antes o tenía allí a su padre o su madre
-(se pedía 35-55), y un 22 % viene de la mitad más pobre (se pedía 20). **Tiempo:** un siglo tarda un 28 % más (se pedía 10).
+Acaban en continuidad 47 islas de 48 (sin la capa, 45). Es la medida sobre las reglas de hoy (con abasto y carácter) y tras la revisión. Antes de ellas el hambre
+subía 41 ± 53 en las mismas semillas. La subida de quien no puede pagar el pan sale en todas las medidas y es real.
+**Las familias duran y caen** (24 islas nuevas): de los adultos de la décima parte más rica del año 100, un 36 % ya estaba 25 años antes o tenía allí a su padre o su madre
+(se pedía 35-55), y un 17 % viene de la mitad más pobre (se pedía 20: no llega). **Tiempo:** un siglo tarda un 28 % más (se pedía 10).
 
 **Errores encontrados al medir y leer el informe.** El gravamen de la tierra, el de herencias y el alquiler se llevaban hasta la moneda del pan: ahora dejan un mes,
 un mes y una semana. Quien invertía compraba casas vacías, y quien no tenía casa compraba una donde vivían otros: una casa cambió de manos 11 veces en 6 años. Quien no gana
 para su pan ya no compra. Con eso el hambre de más bajó de 62 a 28 muertes por isla en las semillas 1-48. Probado y descartado por no curarlo: guardar más pan antes de comprar, tierra más cara,
 alquiler casi nulo y no gravar la tierra (peor: 34 en continuidad). Con un décimo del jornal en vez de un cuarto el hambre baja más, pero el cuarto es lo aprobado.
+
+**Revisión independiente** (sin fallos graves; corregido con una prueba que fallaba antes en cada caso): subir el alquiler ya no encarece lo que se vende; una orden retira lo que la
+casa tenía en venta y nadie contesta por ella a un inquilino; la deuda se queda con la casa y no sigue al inquilino a otra; las páginas cuentan la moneda que entra de verdad; un toque con el dedo abre
+un campo y un pellizco no. **Echar a alguien no costaba nada** (el 95 % tenía casa el mismo día): ahora nadie le alquila en tres meses y va con su familia, a una casa del pueblo o al raso.
+Queda: quien se aloja con una familia que se muda cuenta en la casa vieja hasta la semana siguiente.
 
 **Decisiones.** Sin avisos ni preguntas al jugador por ofertas o atrasos: si no da órdenes, su casa sigue su carácter; una orden la deja en sus manos un año. No hay orden de
 «dejar descansar» un campo. Un campo vale 8 meses de lo que da a su dueño y una casa 4: la isla tiene unos dos meses y medio de ingresos en moneda, y más caro nadie compra.
