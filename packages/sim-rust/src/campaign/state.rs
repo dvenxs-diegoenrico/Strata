@@ -200,6 +200,9 @@ pub struct CampaignOptions {
     /// Property (`data/world/holdings.json`): every field and house has an owner. Turns on `hands`,
     /// `building` and `ecology`.
     pub holdings: bool,
+    /// Offers and late rent (`data/people/deals.json`, needs `holdings` and `choices`): the followed
+    /// life is asked about them. Nobody else's days change.
+    pub deals: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
@@ -283,6 +286,7 @@ impl CampaignOptions {
         childhood: true,
         childhood_surprises: true,
         holdings: true,
+        deals: true,
         posts: true,
         ties: true,
         ..Self::NONE
@@ -621,6 +625,9 @@ impl World {
                 campaign.watch = Campaign::base_watch();
             }
             campaign.holdings.on = options.holdings;
+            if options.deals && options.holdings && options.choices {
+                campaign.deals_turn_on();
+            }
         }
         if options.holdings {
             if let Some(mut campaign) = world.campaign.take() {

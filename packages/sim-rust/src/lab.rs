@@ -397,6 +397,12 @@ pub const LAYERS: &[Layer] = &[
         ["hands", "building", "ecology"]
     ),
     layer!(
+        "deals",
+        deals,
+        "Tratos: a quien sigues se le pregunta por las ofertas y los alquileres que se deben",
+        ["holdings", "choices"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -486,6 +492,7 @@ impl CampaignOptions {
         drive: false,
         era_steps: false,
         holdings: false,
+        deals: false,
         ties: false,
         codes: false,
     };
@@ -544,6 +551,7 @@ impl CampaignOptions {
         childhood: true,
         childhood_surprises: true,
         holdings: true,
+        deals: true,
         posts: true,
         ties: true,
         codes: true,

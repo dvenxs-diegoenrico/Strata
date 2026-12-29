@@ -90,14 +90,14 @@ fn a_save_remembers_the_layer() {
 fn leaving_each_kind_to_character_replays() {
     let mut world = new_game(3, ON);
     let id = follow_young(&mut world);
-    for kind in MomentKind::ALL {
+    for kind in world.campaign().unwrap().moment_kinds() {
         world.delegate(id, kind, true).unwrap();
     }
     world.delegate(id, MomentKind::Plea, false).unwrap();
     live(&mut world, DAYS);
     let restored = replay::restore(&replay::encode(&world)).unwrap();
     let (a, b) = (world.campaign().unwrap(), restored.campaign().unwrap());
-    for kind in MomentKind::ALL {
+    for kind in a.moment_kinds() {
         assert_eq!(a.delegated(kind), kind != MomentKind::Plea, "{kind:?}");
         assert_eq!(b.delegated(kind), a.delegated(kind), "{kind:?}");
     }
@@ -110,7 +110,11 @@ fn leaving_each_kind_to_character_replays() {
 #[test]
 fn a_kind_the_game_lacks_is_refused() {
     const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
-    let mut world = new_game(3, CHOICES);
+    let options = CampaignOptions {
+        deals: false,
+        ..CHOICES
+    };
+    let mut world = new_game(3, options);
     let id = follow_young(&mut world);
     let any = [MomentKind::Promotion, MomentKind::Visit];
     for kind in &MomentKind::ALL[2..] {
@@ -152,10 +156,11 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper and ties, on in every new
-    // game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 and 14.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties and deals, on in every
+    // new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14 and 15.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 14
+    const FLAGS: u32 = 1 << 15
+        | 1 << 14
         | 1 << 13
         | 1 << 11
         | 1 << 10
@@ -172,9 +177,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 15 on nobody has asked for one.
+    // From bit 16 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 15)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 16)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -231,6 +236,28 @@ fn the_first_two_kinds_keep_their_tag_and_the_rest_use_a_wider_one() {
     world.delegate(id, MomentKind::Rising, true).unwrap();
     let bytes = replay::encode(&world);
     assert_eq!(with_last_order(&bytes, 217, wide(id, 7)), bytes);
+}
+
+/// Tag 231: `person << 4 | place << 1 | on`, 0 the deals and 1 the rents.
+#[test]
+fn deals_and_rents_are_left_to_character_with_a_tag_of_their_own() {
+    let mut world = new_game(3, ON);
+    let id = follow_young(&mut world);
+    world.delegate(id, MomentKind::Rent, true).unwrap();
+    let bytes = replay::encode(&world);
+    assert_eq!(with_last_order(&bytes, 231, wide(id, 1)), bytes);
+    for place in 2..8 {
+        let forged = with_last_order(&bytes, 231, wide(id, place));
+        assert!(replay::restore(&forged).is_err(), "place {place}");
+    }
+    // A game without the layer refuses the order, given or read.
+    let options = CampaignOptions { deals: false, ..ON };
+    let mut world = new_game(3, options);
+    let id = follow_young(&mut world);
+    assert!(world.delegate(id, MomentKind::Deal, true).is_err());
+    world.delegate(id, MomentKind::Match, true).unwrap();
+    let forged = with_last_order(&replay::encode(&world), 231, wide(id, 0));
+    assert!(replay::restore(&forged).is_err());
 }
 
 #[test]
@@ -318,9 +345,10 @@ fn an_answered_accusation_replays_and_makes_no_coin() {
 
 #[test]
 fn every_moment_of_the_followed_life_is_counted_by_kind() {
-    // Visits come with ties, which has tests of its own.
+    // Deals and rents come with deals and visits with ties, which have tests of their own.
     let options = CampaignOptions {
         ties: false,
+        deals: false,
         ..CHOICES
     };
     let mut matches = 0;
@@ -332,7 +360,19 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
         let totals = world.campaign().unwrap().choice_totals();
         assert_eq!(
             totals.asked[..MomentKind::ALL.len()],
-            [totals.temptations, totals.matches, 0, 0, 0, 0, 0, 0, 0]
+            [
+                totals.temptations,
+                totals.matches,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+            ]
         );
         matches += totals.matches;
     }
@@ -444,9 +484,11 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
+    // Nor deals and rents: these islands have no property.
+    let rare = [MomentKind::Leaving, MomentKind::Deal, MomentKind::Rent];
     for kind in MomentKind::ALL {
         let came = lived.iter().any(|asked| asked[kind as usize] > 0);
-        assert!(came || kind == MomentKind::Leaving, "{kind:?} {lived:?}");
+        assert!(came || rare.contains(&kind), "{kind:?} {lived:?}");
     }
 }
 
@@ -455,7 +497,7 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 fn answers_of_every_kind_replay_and_keep_the_coin() {
     // An island where all of them come within thirty years, with credit and drive in the game.
     let (mut world, asked) = every_kind::play(34, 30);
-    assert!(asked.iter().all(|&asked| asked > 0), "{asked:?}");
+    assert!(every_kind::all_asked(&asked), "{asked:?}");
     live(&mut world, DAYS);
     let founders = new_game(34, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();

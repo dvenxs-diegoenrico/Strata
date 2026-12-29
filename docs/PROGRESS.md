@@ -1,5 +1,35 @@
 # STRATA — progress log
 
+## Ofertas y alquileres, preguntados (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** la propiedad pasa desapercibida si nadie pregunta por ella; se construyen las cartas y quedan **encendidas en el juego y en «all»** (opción `deals`, segunda
+palabra de banderas, bit 15; orden 231). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/holdings/asked.rs`, `campaign/moments/property.rs`, `data/people/deals.json`)
+- Cuatro cartas para la casa de quien se sigue: **un inquilino debe tres meses** (esperar, perdonar, echar), **vuestra casa debe dos** (pagar, pedir tiempo, callar), **alguien viene a
+  comprar** (vender, pedir más, no vender) y **algo que podríais pagar está en venta** (comprar, ofrecer menos, dejarlo pasar).
+- La carta dice lo que se ve: lo que deja un campo o por cuánto se alquila la casa, si vive gente en ella, si está vacía, si la tierra está cansada o necesita obras. No dice cómo acabará.
+- Los demás hacen lo de siempre. Sin nadie a quien seguir, una isla de 15 años es la misma con la capa y sin ella; y quien lo deja todo a su carácter vive como si nadie mirara
+  (`tests/deals.rs`, cuatro islas). No tira dados.
+- Cuatro escenas en el escenario, una por carta: `--panel inquilinos|alquiler|comprador|en-venta`.
+- Partida congelada nueva: `game_deals.save`. Las anteriores no se tocan.
+
+**Corregido al jugarlo**
+- Eran demasiadas: hasta 61 alquileres en un año. Ahora lo que se dice a un inquilino vale un año para todos, y los tratos vienen como mucho uno cada dos años.
+- El tiempo que daba un dueño no se acababa nunca. Ahora dura medio año y después vuelve a juzgar.
+- Quien mira por su dinero no paga más del precio, y un regateo que falla deja la cosa en venta.
+- Una casa en ruinas a 20 monedas parecía un error porque la carta no decía que estaba vacía y necesitaba obras.
+
+**Cuánto se pregunta** (`strata-report --juego --live 2 --islands 2`, cuatro tandas de 8 vidas, semillas 1, 11, 21 y 31; antes de que el tiempo se acabara): tratos 0,23-0,36 al año y alquileres
+0,08-0,20. Con todo lo demás, 0,97-1,35 momentos al año (antes, 0,64 en una medida mayor) y 8 como mucho en un año. Son pocas vidas: sirve de orden de magnitud.
+
+**Por decidir**
+- **Las deudas de alquiler crecen sin fin**, y no por estas cartas: un vecino paciente espera siempre. En cuatro islas de 40 años sin nadie a quien seguir hay de 18 a 84 casas con deuda y las mayores
+  pasan de 20 000 monedas, unos 20 años de alquiler. Quien las debe no levanta cabeza. Quien compra la casa hereda la deuda. Está en `holdings` desde que se encendió; arreglarlo cambia
+  partidas y pide bandera propia.
+- `Holding` no tiene entrada en `psyche.json`: hace falta antes de encender `psyche`.
+- El pariente que lleva las cuentas cuando hay muchas cosas no está hecho.
+
 ## Las decisiones, encendidas en el juego (2026-12-29, rama `claude/eager-bell-i2dk8m`)
 
 **Decisión de Diego:** toda partida nueva empieza con decisiones, y se juzga por si divierte. Quedan **encendidas en el juego y en «all»** `choices`,

@@ -1,5 +1,6 @@
 //! Rents and arrears, the care of houses, and what an owner does with somebody who cannot pay.
 use super::*;
+use crate::campaign::moments::MomentKind;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -142,6 +143,10 @@ impl Campaign {
         }
         let mut arrears = (self.holdings.arrears.get(&home).copied()).unwrap_or_default();
         arrears.house = house;
+        if self.time_is_up(home) {
+            arrears.told = None;
+        }
+        let holding = &self.holdings.all[house];
         let due = holding.rent + arrears.coins;
         let bread = self.bread_cost(home) * rules().rents.bread_days;
         let paid = due.min(self.purse(home).saturating_sub(bread));
@@ -159,14 +164,31 @@ impl Campaign {
         self.holdings.arrears.insert(home, arrears);
         if arrears.months >= patience {
             // Whoever looks after their own things is waited for.
-            let minds = |id| self.minds_property(id);
+            let owner = self.landlord(house);
+            let minds = |id| self.minds_property(id) && !self.left_rents(id);
+            let theirs = |id: usize| self.lives[id].household;
+            let asks = |id| self.asks_home(world, theirs(id), MomentKind::Rent);
             let mercy = match arrears.told {
                 Some(told) => told,
-                None if self.landlord(house).is_some_and(minds) => Mercy::Wait,
+                None if owner.is_some_and(asks) => self.owner_says(world, home, house),
+                None if owner.is_some_and(minds) => Mercy::Wait,
                 None => self.mercy(world, home, house),
             };
             self.settle_arrears(world, home, house, mercy);
+        } else if self.landlord(house).is_some() {
+            self.ask_tenant(world, home, house, arrears.months);
         }
+    }
+
+    /// Pays all that is owed at once, bread or no bread.
+    pub(super) fn pay_arrears(&mut self, world: &World, home: usize, house: usize, line: &str) {
+        let owed = self.owed(home);
+        if owed == 0 || self.purse(home) < owed {
+            return;
+        }
+        self.give_owners(home, house, owed);
+        self.holdings.arrears.remove(&home);
+        self.tell_rent(world, home, house, line, None);
     }
 
     /// The owner keeps to an answer while the debt lasts.
@@ -280,7 +302,7 @@ impl Campaign {
         }
     }
 
-    fn tell_rent(
+    pub(super) fn tell_rent(
         &mut self,
         world: &World,
         home: usize,

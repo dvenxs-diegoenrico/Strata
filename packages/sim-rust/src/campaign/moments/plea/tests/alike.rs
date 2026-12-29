@@ -54,13 +54,13 @@ fn a_resident_and_a_player_leave_the_same_state() {
         let mut resident = base.clone();
         resident.edit().followed = None;
         let mut player = base.clone();
-        for kind in MomentKind::ALL {
+        for kind in player.campaign().moment_kinds() {
             if kind != MomentKind::Plea {
                 player.world.delegate(player.asked, kind, true).unwrap();
             }
         }
         let mut left = base.clone();
-        for kind in MomentKind::ALL {
+        for kind in left.campaign().moment_kinds() {
             left.world.delegate(left.asked, kind, true).unwrap();
         }
         for case in [&mut resident, &mut player, &mut left] {

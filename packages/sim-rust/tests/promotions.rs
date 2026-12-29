@@ -13,6 +13,7 @@ fn game(seed: u32, promotions: bool, choices: bool) -> World {
         surprises: false,
         childhood: false,
         childhood_surprises: false,
+        deals: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

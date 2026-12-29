@@ -105,7 +105,7 @@ fn each_month(world: &mut World, months: u32, mut done: impl FnMut(&World, &Worl
 fn seat(eve: &World, id: usize) -> World {
     let mut seat = eve.clone();
     seat.follow(id).unwrap();
-    for kind in MomentKind::ALL {
+    for kind in seat.campaign().unwrap().moment_kinds() {
         if kind != MomentKind::Leaving {
             seat.delegate(id, kind, true).unwrap();
         }
