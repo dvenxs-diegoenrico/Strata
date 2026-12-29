@@ -4,7 +4,6 @@
 //! reads it. What it shows and its words are in the data (`rules/sight.rs`); how they are put
 //! together is in `told.rs`.
 use super::character::{plasticity, pulls, Lesson};
-use super::reach::{subjects, Role};
 use super::rules::{rules, Level, Sight};
 use super::*;
 
@@ -189,8 +188,7 @@ impl Campaign {
     }
 
     /// Of what a person remembers and their last crisis, what pushed a disposition that way the
-    /// most. How much each did is not kept, so it is worked out again from what it weighs today;
-    /// where only the past could tell (whether a home was shared then), it is not named.
+    /// most. How much each did is not kept, so it is worked out again from what it weighs today.
     pub(super) fn pushed(
         &self,
         world: &World,
@@ -207,9 +205,14 @@ impl Campaign {
                 kind: memory.kind,
                 feeling: memory.feeling,
                 blame: memory.blame,
-                role: self.role_then(world, person, memory),
+                role: memory.role,
                 proud,
                 betrayed: memory.dear.is_some(),
+                first: (1..u8::MAX).contains(&memory.apart)
+                    || !mind.memories.iter().any(|other| {
+                        (other.kind, other.feeling) == (memory.kind, memory.feeling)
+                            && other.event < memory.event
+                    }),
                 times: 1,
                 age,
             };
@@ -227,53 +230,6 @@ impl Campaign {
             .filter(|&(push, _)| push != 0 && (push > 0) == up)
             .max_by_key(|&(push, event)| (push.abs(), std::cmp::Reverse(event)))
             .map(|(_, event)| event)
-    }
-
-    /// Who a person was in what a memory tells, as far as it is known: of their closest kin, whether
-    /// they shared a home then is not, and is taken for granted. Only as the data judges that kind of
-    /// event: whoever an outbreak names lived it as the rest of their town.
-    fn role_then(&self, world: &World, person: usize, memory: &Memory) -> Role {
-        let mut all = rules().appraisals.iter();
-        let entry = all.find(|entry| entry.kind == memory.kind);
-        let event = self.event(memory.event);
-        match entry.zip(event) {
-            Some((entry, event))
-                if entry.reaches(Role::Subject) && subjects(entry, event).contains(&person) =>
-            {
-                Role::Subject
-            }
-            Some((entry, event))
-                if entry.reaches(Role::Other) && event.actors.contains(&person) =>
-            {
-                Role::Other
-            }
-            _ if self.was_close(world, person, memory) => Role::Household,
-            _ => Role::Town,
-        }
-    }
-
-    /// Whether what a memory tells is known to have befallen a person or their closest kin.
-    fn was_close(&self, world: &World, person: usize, memory: &Memory) -> bool {
-        let near = Role::ALL.into_iter().filter(|role| role.is_close());
-        let reaches = rules()
-            .appraisals
-            .iter()
-            .any(|entry| entry.kind == memory.kind && near.clone().any(|role| entry.reaches(role)));
-        let (Some(event), Some(me)) = (self.event(memory.event), world.try_person(person)) else {
-            return false;
-        };
-        let child_of = |child: &crate::demo_world::Person, parent: usize| {
-            child
-                .parents
-                .is_some_and(|parents| parents.contains(&parent))
-        };
-        reaches
-            && event.actors.iter().any(|&id| {
-                let kin = world.try_person(id).is_some_and(|other| {
-                    child_of(me, id) || child_of(other, person) || other.partner == Some(person)
-                });
-                id == person || kin || me.partner == Some(id)
-            })
     }
 }
 

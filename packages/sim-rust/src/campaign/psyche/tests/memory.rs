@@ -28,6 +28,8 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
         weight,
         blame: Blame::Nobody,
         formative,
+        young: false,
+        role: Role::Subject,
         dear: None,
         apart: 0,
         kind: EventKind::Weather,
@@ -37,6 +39,8 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
             day: 0,
             blame: Blame::Nobody,
             amount: weight,
+            role: Role::Subject,
+            tone: 0,
         },
     }
 }
@@ -359,4 +363,48 @@ fn a_false_suspicion_does_not_give_the_thief_away() {
         day_ends(&mut world);
         assert_eq!(thinks(&world, victim, thief), None, "{hidden:?}");
     }
+}
+
+/// A long life marks people many times. Past six for life, the lightest that did not mark them as a
+/// child is a memory like any other: there is always room for what comes next.
+#[test]
+fn a_full_life_keeps_room_for_what_comes_next() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 4);
+    let (person, child, other) = (people[0], people[1], people[2]);
+    let old = tell(&mut world, EventKind::Weather, 0, &[]);
+    let as_child = |weight: u8| Memory {
+        young: true,
+        ..memory(old, weight, true)
+    };
+    for someone in [person, child] {
+        aged(&mut world, someone, 30);
+    }
+    // Six for life, the lightest of when they were a child, and six that are not.
+    let mut kept: Vec<Memory> = (0..5).map(|i| memory(old, 130 + i, true)).collect();
+    kept.push(as_child(100));
+    kept.extend((0..6).map(|i| memory(old, 60 + i, false)));
+    campaign(&mut world).psyche.minds[person].memories = kept;
+    // Whoever had a childhood of nothing else keeps it whole.
+    campaign(&mut world).psyche.minds[child].memories = vec![as_child(100); 12];
+    for someone in [person, child] {
+        tell(&mut world, EventKind::Marriage, 0, &[someone, other]);
+        day_ends(&mut world);
+        campaign(&mut world).day += 1;
+    }
+    let memories = &mind(&world, person).memories;
+    assert_eq!(memories.len(), 12);
+    let wed = |memory: &&Memory| memory.kind == EventKind::Marriage;
+    assert!(memories.iter().find(wed).unwrap().formative);
+    let lasting = |mind: &Mind| mind.memories.iter().filter(|m| m.formative).count();
+    assert_eq!(lasting(mind(&world, person)), 6);
+    // What gave way is still remembered, and will fade: not the child's, though it is the lightest.
+    let of = |weight: u8| memories.iter().find(|m| m.weight == weight).unwrap();
+    assert!(!of(130).formative && of(100).formative);
+    assert_eq!(lasting(mind(&world, child)), 12);
+    // Nothing of it was kept, and it bent them all the same, as much as it did the other.
+    assert!(mind(&world, child).memories.iter().all(|m| m.event == old));
+    let trust = |person| is(&world, person, Disposition::Trust);
+    assert!(trust(child) > 128);
+    assert_eq!(trust(child), trust(person));
 }

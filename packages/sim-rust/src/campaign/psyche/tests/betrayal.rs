@@ -197,3 +197,39 @@ fn whoever_did_wrong_is_not_the_one_betrayed() {
     };
     assert_eq!(after(&blow, FRIEND).0, after(&blow, 0).0);
 }
+
+/// The talk of a town goes on from tale to tale, and a thief knows from whom they stole however far
+/// it has come: the friend they robbed does not betray them. Whoever did nothing is betrayed.
+#[test]
+fn a_thief_is_not_betrayed_by_the_talk_that_follows() {
+    for tales in 1..=3 {
+        for guilty in [true, false] {
+            let mut world = island(1_100);
+            let [person, robbed] = pair(&mut world, FRIEND);
+            let thief = neighbours(&world, 0, 3)[2];
+            let who = if guilty { person } else { thief };
+            let mut cause = tell(&mut world, EventKind::Crime, 0, &[who, robbed]);
+            day_ends(&mut world);
+            for _ in 0..tales {
+                campaign(&mut world).day += 1;
+                let text = String::from("Corre un rumor.");
+                let actors = [robbed, person];
+                cause = campaign(&mut world).event_add(
+                    EventKind::Rumor,
+                    Some(0),
+                    &actors,
+                    Some(cause),
+                    text,
+                );
+                // The one judged is the last: the others only lead to it.
+                campaign(&mut world).psyche.seen = cause;
+            }
+            day_ends(&mut world);
+            let memories = &mind(&world, person).memories;
+            let rumor = |memory: &&Memory| memory.kind == EventKind::Rumor;
+            let kept = memories.iter().find(rumor).unwrap();
+            assert_eq!(kept.event, cause);
+            assert_eq!(kept.dear.is_none(), guilty, "{tales} {guilty}");
+        }
+    }
+}

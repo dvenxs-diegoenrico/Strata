@@ -77,13 +77,15 @@ impl Campaign {
         }
     }
 
-    /// Keeps a judgement strong enough to be remembered, and says whether the memory is a new
-    /// one. Another of the same kind and feeling renews the memory there is, unless one of them is
-    /// laid at someone's door and the other is not, or at someone else's, or stands apart. It keeps
-    /// the event it began with, and the latest that was theirs to feel (`own`), not a stranger's.
+    /// Keeps a judgement strong enough to be remembered, and says whether it is news to them: one
+    /// that finds no room is, too, and leaves its mark on them all the same. Another of the same
+    /// kind and feeling renews the memory there is, unless one of them is laid at someone's door and
+    /// the other is not, or at someone else's, or stands apart. It keeps the event it began with, and
+    /// the latest that was theirs to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
         judgement: &Appraised,
+        role: Role,
         own: bool,
         age: impl Fn() -> u32,
     ) -> bool {
@@ -99,15 +101,22 @@ impl Campaign {
             judgement.for_life.is_some_and(|from| weight >= from)
                 || (weight >= tuning.formative_from && age() < tuning.formative_before)
         };
-        let mind = &mut self.psyche.minds[judgement.person];
-        let memories = &mut mind.memories;
         let Event { kind, day, .. } = self.events[judgement.event];
         let latest = Latest {
             event: judgement.event,
             day,
             blame: judgement.blame,
             amount: judgement.amount,
+            role,
+            tone: self
+                .psyche
+                .tones
+                .get(&judgement.event)
+                .copied()
+                .unwrap_or(0),
         };
+        let mind = &mut self.psyche.minds[judgement.person];
+        let memories = &mut mind.memories;
         if let Some(memory) = memories.iter_mut().find(|memory| {
             memory.kind == kind
                 && memory.feeling == judgement.feeling
@@ -120,6 +129,7 @@ impl Campaign {
                 memory.latest = latest;
             }
             memory.formative |= for_life(memory.weight, &age);
+            mind.make_room();
             mind.tally();
             return false;
         }
@@ -132,7 +142,7 @@ impl Campaign {
                 .min_by_key(|&i| memories[i].weight);
             match faint.filter(|&i| memories[i].weight < weight) {
                 Some(faint) => memories.remove(faint),
-                None => return false,
+                None => return true,
             };
         }
         memories.push(Memory {
@@ -142,12 +152,15 @@ impl Campaign {
             weight,
             blame: judgement.blame,
             formative: for_life(weight, &age),
+            young: age() < tuning.formative_before,
+            role,
             dear: judgement.dear,
             apart: judgement.apart,
             kind,
             reopened: None,
             latest,
         });
+        mind.make_room();
         mind.tally();
         true
     }
@@ -197,6 +210,29 @@ impl Campaign {
 }
 
 impl Mind {
+    /// Whether nothing they remember is of the kind and the feeling of what they have just judged,
+    /// or it stands out among them (`Mark`).
+    pub(super) fn is_first(&self, kind: EventKind, judgement: &Appraised) -> bool {
+        let same = |memory: &Memory| memory.kind == kind && memory.feeling == judgement.feeling;
+        (1..u8::MAX).contains(&judgement.apart) || !self.memories.iter().any(same)
+    }
+
+    /// Only so many memories are for life, or a long one would have no place for what comes next:
+    /// past that the lightest is a memory like any other again. Not what marked them as a child.
+    fn make_room(&mut self) {
+        let lasting = |memory: &&mut Memory| memory.formative;
+        while self.memories.iter_mut().filter(lasting).count() > rules().memory.most_for_life {
+            let grown = self.memories.iter_mut().filter(lasting);
+            let Some(lightest) = grown
+                .filter(|memory| !memory.young)
+                .min_by_key(|memory| memory.weight)
+            else {
+                return;
+            };
+            lightest.formative = false;
+        }
+    }
+
     /// A week goes by. Counted from the day of each memory, so its weekly turns fall one in each
     /// week it has lasted.
     fn fade(&mut self, day: u32) {

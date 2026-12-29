@@ -51,6 +51,8 @@ pub(super) struct Lesson {
     pub(super) proud: bool,
     /// Whether whoever is blamed was dear to them.
     pub(super) betrayed: bool,
+    /// Whether they remember nothing else of the kind, or it is their first child.
+    pub(super) first: bool,
     /// How many of the kind they have lived.
     pub(super) times: u8,
     pub(super) age: u32,
@@ -67,7 +69,8 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
             && row.kind.is_none_or(|of| of == lesson.kind)
             && (row.who.is_empty() || row.who.contains(&lesson.role))
             && row.before.is_none_or(|before| lesson.age < before)
-            && (!row.betrayed || lesson.betrayed);
+            && (!row.betrayed || lesson.betrayed)
+            && (!row.first || lesson.first);
         if !fits {
             continue;
         }
@@ -97,14 +100,14 @@ pub(super) fn pulls(lesson: &Lesson) -> [i64; 12] {
 }
 
 impl Mind {
-    /// What a memory does to the character of whoever has just formed it, having
-    /// lived `times` of its kind.
+    /// What a memory does to the character of whoever has just formed it, having lived `times` of
+    /// its kind, and whether it is the first they remember.
     pub(super) fn bend(
         &mut self,
         kind: EventKind,
         role: Role,
         judgement: &Appraised,
-        times: u8,
+        (times, first): (u8, bool),
         age: u32,
     ) {
         let pulls = pulls(&Lesson {
@@ -114,6 +117,7 @@ impl Mind {
             role,
             proud: self.is_proud(),
             betrayed: judgement.dear.is_some(),
+            first,
             times,
             age,
         });

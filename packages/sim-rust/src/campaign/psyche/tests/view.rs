@@ -1,6 +1,7 @@
 //! What the page of a mind says (`view.rs`): true to the state, with its causes, and readable for
 //! anyone who ever lived.
 use super::memory::memory;
+use super::reach::subjects;
 use super::stress::{carry, feel, week};
 use super::*;
 
@@ -18,6 +19,29 @@ pub(super) fn name(world: &World, person: usize) -> String {
     world.people[person].name(person)
 }
 
+/// Who someone was in an event, their closest kin taken to be of their home.
+fn role_in(world: &World, person: usize, event: &Event) -> Role {
+    let mut all = rules().appraisals.iter();
+    let entry = all.find(|entry| entry.kind == event.kind);
+    if event.actors.contains(&person) {
+        let subject = entry.is_some_and(|entry| subjects(entry, event).contains(&person));
+        return if subject { Role::Subject } else { Role::Other };
+    }
+    let near = |&id: &usize| {
+        let of = |child: usize, parent: usize| {
+            world.people[child]
+                .parents
+                .is_some_and(|parents| parents.contains(&parent))
+        };
+        of(person, id) || of(id, person)
+    };
+    if event.actors.iter().any(near) {
+        Role::Household
+    } else {
+        Role::Town
+    }
+}
+
 /// Puts a memory of `event` in someone's mind.
 pub(super) fn remembers(
     world: &mut World,
@@ -26,6 +50,7 @@ pub(super) fn remembers(
     feeling: Feeling,
     blame: Blame,
 ) {
+    let role = role_in(world, person, &world.campaign().unwrap().events[event]);
     let campaign = campaign(world);
     let (kind, day) = (campaign.events[event].kind, campaign.events[event].day);
     let mind = &mut campaign.psyche.minds[person];
@@ -34,11 +59,14 @@ pub(super) fn remembers(
         blame,
         kind,
         day,
+        role,
         latest: Latest {
             event,
             day,
             blame,
             amount: 120,
+            role,
+            tone: 0,
         },
         ..memory(event, 120, false)
     });

@@ -223,7 +223,11 @@ impl Campaign {
             let told = self.told(world, &[person], Some(event), text);
             // Taken for all to see: it is news to whoever has them against.
             let against = match stance {
-                Stance::Rebels => self.seat(town).map(|seat| seat.ruler),
+                Stance::Rebels => self
+                    .seat(town)
+                    .map(|seat| seat.ruler)
+                    // A ruler can lead the rising: whoever joins is with them.
+                    .filter(|&ruler| self.rebellion(town).map(|war| war.organizer) != Some(ruler)),
                 Stance::Government => self.rebellion(town).map(|war| war.organizer),
                 Stance::Out => None,
             };

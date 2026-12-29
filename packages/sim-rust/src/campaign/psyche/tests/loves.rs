@@ -157,3 +157,63 @@ fn a_friend_made_in_a_hard_time_is_worth_more() {
         assert!(hard.0 > easy.0 && hard.1 > easy.1, "{hard:?} {easy:?}");
     }
 }
+
+/// What losing a partner did to someone names the partner, and not whoever else of the home died.
+#[test]
+fn a_change_names_the_partner_who_died() {
+    let mut world = island(1_100);
+    let [dead, widow, mate] = couple(&mut world);
+    dies(&mut world, mate, DeathCause::OldAge, None);
+    let loss = dies(&mut world, dead, DeathCause::OldAge, None);
+    day_ends(&mut world);
+    // Both hardened them, and only one took from their discipline.
+    assert!(is(&world, widow, Disposition::Discipline) < 128);
+    make(&mut world, widow, Disposition::Discipline, 80);
+    let page = world.campaign().unwrap().mind_view(&world, widow).unwrap();
+    let change = (Disposition::Discipline, -48, Some(loss));
+    assert_eq!(page.changes[0], change);
+}
+
+/// How much of the belonging and the empathy of someone is left by what `tell`s of it, from 128.
+fn warmed(world: &World, person: usize) -> [i32; 2] {
+    [Disposition::Belonging, Disposition::Empathy]
+        .map(|side| i32::from(is(world, person, side)) - 128)
+}
+
+/// Those who have a child, or marry, are bent by it no less than they were before these loves
+/// weighed more: 10 of belonging and 13 of empathy for a mother, 9 of belonging for a spouse. Their
+/// other children and the children and weddings of others are a joy, and bend nobody.
+#[test]
+fn a_first_child_and_a_wedding_bend_those_they_happen_to() {
+    let mut world = island(1_100);
+    let [mother, father, mate] = couple(&mut world);
+    let children = neighbours(&world, 0, 4);
+    let birth = |world: &mut World, child: usize| {
+        for parent in [mother, father] {
+            campaign(world).lives[parent].children.push(child);
+        }
+        tell(world, EventKind::Birth, 0, &[mother, father, child]);
+        day_ends(world);
+        campaign(world).day += 1;
+    };
+    birth(&mut world, children[2]);
+    let first = warmed(&world, mother);
+    assert!(first[0] >= 10 && first[1] >= 13, "{first:?}");
+    assert!(warmed(&world, father)[1] >= 13);
+    assert_eq!(warmed(&world, mate), [0, 0]);
+    birth(&mut world, children[3]);
+    assert_eq!(warmed(&world, mother), first);
+
+    let mut world = island(1_100);
+    let [one, other, mate] = couple(&mut world);
+    let wedding = |world: &mut World, of: [usize; 2]| {
+        tell(world, EventKind::Marriage, 0, &of);
+        day_ends(world);
+        campaign(world).day += 1;
+    };
+    // A wedding at home first takes nothing from their own.
+    wedding(&mut world, [mate, children[2]]);
+    assert_eq!(warmed(&world, one), [0, 0]);
+    wedding(&mut world, [one, other]);
+    assert!(warmed(&world, one)[0] >= 9, "{:?}", warmed(&world, one));
+}

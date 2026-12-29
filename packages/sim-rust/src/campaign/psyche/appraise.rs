@@ -45,7 +45,7 @@ impl Campaign {
 
     #[cfg(test)]
     pub(in super::super) fn psyche_unnamed(&self, event: usize) -> &[usize] {
-        &self.psyche.unnamed[&event]
+        self.psyche.unnamed.get(&event).map_or(&[], Vec::as_slice)
     }
 
     /// The end of the day: everyone judges what has happened since the last one.
@@ -110,10 +110,11 @@ impl Campaign {
         let before = self.psyche.minds[person].character;
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
-        let formed = self.remember(judgement, entry.is_own_news(role), age);
+        let first = self.psyche.minds[person].is_first(entry.kind, judgement);
+        let news = self.remember(judgement, role, entry.is_own_news(role), age);
         let mind = &mut self.psyche.minds[person];
-        if formed {
-            mind.bend(entry.kind, role, judgement, times, age());
+        if news {
+            mind.bend(entry.kind, role, judgement, (times, first), age());
         }
         if mind.character != before {
             mind.mark(person, judgement.event, turns);

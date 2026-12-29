@@ -127,6 +127,7 @@ fn no_memory_remakes_an_adult() {
                     for (proud, times) in [(false, 1), (true, 1), (false, 3), (true, 3)] {
                         let kind = entry.kind;
                         let moved = pulls(&Lesson {
+                            first: true,
                             kind,
                             feeling,
                             blame,
@@ -165,7 +166,7 @@ fn a_wedding_makes_those_who_marry_surer_of_themselves() {
     tell(&mut world, EventKind::Marriage, 0, &people);
     day_ends(&mut world);
     let more = |person| i32::from(is(&world, person, Disposition::SelfEsteem)) - 128;
-    assert_eq!([people[0], people[1], mate].map(more), [11, 11, 0]);
+    assert_eq!([people[0], people[1], mate].map(more), [13, 13, 0]);
     assert!(!mind(&world, mate).memories.is_empty());
 }
 

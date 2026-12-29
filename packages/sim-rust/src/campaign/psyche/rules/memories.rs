@@ -16,6 +16,7 @@ const MAX_BEND: i32 = 100;
 pub(super) struct RawMemory {
     keep_from: u8,
     most: usize,
+    most_for_life: usize,
     fade_weeks: u32,
     formative_before: u32,
     formative_from: u8,
@@ -46,6 +47,8 @@ struct RawBend {
     before: Option<u32>,
     #[serde(default)]
     betrayed: bool,
+    #[serde(default)]
+    first: bool,
     bend: BTreeMap<String, i32>,
     proud: Option<RawProud>,
     #[serde(default)]
@@ -78,6 +81,8 @@ pub(in super::super) struct Keeping {
     /// The least amount that is remembered, and how many memories a person has room for.
     pub(in super::super) keep_from: u8,
     pub(in super::super) most: usize,
+    /// How many of them can be for life, unless childhood left more.
+    pub(in super::super) most_for_life: usize,
     /// Weeks a memory takes to lose one of weight.
     pub(in super::super) fade_weeks: u32,
     /// The age under which, and the weight from which, a memory is for life.
@@ -108,6 +113,8 @@ pub(in super::super) struct Bend {
     pub(in super::super) before: Option<u32>,
     /// Only by somebody dear.
     pub(in super::super) betrayed: bool,
+    /// Only for the first of the kind that they remember, or for their first child.
+    pub(in super::super) first: bool,
     pub(in super::super) bend: Pull,
     /// For the proud: this share of `bend`, in percent, and this besides.
     pub(in super::super) proud: Option<(u32, Pull)>,
@@ -135,6 +142,9 @@ pub(super) fn keeping(raw: &RawMemory) -> Result<Keeping, String> {
     if !(1..=255).contains(&raw.most) {
         return Err("memory.most: from 1 to 255".into());
     }
+    if raw.most_for_life >= raw.most {
+        return Err("memory.mostForLife: fewer than memory.most".into());
+    }
     if raw.fade_weeks == 0 || raw.opinion_per == 0 {
         return Err("memory.fadeWeeks, memory.opinionPer: at least 1".into());
     }
@@ -144,6 +154,7 @@ pub(super) fn keeping(raw: &RawMemory) -> Result<Keeping, String> {
     Ok(Keeping {
         keep_from: raw.keep_from.max(1),
         most: raw.most,
+        most_for_life: raw.most_for_life,
         fade_weeks: raw.fade_weeks,
         formative_before: raw.formative_before,
         formative_from: raw.formative_from,
@@ -191,6 +202,7 @@ fn bend(field: &str, raw: RawBend) -> Result<Bend, String> {
         who: who.collect::<Result<_, _>>()?,
         before: raw.before,
         betrayed: raw.betrayed,
+        first: raw.first,
         bend: pull(&format!("{field}.bend"), raw.bend)?,
         proud: proud.transpose()?,
         hardened: pull(&format!("{field}.hardened"), raw.hardened)?,

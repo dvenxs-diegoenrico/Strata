@@ -27,6 +27,7 @@ mod ties;
 mod told;
 mod view;
 use character::birth_character;
+use reach::Role;
 use rules::rules;
 pub(super) use stress::{laid_low, BARRED};
 pub use stress::{Coping, Crisis};
@@ -159,6 +160,10 @@ pub struct Memory {
     pub weight: u8,
     pub blame: Blame,
     pub formative: bool,
+    /// They were a child, and what marks a child gives way to nothing.
+    young: bool,
+    /// Who they were in it.
+    role: Role,
     /// What whoever is blamed was to them, when it was a betrayal.
     dear: Option<ties::Tie>,
     /// Which of its kind it is when it is remembered apart from the rest; 0 for the rest.
@@ -178,6 +183,9 @@ struct Latest {
     blame: Blame,
     /// How much of the feeling it stirred.
     amount: u8,
+    /// Who they were in it, and whether it was good or bad news (`Psyche::tones`).
+    role: Role,
+    tone: i8,
 }
 
 /// One person's inner life.
