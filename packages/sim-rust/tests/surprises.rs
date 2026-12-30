@@ -159,7 +159,8 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
     // landlords, fending and shelter, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 19.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 19
+    const FLAGS: u32 = 1 << 20
+        | 1 << 19
         | 1 << 18
         | 1 << 17
         | 1 << 16
@@ -181,9 +182,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 20 on nobody has asked for one.
+    // From bit 21 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 20)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 21)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -401,6 +402,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         ties: false,
         survival: false,
         refuge: false,
+        remembrance: false,
         era_steps: false,
         holdings: false,
         land: false,

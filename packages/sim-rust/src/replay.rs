@@ -761,6 +761,8 @@ struct Save<'a> {
     holdings: bool,
     deals: bool,
     landlords: bool,
+    /// Days of remembrance; only layout 2 can record it.
+    remembrance: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Fending for oneself and shelter; only layout 2 can record them.
@@ -943,6 +945,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         holdings: false,
         deals: false,
         landlords: false,
+        remembrance: false,
         ties: false,
         survival: false,
         refuge: false,
@@ -1011,6 +1014,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         holdings,
         deals,
         landlords,
+        remembrance,
         ties,
         survival,
         refuge,
@@ -1172,6 +1176,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             holdings,
             deals,
             landlords,
+            remembrance,
             ties,
             survival,
             refuge,
@@ -1265,6 +1270,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             }
         }
         for told in campaign.roofs_and_debts() {
+            hasher.u32(told);
+        }
+        for told in campaign.what_is_remembered() {
             hasher.u32(told);
         }
     } else {

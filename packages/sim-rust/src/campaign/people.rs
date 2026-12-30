@@ -213,6 +213,7 @@ impl Campaign {
         let opinions = &mut self.lives[person].opinions;
         let moved = change_opinion(opinions, peer, change);
         self.psyche.keep_reasons(person, opinions);
+        self.psyche.note_crossing(person, peer, moved);
         moved
     }
 
@@ -701,6 +702,7 @@ impl Campaign {
         );
         self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
+        self.note_toll(world, id, cause, death);
         self.grieve(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);

@@ -41,10 +41,41 @@ fn a_feeling_is_about_the_last_time_and_a_memory_about_the_first() {
     assert_eq!(of(page.memories[0].event), first);
     let said = lines(&world, widow);
     let line = format!(
-        "Recuerda: «{} falleció por vejez» (año 1, y algo así otra vez en el año 9).",
+        "Recuerda: «{} falleció por vejez» (año 1, y otra vez en la familia, en el año 9).",
         name(&world, first)
     );
     assert_eq!(said.last(), Some(&line));
+}
+
+/// What comes back can be theirs, of their family or of somebody they are fond of, and having been
+/// ill twice is not the same as having a sick brother.
+#[test]
+fn what_came_back_says_to_whom() {
+    for (role, words) in [
+        (Role::Subject, "algo así otra vez en el año 9"),
+        (Role::Other, "algo así otra vez en el año 9"),
+        (Role::Partner, "otra vez en la familia, en el año 9"),
+        (Role::Household, "otra vez en la familia, en el año 9"),
+        (Role::Kin, "otra vez en la familia, en el año 9"),
+        (Role::Friend, "otra vez a alguien cercano, en el año 9"),
+        (Role::Rival, "algo así otra vez en el año 9"),
+        (Role::Town, "algo así otra vez en el año 9"),
+    ] {
+        let mut world = island(1_100);
+        let person = neighbours(&world, 0, 1)[0];
+        aged(&mut world, person, 30);
+        let illness = tell(&mut world, EventKind::Illness, 0, &[person]);
+        campaign(&mut world).events[illness].text = "Una enfermedad.".into();
+        day_ends(&mut world);
+        year(&mut world, person, 9);
+        let again = tell(&mut world, EventKind::Illness, 0, &[person]);
+        day_ends(&mut world);
+        let latest = &mut campaign(&mut world).psyche.minds[person].memories[0].latest;
+        assert_eq!((latest.event, latest.role), (again, Role::Subject));
+        latest.role = role;
+        let line = format!("Recuerda: «Una enfermedad» (año 1, y {words}).");
+        assert_eq!(lines(&world, person).last(), Some(&line), "{role:?}");
+    }
 }
 
 /// A stranger's death opens the wound again, and what comes back is the old grief, not one for them.

@@ -49,6 +49,7 @@ impl Campaign {
         };
         let cause = self.lives[id].hunger_cause;
         let event = self.event_add(EventKind::Survival, Some(person.town), &[id], cause, text);
+        self.psyche_tone(event, if alone { -1 } else { -2 });
         self.survival.wits[id].told = Some(event);
     }
 
@@ -84,7 +85,8 @@ impl Campaign {
             );
             let cause = self.survival.wits[id].told;
             self.survival.totals.grown += 1;
-            self.event_add(EventKind::Survival, Some(person.town), &[id], cause, text);
+            let event = self.event_add(EventKind::Survival, Some(person.town), &[id], cause, text);
+            self.psyche_tone(event, 1);
         }
     }
 }

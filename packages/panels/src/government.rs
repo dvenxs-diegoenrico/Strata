@@ -2,12 +2,12 @@
 //! The town's orders against a coming disaster (dikes, quarantine, evacuation, firebreaks) show
 //! as buttons while the simulation allows them.
 use strata_sim::calendar::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
-use strata_sim::campaign::{Campaign, GROUPS, STATUTE_COUNT};
+use strata_sim::campaign::{Campaign, KeptDay, GROUPS, STATUTE_COUNT};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
 use crate::sheet::{Action, Item, Sheet, Tone};
-use crate::text::wrap;
+use crate::text::{capital, wrap};
 
 /// The warnings a town is under (floods, outbreaks, eruptions, fires), each with whether it is
 /// urgent. Days are shown within the year, as the native panel does.
@@ -219,6 +219,7 @@ pub fn sheet(world: &World, town: usize) -> Sheet {
         right.push(Item::Line("En paz.".into(), Tone::Muted));
     }
     knowledge(world, campaign, town, right);
+    memory(world, campaign, town, right);
     for (label, allowed, command) in [
         (
             "Levantar diques",
@@ -371,6 +372,78 @@ fn provisions(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Ite
     }
 }
 
+/// The days the town keeps: the next one, what it has become and who still remembers.
+fn memory(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
+    let Some((next, to)) = campaign.next_kept(town) else {
+        return;
+    };
+    out.push(Item::Gap);
+    out.push(Item::Heading("Memoria".into()));
+    let mut line = |text: String, tone| {
+        for line in wrap(&text, 46) {
+            out.push(Item::Line(line, tone));
+        }
+    };
+    let when = |to: u32| match to {
+        1 => "mañana".to_owned(),
+        _ => format!("dentro de {to} días"),
+    };
+    let what = |day: &KeptDay| {
+        if day.feast {
+            format!("hace fiesta por haber salido {}", day.of_title())
+        } else {
+            format!("recuerda {}", day.title())
+        }
+    };
+    let today = campaign.special_day(town).filter(|kept| !kept.ends);
+    let text = match today {
+        Some(kept) => format!("Hoy {}.", what(&kept.day)),
+        None => {
+            // As things stand, what the town will do then.
+            let kept = campaign.will_keep(world, next);
+            let when = capital(&when(to));
+            if kept.ends {
+                let of_title = next.of_title();
+                format!("{when} hace otro año {of_title}, y casi nadie se acuerda ya.")
+            } else {
+                format!("{when} {}.", what(&kept.day))
+            }
+        }
+    };
+    line(text, Tone::Accent);
+    for day in campaign.days_kept(town) {
+        let count = campaign.who_remember(world, day);
+        let dead = match day.dead {
+            0 => None,
+            1 => Some("1 muerto".to_owned()),
+            dead => Some(format!("{dead} muertos")),
+        };
+        let homes = match day.homes {
+            0 => None,
+            1 => Some("1 plaza de vivienda perdida".to_owned()),
+            homes => Some(format!("{homes} plazas de vivienda perdidas")),
+        };
+        let took: Vec<String> = dead.into_iter().chain(homes).collect();
+        let took = took.join(" y ");
+        let it = day.kind.pronoun();
+        let lived = match count.lived {
+            0 => format!("ya no queda nadie que {it} viviera"),
+            1 => format!("1 {it} vivió"),
+            many => format!("{many} {it} vivieron"),
+        };
+        let feast = if day.feast { " Ya es una fiesta." } else { "" };
+        let share = count.hold * 100 / count.of.max(1);
+        let title = capital(&day.title());
+        line(
+            format!(
+                "{title}: {took}. {} recuerda el {share} % del pueblo; {lived}.{feast}",
+                capital(it)
+            ),
+            Tone::Plain,
+        );
+    }
+}
+
 /// The island's era and what this town knows, when the discovery layer is on: a bar per field
 /// towards its next technique, the share of adults who read (letters ladder), and the
 /// techniques the town holds.
@@ -468,6 +541,50 @@ mod tests {
         };
         let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
         assert!(!sheet_of(&world).contains(&Item::Heading("Saber".into())));
+    }
+
+    #[test]
+    fn the_government_shows_the_days_the_town_keeps() {
+        let options = CampaignOptions {
+            remembrance: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
+        let heading = Item::Heading("Memoria".into());
+        assert!(!sheet_of(&world).contains(&heading));
+        let next = |world: &World| world.campaign().unwrap().next_kept(0).map(|(_, to)| to);
+        while next(&world).is_none() {
+            world.advance_day();
+            assert!(
+                world.month() < 40 * 12,
+                "forty years with nothing to remember"
+            );
+        }
+        let lines = |world: &World| {
+            let lines = sheet(world, 0)
+                .right
+                .into_iter()
+                .filter_map(|item| match item {
+                    Item::Line(text, _) => Some(text),
+                    _ => None,
+                });
+            lines.collect::<Vec<_>>().join(" ")
+        };
+        assert!(sheet_of(&world).contains(&heading));
+        while next(&world) != Some(1) {
+            world.advance_day();
+        }
+        assert!(
+            lines(&world).contains("Mañana recuerda "),
+            "{}",
+            lines(&world)
+        );
+        world.advance_day();
+        let text = lines(&world);
+        assert!(
+            text.contains("Hoy recuerda ") && text.contains(" % del pueblo"),
+            "{text}"
+        );
     }
 
     #[test]

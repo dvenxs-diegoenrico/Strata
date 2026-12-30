@@ -22,6 +22,7 @@ const CHECKPOINTS: [u32; 2] = [50, 100];
 ///
 /// Since 2026-12-29 (agreed with the user, docs/PROGRESS.md) it runs on 48 islands and asks for 44: on
 /// 24 it hung on one lucky island. The game passes 45 of 48 with fending and shelter and without them.
+/// With the days of remembrance too it still asks for 44 of 48.
 const POPULATION_SEEDS_PASSING: usize = 44;
 const POPULATION_SEEDS: std::ops::RangeInclusive<u32> = 1..=48;
 const WEALTH_SEEDS_PASSING: usize = 23;

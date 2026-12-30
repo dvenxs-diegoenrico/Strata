@@ -1,0 +1,18 @@
+{
+  "note": "Días de recuerdo (capa remembrance, bit 20 de la segunda palabra de banderas). Un pueblo guarda cada año el día de sus peores calamidades mientras haya quien las recuerde. spell: las muertes de una clase se juntan mientras no pasen quietDays sin ninguna; deja un día si llega a leastDead muertos y a deadPermille del pueblo, o a leastHomes plazas de vivienda perdidas y a homesPermille; una plaza pesa una de cada homesPerDeath muertes. most: los días que guarda un pueblo a la vez. holds: con qué fuerza (0-100) lo recuerda quien lo vivió desde los fromAge años, según perdiera o no a alguien; mostHeld es lo que una persona guarda, siempre más que most. told: lo que pasa de la fuerza de quien lo cuenta en casa, más o menos según lo que a quien escucha le importen la familia y la lealtad; solo oye quien no pasa de untilAge años y no lo ha oído nunca; pierde fade al año y por debajo de least se olvida. day: quien lo recuerda con firm o más acude; company es lo que da a la necesidad de compañía; quienes perdieron a alguien piensan bond puntos mejor de otros mates, primero de quien más aprecian y sin pasar de bondTo (con los meses se enfría, como todo aprecio); la crónica cuenta la primera vez, los cambios y una de cada toldEvery. feast: con menos de livedBelow por mil de quienes acuden que lo vivieran, el día se vuelve fiesta y acude todo el pueblo. ends: se acaba si lo recuerda menos de heldBelow por mil del pueblo. Sin dados, sin mover moneda ni grano.",
+  "spell": { "quietDays": 56, "leastDead": 5, "deadPermille": 20, "leastHomes": 40, "homesPermille": 150, "homesPerDeath": 10 },
+  "most": 3,
+  "holds": { "fromAge": 5, "loss": 100, "lived": 60, "mostHeld": 4 },
+  "told": { "percent": 65, "fade": 1, "least": 10, "untilAge": 15 },
+  "day": { "firm": 20, "company": 30, "bond": 10, "bondTo": 60, "mates": 3, "toldEvery": 10 },
+  "feast": { "livedBelow": 150, "company": 60 },
+  "ends": { "heldBelow": 250 },
+  "kinds": [
+    { "name": "el hambre", "short": "Hambre", "pronoun": "la" },
+    { "name": "la epidemia", "short": "Epidemia", "pronoun": "la" },
+    { "name": "la guerra", "short": "Guerra", "pronoun": "la" },
+    { "name": "el incendio", "short": "Incendio", "pronoun": "lo" },
+    { "name": "la erupción", "short": "Erupción", "pronoun": "la" },
+    { "name": "la crecida", "short": "Crecida", "pronoun": "la" }
+  ]
+}
