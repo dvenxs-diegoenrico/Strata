@@ -4,6 +4,7 @@
 //! in figure units (16 units tall, see `tools::U`) so a figure matches `people::HEIGHT`.
 use super::ailments::{self, Ailment};
 use super::callings::{self, Extra};
+use super::carry::{self, Good};
 use super::labors::{self, Wield};
 use super::tools::{self, U};
 use super::{Builder, Frame, Model, Point};
@@ -77,6 +78,8 @@ struct Look {
     /// The tool in the right hand and where along its handle it is held (at most 5.9, or the
     /// tool's foot would sink into the ground).
     tool: Option<(Tool, f32)>,
+    /// What is carried in the right hand instead.
+    goods: Option<Good>,
     /// What a calling wears over its clothes.
     extras: &'static [Extra],
 }
@@ -102,6 +105,7 @@ const PLAIN: Look = Look {
     rules: false,
     carries: false,
     tool: None,
+    goods: None,
     extras: &[],
 };
 
@@ -155,6 +159,8 @@ pub enum Hold {
     Bucket,
     /// Empty hands.
     Nothing,
+    /// Something carried: fish, bread, books... as their era carries it.
+    Good(Good),
 }
 
 /// How a figure holds itself at one drawing of its loop.
@@ -733,7 +739,24 @@ fn posed(b: &mut Builder, look: &Look, pose: Pose) {
                     | Arms::Scratch
             )
     });
+    // What is carried goes down with the tool when they sit, and needs both hands free.
+    let goods = look.goods.filter(|_| {
+        !pose.sit
+            && !pose.lie
+            && !pose.kneel
+            && !pose.perch
+            && matches!(pose.arms, Arms::Swing | Arms::Gesture)
+    });
     match (pose.arms, tool) {
+        _ if goods.is_some() => {
+            let good = goods.expect("just seen");
+            let hand = [4.3, 6.2, 1.1];
+            reach_to(b, 1.0, [3.9, 7.2, 0.4], hand);
+            let origin = [hand[0] * k, (hand[1] + bob - carry::GRIP) * k, hand[2] * k];
+            let before = b.mesh.positions.len();
+            carry::draw(b, &Frame::at(origin, k, 0.0, 0.0), good, look.era);
+            held = before..b.mesh.positions.len();
+        }
         (_, tool) if pose.wield.is_some() => {
             let wield = pose.wield.expect("just seen");
             let hand = wield.hand;
@@ -1556,6 +1579,11 @@ pub(crate) fn villager(b: &mut Builder, who: &Villager, pose: Pose) {
             look.tool = Some((tools::bucket, 5.8));
         }
         Hold::Nothing => look.tool = None,
+        Hold::Good(good) => {
+            look.carries = true;
+            look.goods = Some(good);
+            look.tool = None;
+        }
     }
     if who.age >= 72 && look.tool.is_none() && who.holds == Hold::Own {
         // The very old lean on a stick.

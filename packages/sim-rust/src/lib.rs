@@ -18,6 +18,7 @@ pub mod minds;
 pub mod replay;
 pub mod reports;
 pub mod rng;
+pub mod routine;
 pub mod rule_files;
 pub mod stories;
 pub mod terrain;

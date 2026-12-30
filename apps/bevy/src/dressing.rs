@@ -772,12 +772,32 @@ impl Plugin for DressingPlugin {
 
 #[derive(Default)]
 struct Kept {
+    /// Where the stallholders have set up, so that no other market table stands there.
+    plazas: Vec<Point>,
     moment: Option<Moment>,
     key: Option<(Houses, u32, Climate, Scene)>,
     company: Company,
 }
 
-fn dress(mut stage: Stage, sim: Res<Sim>, mut kept: Local<Kept>) {
+/// Takes the market table of the plaza away where the town's own stallholders set theirs up.
+fn without_tables(pieces: &mut Vec<Piece>, plazas: &[Point]) {
+    pieces.retain(|piece| {
+        let table = crate::kit::forms::FORMS
+            .iter()
+            .any(|(base, forms)| *base == "prop_stall" && forms.contains(&piece.model));
+        let on_one = plazas
+            .iter()
+            .any(|hall| (piece.at[0] - hall[0]).hypot(piece.at[2] - hall[2]) < PLAZA_EDGE + 0.05);
+        !(table && on_one)
+    });
+}
+
+fn dress(
+    mut stage: Stage,
+    sim: Res<Sim>,
+    folk: Option<Res<crate::people::Folk>>,
+    mut kept: Local<Kept>,
+) {
     let world = sim.world();
     let (Some(campaign), true) = (world.campaign(), stage.paints.is_some()) else {
         return;
@@ -786,14 +806,24 @@ fn dress(mut stage: Stage, sim: Res<Sim>, mut kept: Local<Kept>) {
     kept.company.work(&mut stage);
     let seconds = crate::people::stepped(stage.time.elapsed_secs());
     let moment = (sim.generation(), campaign.day(), motion::step_at(seconds));
-    if kept.moment.replace(moment) == Some(moment) {
+    // The plazas where stallholders have their own stalls today (`market`).
+    let plazas: Vec<Point> = folk.map_or_else(Vec::new, |folk| {
+        folk.lived
+            .values()
+            .filter(|lived| !lived.spots.stalls.is_empty())
+            .map(|lived| lived.spots.hall)
+            .collect()
+    });
+    if kept.moment.replace(moment) == Some(moment) && kept.plazas == plazas {
         return;
     }
     let terrain = campaign.terrain();
     let (houses, climate, scene) = (Houses::of(world), Climate::of(world), Scene::of(world));
     let key = (houses, sim.generation(), climate, scene);
-    if kept.key.as_ref() != Some(&key) {
-        let pieces = pieces(terrain, &climate, &houses, &scene);
+    if kept.key.as_ref() != Some(&key) || kept.plazas != plazas {
+        let mut pieces = pieces(terrain, &climate, &houses, &scene);
+        without_tables(&mut pieces, &plazas);
+        kept.plazas = plazas;
         kept.company
             .set(&mut stage, terrain, climate.season, &pieces);
         kept.key = Some(key);
