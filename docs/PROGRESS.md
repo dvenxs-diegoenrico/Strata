@@ -275,6 +275,8 @@ la ira: en 24 islas, 30,6 % sin ellas y 30,7 con ellas (+0,1 ± 0,4), y ninguna 
 | acompañados a tiempo | | 21 | 21 | 29 |
 | vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 4,0 % | 2,2 % | 3,0 % |
 
+- **Tras la segunda revisión** (`493d9048`, ya con los días de recuerdo; islas 1-16, antes y después): 66,1 / 24,6 / 9,3 y 66,2 / 24,4 / **9,4**; extremos 4,2 y 4,3 %; el final más raro, 7 y 4 personas. La ira, en las islas 1-24 y 60 años, 30,4 % las dos
+  veces (−0,1 ± 0,5), y ninguna isla pasa de 40. La tabla de arriba es de antes.
 - **El duelo largo queda medio punto por debajo de su meta.** Antes de unir main era el 10,3 %: con la acogida y con quien sale adelante queda menos gente sola, que es una de las cosas que lo alargan. Ningún término de la suma está mal puesto, y no se ha
   movido un número solo para llegar a 10.
 - **Cómo acaban los extremos** (islas 65-80): por un amigo, un nacimiento o una boda, 7 de cada 10 de los que acaban; por los años, 3 de cada 10; por aceptarlo o por compañía, 1 de cada 100. En 1 247 de 12 177 la persona muere antes de otra cosa.
