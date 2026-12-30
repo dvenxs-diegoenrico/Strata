@@ -37,7 +37,9 @@ casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta is
 **Probado y quitado:** que el pueblo se quedara la mitad de la renta que sale (no salvó a nadie); hacer trabajar ya con 35 de hambre (casi no quedaban protestas); los sueldos solos (más muertes sin grano).
 
 **Pruebas cambiadas a propósito.** Ninguna pide menos que antes.
-- Las que viven reglas o formatos de guardado de antes de esta la llevan apagada, como las demás: `surprises`, `every_kind`, `discoveries` (guardado antiguo), las islas «de antes» de `economy` y `ecology`, y las noticias del laboratorio.
+- Las que viven reglas o formatos de guardado de antes de esta la llevan apagada, como las demás: `surprises`, `every_kind`, `discoveries` (guardado antiguo), las islas «de antes» de `economy` y `ecology`, las noticias del laboratorio, las historias de
+  `story_lives`, la isla 40 de `provision`, `price_signal` (regla apagada en el juego) y las huellas y alzamientos de `surprises_{leaving,plea,rising,delegated}`.
+- `surprises_levy` mira más islas que antes: al menos dos, y sigue hasta que alguna casa tuvo un gravamen que valiera la pena ocultar.
 - `every_hunger_death_is_classified_once` necesita más de 50 muertes de hambre para decir algo; con la regla hay 37, así que la mira sin ella.
 - `a_workshop_left_to_character_is_run_as_by_anybody` cambia la isla 4 por la 6: con la regla, en la 4 quien lleva el taller también gobierna, y a quien gobierna y es seguido el juego le espera las órdenes.
 
