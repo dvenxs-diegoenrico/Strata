@@ -77,6 +77,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
             // A workshop that closes on somebody, and one left to whoever learnt there.
             EventKind::Goods if says(&["Cierra "]) => (tone.and(Some(-1)), Some(23)),
             EventKind::Goods if says(&["que aprendió allí con"]) => (Some(2), None),
+            // Nothing for whoever is left it that very day (`tests/workshops.rs`).
+            EventKind::Goods if says(&["se hace cargo de"]) => (tone.and(Some(3)), None),
             // Whom the ones above or the town passed over, and who was given a post or lost it.
             EventKind::Career if says(&["tenía más mérito", " no quiso que "]) => {
                 (Some(-2), None)

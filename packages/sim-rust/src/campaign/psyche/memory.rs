@@ -218,7 +218,7 @@ impl Campaign {
     ) {
         if self.psyche.on {
             self.give_reason(person, peer, event, change);
-            self.psyche.opined.insert(event);
+            self.psyche.opined.insert((event, person));
         }
     }
 
@@ -228,7 +228,8 @@ impl Campaign {
         let Blame::Person(peer) = judgement.blame else {
             return;
         };
-        if self.psyche.opined.contains(&judgement.event) {
+        let told = (judgement.event, judgement.person);
+        if self.psyche.opined.contains(&told) {
             return;
         }
         // An opinion goes no further than 100, and so no single change.

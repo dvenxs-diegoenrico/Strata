@@ -36,6 +36,28 @@ impl Campaign {
         }
     }
 
+    /// The event of this kind and tone that waits to be judged today and names somebody last.
+    pub(in super::super) fn psyche_waits(
+        &self,
+        kind: EventKind,
+        tone: i8,
+        person: usize,
+    ) -> Option<usize> {
+        let mut told = self.psyche.tones.iter();
+        let found = told.find(|&(&event, &given)| {
+            let event = &self.events[event];
+            given == tone && event.kind == kind && event.actors.last() == Some(&person)
+        });
+        found.map(|(&event, _)| event)
+    }
+
+    /// An event is no news after all: better news of the same thing came the same day.
+    pub(in super::super) fn psyche_hush(&mut self, event: usize) {
+        self.psyche.tones.remove(&event);
+        #[cfg(test)]
+        self.psyche.given.retain(|&(told, _)| told != event);
+    }
+
     /// Says whom an event befell when it names nobody. Nothing with the layer off.
     pub(in super::super) fn psyche_befell(&mut self, event: usize, people: Vec<usize>) {
         self.psyche_between(event, people, Vec::new());

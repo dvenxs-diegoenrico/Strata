@@ -1,5 +1,7 @@
 //! What a workshop is to whoever buys, inherits or loses it, and to those who work in one that closes.
 //! What work under its boss does is `work.rs`.
+use super::view::name;
+use super::work::{mill, Mill};
 use super::*;
 
 /// A boss and somebody who works for them, of different homes.
@@ -85,4 +87,81 @@ fn whoever_inherits_the_workshop_they_learnt_in_owes_it_to_their_master() {
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.opinion(heir, master), Some(10));
     assert_eq!(campaign.opinion(master, heir), None);
+}
+
+/// Everybody in the home of the mill's owner is in bed, and somebody who works there takes over.
+fn taken_over(mill: &mut Mill) -> usize {
+    let boss = mill.boss;
+    with(&mut mill.world, |campaign, world| {
+        let home = &campaign.homes[campaign.lives[boss].household];
+        for id in home.members.clone() {
+            campaign.lives[id].condition = Some(Condition::Fever);
+        }
+        campaign.name_bosses(world, 0);
+    });
+    let event = mill.world.campaign().unwrap().events.last().unwrap();
+    assert!(event.text.contains(" se hace cargo de"), "{}", event.text);
+    event.id
+}
+
+/// The owner leaves it to somebody who learnt there.
+fn left_to(mill: &mut Mill, heir: usize) {
+    let boss = mill.boss;
+    with(&mut mill.world, |campaign, world| {
+        assert_eq!(campaign.test_leaves_mill(world, boss, heir), Some(heir));
+    });
+}
+
+#[test]
+fn whoever_takes_over_a_workshop_has_earned_it() {
+    let mut plain = mill(50);
+    let mut ready = plain.clone();
+    let event = taken_over(&mut plain);
+    let new = plain.world.campaign().unwrap().events[event].actors[1];
+    let mate = housemate(&plain.world, new);
+    let thought = opinions(&plain.world);
+    day_ends(&mut plain.world);
+    assert_eq!(plain.heart(new), [(Feeling::Joy, 35)]);
+    assert_eq!(plain.heart(mate), [(Feeling::Joy, 10)]);
+    assert_eq!(plain.heart(plain.boss), [], "in bed, and not to be thanked");
+    assert_eq!(opinions(&plain.world), thought, "their own merit");
+    // The words, for whom it is enough to be remembered.
+    for id in [new, mate] {
+        campaign(&mut ready.world).lives[id].traits[4] = 250;
+    }
+    taken_over(&mut ready);
+    day_ends(&mut ready.world);
+    let said = "por hacerse cargo del taller";
+    let home = format!(
+        "por el nuevo cargo de {} en el taller",
+        name(&ready.world, new)
+    );
+    assert_eq!(why(&ready.world, new), said);
+    let campaign = ready.world.campaign().unwrap();
+    let told = Memory {
+        event,
+        ..mind(&ready.world, new).memories.last().unwrap().clone()
+    };
+    assert_eq!(campaign.about(&ready.world, mate, &told, true), home);
+    dies(&mut ready.world, new, DeathCause::OldAge, None);
+    assert_eq!(why(&ready.world, new), said);
+}
+
+/// Left to whoever runs it from that same day: one good thing and not two, whichever is told first.
+#[test]
+fn whoever_inherits_and_takes_over_the_same_day_feels_it_once() {
+    let plain = mill(50);
+    let mut first = plain.clone();
+    let event = taken_over(&mut first);
+    let new = first.world.campaign().unwrap().events[event].actors[1];
+    left_to(&mut first, new);
+    let mut last = plain;
+    left_to(&mut last, new);
+    taken_over(&mut last);
+    for mut mill in [first, last] {
+        day_ends(&mut mill.world);
+        assert_eq!(mill.heart(new), [(Feeling::Gratitude, 80)]);
+        let mate = housemate(&mill.world, new);
+        assert_eq!(mill.heart(mate), [(Feeling::Joy, 30)]);
+    }
 }

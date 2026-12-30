@@ -20,7 +20,7 @@ fn full() -> (World, usize) {
     psyche.tones.insert(death, 1);
     psyche.unnamed.insert(death, (vec![person], vec![other]));
     psyche.before.insert((person, other), 40);
-    psyche.opined.insert(death);
+    psyche.opined.insert((death, 0));
     psyche.news.insert(death, InnerNews::Change);
     psyche.rulers.insert(death, other);
     psyche.partings.push((person, death));

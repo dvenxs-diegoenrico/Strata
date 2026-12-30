@@ -13,7 +13,8 @@ pub(super) const BEGINS: i8 = 3;
 pub(super) const LEARNT: i8 = 4;
 pub(super) const LEAVES: i8 = 5;
 /// Those of `EventKind::Goods`, besides a workshop that somebody opens.
-pub(super) const LEFT_TO: i8 = 2;
+const LEFT_TO: i8 = 2;
+const TAKES_OVER: i8 = 3;
 const CLOSED: i8 = -1;
 
 impl Campaign {
@@ -54,6 +55,22 @@ impl Campaign {
         let paid = paid.filter(|&id| !self.of_the_house(shop, id)).collect();
         self.psyche_tone(event, PAID);
         self.psyche_between(event, paid, vec![owner]);
+    }
+
+    /// Somebody runs from now on what another ran: their own merit, unless it was left to them that same
+    /// day, which is the better news of the two.
+    pub(super) fn takes_over(&mut self, event: usize, new: usize) {
+        if self.psyche_waits(EventKind::Goods, LEFT_TO, new).is_none() {
+            self.psyche_tone(event, TAKES_OVER);
+        }
+    }
+
+    /// An owner without family leaves the workshop to whoever learnt it with them.
+    pub(super) fn left_to(&mut self, event: usize, heir: usize) {
+        if let Some(taken) = self.psyche_waits(EventKind::Goods, TAKES_OVER, heir) {
+            self.psyche_hush(taken);
+        }
+        self.psyche_tone(event, LEFT_TO);
     }
 
     /// A workshop closed: who worked there loses a wage, and whose it was loses it.
@@ -99,6 +116,19 @@ impl Campaign {
             self.goods.shops.staff.insert(id, (MILL, 5));
         }
         boss
+    }
+
+    /// The owner of the mill dies without family, and somebody learnt with them.
+    pub(in super::super::super::super) fn test_leaves_mill(
+        &mut self,
+        world: &World,
+        owner: usize,
+        heir: usize,
+    ) -> Option<usize> {
+        let town = world.people[owner].town;
+        self.goods.shops.bosses.learnt.insert(heir, owner);
+        let holding = self.shop_holding(town, MILL).unwrap();
+        self.shop_heir(world, holding, owner, 0)
     }
 
     pub(in super::super::super::super) fn test_also_works(&mut self, town: usize, id: usize) {

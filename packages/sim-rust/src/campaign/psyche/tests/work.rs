@@ -200,6 +200,14 @@ fn a_place_kept_is_owed_to_the_boss() {
         name(&mill.world, boss)
     );
     assert_eq!(mill.about(worker, Feeling::Gratitude), about);
+    // At home they owe it to the boss too. The layer moved the worker's opinion, and nobody else's.
+    let mate = housemate(&mill.world, worker);
+    assert_eq!(mill.heart(mate), [(Feeling::Gratitude, 20)]);
+    assert_eq!(
+        (mill.thinks(worker, boss), mill.thinks(mate, boss)),
+        (10, 2)
+    );
+    assert_eq!(mill.reason(mate, boss), Some(told));
 }
 
 /// There was a reason: it is fear for the living, and only the proud lay it at the boss's door, for

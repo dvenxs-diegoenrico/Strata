@@ -38,7 +38,7 @@ fn work_weighs_less_than_illness_except_as_a_betrayal_and_never_as_a_partners() 
             }
         }
     }
-    assert_eq!(rows, 16);
+    assert_eq!(rows, 17);
     let subject = Role::Subject as usize;
     assert_eq!(betrayals, [(-2, subject), (-1, subject)]);
 }
@@ -124,6 +124,23 @@ fn a_place_lost_ill_or_in_mourning_worries_the_home() {
         // Whoever loses it is angry, and not afraid as well.
         assert_eq!(feels(&mill.world, worker, Feeling::Fear), 0);
     }
+}
+
+/// The home is grateful for what was done for one of theirs.
+#[test]
+fn a_place_kept_is_thanked_at_home() {
+    let mut mill = mill(KIND);
+    let (boss, worker) = (mill.boss, mill.worker);
+    for life in &mut campaign(&mut mill.world).lives {
+        life.traits[4] = 250;
+    }
+    let mate = housemate(&mill.world, worker);
+    mill.ill(None);
+    let [boss, worker] = [boss, worker].map(|id| name(&mill.world, id));
+    let said = format!("hacia {boss}, por haberle guardado el puesto a {worker}");
+    assert_eq!(mill.about(mate, Feeling::Gratitude), said);
+    dies(&mut mill.world, mate, DeathCause::OldAge, None);
+    assert_eq!(mill.said(mate, Feeling::Gratitude), said);
 }
 
 /// Whoever is dead by the evening feels nothing of that day; to the living it is the death and the lost

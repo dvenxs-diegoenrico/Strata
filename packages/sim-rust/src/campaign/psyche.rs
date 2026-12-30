@@ -317,9 +317,9 @@ pub(super) struct Psyche {
     /// By person and whom they think of: their opinion before the change that took it over the line
     /// of a friend or a rival. Only until the day is judged, too.
     before: BTreeMap<(usize, usize), i8>,
-    /// The events whose own layer has already moved what those in it think of each other. Only until
-    /// the day is judged.
-    opined: std::collections::BTreeSet<usize>,
+    /// By event and person: whose opinion the layer that told of it has already moved. Only until the
+    /// day is judged.
+    opined: std::collections::BTreeSet<(usize, usize)>,
     mourning: MourningTotals,
     /// By event: what each `EventKind::Feeling` told, marked where it is told.
     news: BTreeMap<usize, InnerNews>,

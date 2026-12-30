@@ -378,7 +378,8 @@ impl Campaign {
                 continue;
             };
             let names = [("{old}", old), ("{name}", new)];
-            self.tell_shop(world, town, kind, EventKind::Goods, line, &names, cause);
+            let event = self.tell_shop(world, town, kind, EventKind::Goods, line, &names, cause);
+            self.takes_over(event, new);
         }
     }
 

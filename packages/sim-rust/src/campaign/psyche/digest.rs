@@ -95,8 +95,8 @@ impl Psyche {
             hash.u32(person as u32).u32(peer as u32).u32(opinion as u32);
         }
         hash.u32(opined.len() as u32);
-        for &event in opined {
-            hash.u32(event as u32);
+        for &(event, person) in opined {
+            hash.u32(event as u32).u32(person as u32);
         }
         mourning.write(hash);
         hash.u32(news.len() as u32);
