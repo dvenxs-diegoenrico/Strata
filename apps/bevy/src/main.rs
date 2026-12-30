@@ -380,6 +380,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     }
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
+                    "dia" => Kind::Day,
                     "cuna" => {
                         target.cradles = true;
                         Kind::Life
@@ -827,6 +828,9 @@ fn capture_frame(
         panels.toggle(kind, capture.town.unwrap_or(0));
         if let Some(view) = panels.view.as_mut() {
             view.open = site;
+            if kind == Kind::Day {
+                view.open = strata_bevy::sim::first_adult(sim.world());
+            }
             view.rule = capture.hands.then(Default::default);
             view.draft.cradles = capture.cradles;
             view.goods = capture.goods;

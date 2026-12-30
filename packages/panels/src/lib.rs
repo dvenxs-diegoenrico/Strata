@@ -8,6 +8,7 @@ pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod cradle;
+pub mod day;
 pub mod decrees;
 pub mod ending;
 pub mod goods;
@@ -64,6 +65,8 @@ pub enum Kind {
     Holding,
     /// The last page of a game that reached its last year.
     Ending,
+    /// One person's day, hour by hour: a click on them opens it.
+    Day,
 }
 
 impl Kind {
@@ -108,6 +111,9 @@ pub struct View {
     pub goods: bool,
     /// What the property panel shows.
     pub deed: holding::Deed,
+    /// The minute of the day the «El día» page reads, and the plan the island is drawn from.
+    pub minute: u16,
+    pub plan: Option<day::Plan>,
 }
 
 impl View {
@@ -132,6 +138,8 @@ impl View {
             rule: None,
             goods: false,
             deed: holding::Deed::default(),
+            minute: 600,
+            plan: None,
         }
     }
 
@@ -226,6 +234,12 @@ impl View {
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
             Kind::Holding => holding::page(world, followed, self.deed),
             Kind::Ending => ending::sheet(world),
+            Kind::Day => day::sheet(
+                world,
+                self.open.or(followed).unwrap_or(0),
+                self.minute,
+                self.plan.as_ref().map(|plan| &*plan.0),
+            ),
         }
     }
 

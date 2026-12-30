@@ -17,6 +17,7 @@ pub mod chunks;
 pub mod coarse;
 pub mod cover;
 pub mod crisis;
+pub mod daypage;
 pub mod deeds;
 pub mod dressing;
 pub mod drift;
@@ -147,7 +148,13 @@ impl Plugin for StrataPlugin {
                         warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
-                        deeds::open_deed.run_if(game::free_view),
+                        // Somebody under the pointer comes before the house behind them.
+                        (
+                            daypage::open_day.run_if(game::free_view),
+                            deeds::open_deed.run_if(game::free_view),
+                            daypage::follow_day,
+                        )
+                            .chain(),
                         deeds::map_key
                             .run_if(game::title_closed)
                             .run_if(panels::not_typing),
