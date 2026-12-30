@@ -41,7 +41,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     });
     let campaign = world.campaign().unwrap();
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 21];
+    let mut seen = [0; 25];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -70,6 +70,15 @@ fn the_emit_sites_tell_good_news_from_bad() {
             {
                 (Some(1), Some(10))
             }
+            // A workshop that closes on somebody, and one left to whoever learnt there.
+            EventKind::Goods if says(&["Cierra "]) => (tone.and(Some(-1)), Some(21)),
+            EventKind::Goods if says(&["que aprendió allí con"]) => (Some(2), None),
+            // A place lost, kept or left (`goods/workshops/bosses/tests.rs`: nobody is sacked here), and a trade begun and learnt.
+            EventKind::Work if says(&[" despide a ", " busca a otra persona "]) => (Some(-1), None),
+            EventKind::Work if says(&["no aguanta más a"]) => (Some(-2), None),
+            EventKind::Work if says(&[" su sitio en "]) => (Some(1), None),
+            EventKind::Work if says(&["entra de aprendiz"]) => (Some(2), Some(22)),
+            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(3), Some(23)),
             // Whom the ones above or the town passed over, and who was given a post or lost it.
             EventKind::Career if says(&["tenía más mérito", " no quiso que "]) => {
                 (Some(-2), None)
@@ -93,6 +102,11 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Holding if says(&["levantar casa propia"]) => (Some(1), None),
             EventKind::Holding if says(&["vende una casa"]) => (tone.and(Some(1)), Some(11)),
             EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
+            EventKind::Holding
+                if says(&["vende el molino", "vende el horno", "vende la cervecería"]) =>
+            {
+                (tone.and(Some(7)), Some(24))
+            }
             EventKind::Holding if says(&["heredan"]) => (Some(3), None),
             EventKind::Holding if says(&["perdona a", "da por perdida"]) => (Some(4), None),
             EventKind::Holding if says(&["arreglan una deuda"]) => (Some(5), Some(14)),
