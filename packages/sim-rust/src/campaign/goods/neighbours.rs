@@ -226,7 +226,17 @@ impl Campaign {
             self.just_gone(id)
                 .or(place.event.filter(|_| place.step < GoodsStep::GoodHand))
         };
-        let told = self.event_add(EventKind::Goods, Some(town), &[id], cause, text);
+        let rival = self.rival_of(town, id).filter(|_| begins);
+        let told = match rival {
+            Some((boss, event)) => {
+                let text = Self::rival_line()
+                    .replace("{name}", &world.people[id].name(id))
+                    .replace("{boss}", &world.people[boss].name(boss))
+                    .replace("{town}", TOWN_NAMES[town]);
+                self.event_add(EventKind::Goods, Some(town), &[id, boss], Some(event), text)
+            }
+            None => self.event_add(EventKind::Goods, Some(town), &[id], cause, text),
+        };
         if begins {
             self.goods.neighbours.first[town].get_or_insert(told);
         }

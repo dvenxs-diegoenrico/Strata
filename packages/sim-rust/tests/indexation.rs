@@ -108,13 +108,14 @@ fn chartered_towns_rise_up_less_when_amounts_follow_the_coin() {
         ..chartered
     };
     let risings = |options| -> u32 {
-        // Four islands: a couple may have so few risings that nothing can be told apart.
+        // Twelve islands (four until 2026-12-30): over 24 islands the layer nearly halves the
+        // risings, but any four of them say the opposite about one time in twelve.
         let island = |seed| {
             let world = game(seed, 100, options);
             world.campaign().unwrap().rebellion_totals().risings
         };
         std::thread::scope(|scope| {
-            let lived = [1, 2, 3, 4].map(|seed| scope.spawn(move || island(seed)));
+            let lived: [_; 12] = std::array::from_fn(|i| scope.spawn(move || island(i as u32 + 1)));
             lived
                 .into_iter()
                 .map(|risings| risings.join().unwrap())

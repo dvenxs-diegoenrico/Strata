@@ -114,6 +114,7 @@ fn a_kind_the_game_lacks_is_refused() {
     const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
     let options = CampaignOptions {
         deals: false,
+        bosses: false,
         ..CHOICES
     };
     let mut world = new_game(3, options);
@@ -159,9 +160,10 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
-    // landlords, fending, shelter and remembrance, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 20.
+    // landlords, fending, shelter, remembrance and bosses, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20 and 22.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 20
+    const FLAGS: u32 = 1 << 22
+        | 1 << 20
         | 1 << 19
         | 1 << 18
         | 1 << 17
@@ -184,7 +186,7 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 21 on nobody has asked for one.
+    // Bit 21 has no rule behind it yet.
     assert_eq!(
         replay::restore(&with_flags(FLAGS | 1 << 21)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
@@ -352,12 +354,13 @@ fn an_answered_accusation_replays_and_makes_no_coin() {
 
 #[test]
 fn every_moment_of_the_followed_life_is_counted_by_kind() {
-    // Deals and rents come with deals and visits with ties, which have tests of their own.
+    // Deals and rents come with deals, workshops with bosses and visits with ties, which have tests of their own.
     let options = CampaignOptions {
         ties: false,
         survival: false,
         refuge: false,
         deals: false,
+        bosses: false,
         ..CHOICES
     };
     let mut matches = 0;
@@ -380,7 +383,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
                 0,
                 0,
                 0,
-                0
+                0,
+                0,
             ]
         );
         matches += totals.matches;
@@ -499,8 +503,13 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
-    // Nor deals and rents: these islands have no property.
-    let rare = [MomentKind::Leaving, MomentKind::Deal, MomentKind::Rent];
+    // Nor deals, rents and workshops: these islands have no property.
+    let rare = [
+        MomentKind::Leaving,
+        MomentKind::Deal,
+        MomentKind::Rent,
+        MomentKind::Shop,
+    ];
     for kind in MomentKind::ALL {
         let came = lived.iter().any(|asked| asked[kind as usize] > 0);
         assert!(came || rare.contains(&kind), "{kind:?} {lived:?}");

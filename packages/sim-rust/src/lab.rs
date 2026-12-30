@@ -409,6 +409,12 @@ pub const LAYERS: &[Layer] = &[
         ["holdings"]
     ),
     layer!(
+        "bosses",
+        bosses,
+        "Jefes: las familias pueden tener un taller, y cada cual lo lleva y trata a su gente a su manera",
+        ["goods", "holdings"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -525,6 +531,7 @@ impl CampaignOptions {
         deals: false,
         landlords: false,
         remembrance: false,
+        bosses: false,
         ties: false,
         survival: false,
         refuge: false,
@@ -589,6 +596,7 @@ impl CampaignOptions {
         deals: true,
         landlords: true,
         remembrance: true,
+        bosses: true,
         posts: true,
         psyche: true,
         ties: true,
