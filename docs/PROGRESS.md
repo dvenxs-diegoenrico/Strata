@@ -42,6 +42,42 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
+## El pueblo vivo, parte B: la vista sigue el horario (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+**Construido**, todo leyendo el mismo plan con el que anda la gente (`people.rs`, `Folk::lived`):
+- Las puertas se abren y se cierran con sus guardas y arde el farol al atardecer (`openings`).
+- Cada puesto de la plaza, del color de su casa: tapado si no está, vacío antes de cargar, lleno, a medias o agotado según lo que el plan entrega (`market.rs`).
+- Un clic en alguien abre **«El día»** (`panels/src/day.rs`, palabras en `data/people/day_panel.json`): ahora, después, por qué, a quién espera y de dónde viene lo que le llegó.
+- La vida seguida tiene la escena **«Ahora mismo»** (`seats/hour.rs`): su casa, su puesto, la biblioteca, la calle, con quienes están allí y lo que lleva en la mano.
+
+**Falta o no encaja** (en archivos de la sesión del horario, sin tocar):
+- `people/living.rs` manda a quien va a leer a la imprenta (`works_press`), no a la biblioteca que ahora existe (`building_library`).
+- En el mapa nadie lleva cosas en la mano ni usa los sitios de `stops.rs`.
+
+**Sin hacer:** los extras (luces en las casas con gente, la hora según la era, sonidos, animales, seguir a alguien, «Hoy en el pueblo»).
+**Sin comprobar:** el clic con un dedo en tableta; las eras 0 y 3 a 6 dentro de las escenas nuevas.
+
+## El pueblo vivo, parte A: lugares, cosas y sitios (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+**Por qué.** El usuario quiere que cada pueblo se vea como un mecanismo de relojería. Otra sesión escribe el horario de cada vecino (`packages/sim-rust/src/routine`, rama
+`claude/charming-maxwell-8azqm3`, ya unida aquí); esta dibuja lo que ese horario nombra. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Biblioteca** (`kit/books.rs`), una por era, por fuera; el pueblo la tiene mientras guarda archivo, papel o imprenta (`yard::has_library`, la misma regla que usa el horario).
+- **Por dentro** (`seats/library.rs`, Gobierno, escena `biblioteca`): estantes, mesa del guarda, mesa de lectura y una puerta que se ve atrancada. Quién guarda, quién lee, quién quedó
+  dentro y por qué está cerrada salen del horario del día, a la hora del cielo.
+- **Puestos de mercado** (`kit/stalls.rs`): toldo del color de su dueño; lleno, a medias, vacío o tapado, en las siete eras.
+- **Lo que se lleva en la mano** (`kit/carry.rs`, `figures::Hold::Good`): pescado en sarta o cesta, pan, saco, harina, cántaro, leña, libros, herramientas y un plato tapado.
+- **Abierto y cerrado** (`openings.rs`): cada modelo apunta sus puertas y ventanas al dibujarse; cerrado, se atrancan, se tapian y deja de salir humo; abierto, la puerta queda
+  entornada y al atardecer arde un farol.
+- **Dónde se ponen** (`stops.rs`): puerta, cola, asientos y puestos alrededor del ayuntamiento; en tierra, fuera de los muros y uno por sitio.
+
+**Falta en la parte A (pide cambios en archivos de la sesión del horario).** En la isla nadie anda todavía con cosas en la mano ni se para en esos sitios: hace falta que `people.rs`
+ponga `holds: Hold::Good(..)` y use `stops`. `openings::Doors` está vacío hasta que la parte B lo llene con el horario; `--puertas abiertas|cerradas|tarde` lo enseña en una captura.
+Los puestos aún no se plantan en la plaza.
+
+**Sin comprobar.** De noche solo se miraron la biblioteca por dentro y el ayuntamiento; las eras de dentro, solo la mercantil.
+
 ## Salir adelante y acogida: quien no tiene quien lo mantenga (capas `survival` y `refuge`) (2026-12-29, rama `claude/elegant-curie-xsy2o1`)
 
 **Por qué.** La mayoría de las muertes por no poder pagar el pan eran de niños y mayores en hogares sin nadie en edad de ganar. Diego aprobó que los acojan la familia, un
@@ -116,6 +152,88 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
 - `--semilla N` hace la captura en otra isla.
 - Vistos y bien: las banderas de los ayuntamientos y el invierno del laboratorio. Sin probar en una tarjeta gráfica de verdad.
 
+## El día vivo: cada vecino tiene su día, y un recado mueve el siguiente (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** El usuario pidió que el mundo se sienta vivo «como una gran máquina, y cada pueblo su motor, que funcione como un reloj»: que quien va a leer vaya a la
+biblioteca, que la bibliotecaria lo reciba, salga a comer y lo deje encerrado, que compre en el puesto de alguien, y que todo eso se vea. Diseño y tabla de rutinas de
+todos: `docs/superpowers/specs/2026-12-29-living-day-design.md`. Pasos 1 (día lento, horarios, lugares con guarda) y 2 (cosas de mano en mano dentro de un pueblo)
+aprobados y hechos aquí. **El paso 3 (pescado vendido entre pueblos) es un cambio de reglas y espera el sí del usuario: no hay código suyo.**
+Ninguna regla cambia: una partida con todos sus días planeados tiene el mismo resumen que una sin planear.
+
+**Construido**
+- **«Vivir el día»** (tecla `0` y un botón junto a Pausar): un día dura tres minutos, lo que ya duraba el día del cielo. Hay una sola hora para lo que se ve
+  (`SimClock.hour`): el cielo la sigue a cualquier velocidad, y a esta velocidad el calendario también: a medianoche se vive un día entero y los tres minutos
+  siguientes lo enseñan. Una carta o la página del año que espera se enseña a las 07:00, no a medianoche. Las velocidades 1 a 4 no cambian. La hora no se guarda:
+  una partida cargada empieza al alba.
+- **El planificador** (`packages/sim-rust/src/routine/`, solo lectura como `stories/`): para el día que el pueblo acaba de vivir da a cada vecino sus paradas
+  (de qué minuto a qué minuto, dónde, haciendo qué, con quién, cargando qué y **por qué**), lo que abre y quién lo guarda, lo que está cerrado y por qué, y lo que
+  cambia de manos. Los huecos entre paradas son la caminata, medida sobre el mapa real: se sale con tiempo y quien vive lejos llega tarde.
+- **Lugares con guarda**, elegidos entre vecinos reales con reglas escritas: un puesto por cada vecino del gremio de comercio de rango 2 o más que trabaja esa semana;
+  fragua, capilla, banco, ayuntamiento y granero para el primero de su escalera o cargo; molino, horno y cervecería para quien el juego ya nombra; biblioteca cuando
+  el pueblo tiene `letters.archive`, `letters.paper` o `letters.printing`, y escuela con `letters.schools` (`TownDay::has` es la única regla, para que edificio y guarda
+  aparezcan juntos). Antes de la escuela, el lector más viejo enseña en el banco de la plaza. Un sitio abre solo mientras su guarda está: quien llega pronto espera
+  a la puerta, quien está dentro de la biblioteca, el banco o el ayuntamiento cuando el guarda sale a comer se queda encerrado, y un guarda enfermo o de duelo es una
+  puerta cerrada y otro plan, con ese motivo, para quien contaba con ella. Tras una muerte el sitio sigue cerrado unos días a su nombre.
+- **Todos tienen día**: bebés (van con quien los cuida), niños (escuela o lección, juego con el compañero que el juego les dio, agua, el trabajo de un padre),
+  labradores, pastores, pescadores (salen de noche, desembarcan a media mañana), leñadores, mineros, obras, guardia de día y sereno de noche, panaderos antes del alba,
+  molinero, cervecero, mercaderes y porteadores, cura, curandero (ronda por las casas con enfermos), escribanos, juez, recaudador (de puerta en puerta el día del
+  gravamen), gobernante, jefes de cada área, estudiosos, quien descansa, viejos, enfermos, hambrientos (a la puerta del granero), y aldeas (su pozo y su ejido).
+  El marco de horas cambia con la era y las técnicas del pueblo: por el sol al principio, por el reloj después, turnos con el vapor, noches largas con la luz.
+- **El día se dobla** con lo que la crónica dice que pasó: un entierro (el cortejo y el cura, que cierra la capilla), un nacimiento (la casa no sale y las amistades
+  visitan), una boda (en la plaza), una protesta, motín o alzamiento, un cargamento que zarpa, un préstamo, un ladrón al que la guardia vio (el que nadie vio no se
+  enseña nunca).
+- **De mano en mano**, solo lo que el juego cuenta ese día: la pesca desembarcada por cada barca y repartida a las casas, el grano del pan que cada casa compra en un
+  puesto (que el tendero sacó del granero al abrir), la limosna, el pan del horno y de la vecina que hornea, la harina del molino, monedas de un préstamo o de una
+  semana de ayuda, el grano de un cargamento. `TownDay::trace` sigue una cosa hacia atrás, del plato a la barca.
+- **Lo que el juego decide y olvida el mismo día** (`campaign/onlooker.rs`, como `scene.rs`: sin marca, sin dados, fuera del resumen): con quién pasó cada uno su
+  semana, quién jugó con quién, quién contó a quién un rumor y qué era cada muerto. Así un rumor pasa de la boca que lo contó a la que lo oyó de verdad.
+- **En el mapa** (`apps/bevy/src/people/living.rs`): los pueblos cerca de la cámara se planean una vez al día sobre sus distancias reales y su gente se dibuja donde su
+  día la tiene en ese minuto. Se elige a quién enseñar para que una cadena se vea entera (guardas, quien espera o está encerrado, quien más trata con otros, y con
+  quién). Nadie se dibuja dormido dentro de casa ni en la mar. Nadie atraviesa el ayuntamiento. Los pueblos lejanos siguen con un recado por persona.
+- `strata-day` imprime el día de un pueblo o de una persona; `STRATA_DIA=1` lo imprime en el juego al planearlo.
+
+**Decisiones tomadas al construir, no por el usuario**
+- Se planea el día que la simulación acaba de vivir (no el siguiente), para que una muerte o un préstamo tengan su hora.
+- El registro del mirón dentro de la simulación, para que «con quién» sea lo que el juego hizo y no una suposición.
+- El precedente del 2026-12-28 era no nombrar a nadie cuando el juego no guarda la venta; la regla que el usuario dio para este trabajo permite elegir qué vecino
+  real entregó qué parte de una cifra real. Se aplica solo a cifras de ese día y nunca a monedas que el juego no movió.
+- Las bodas se celebran en la plaza: el cura sale de la capilla.
+- Campanas, turnos y trabajo de noche por era son nuevos; están en `data/people/routines.json`.
+
+**Visto.** Puerto, año 61, día 11 del mes 1 (`--captura … --vivir si --hora H --dias 20170 --pueblo 1`, con `STRATA_DIA=1`): Knut L2670 guarda la biblioteca
+(7:32 a 12:00 y 15:27 a 18:00). Sela L2689 y Lorn L2723, en su semana de estudio, llegan a las 11:07 y a las 10:24. A las 12:00 Knut sale a comer y cierra: los dos
+se quedan dentro. Knut camina hasta el puesto de Fenna L1428 (llega a las 13:05), compra, come en el banco de la plaza y vuelve a las 15:27. Ulf L1853 llega a
+las 15:08 y espera a la puerta hasta que abre. Fenna había sacado su grano del granero a las 6:02, de manos de Knut L1166. Lo del pescado traído de otro pueblo es
+el paso 3.
+
+**Medido**
+- Planear el día de un pueblo de 301 vecinos: 0,72 ms (`strata-day`, pasos redondos). Se hace una vez por día y pueblo cercano; a las velocidades rápidas un mismo
+  día se mira veinte segundos antes de tomar otro.
+- `medir 30 5` (un dibujo, doce por segundo): 2,59 ms sin el día vivo (`STRATA_UN_RECADO=1`) y 2,65 ms con él (+2 %); la gente, 2 632 vértices sin y 2 772 con.
+  Medido con los días parados; no hay medida con una tarjeta gráfica real.
+- **Las distancias no caben bien en el día.** Al paso de siempre (0,09 unidades por segundo) y con un día de tres minutos, una casilla es hora y media de camino.
+  En Puerto, año 61: de la plaza a la casa más cercana 47 minutos de juego, a la del medio 3 h 37 min, a la más lejana 5 h 8 min; la escuela y la capilla están a
+  más de cuatro horas y media de la plaza. De cada cien minutos despiertos, 35 son de camino. Con paso doble serían 23 y la casa del medio quedaría a 1 h 49 min;
+  con paso triple, 17 y 1 h 14 min (`living::STRIDE`, hoy 1). Decide el usuario: se dejó el paso que él dio.
+  Lo que sí se acercó, porque es elección de la vista: cada tierra se labra en el campo dibujado más cercano a la casa de quien la trabaja, y el grano se reparte junto
+  al ayuntamiento cuando el edificio del granero queda a más de una casilla.
+
+**No hecho, o no comprobado**
+- El paso 3 (pescado entre pueblos): solo diseño, espera al usuario. Hoy la pesca se reparte gratis en el embarcadero, como en las reglas.
+- No hay clic sobre una persona ni panel del día: es de la otra sesión. Lo que el panel dirá ya existe (`Stop::told`, `Because::told`).
+- La gente va en línea recta entre dos sitios, rodeando solo el ayuntamiento: puede cruzar la esquina de una casa. No hay calles.
+- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. No hay barcas, tumbas, biblioteca ni puestos propios
+  dibujados todavía (la biblioteca es la imprenta si el pueblo la tiene, o la piedra escrita de la plaza).
+- A las velocidades rápidas la gente de los pueblos cercanos vive un día a la hora del cielo durante veinte segundos y luego pasa a otro: algunos cambian de sitio
+  de golpe en ese momento. No se ha mirado en movimiento, solo en capturas.
+- Incendios, riadas, epidemias y erupciones no mueven todavía a nadie de su día (sí los entierros de después). La guerra entre pueblos tampoco.
+- Las cartas antiguas (`offer_card`), la despedida y el nacimiento siguen parando el reloj a medianoche, no por la mañana.
+- La guía del juego aún dice «1 a 4» para las velocidades (es de `packages/panels`).
+- Las revisiones automáticas del planificador (cinco revisores) no llegaron a terminar por un límite de uso; lo comprobado es lo que dicen las pruebas.
+
+**Pruebas nuevas.** `tests/routine.rs` (un año planeado a diario con el mismo resumen; dos islas durante dos años y una durante 110 sin ninguna falta; cosas que
+cambian de manos sin pasar de lo que el juego contó) y en el juego: las horas del planificador son las del cielo, una caminata dura lo que dice el reloj, un pueblo
+vive su día sobre su propio suelo sin que nadie salte, nadie cruza el ayuntamiento, y a quien se sigue se le ve con su casa y con quien trata.
 ## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay

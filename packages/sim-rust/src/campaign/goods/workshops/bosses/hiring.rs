@@ -200,7 +200,7 @@ impl Campaign {
     ) -> (&'static str, Option<usize>) {
         let rule = bossing();
         match self.absence(id) {
-            Some(Absence::Mourning) => (&rule.mourning, self.grief_of(id)),
+            Some(Absence::Mourning) => (&rule.mourning, self.mourned(id)),
             _ => (&rule.ill, self.lives[id].illness_event()),
         }
     }

@@ -262,6 +262,13 @@ impl Campaign {
             let peer = peers[roll(rng, peers.len() as u64) as usize];
             let dice = roll(rng, 100);
             let believed = self.retell(&world.people, peer, told, dice);
+            self.onlooker.saw_tale(TaleSeen {
+                day: self.day,
+                teller: holder,
+                listener: peer,
+                tale: self.tales[told.tale].event,
+                believed,
+            });
             if believed
                 && self.believer_asks(told.tale)
                 && world.people[peer].age(world.month) >= 16

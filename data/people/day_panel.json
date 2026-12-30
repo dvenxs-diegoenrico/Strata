@@ -1,0 +1,17 @@
+{
+  "note": "Words of the panel «El día» (packages/panels/src/day.rs). The reasons themselves are told by the planner (packages/sim-rust/src/routine/words.rs).",
+  "title": "El día de {name}",
+  "at": "A las {time}",
+  "now": "Ahora",
+  "on_way": "Va de camino a {place}.",
+  "waits": "Espera a",
+  "next": "Después",
+  "last": "Es lo último del día.",
+  "why": "Por qué",
+  "chain": "De dónde viene",
+  "handover": "{from} entregó {good} a {to} en {place}.",
+  "open": "Su día ›",
+  "no_chain": "Hasta esta hora no ha pasado nada por sus manos.",
+  "whole": "Su día",
+  "gone": "Ya no vive: no hay día que contar."
+}

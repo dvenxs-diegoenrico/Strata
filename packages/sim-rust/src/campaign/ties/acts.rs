@@ -113,8 +113,8 @@ impl Campaign {
         lasts.map(|&(_, death)| death)
     }
 
-    /// Whose death somebody mourns, and whether it was in the last few days.
-    pub(in super::super) fn grief_of(&self, id: usize) -> Option<usize> {
+    /// The same, for the onlooker and for whoever runs a workshop.
+    pub(in super::super) fn mourned(&self, id: usize) -> Option<usize> {
         self.grief(id)
     }
 
