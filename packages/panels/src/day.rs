@@ -5,7 +5,7 @@
 use std::sync::{Arc, OnceLock};
 
 use serde::Deserialize;
-use strata_sim::demo_world::World;
+use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::routine::{clock, now, town_day, Because, Now, TownDay};
 
 use crate::sheet::{Action, Item, Sheet, Tone};
@@ -42,6 +42,10 @@ struct Words {
     open: String,
     no_chain: String,
     whole: String,
+    ride: String,
+    stop_riding: String,
+    camera: String,
+    today: String,
     gone: String,
 }
 
@@ -56,6 +60,43 @@ fn words() -> &'static Words {
 /// One sentence, which the front end breaks to the width it has.
 fn say(out: &mut Vec<Item>, text: &str, tone: Tone) {
     out.push(Item::Line(text.to_owned(), tone));
+}
+
+/// What the strip of nightfall says: the longest way anything has gone from hand to hand in the
+/// town up to `minute`, and who it ended with, whose day tells each link.
+pub fn today(world: &World, day: &TownDay, minute: u16) -> Option<(String, usize)> {
+    let chain = day
+        .handovers
+        .iter()
+        .enumerate()
+        .filter(|(_, h)| h.minute <= minute)
+        .map(|(n, _)| day.trace(n))
+        .max_by_key(|chain| (chain.len(), chain[0].minute))?;
+    let last = chain[0];
+    let name = |id: usize| world.person(id).name(id);
+    let mut hands: Vec<String> = chain.iter().rev().map(|step| name(step.from)).collect();
+    hands.push(name(last.to));
+    let line = words()
+        .today
+        .replace("{town}", TOWN_NAMES.get(day.town)?)
+        .replace("{good}", last.good.name())
+        .replace("{hands}", &hands.join(" › "));
+    Some((line, last.to))
+}
+
+/// The button that has the camera go with them, or stop.
+pub fn ride_row(page: &mut Sheet, riding: bool) {
+    let w = words();
+    let text = if riding { &w.stop_riding } else { &w.ride };
+    page.left.insert(
+        0,
+        Item::Row {
+            lead: w.camera.clone(),
+            text: text.clone(),
+            action: Action::Ride,
+            selected: riding,
+        },
+    );
 }
 
 /// The page of `person` at `minute`, from the plan given or else one made now.
@@ -216,6 +257,50 @@ mod tests {
         assert_eq!(page, sheet(&world, *id, 600, Some(&day)));
         // Without a plan in hand it makes the same one itself.
         assert_eq!(page, sheet(&world, *id, 600, None));
+    }
+
+    #[test]
+    fn a_button_follows_them_with_the_camera_and_lets_them_go() {
+        let world = world();
+        let day = town_day(&world, 0);
+        let id = day.people[0].0;
+        let mut view = crate::View::new(crate::Kind::Day, 0);
+        view.open = Some(id);
+        view.plan = Some(Plan(Arc::new(day.clone())));
+        view.minute = 600;
+        let page = view.sheet(&world);
+        assert!(words(&page).contains("Acompañar"), "{}", words(&page));
+        assert!(view.press(Action::Ride, &page));
+        assert!(view.riding);
+        let page = view.sheet(&world);
+        assert!(words(&page).contains("Dejar de acompañar"));
+        assert!(view.press(Action::Ride, &page));
+        assert!(!view.riding);
+    }
+
+    #[test]
+    fn the_strip_tells_the_longest_chain_of_the_day_so_far() {
+        let world = world();
+        let day = town_day(&world, 0);
+        assert_eq!(
+            today(&world, &day, 0),
+            None,
+            "nothing has changed hands yet"
+        );
+        let (line, last) = today(&world, &day, 1_439).expect("a day of a town has passings");
+        let longest = (0..day.handovers.len())
+            .map(|n| day.trace(n))
+            .max_by_key(|chain| (chain.len(), chain[0].minute))
+            .unwrap();
+        assert_eq!(last, longest[0].to);
+        assert!(line.contains(TOWN_NAMES[0]), "{line}");
+        for step in &longest {
+            assert!(
+                line.contains(&world.person(step.from).name(step.from)),
+                "{line}"
+            );
+        }
+        assert!(line.contains(&world.person(last).name(last)), "{line}");
     }
 
     #[test]

@@ -91,7 +91,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   building needs nothing else), `stops.rs` says where people stand (on land, outside walls, one to a spot), `yard::has_library`
   must stay the planner's rule, `seats/library.rs` is the inside at an hour, `kit/stalls.rs` and `kit/carry.rs` are what is sold and carried.
   `market.rs` draws the plaza's stalls, `daypage.rs` opens `panels/src/day.rs` on a click, `seats/hour.rs` is the followed life this minute
-  (`--panel vida --escena ahora`, `--panel dia`, `--puertas abiertas|cerradas|tarde`).
+  (`--panel vida --escena ahora`, `--panel dia`, `--puertas abiertas|cerradas|tarde`). `windows.rs` leaves dark every house with nobody awake and every shut kept place,
+  `today.rs` is the strip of nightfall (`day::today`), `daypage::ride` keeps the camera on one person, and `sound/mix.rs` takes the hour of
+  the nearest lived town (`Hubbub`).
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
