@@ -13,7 +13,7 @@ const OFF: CampaignOptions = CampaignOptions {
     provision: false,
     ..CampaignOptions::GAME
 };
-/// What a save holds of this layer alone: drive, ties, lore, hands, goods and the decisions, also in the game, have flags beside
+/// What a save holds of this layer alone: drive, ties, lore, hands, goods, remembrance and the decisions, also in the game, have flags beside
 /// its own.
 const ALONE: CampaignOptions = CampaignOptions {
     drive: false,
@@ -31,6 +31,7 @@ const ALONE: CampaignOptions = CampaignOptions {
     childhood: false,
     childhood_surprises: false,
     lore: false,
+    remembrance: false,
     ..ON
 };
 const NEITHER: CampaignOptions = CampaignOptions {
