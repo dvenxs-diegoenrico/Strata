@@ -25,6 +25,10 @@ Nada de eso cambia con claridad: es una regla para que los pueblos sean distinto
 acaban 7. Al cabo del siglo 33 de los 120 pueblos no tienen ninguna y los demás se reparten seis combinaciones. Paga quien puede: la quinta parte más rica pone el 44 % de las monedas y la más pobre el 0,1 %. En casa de
 quien la pone se pasa hambre un mes después menos que en el pueblo (1,4 % frente a 8,8 %). No tarda más.
 
+**Medido otra vez con los talleres de las familias** (24 islas de un siglo, `strata-audit --rules game` y `game,-customs`): gente 2 818 → 2 906 (+88 ± 97), nacimientos +187 ± 164, bodas +69 ± 58, gente que se marcha 170 → 130 (−40 ± 36),
+muertes por no poder pagar el pan 64 → 48 (−16 ± 21), motines 3,4 → 5,0 (+1,6 ± 2,7), protestas 25,6 → 32,5 (+7 ± 15), guerras 1,8 → 2,5 (+0,7 ± 1,3), tesoros 14 391 → 12 074 (−2 317 ± 2 101). Lo malo cabe en la suerte. Son muchas
+medidas a la vez: alguna de las que pasan el margen lo hará por azar.
+
 **Corregido antes de encenderlo:** a la vida seguida no se le preguntaba nunca (0 de 22 vidas seguidas desde que nacen hasta los 40), porque los pueblos llenan pronto su sitio para costumbres. Ahora se le pregunta antes
 que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 14 de 20 vidas, de una a cinco veces. Una revisión encontró además que el fin de una costumbre tras un año sin pan se contaba como si la pusiera un muerto, que una vida seguida ya muerta frenaba las de su pueblo, y que un «sí» podía acabar en otra persona de un día para otro. Todo tiene su prueba.
 

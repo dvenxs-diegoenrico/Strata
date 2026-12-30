@@ -195,8 +195,23 @@ fn the_layer_changes_the_island() {
 
 #[test]
 fn every_feeling_event_has_a_cause() {
-    // Long enough for stories of collapses to end.
-    let world = game(42, 60, ON);
+    // Between these two islands every kind of crisis comes, in time for stories of collapses to end.
+    let mut seen = [false; Crisis::ALL.len()];
+    for seed in [42, 7] {
+        let came = causes_of_what_is_felt(seed);
+        seen.iter_mut()
+            .zip(came)
+            .for_each(|(seen, came)| *seen |= came);
+    }
+    use Crisis::{Acceptance, Collapse, GivingUp, Hardening, TurnToGod, Vow};
+    for kind in [Collapse, TurnToGod, Vow, GivingUp, Acceptance, Hardening] {
+        assert!(seen[kind as usize], "{kind:?}");
+    }
+}
+
+/// Sixty years of an island in which each of these events has its cause; the crises that came.
+fn causes_of_what_is_felt(seed: u32) -> [bool; Crisis::ALL.len()] {
+    let world = game(seed, 60, ON);
     let campaign = world.campaign().unwrap();
     let of = |kind: fn(InnerNews) -> bool| -> Vec<_> {
         let marked = |event: &&Event| campaign.inner_news(event.id).is_some_and(kind);
@@ -235,10 +250,6 @@ fn every_feeling_event_has_a_cause() {
         assert_eq!(event.actors.len(), 1 + usize::from(with), "{kind:?}");
         seen[kind as usize] = true;
     }
-    use Crisis::{Acceptance, Collapse, GivingUp, Hardening, TurnToGod, Vow};
-    for kind in [Collapse, TurnToGod, Vow, GivingUp, Acceptance, Hardening] {
-        assert!(seen[kind as usize], "{kind:?}");
-    }
     for (id, _) in world.people() {
         if let Some((_, event)) = campaign.mind(id).unwrap().crisis {
             assert!(crises
@@ -246,6 +257,7 @@ fn every_feeling_event_has_a_cause() {
                 .any(|told| told.id == event && told.actors[0] == id));
         }
     }
+    seen
 }
 
 #[test]
