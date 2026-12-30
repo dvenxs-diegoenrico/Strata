@@ -246,10 +246,12 @@ vive su día sobre su propio suelo sin que nadie salte, nadie cruza el ayuntamie
 Dos revisiones encontraron fallos. Aquí se arreglan todos, cada uno con una prueba que antes fallaba. La capa sigue apagada y sin ella nada cambia.
 
 - **La culpa es de quien tuvo parte.** Cada duelo guarda a quién se culpó y quién gobernaba **ese día**. Quien llega después al gobierno no carga con ello, y otra muerte posterior no presta su culpable.
-- **Solo levantan un duelo largo** aceptarlo, dejar atrás esa muerte, una buena noticia, la compañía o los años (desde el tercero). Ni un derrumbe, ni un juramento, ni otro entierro. Vivir para la culpa ya no ahonda la pena.
+- **Solo levantan un duelo largo** aceptarlo, dejar atrás **esa** muerte, una buena noticia o la compañía (pasado el primer año) o los años (desde el tercero). Ni un derrumbe, ni un juramento, ni otro entierro, ni hacer las paces por otra cosa. Vivir para la culpa ya no ahonda la pena.
   Cada duelo se cuenta como de verdad fue, y el final de un extremo se cuenta siempre.
 - **El final más raro.** La ficha avisa **doce semanas** antes. Lo evitan la familia cercana del pueblo que no piense mal de la persona, un amigo, o quien la acompañe en cuatro semanas distintas desde el aviso, sea vecino o jugador
-  (`Mind::company`). Ocurre a la vez que las demás muertes del día, y ninguna historia de familia la nombra ni la cuenta.
+  (`Mind::company`); y llega a tiempo quien se gana ese mismo día. Ocurre a la vez que las demás muertes del día, y ninguna historia de familia la nombra ni la cuenta.
+- **Cada muerte, lo suyo.** Un segundo juramento tiene su propio recuerdo y no borra el primero; quien causó una muerte no tiene la culpa de quien años después no pudo seguir sin aquella persona; esa muerte es tan repentina como un accidente y no se
+  cuenta entre las víctimas de ninguna calamidad (`remembrance`). El recuerdo guarda quién gobernaba, aunque el relevo fuera el mismo día. Otra pérdida ahonda la de quien vive en un extremo.
 - **Un robo frustrado asusta, no es un robo.** Cuando la guardia sorprendía al ladrón y no se llevaba nada, la casa sentía la misma rabia que si la hubieran robado, muchas veces contra el gobernante cuya guardia lo había impedido, y
   otra vez contra el ladrón al leer la multa. Era la mayor causa de ira de la isla, el doble que los robos de verdad. Ahora es un susto (`Crime` con tono -1), y la ira va para el ladrón.
 - **Una partida guardada se comprueba con sus mentes:** `replay::state_digest` ve cada mente y cada opinión (`psyche/digest.rs`). Los recuerdos se cambian en un solo sitio (`psyche/kept.rs`).
@@ -259,7 +261,7 @@ Dos revisiones encontraron fallos. Aquí se arreglan todos, cada uno con una pru
 36,4 antes del último arreglo, y 6 o 7 de las 24 pasaban ya de 40. Una isla sola cambia unos 2 puntos con cualquier regla nueva. Con el robo frustrado bien juzgado baja a 32,4 (−4,0 ± 0,4) y ninguna pasa. El límite, la isla y los años no se han tocado.
 
 **Lo que se siente al quedarse solo o sin pan** (`survival` y `refuge`; las filas vienen de `3041842c`, corregidas). Un niño que se queda sin nadie mayor tiene miedo, y sus hermanos con él; a quien nadie puede acoger le pesa la soledad, y también a quien el pueblo
-manda a una casa donde no lo querían (esa casa se enfada un poco con quien gobierna, nunca con el niño); quien encuentra una puerta abierta se lo agradece por su nombre a quien la abrió; ir con el padre o la madre que queda es un consuelo y no un favor. No
+manda a una casa donde no lo querían (esa casa se enfada un poco con quien gobierna, nunca con el niño); quien encuentra una puerta abierta se lo agradece por su nombre a quien la abrió; ir con el padre o la madre que queda es un consuelo y no un favor, y el hermano que va con él sin ser su hijo lo agradece como quien es acogido; si el mayor no quiere que nadie los acoja, los pequeños que se quedan con él tienen miedo. No
 tener para pan avergüenza a los mayores de la casa, no al niño que salió a buscarlo. Nadie culpa a quien gobierna de haberse quedado solo: la muerte que lo causó ya se juzgó en su día. Llegar a los 16 solo es una alegría de las grandes. Ninguna de estas filas sube
 la ira: en 24 islas, 30,6 % sin ellas y 30,7 con ellas (+0,1 ± 0,4), y ninguna isla pasa de 40.
 
