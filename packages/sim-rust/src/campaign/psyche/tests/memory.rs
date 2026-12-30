@@ -187,7 +187,9 @@ fn the_counts_of_a_mind_agree_with_its_memories() {
         }
         for mind in &world.campaign().unwrap().psyche.minds {
             let count = |of: &dyn Fn(&&Memory) -> bool| mind.memories.iter().filter(of).count();
-            let wounds = mind.memories.iter().filter(|memory| memory.weight >= 150);
+            // What they have come to terms with is no wound.
+            let wounds = mind.memories.iter();
+            let wounds = wounds.filter(|memory| memory.weight >= 150 && !memory.settled);
             let kinds = wounds.fold(0, |kinds, memory| {
                 kinds | super::super::memory::bit(memory.kind)
             });
