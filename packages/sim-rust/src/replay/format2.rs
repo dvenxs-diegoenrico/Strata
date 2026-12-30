@@ -117,6 +117,9 @@ const PROVISION: u32 = 1 << 11;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 /// Ties (`CampaignOptions::ties`).
 const TIES: u32 = 1 << 14;
+/// Shelter (`CampaignOptions::refuge`) and fending for oneself (`CampaignOptions::survival`).
+const REFUGE: u32 = 1 << 19;
+const SURVIVAL: u32 = 1 << 18;
 /// What every trade teaches (`CampaignOptions::lore`).
 const LORE: u32 = 1 << 15;
 /// Offers and late rent (`CampaignOptions::deals`).
@@ -145,6 +148,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | LORE
     | DEALS
     | LANDLORDS
+    | SURVIVAL
+    | REFUGE
     | REMEMBRANCE
     | CUSTOMS;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
@@ -283,6 +288,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.lore_enabled(), LORE)
         | bit(campaign.deals_enabled(), DEALS)
         | bit(campaign.landlords_enabled(), LANDLORDS)
+        | bit(campaign.survival_enabled(), SURVIVAL)
+        | bit(campaign.refuge_enabled(), REFUGE)
         | bit(campaign.remembrance_enabled(), REMEMBRANCE)
         | bit(campaign.customs_enabled(), CUSTOMS);
     let extra = extra | bit(more != 0, MORE);
@@ -446,6 +453,8 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         era_steps: more & ERA_STEPS != 0,
         holdings: more & HOLDINGS != 0,
         ties: more & TIES != 0,
+        refuge: more & REFUGE != 0,
+        survival: more & SURVIVAL != 0,
         deals: more & DEALS != 0,
         landlords: more & LANDLORDS != 0,
         remembrance: more & REMEMBRANCE != 0,

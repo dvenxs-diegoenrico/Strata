@@ -1,0 +1,205 @@
+//! The day of a home that cannot pay its bread: who goes out, how, and what they bring back.
+use super::super::intervention::GRAIN_PER_DAY;
+use super::*;
+
+/// What is still to be found in each town today: rations of the woods and of the sea, and errands.
+pub(in super::super) type Wild = [[u32; 3]; MAX_TOWNS];
+
+impl Campaign {
+    pub(in super::super) fn wild_today(&self) -> Wild {
+        std::array::from_fn(|town| {
+            if !self.survival.on || town >= self.town_count {
+                return [0; 3];
+            }
+            // What the land gives does not grow with the town: a crowded one shares it among more.
+            // Errands follow the coin its business moves.
+            let rule = rules();
+            let land = self.terrain.towns.get(town).map(|site| site.yields);
+            let (wood, fish) = land.map_or((0, 0), |land| (land.wood, land.fish));
+            let left = |most: u32, (left, full): (u64, u64)| {
+                if self.ecology_enabled() && full > 0 {
+                    (u64::from(most) * left.min(full) / full) as u32
+                } else {
+                    most
+                }
+            };
+            let woods = |per_ration: u32| left(wood / per_ration, self.forest(town));
+            let sea = left(fish / rule.sea_per_ration, self.fish_stock(town));
+            [
+                woods(rule.wood_per_ration),
+                sea + woods(rule.trap_wood_per_ration),
+                (self.firm_to_spare(town) / self.indexed(rule.firm_per_errand)) as u32,
+            ]
+        })
+    }
+
+    /// Everyone of a home that cannot pay today's bread goes out for it. Coins go to the home's
+    /// purse; what comes back is how many people the food of the wild will feed.
+    pub(in super::super) fn seek_food(
+        &mut self,
+        world: &mut World,
+        home: usize,
+        wild: &mut Wild,
+    ) -> u32 {
+        let town = self.homes[home].town;
+        let price = u64::from(self.markets[town].price);
+        if !self.survival.on {
+            return 0;
+        }
+        // With nothing to buy, coins are no use and only the wild can feed them.
+        let mouths = self.homes[home].members.len() as u32;
+        let empty = self.markets[town].grain < mouths * GRAIN_PER_DAY;
+        let provided = self.homes[home].coins >= self.bread_cost(home)
+            || self.ration_orders[town].is_some()
+            || self.state && self.treasury[town] >= price
+            || self.posito_on && self.day < self.posito_open[town] && self.posito[town] > 0;
+        let hungry = |&id: &usize| self.lives[id].hunger >= rules().seek_from;
+        if provided && !empty || !self.homes[home].members.iter().any(hungry) {
+            return 0;
+        }
+        let mut found = 0;
+        for id in self.homes[home].members.clone() {
+            if world.people[id].age(world.month) < rules().from_age {
+                continue;
+            }
+            let mut odds = self.take_a_way(world, id);
+            if empty && odds.way > TRAP {
+                let [gather, trap] = [GATHER, TRAP].map(|way| self.odds(world, id, way));
+                odds = if trap.permille > gather.permille {
+                    trap
+                } else {
+                    gather
+                };
+            }
+            let rng = world.rng.stream("campaign.survival");
+            let lucky = roll(rng.expect("survival stream"), 1_000) < odds.permille;
+            let feeds = 1 + u32::from(self.survival_skill(id)[odds.way]) / rules().feeds_per_skill;
+            let won = lucky && self.bring_home(world, id, odds.way, feeds, wild, &mut found);
+            self.after_the_day(world, id, odds.way, won);
+        }
+        found
+    }
+
+    /// How they do it: as chosen for the followed life; else what suits them best, thought over
+    /// once a week.
+    fn take_a_way(&mut self, world: &World, id: usize) -> Odds {
+        let wits = &self.survival.wits[id];
+        if let Some(way) = wits.way {
+            if wits.chosen || self.day % DAYS_PER_WEEK != self.lives[id].offset {
+                return self.odds(world, id, usize::from(way));
+            }
+        }
+        let best = self.best_way(world, id);
+        self.survival.wits[id].way = Some(best.way as u8);
+        best
+    }
+
+    fn bring_home(
+        &mut self,
+        world: &World,
+        id: usize,
+        way: usize,
+        feeds: u32,
+        wild: &mut Wild,
+        found: &mut u32,
+    ) -> bool {
+        let town = world.people[id].town;
+        let home = self.lives[id].household;
+        let pay = u64::from(self.markets[town].price) * u64::from(feeds);
+        match way {
+            GATHER | TRAP => {
+                let left = &mut wild[town][way];
+                let taken = feeds.min(*left);
+                *left -= taken;
+                *found += taken;
+                self.survival.totals.wild += u64::from(taken);
+                taken > 0
+            }
+            ERRANDS => {
+                // The business keeps what it lives on.
+                let left = &mut wild[town][ERRANDS];
+                if *left == 0 || self.firm_to_spare(town) < pay {
+                    return false;
+                }
+                *left -= 1;
+                self.markets[town].firm -= pay;
+                self.homes[home].coins += pay;
+                self.survival.totals.earned += pay;
+                true
+            }
+            _ => {
+                let Some(giver) = self
+                    .friend_with_bread(world, id)
+                    .or_else(|| self.giver_at_random(world, id))
+                else {
+                    return false;
+                };
+                transfer(&mut self.homes, giver, home, pay);
+                let again = self.day + rules().giver_rests;
+                self.survival.gave.insert(giver, again);
+                self.survival.totals.given += pay;
+                true
+            }
+        }
+    }
+
+    /// The coin of the town's business beyond what it lives on.
+    fn firm_to_spare(&self, town: usize) -> u64 {
+        let keeps = self.indexed(rules().firm_keeps);
+        self.markets[town].firm.saturating_sub(keeps)
+    }
+
+    fn can_give(&self, home: usize, asker: usize) -> bool {
+        let town = self.homes[home].town;
+        let line = u64::from(self.markets[town].price) * rules().giver_days;
+        home != self.lives[asker].household
+            && !self.homes[home].members.is_empty()
+            && self.homes[home].coins >= line
+            && self
+                .survival
+                .gave
+                .get(&home)
+                .is_none_or(|&again| self.day >= again)
+    }
+
+    /// The home of whoever thinks best of them in town and has bread to spare.
+    pub(super) fn friend_with_bread(&self, world: &World, asker: usize) -> Option<usize> {
+        let town = world.people[asker].town;
+        let peers = self.lives[asker].opinions.iter().map(|&(peer, _)| peer);
+        peers
+            .filter(|&peer| world.people[peer].died.is_none() && world.people[peer].town == town)
+            .map(|peer| (self.opinion_of(peer, asker), peer))
+            .filter(|&(opinion, peer)| {
+                opinion >= rules().friend_from && self.can_give(self.lives[peer].household, asker)
+            })
+            .max_by_key(|&(opinion, peer)| (opinion, std::cmp::Reverse(peer)))
+            .map(|(_, peer)| self.lives[peer].household)
+    }
+
+    /// A door that opens: the first home with enough, from a place that changes with the day.
+    fn giver_at_random(&self, world: &World, asker: usize) -> Option<usize> {
+        let town = world.people[asker].town;
+        let count = self.active_homes.len();
+        let from = (self.day as usize * 31 + asker * 17) % count.max(1);
+        (0..count.min(60))
+            .map(|step| self.active_homes[(from + step) % count])
+            .find(|&home| self.homes[home].town == town && self.can_give(home, asker))
+    }
+
+    /// What the day leaves: practice, and the story if it goes on.
+    fn after_the_day(&mut self, world: &mut World, id: usize, way: usize, won: bool) {
+        let rule = rules();
+        let quick = rule.learn_genes * (i32::from(self.lives[id].genes[0]) - 128) / 128;
+        let gain = if won { rule.learn_win } else { rule.learn_fail };
+        self.improve(id, way, (gain + quick).max(1) as u16, FULL as u16);
+        let totals = &mut self.survival.totals;
+        totals.days += 1;
+        totals.good_days += u64::from(won);
+        totals.by_way[way] += 1;
+        let wits = &mut self.survival.wits[id];
+        wits.days = wits.days.saturating_add(1);
+        if wits.days >= rule.tell_days && wits.told.is_none() {
+            self.tell_seeking(world, id, way);
+        }
+    }
+}

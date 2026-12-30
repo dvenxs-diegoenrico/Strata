@@ -51,6 +51,8 @@ pub enum Action {
     Year,
     /// Open or leave the page of the people of the followed life.
     People,
+    /// The page of how the followed life fends for itself, or back from it.
+    Fend,
     /// Look at one of them.
     Person(usize),
     /// Show the homes that expect a child, to be born in one, or go back.

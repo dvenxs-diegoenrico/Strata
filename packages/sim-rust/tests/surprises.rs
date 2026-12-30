@@ -157,9 +157,11 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
-    // landlords and remembrance, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14, 15, 16, 17 and 20.
+    // landlords, fending, shelter and remembrance, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 20.
     const AT: usize = 56;
     const FLAGS: u32 = 1 << 20
+        | 1 << 19
+        | 1 << 18
         | 1 << 17
         | 1 << 16
         | 1 << 15
@@ -180,9 +182,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // Nobody has taken bit 18 yet.
+    // From bit 22 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 18)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 22)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -351,6 +353,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
     // Deals and rents come with deals and visits with ties, which have tests of their own.
     let options = CampaignOptions {
         ties: false,
+        survival: false,
+        refuge: false,
         deals: false,
         ..CHOICES
     };
@@ -396,6 +400,8 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         hands: false,
         posts: false,
         ties: false,
+        survival: false,
+        refuge: false,
         era_steps: false,
         holdings: false,
         land: false,

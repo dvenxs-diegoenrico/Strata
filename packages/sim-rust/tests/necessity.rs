@@ -23,6 +23,8 @@ const ALONE: CampaignOptions = CampaignOptions {
     posts: false,
     holdings: false,
     ties: false,
+    survival: false,
+    refuge: false,
     temper: false,
     provision: false,
     choices: false,

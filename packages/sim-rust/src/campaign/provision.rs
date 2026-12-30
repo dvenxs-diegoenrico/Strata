@@ -186,7 +186,7 @@ impl Campaign {
     }
 
     /// The group whose policy a town follows: its ruler's, or the people's with nobody ruling.
-    fn ruling_group(&self, world: &World, town: usize) -> usize {
+    pub(super) fn ruling_group(&self, world: &World, town: usize) -> usize {
         #[cfg(test)]
         if let Some(pinned) = self.provision.pinned {
             return pinned[town];
@@ -230,7 +230,7 @@ impl Campaign {
     }
 
     /// Coins a household needs to be among the town's rich.
-    fn rich_home_line(&self, town: usize) -> u64 {
+    pub(super) fn rich_home_line(&self, town: usize) -> u64 {
         let mut means: Vec<u64> = self
             .active_homes
             .iter()

@@ -93,6 +93,10 @@ fn tool(rule: &str) -> &'static str {
         "surprises" => "tool_torch",
         // Where people stop to talk.
         "ties" => "prop_well",
+        // What a hand can gather for the day.
+        "survival" => "tool_sickle",
+        // A roof for whoever has none.
+        "refuge" => "building_hut",
         // The light each one carries inside.
         "psyche" => "prop_lamp",
         "hamlets" | "charters" | "districts" | "empty_hamlets" => "building_hut",

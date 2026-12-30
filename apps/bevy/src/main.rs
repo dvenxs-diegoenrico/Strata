@@ -14,7 +14,7 @@
 //! The life you follow plans each year and is asked when it is tempted, accused, could marry, or a seat
 //! of its trade is to be filled: a capture's `--panel` also takes `anio`, `momento` and one kind of
 //! moment, such as `ascenso`, `acusacion`, `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente`
-//! shows whom that life knows, and `gente:charla` after a word with one of them.
+//! shows whom that life knows, `sustento` how a hungry child fends for itself, and `gente:charla` after a word with one of them.
 //! `--decisiones` and `--carreras` (the trades of the land and the posts of a town), which used to turn on
 //! what every game now has, are still accepted and do nothing.
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
@@ -378,7 +378,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     "inspector" => Kind::Inspector,
                     _ => {
                         return Err(
-                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse, alzamiento, visita, consuelo, rival o gente (o gente:charla)",
+                            "--panel: cronica, historias, linaje, censo, gobierno, guia, vida, decretos, abasto, fundar, obras, inspector, brazos, talleres, hacienda o campo, mente (o mente:duelo, mente:carga, mente:calma, mente:recuerdos, mente:infancia, mente:dilema), cuna, espera, nacido, anio, momento, ascenso, oficio, enfermo, culpa, reto, burla, despedida, acusacion, gravamen, vecino, marcharse, alzamiento, visita, consuelo, rival, sustento o gente (o gente:charla)",
                         )
                     }
                 });
@@ -715,6 +715,14 @@ fn capture_frame(
     if *frame == FOUND_FRAME {
         if let Some(ask) = capture.ask.take() {
             let came = asked::live_until(&mut sim, ask);
+            if came && ask == Ask::Fend {
+                clock.set_speed(0);
+                clock.remainder = 0.0;
+                panels.toggle(Kind::Life, 0);
+                if let Some(view) = panels.view.as_mut() {
+                    view.draft.fend = true;
+                }
+            }
             if came && matches!(ask, Ask::People { .. }) {
                 // The day of the picture stays: a birthday would put its own page over this one.
                 clock.set_speed(0);
