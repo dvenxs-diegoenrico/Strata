@@ -393,6 +393,7 @@ impl Campaign {
             option.unwrap_or(moment.usual),
             option.is_some(),
         );
+        self.psyche_answered(world);
         self.inputs.push(Input::Answer {
             tick: self.day * HOURS_PER_DAY,
             person,

@@ -14,6 +14,10 @@ const ON: CampaignOptions = CampaignOptions {
     psyche: true,
     ..CampaignOptions::GAME
 };
+const OFF: CampaignOptions = CampaignOptions {
+    psyche: false,
+    ..ON
+};
 
 fn new_game(seed: u32, options: CampaignOptions) -> World {
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -31,17 +35,15 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn the_layer_is_off_in_the_game_and_in_all() {
-    const { assert!(!CampaignOptions::GAME.psyche && !CampaignOptions::ALL.psyche) };
+fn the_layer_is_in_the_game_and_in_all() {
+    const { assert!(CampaignOptions::GAME.psyche && CampaignOptions::ALL.psyche) };
     let world = new_game(1, CampaignOptions::GAME);
-    assert!(!world.campaign().unwrap().psyche_enabled());
-    let world = new_game(1, ON);
     assert!(world.campaign().unwrap().psyche_enabled());
 }
 
 #[test]
 fn without_the_layer_nobody_has_a_mind() {
-    let world = game(3, 1, CampaignOptions::GAME);
+    let world = game(3, 1, OFF);
     let campaign = world.campaign().unwrap();
     assert!(world.people().all(|(id, _)| campaign.mind(id).is_none()));
 }
@@ -113,7 +115,7 @@ fn same_minds(one: &World, other: &World) -> bool {
 /// `tests/bends.rs`.)
 #[test]
 fn the_layer_rolls_no_dice() {
-    let (with, without) = (game(9, 3, ON), game(9, 3, CampaignOptions::GAME));
+    let (with, without) = (game(9, 3, ON), game(9, 3, OFF));
     let of = |world: &World, kind: EventKind| -> Vec<(u32, Option<usize>, String)> {
         let events = world.campaign().unwrap().events();
         let told = events.filter(|event| event.kind == kind);
@@ -182,7 +184,7 @@ fn a_game_with_the_layer_repeats_itself() {
 /// does something.
 #[test]
 fn the_layer_changes_the_island() {
-    let (with, without) = (game(9, 5, ON), game(9, 5, CampaignOptions::GAME));
+    let (with, without) = (game(9, 5, ON), game(9, 5, OFF));
     assert_ne!(replay::state_digest(&with), replay::state_digest(&without));
     let campaign = with.campaign().unwrap();
     let explained = with.people().any(|(id, _)| {

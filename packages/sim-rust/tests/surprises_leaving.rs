@@ -36,6 +36,8 @@ const CHOICES: CampaignOptions = CampaignOptions {
     childhood: false,
     childhood_surprises: false,
     holdings: false,
+    // Nor had anybody an inner life.
+    psyche: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

@@ -63,6 +63,7 @@ impl Psyche {
             on: _,
             minds,
             seen,
+            late,
             tones,
             unnamed,
             before,
@@ -74,6 +75,7 @@ impl Psyche {
                 given: _,
         } = self;
         hash.u32(minds.len() as u32).u32(*seen as u32);
+        hash.u32(u32::from(*late));
         for mind in minds {
             mind.write(hash);
         }

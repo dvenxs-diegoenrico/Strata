@@ -90,8 +90,6 @@ pub struct StrataPlugin {
     pub seed: u32,
     /// Open on the start menu, as the game does. Tests and captures start on the island.
     pub title: bool,
-    /// New games have an inner life for everyone (`--mente`).
-    pub mind: bool,
 }
 
 impl Default for StrataPlugin {
@@ -99,7 +97,6 @@ impl Default for StrataPlugin {
         Self {
             seed: SEED,
             title: false,
-            mind: false,
         }
     }
 }
@@ -110,7 +107,7 @@ impl Plugin for StrataPlugin {
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
         let mut game = game::Game::new(self.seed, self.title);
-        let sim = Sim::with(self.seed, sim::Extras { mind: self.mind });
+        let sim = Sim::new(self.seed);
         let campaign = sim.world().campaign();
         game.title.births = campaign.is_some_and(|campaign| campaign.childhood_enabled());
         app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))

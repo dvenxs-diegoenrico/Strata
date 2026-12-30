@@ -1,5 +1,7 @@
 use super::*;
 
+mod felt;
+
 const TOWN: usize = 0;
 const ON: CampaignOptions = CampaignOptions {
     remembrance: true,
@@ -13,7 +15,11 @@ struct Case {
 }
 
 fn case() -> Case {
-    let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, ON);
+    case_of(ON)
+}
+
+fn case_of(options: CampaignOptions) -> Case {
+    let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
     let here = world.residents(TOWN);
     let here = here.filter(|&id| world.people[id].age(world.month) >= 5);
     Case {

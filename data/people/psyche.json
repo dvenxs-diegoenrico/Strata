@@ -380,6 +380,19 @@
       }
     },
     {
+      "kind": "Remembrance", "tone": 1, "subject": "each",
+      "reach": {
+        "subject": { "feel": "grief", "amount": 35, "weigh": 50, "blame": [], "ease": { "feel": "loneliness", "amount": 25 } },
+        "other": { "feel": "grief", "amount": 12, "weigh": 50, "blame": [], "ease": { "feel": "loneliness", "amount": 10 } }
+      }
+    },
+    {
+      "kind": "Remembrance", "tone": 2, "countedApart": true, "subject": "each", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 20, "weigh": 50, "blame": [], "ease": { "feel": "loneliness", "amount": 10 } }
+      }
+    },
+    {
       "kind": "Holding", "tone": 1, "countedApart": true, "subject": "each", "thanks": true,
       "reach": {
         "subject": { "feel": "joy", "amount": 110, "weigh": 130, "apart": true, "blame": [] },
@@ -831,6 +844,12 @@
             "own": "por irse a vivir con quien le quedaba de sus padres", "other": "por irse a vivir con quien les quedaba de sus padres",
             "wronged": "por abrirle su casa"
           }
+        }
+      },
+      "Remembrance": {
+        "own": "por el día en que el pueblo recuerda a los suyos", "other": "por el día en que el pueblo recuerda a los suyos",
+        "tones": {
+          "2": { "own": "por la fiesta del pueblo", "other": "por la fiesta del pueblo" }
         }
       },
       "Holding": {

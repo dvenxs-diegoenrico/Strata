@@ -41,7 +41,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     });
     let campaign = world.campaign().unwrap();
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 21];
+    let mut seen = [0; 22];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -121,6 +121,10 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Refuge if says(&["abre su casa", "acoge en su casa"]) => (Some(1), Some(19)),
             EventKind::Refuge if says(&["da de comer"]) => (Some(2), Some(20)),
             EventKind::Refuge if says(&["prefiere salir adelante"]) => (Some(3), None),
+            // A day the town keeps; the last time it is nobody's.
+            EventKind::Remembrance if says(&["iesta "]) => (Some(2), None),
+            EventKind::Remembrance if says(&["Nadie recuerda", "Casi nadie"]) => (None, None),
+            EventKind::Remembrance => (Some(1), Some(21)),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);

@@ -506,6 +506,14 @@ Partida congelada nueva: `game_lore.save`.
 
 **Pendiente.** Con estos oficios y `psyche` encendida, la ira es lo más fuerte en el 40,8 % de los años de adulto (semilla 42; límite, 40 %): hay que mirarlo antes de encender `psyche`.
 
+## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** la vida interior se enciende en las partidas nuevas. Aquí se unen los pesos y las crisis nuevas con las decisiones y la propiedad; la capa sigue apagada hasta que acaben los
+arreglos de su sesión.
+
+- **Nivel 2.** `game_ties.save` se congeló con la capa a prueba (nivel 1) y sus reglas ya no existen. El archivo no se toca: ahora se rechaza con su mensaje, y no se repite como otra historia. Lo mismo
+  les pasa a las partidas guardadas con `--mente` antes de hoy. Al encender la capa se congela otra partida con charlas y visitas, que cubre lo que aquella cubría.
+
 ## Todo en movimiento (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Quien trabajaba movía siempre la misma mano arriba y abajo, los edificios acabados estaban quietos y las escenas aparecían de golpe. Solo vista:

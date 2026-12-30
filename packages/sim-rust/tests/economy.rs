@@ -92,6 +92,9 @@ fn centuries() -> &'static [Century] {
         posts: false,
         holdings: false,
         ties: false,
+        // The inner life, too, changes which islands are lucky: seed 2 lands at 115 %. The game of
+        // today, feelings and all, is measured below.
+        psyche: false,
         // Nor the land and office careers: with them today's harvest is 111 % over seeds 1-12.
         land: false,
         offices: false,

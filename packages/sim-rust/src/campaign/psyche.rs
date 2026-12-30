@@ -305,6 +305,8 @@ pub(super) struct Psyche {
     minds: Vec<Mind>,
     /// How many events have been appraised: the next one to read.
     seen: usize,
+    /// The day is over and not judged yet: the followed life still has to answer for it.
+    late: bool,
     /// By event: whether it was good or bad news for its subject, for the kinds that can be both.
     /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
