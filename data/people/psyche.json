@@ -816,7 +816,7 @@
       },
       "Refuge": {
         "wronged": "por la gente que les mandaron a casa",
-        "own": "por la casa que le abrieron", "other": "por la casa que les abrieron",
+        "own": "por abrirle su casa", "other": "por abrirles su casa",
         "tones": {
           "-1": { "own": "porque nadie le abrió su casa", "other": "porque nadie les abrió su casa" },
           "-2": { "own": "por tener que vivir en casa ajena", "other": "por la gente que les mandaron a casa" },

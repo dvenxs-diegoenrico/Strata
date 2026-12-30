@@ -128,7 +128,9 @@ fn whoever_is_taken_in_thanks_who_opened_the_door_and_not_a_brother() {
         assert_eq!(feels(&case.world, child, Feeling::Gratitude), 90);
         let memory = mind(&case.world, child).memories[0].clone();
         assert_eq!(memory.latest.blame, Blame::Person(keeper));
-        assert!(case.about(child).contains(&name(&case.world, keeper)));
+        let about = case.about(child);
+        let opened = format!("{}, por abrirle su casa", name(&case.world, keeper));
+        assert!(about.contains(&opened), "{about}");
     }
     assert_eq!(feels(&case.world, keeper, Feeling::Gratitude), 0);
 }
