@@ -133,7 +133,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Politics (`campaign/politics.rs`, `data/world/politics.json`, option `politics`, layout-2 extra flag 8, needs the council):
   rulers' agendas move the tariff towards their group's favourite when no problem calls; merchants count tariffs. On in the
   game and `all`; with it the treasury "overflows" above the works reserve. M2 (`tests/divergence.rs`) runs 24 seeds: population
-  23 (year 50 only), wealth 23, profiles (statutes + techniques) 22, living laws (5+ sets in years 50-100) 23; survival on seeds 1-3 (PROGRESS, 2026-12-25 and 2026-12-27).
+  22 (year 50 only), wealth 23, profiles (statutes + techniques) 22, living laws (5+ sets in years 50-100) 23; survival on seeds 1-3 (PROGRESS, 2026-12-25 and 2026-12-27).
 - Treasury rules (option `treasury`, layout-2 extra flag 10, needs the state): popular unrest counts only the levy paid by
   homes outside the richest fifth. On in the game and `all`. The audit's famine ending needs 1 % of the town starved in the
   drought year, and empty towns are not sampled (2026-12-25).
