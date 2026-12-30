@@ -391,6 +391,7 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
         landlords,
         bosses: false,
         remembrance,
+        daily_bread: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -888,8 +889,20 @@ fn write_save_fixtures() {
         let world = world.expect("a life that decides, on an island that shelters");
         worlds.push(("game_refuge", replay::encode(&world)));
     }
-    let world = (1..=30).find_map(bosses).expect("a boss who is asked");
-    worlds.push(("game_bosses", replay::encode(&world)));
+    if !frozen("game_bosses") {
+        let world = (1..=30).find_map(bosses).expect("a boss who is asked");
+        worlds.push(("game_bosses", replay::encode(&world)));
+    }
+    // The game with daily bread, on an island where one town was left without coin.
+    if !frozen("game_daily_bread") {
+        let mut world =
+            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        world.use_end_month(LONG_END_MONTH).unwrap();
+        for _ in 0..30 * DAYS {
+            world.advance_day();
+        }
+        worlds.push(("game_daily_bread", replay::encode(&world)));
+    }
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {
         let world = (1..=30).find_map(ties).expect("an island with visits");

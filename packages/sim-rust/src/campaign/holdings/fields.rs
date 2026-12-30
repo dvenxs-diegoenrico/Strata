@@ -192,8 +192,9 @@ impl Campaign {
         let home = self.lives[person].household;
         let month = ((self.day - 1) / DAYS_PER_MONTH % 12) as usize;
         let own = self.own_permille(home, &self.holdings.all[field]) > 0;
+        let spare = self.past_the_bread(home);
         let holding = &mut self.holdings.all[field];
-        let due = wage * u64::from(holding.rent_permille) / 1_000;
+        let due = (wage * u64::from(holding.rent_permille) / 1_000).min(spare);
         // What it gives counts whoever works it. Nobody pays rent to themselves, so whatever they
         // say they would ask, their own work counts at the custom.
         let given = if own {

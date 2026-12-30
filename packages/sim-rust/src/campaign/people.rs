@@ -288,6 +288,10 @@ impl Campaign {
                 },
                 |order| order.activity,
             );
+            // Hunger at home comes before what they felt like, never before an order or a planned week.
+            if pending.is_none() && self.must_earn(id, age, activity, felt) {
+                activity = Activity::Work;
+            }
             let town = person.town;
             let home = resident.household;
             let mut target =
