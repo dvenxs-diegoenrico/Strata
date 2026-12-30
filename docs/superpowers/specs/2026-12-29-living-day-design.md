@@ -79,6 +79,8 @@ The audit (2026-12-29). "Today" is what `people.rs` draws; "Missing" is what a r
 | Elder 65+ | as adults | — | short days: bench, chapel, grandchildren, a nap |
 | Ill, wounded | sits at the door | bed, carer, healer | in bed all day; one of the home stays to nurse; the healer calls |
 | Hungry, alms | grieves at the door, carries a sack all day | where from | to the granary at opening for the town's alms (one walk, real ration); else to a neighbour's door when a plea happened |
+| Home that cannot pay its bread (added 2026-12-30) | nothing | who goes out, how | each of the home the game sent out that day (`survival`) is seen at it: in the woods, at the shore with a line, carrying loads on the plaza, or asking; when a door gave, the giver hands the coin |
+| Day the town keeps for its dead (added 2026-12-30) | nothing | the gathering | at 15:30 whoever has a part (`remembrance`) leaves what they were at and goes to the graves, or to the plaza once it is a feast; one of them tells the story; home from there |
 | Mourner, burial | two by the bier | the burial | the home keeps to the house the day of a death, stands by the body, walks to the burial on its day with those the game names, led by the priest |
 | Birth, wedding | none | — | the home stays in; friends call in the afternoon; a wedding gathers both homes at the chapel at noon |
 | Protest, riot, rising | none on the map | — | on the day of a real event the plaza fills from the group that rises, the watch stands at the hall and doors shut |
