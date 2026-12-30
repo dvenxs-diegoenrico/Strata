@@ -67,7 +67,7 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        // With credit, drive, goods or ties no rising comes to these lives.
+        // With credit, drive, goods, ties or remembrance no rising comes to these lives.
         credit: false,
         temper: false,
         provision: false,
@@ -78,6 +78,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         ties: false,
         era_steps: false,
         holdings: false,
+        remembrance: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(7, options), new_game(7, options));
@@ -164,7 +165,7 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
             levy(world, id)
         })
     };
-    // These islands were chosen without the rest of the decisions or the land and office careers: with them the
+    // These islands were chosen without the rest of the decisions, the land and office careers or remembrance: with them the
     // home of the first is not asked again within the year.
     let options = CampaignOptions {
         promotions: false,
@@ -173,6 +174,7 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
         land: false,
         offices: false,
         lore: false,
+        remembrance: false,
         ..ON
     };
     // Only a levy worth a day's bread is asked about: whoever is richest once the island has
