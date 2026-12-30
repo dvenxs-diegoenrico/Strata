@@ -223,6 +223,10 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
   ayuntamiento y allí construye y siembra (`Climate::hewn`, `Climate::biome`). Los demás pueblos no cambian. Una prueba mira 300 islas: todos tienen sitio para 42 casas o más.
   Los campos caen al azar, así que alguno muy pequeño (unos 12 de 1500) sigue sin campo.
 - `--semilla N` hace la captura en otra isla.
+- **Dónde se abre una partida:** la cámara empezaba en el centro del mapa, que en muchas islas es mar abierto, con los pueblos medio fuera. Ahora se coloca sobre los
+  pueblos y a la altura justa para verlos todos (`Orbit::over`; una prueba mira 100 islas).
+- **Islas con mucho bosque, más ligeras:** la isla 77 tiene 11 400 plantas y desde lo alto gastaba 7,3 millones de puntos en árboles de dos o tres píxeles (la 42, 2,3 millones).
+  Las plantas tienen ahora un cuarto dibujo, muy simple, para lo más lejano (`woods.rs`): menos de 2,5 millones en la 77.
 - Vistos y bien: las banderas de los ayuntamientos y el invierno del laboratorio. Sin probar en una tarjeta gráfica de verdad.
 
 ## El día vivo: cada vecino tiene su día, y un recado mueve el siguiente (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
