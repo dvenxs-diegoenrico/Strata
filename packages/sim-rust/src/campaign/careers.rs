@@ -295,6 +295,11 @@ pub(super) fn office_seats(track: usize) -> (u32, &'static [&'static str]) {
     })
 }
 
+/// The data id of a ladder, for those who read the game without its words.
+pub(super) fn track_id(track: usize) -> &'static str {
+    careers().tracks.get(track).map_or("", |track| track.id)
+}
+
 pub(super) fn track_by_id(id: &str) -> Option<usize> {
     careers().tracks.iter().position(|track| track.id == id)
 }

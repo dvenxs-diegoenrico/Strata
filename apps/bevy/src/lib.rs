@@ -17,6 +17,7 @@ pub mod chunks;
 pub mod coarse;
 pub mod cover;
 pub mod crisis;
+pub mod daypage;
 pub mod deeds;
 pub mod dressing;
 pub mod drift;
@@ -35,8 +36,10 @@ pub mod library;
 pub mod life;
 pub mod look;
 pub mod march;
+pub mod market;
 pub mod mirror;
 pub mod names;
+pub mod openings;
 pub mod pack;
 pub mod palette;
 pub mod panels;
@@ -53,6 +56,7 @@ pub mod sim;
 pub mod sky;
 pub mod sound;
 pub mod start;
+pub mod stops;
 pub mod streets;
 pub mod sun;
 pub mod surface;
@@ -64,6 +68,7 @@ pub mod wardrobe;
 pub mod warnings;
 pub mod wild;
 pub mod wind;
+pub mod windows;
 pub mod woods;
 pub mod yard;
 
@@ -129,6 +134,8 @@ impl Plugin for StrataPlugin {
             .add_systems(
                 Update,
                 (
+                    // The hour of the day shown: it goes by behind the menu and a load too.
+                    sim::keep_hour,
                     // Input and the day: keys, clicks, the clock and what the day brings.
                     (
                         hud::speed_keys
@@ -142,7 +149,13 @@ impl Plugin for StrataPlugin {
                         warnings::press_warning,
                         panels::panel_clicks,
                         plan::pick_tile,
-                        deeds::open_deed.run_if(game::free_view),
+                        // Somebody under the pointer comes before the house behind them.
+                        (
+                            daypage::open_day.run_if(game::free_view),
+                            deeds::open_deed.run_if(game::free_view),
+                            daypage::follow_day,
+                        )
+                            .chain(),
                         deeds::map_key
                             .run_if(game::title_closed)
                             .run_if(panels::not_typing),

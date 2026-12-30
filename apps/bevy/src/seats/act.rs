@@ -20,6 +20,8 @@ pub enum Seat {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Act {
     Life(life::Scene),
+    /// The followed life at this minute of its day (`hour`).
+    Hour,
     /// What the followed person has to decide.
     Choice(choice::Scene),
     /// The followed person with someone they know, and who that is (nobody in particular for a capture).
@@ -54,6 +56,7 @@ impl Act {
     pub fn title(self) -> &'static str {
         match self {
             Self::Life(scene) => scene.title(),
+            Self::Hour => "Ahora mismo",
             Self::Choice(scene) => scene.title(),
             Self::Company(scene, _) => scene.title(),
             Self::Line(scene) => scene.title(),
@@ -67,7 +70,8 @@ impl Act {
     /// government, a story or the last day.
     pub fn from_key(key: &str) -> Option<Self> {
         let life = life::Scene::from_key(key).map(Self::Life);
-        life.or_else(|| choice::Scene::from_key(key).map(Self::Choice))
+        life.or_else(|| (key == "ahora").then_some(Self::Hour))
+            .or_else(|| choice::Scene::from_key(key).map(Self::Choice))
             .or_else(|| company::Scene::from_key(key).map(|scene| Self::Company(scene, 0)))
             .or_else(|| line::Scene::from_key(key).map(Self::Line))
             .or_else(|| rule::Scene::from_key(key).map(Self::Rule))
@@ -80,6 +84,7 @@ impl Act {
     pub fn presses(self) -> bool {
         match self {
             Self::Life(scene) => scene != life::Scene::Home,
+            Self::Hour => false,
             // The situation goes first and each option waits for its turn.
             Self::Choice(scene) => scene.option.is_none(),
             // Whom the page is on goes first, and each thing to do waits for its turn.
