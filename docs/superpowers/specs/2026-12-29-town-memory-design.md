@@ -55,6 +55,42 @@ lived it. The chronicle tells the first one, the turn into a feast and the end; 
 part (mourns, attends, hears it for the first time), who told it, and whether it turned into a feast or was the last; `days_kept(town)`,
 `next_kept(town)`; and `will_keep(world, day)`, the same answer ahead of time.
 
+## Step 2 in detail: customs
+
+**What a custom is.** A table laid once a year, on a date of its own, by people who pay for it. Three at first, each with its place in the data:
+
+| Custom | Where it can begin | What is shared |
+|---|---|---|
+| The first catch | a town that lives by the sea, when somebody of a fishing home had a hungry neighbour that year | bread and fish for whoever is hungry, paid by the homes that keep it |
+| The last loaves | any town, in the month before the harvest, after a year in which somebody went hungry beside bread they could not pay | rations for the penniless |
+| The table of the day | a town that keeps a day of remembrance of a hunger or an epidemic | a meal for those who mourn and for the hungry, on that same day |
+
+**Who begins one.** A resident, by name, with an event behind it: somebody of their home or somebody they care for went hungry or died of it. They
+have bread to spare for their own home first, and a character that gives: their kindness reaches a line in the data. No dice (what a neighbour at the
+door gets does roll them, so that rule is not reused). One
+custom of a kind and two at most in a town. The founder is its first keeper.
+
+**Who joins.** Homes whose head thinks well of the keeper, and that have bread for their own for some weeks. Each pays a small share. A bad year
+means fewer homes and a smaller table; a year with no table is told, and three in a row end the custom.
+
+**The food is real.** Each ration is bought at the day's price: coins go from the homes that keep it to the town's market, grain leaves the store,
+and the hunger of who eats falls as with any other bread. The hungriest eat first. With no grain on sale there is no table. Coins are the same before and after.
+
+**What it leaves.** Whoever ate thinks a little better of the keeper, up to a limit, through `move_opinion`. The children of the homes that keep it
+hold it as their own. When the keeper dies, the one who has joined most years and thinks best of them takes it on; with nobody, it ends, and the chronicle says with whom.
+
+**The followed life.** It joins or not as its character says, until its card asks: to begin one when it could, to take one on when its keeper dies.
+The card says what it costs in days of bread, never how it will go.
+
+**What the player sees.** «Memoria» lists each custom: who began it and why, who keeps it, how many homes, how many ate last year. The chronicle
+tells its beginning, who takes it on, a year with no table, and its end.
+
+**What others can ask**, read-only: `customs(town)`, `table_today(town)` (who lays it, who eats, how many rations) and `next_table(town)`.
+
+**It fails** if every town ends with the same customs, if the poor pay for them, if a keeper's own home goes hungry for one, or if hunger deaths rise.
+
+**For step 5.** A custom keeps when it began and which homes keep it, so that those who never saw the hunger behind it can want to stop.
+
 ## Measured before it goes on
 
 Twelve islands or more for a century: days begun, turned into feasts and ended; how many each town keeps; how many people hold one; hunger
