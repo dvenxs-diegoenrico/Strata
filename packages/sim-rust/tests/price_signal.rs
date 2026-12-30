@@ -19,6 +19,8 @@ const DAYS: u32 = 336;
 /// with ties a flood that takes sixty days of it does the same (seed 1, month 93). How old rent debts end
 /// (`landlords`) came later too, and moves who has grain after a drought.
 /// So did fending and shelter (`survival`, `refuge`): who finds food in the wild buys less of it.
+/// The workshops of families (`bosses`) came last: with them exactly half of these islands' 128 dry years see
+/// the price go up, and more than half is asked.
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
     indexation: false,
@@ -33,6 +35,7 @@ const ON: CampaignOptions = CampaignOptions {
     landlords: false,
     survival: false,
     refuge: false,
+    bosses: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

@@ -1,6 +1,6 @@
 //! How an island came to bake and brew: when each town took each step, what its homes have and
 //! who works in its shops, and how much of what homes spend beyond grain bought a product.
-use crate::campaign::{Campaign, GoodsStep, Way, WorkshopKind};
+use crate::campaign::{Campaign, GoodsStep, Owner, Style, Way, Workshop, WorkshopKind};
 use crate::demo_world::{World, MAX_TOWNS, TOWN_NAMES};
 
 use super::DAYS_PER_YEAR;
@@ -24,6 +24,28 @@ fn spending(campaign: &Campaign) -> (u64, u64) {
     let things = campaign.home_totals().coins;
     let bought = making + beer.coins + things;
     (bought, making + beer.treats + things)
+}
+
+/// Whose a workshop is, who runs it and how.
+fn boss_line(world: &World, campaign: &Campaign, shop: &Workshop) -> Option<String> {
+    let thing = &campaign.holdings()[shop.holding?];
+    let name = |id: usize| world.person(id).name(id);
+    let owner = match thing.parts[0].owner {
+        Owner::Person(id) => name(id),
+        _ => "el pueblo".into(),
+    };
+    let boss = shop.boss.map_or("nadie".into(), |id| {
+        let style = match campaign.work_manner(id) {
+            Style::Hard => "con dureza",
+            Style::Even => "a la manera de siempre",
+            Style::Kind => "con generosidad",
+        };
+        format!("{} {style}", name(id))
+    });
+    let learns = shop
+        .apprentice
+        .map_or(String::new(), |id| format!(" · aprende {}", name(id)));
+    Some(format!("    de {owner} · lo lleva {boss}{learns}"))
 }
 
 impl GoodsWatch {
@@ -88,7 +110,15 @@ impl GoodsWatch {
                     shop.price,
                     shop.till
                 ));
+                out.extend(boss_line(world, campaign, shop));
             }
+        }
+        if campaign.bosses_enabled() {
+            let all = campaign.boss_totals();
+            out.push(format!(
+                "Talleres: dejaron a su dueño {} · puso de su casa {} · se fueron {} · sustituidos {} · sitios guardados {} · despedidos {} · aprendices {} · heredados por un aprendiz {}",
+                all.earned, all.covered, all.left, all.replaced, all.kept, all.laid_off, all.apprentices, all.heirs
+            ));
         }
         let made = campaign.home_totals();
         let ways: Vec<String> = [

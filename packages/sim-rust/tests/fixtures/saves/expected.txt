@@ -63,3 +63,4 @@ game_deals.save 35 19c41a767c7eb283
 game_landlords.save 35 3a48dc7ef8997ece
 game_refuge.save 35 a707324e4d8e339d
 game_remembrance.save 35 29f2342db08ad8d0
+game_bosses.save 35 b7d2c598f1e4f1d7

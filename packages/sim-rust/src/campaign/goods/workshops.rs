@@ -4,12 +4,15 @@ use super::*;
 use std::collections::BTreeMap;
 
 pub(super) mod beer;
+pub(super) mod bosses;
 pub(super) mod sites;
 pub(super) mod staff;
 #[cfg(test)]
 pub(super) mod tests;
 
 pub use beer::BeerTotals;
+pub use bosses::{Absence, BossTotals, ShopMatter, Style};
+pub(in super::super) use bosses::{HelpEnds, ShopAsk};
 pub use sites::Missing;
 use sites::Site;
 
@@ -31,6 +34,14 @@ impl WorkshopKind {
             Self::Brewery => "cervecería",
         }
     }
+
+    /// What whoever works there has to know.
+    pub fn skill(self) -> Skill {
+        match self {
+            Self::Mill => Skill::Building,
+            Self::Bakery | Self::Brewery => Skill::Baking,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +61,18 @@ pub struct Workshop {
     pub price: u64,
     /// What last month left it, or cost it.
     pub balance: i64,
+    /// With option `bosses`: its record among the holdings, who runs it and who learns there.
+    pub holding: Option<usize>,
+    pub boss: Option<usize>,
+    pub apprentice: Option<usize>,
+    /// Working days in a row that each worker has been away.
+    missed: BTreeMap<usize, u32>,
+    /// Months in a row its owner paid for, and months without a bad one.
+    covered: u8,
+    good: u8,
+    /// Its boss sends somebody home this month, and does with one less.
+    cut: bool,
+    smaller: bool,
     /// This month's coins in, and what it owed for wages and flour.
     income: u64,
     wages: u64,
@@ -167,6 +190,7 @@ pub(super) struct Shops {
     totals: ShopTotals,
     beer: [beer::Cellar; MAX_TOWNS],
     beer_totals: BeerTotals,
+    bosses: bosses::Bosses,
 }
 
 impl Workshop {
@@ -182,6 +206,14 @@ impl Workshop {
             served: 0,
             price: 0,
             balance: 0,
+            holding: None,
+            boss: None,
+            apprentice: None,
+            missed: BTreeMap::new(),
+            covered: 0,
+            good: 0,
+            cut: false,
+            smaller: false,
             income: 0,
             wages: 0,
             fresh: true,
@@ -250,10 +282,17 @@ impl Campaign {
         for town in 0..self.town_count {
             self.count_thirst(town);
             self.settle_shops(world, town);
+            self.name_bosses(world, town);
+            self.month_at_work(world, town);
+            self.lay_off(world, town);
             self.staff_shops(world, town);
+            self.name_bosses(world, town);
+            self.teach(world, town);
             self.price_shops(town);
+            self.ask_manner(town);
             self.open_site(world, town);
         }
+        self.bosses_month();
     }
 
     fn settle_shops(&mut self, world: &mut World, town: usize) {
@@ -278,19 +317,30 @@ impl Campaign {
             let short = shop.wages.saturating_sub(shop.income);
             // A lean month is lived off the till; only one that the till cannot carry is bad.
             if short > 0 && shop.till < shop.wages / 2 {
-                shop.bad_months += 1;
-                let help = short.min(float).min(self.treasury[town]);
-                self.treasury[town] -= help;
-                shop.till += help;
+                shop.good = 0;
+                if self.shop_family(shop).is_some() {
+                    let carried = self.lean_month(world, town, shop, short);
+                    shop.bad_months += u8::from(!carried);
+                } else {
+                    shop.bad_months += 1;
+                    let help = short.min(float).min(self.treasury[town]);
+                    self.treasury[town] -= help;
+                    shop.till += help;
+                }
             } else {
                 shop.bad_months = 0;
+                if short > 0 {
+                    self.thin_month(shop);
+                } else {
+                    self.good_month(shop);
+                }
             }
             // Each beer is one of a treat, not a month of somebody's bread.
             let few = shop.kind != WorkshopKind::Brewery && shop.served < rule.fewest_served;
             let keep = float + shop.wages;
             let spare = shop.till.saturating_sub(keep);
             shop.till -= spare;
-            self.treasury[town] += spare;
+            self.share_out(shop, town, spare);
             if shop.bad_months >= rule.bad_months || few {
                 closing.push(shop.kind);
             }
@@ -309,6 +359,17 @@ impl Campaign {
                 self.weather_causes[town].filter(|_| hungry)
             };
             self.close_shop(world, town, kind, cause);
+        }
+    }
+
+    /// Coin that a till can spare: to its owners, or to the treasury of a town that owns it.
+    fn share_out(&mut self, shop: &Workshop, town: usize, coins: u64) {
+        match shop.holding {
+            Some(holding) => {
+                let families = self.pay_shop_owners(holding, coins);
+                self.goods.shops.bosses.note_earned(families);
+            }
+            None => self.treasury[town] += coins,
         }
     }
 
@@ -338,7 +399,7 @@ impl Campaign {
             shops.staff.remove(id);
         }
         shops.totals.closed[kind as usize] += 1;
-        self.treasury[town] += shop.till;
+        self.share_out(&shop, town, shop.till);
         self.rest_shop(town, kind);
         if kind == WorkshopKind::Bakery {
             // Nobody finishes a mill for an oven that is gone.
@@ -349,13 +410,14 @@ impl Campaign {
             .of(kind)
             .closes
             .replace("{town}", TOWN_NAMES[town]);
-        self.event_add(
+        let event = self.event_add(
             EventKind::Goods,
             Some(town),
             &shop.workers,
             cause,
             text.clone(),
         );
+        self.shop_closed(&shop, event);
         world.log(text);
     }
 

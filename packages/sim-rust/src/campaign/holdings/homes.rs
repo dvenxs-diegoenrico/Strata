@@ -150,7 +150,7 @@ impl Campaign {
     /// Writes down whose a house of the scene is.
     pub(super) fn new_house(&mut self, town: usize, dwelling: usize, owners: &[usize]) -> usize {
         let id = self.holdings.all.len();
-        let mut house = Holding::new(HoldingKind::House, town, self.terrain.towns[town].tile);
+        let mut house = Holding::new(HoldingKind::House, town, self.town_tile(town));
         let dwelling = &mut self.scene.houses[town][dwelling];
         dwelling.holding = Some(id as u32);
         house.place = dwelling.place;

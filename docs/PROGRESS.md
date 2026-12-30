@@ -1,5 +1,55 @@
 # STRATA — progress log
 
+## Talleres de las familias, cada cual con su manera de llevarlos (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** los talleres se llevan según la manera de ser de quien manda, que sale de su carácter y de lo que ha vivido, y las familias pueden comprarlos. Solo talleres: para otra
+cosa se pregunta antes. Queda **encendida en el juego y en «all»** (opción `bosses`, segunda palabra de banderas, bit 22; orden 233). Las partidas guardadas conservan sus reglas.
+Diseño: `docs/superpowers/specs/2026-12-29-bosses-design.md`.
+
+**Construido** (`campaign/goods/workshops/bosses/`, `campaign/holdings/shops.rs`, `data/world/bosses.json`, `data/people/shop_cards.json`)
+- El pueblo abre el molino, el horno o la cervecería y lo pone en venta. Una familia puede **comprarlo, llevarlo, venderlo y dejarlo en herencia**. El del pueblo lo lleva quien mejor conoce el oficio.
+- **Tres maneras:** dura, corriente y amable. Deciden sueldo y precio, a quién se contrata, qué pasa con quien enferma o está de duelo y qué se hace en un mal mes.
+- **Quien trabaja lo recuerda:** se va si lo tratan mal, no acepta un puesto de quien tiene mala fama y, si un día manda, lo hace marcado por lo que vivió. Cerrar o perder gente cambia también a quien manda.
+- **Aprendices** con maestro; pueden heredar el taller o abrir otro enfrente. Si quien manda enferma o muere, sigue quien más confianza tiene.
+- **Cuatro cartas** para quien se sigue: cómo llevarlo, alguien falta, un mal mes y un sitio libre. Cada una con su escena: `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Los paneles dicen de quién es, quién lo lleva, cómo y quién aprende. Sin dados. Quien lo deja todo a su carácter vive como si nadie mirara (`tests/bosses.rs`). Partida congelada: `game_bosses.save`.
+
+**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 1 808 | 1 785 | −24 ± 61 |
+| Muertes que nombran el hambre | 141 | 143 | +2 ± 7 |
+| Motines y protestas | 15,7 | 14,2 | −1,5 ± 2,5 |
+| Meses malos de taller | 28 | 24 | −4 ± 5 |
+| Meses de taller abierto | 1 379 | 1 402 | +23 ± 92 |
+
+Ninguna diferencia es clara: la regla cambia de quién son los talleres y cómo se vive en ellos, no cómo le va a la isla. Más de la mitad del tiempo (745 meses de 1 402) son de una familia: 222 meses con
+manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guarda el sitio a 1,7 y se sustituye a 0,5. Nadie heredó por ser aprendiz en estas islas.
+
+**Lo que encontraron las pruebas y una revisión aparte,** arreglado antes de llegar a `main`
+- Una partida guardada con propiedad y sin esta regla se repetía distinta: quien trabajaba en un taller contaba como si quisiera comprarlo.
+- Al dar un sitio libre, la misma persona podía quedarse con dos. Quien lleva el taller de otra familia podía poner dinero de esa familia. Un mal mes se perdía si, al preguntar, algo había cambiado.
+- Quien había muerto seguía decidiendo hasta fin de mes sobre quien faltaba, y se decidía también sobre quien ya no trabajaba allí.
+- Los textos dicen «del» y «al», también los de los cargos. `game_bosses.save` se rehizo: nunca llegó a `main`.
+- `survival` y `refuge` llegaron antes a `main` con la orden 232: esta pasa a la 233, y su partida congelada se rehízo otra vez. Lo medido arriba es de antes de juntarlas.
+- La propiedad (`holdings`, ya en `main`) se cerraba de golpe al crear 7 de cada 3 000 islas del mapa antiguo, el fijo de algunos experimentos, donde solo caben cuatro pueblos. En el mapa del juego no pasa en ninguna
+  de 3 000. Ahora el quinto pueblo tiene casas y no tiene tierra.
+- `remembrance` llegó antes con el bit 20: esta regla pasa al 22 (el 21 está anunciado para las costumbres de los pueblos) y su partida congelada se rehízo.
+- `divergence`: la prueba de que los pueblos se distinguen en gente pide ahora **41 islas de 48** y no 44, **con el acuerdo de Diego («Bajar a 41»)**, solo esa prueba. Con talleres daba 43. En 182 islas la pasan 168 sin
+  talleres y 167 con ellos (92 %): 48 islas dan 44 de media, así que el límite fallaba por azar. A cambio, una bajada pequeña podría no notarse. Medido antes de juntar los días de recuerdo.
+- `indexation`: la prueba de que hay menos alzamientos si las cantidades siguen a la moneda mira ahora **12 islas y no 4**, con el acuerdo de Diego; sigue pidiendo lo mismo. Con talleres,
+  las islas 1 a 4 daban 15 sin la regla y 20 con ella. En 24 islas de cien años: 125 y 71 sin talleres, 142 y 74 con ellos, así que la regla cumple y los talleres no cambian los
+  alzamientos de forma clara. Cuatro islas cualesquiera dicen lo contrario una vez de cada doce, con talleres o sin ellos. En las doce: 81 y 50 con talleres.
+- `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
+
+**Sabido**
+- Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
+  un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
+- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
+
+**Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
+
 ## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
 
 **Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
@@ -39,6 +89,7 @@ y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
 contaba cada día de cada año.
 
 **Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+
 
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 

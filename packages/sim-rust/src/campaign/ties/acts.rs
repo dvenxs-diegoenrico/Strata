@@ -113,9 +113,14 @@ impl Campaign {
         lasts.map(|&(_, death)| death)
     }
 
-    /// The same, for the onlooker.
+    /// The same, for the onlooker and for whoever runs a workshop.
     pub(in super::super) fn mourned(&self, id: usize) -> Option<usize> {
         self.grief(id)
+    }
+
+    pub(in super::super) fn mourns_since(&self, id: usize, days: u32) -> bool {
+        let death = self.grief(id);
+        death.is_some_and(|death| self.day < self.events[death].day + days)
     }
 
     pub(in super::super) fn mourns(&self, id: usize) -> bool {

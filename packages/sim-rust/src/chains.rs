@@ -232,6 +232,7 @@ pub fn kind_name(kind: EventKind) -> &'static str {
         EventKind::Survival => "Sustento",
         EventKind::Refuge => "Acogida",
         EventKind::Remembrance => "Recuerdo",
+        EventKind::Work => "Trabajo",
         _ => "Suceso",
     }
 }

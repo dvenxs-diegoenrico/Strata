@@ -1,0 +1,42 @@
+{
+  "note": "Cards of whoever runs a workshop (campaign/moments/shop.rs, option bosses): how they mean to run it, somebody who is away, a month that did not pay the wages and a free place. What each answer does is in campaign/goods/workshops/bosses/asked.rs. The options go kind, even and hard; those of a free place, whoever knows most, whoever costs least and whoever needs it most. Amounts bring their own noun.",
+  "noCoin": "En casa no alcanza el dinero.",
+  "noMore": "Ya han sido demasiados meses poniéndolo de casa.",
+  "noTill": "En la caja no hay tanto.",
+  "nobody": "No queda nadie a quien despedir.",
+  "allPaid": "Cobra entero, como hasta hoy",
+  "own": ["vuestro molino", "vuestro horno", "vuestra cervecería"],
+  "gives": "Ha dejado a su dueño {gives} al mes",
+  "manner": {
+    "situation": "{name} lleva {what} de {town}. Toca decidir cómo se trabaja allí los próximos tres años.",
+    "options": [
+      { "label": "Pagar bien y vender barato", "value": "fairness", "cost": "Queda poco para el dueño", "gut": { "trait": 3, "text": "Quien trabaja contento no se va." } },
+      { "label": "Lo de costumbre", "value": "order", "cost": "Como se ha hecho siempre", "gut": { "trait": 4, "text": "Si funciona, mejor no tocarlo." } },
+      { "label": "Pagar poco y vender caro", "value": "wealth", "cost": "Queda más, y os lo tendrán en cuenta", "gut": { "trait": 2, "text": "Un taller está para ganar dinero." } }
+    ]
+  },
+  "absence": {
+    "situation": "{other} falta desde hace días de {what} de {town}: {why}. Mientras tanto, alguien hace su trabajo.",
+    "options": [
+      { "label": "Guardarle el sitio y pagarle", "value": "fairness", "cost": "−{coins} de la caja, y lo agradecerá", "gut": { "trait": 3, "text": "Hoy le toca a otro y mañana a ti." } },
+      { "label": "Guardarle el sitio", "value": "order", "cost": "No cobra más de lo que ya ha cobrado", "gut": { "trait": 1, "text": "El sitio es suyo; los días, no." } },
+      { "label": "Buscar a otra persona", "value": "wealth", "cost": "Perderá el sitio y te guardará rencor", "gut": { "trait": 2, "text": "El trabajo no espera a nadie." } }
+    ]
+  },
+  "lean": {
+    "situation": "{what} de {town} no ha dado este mes para los sueldos: faltan {coins}. Con tres meses así, se cierra.",
+    "options": [
+      { "label": "Ponerlo de casa", "value": "loyalty", "cost": "−{coins}; queda pan para {days}", "gut": { "trait": 3, "text": "A esta gente no se la deja sin sueldo." } },
+      { "label": "Esperar a que mejore", "value": "order", "cost": "Nada hoy, y cuenta como mes malo", "gut": { "trait": 4, "text": "Un mes flojo lo tiene cualquiera." } },
+      { "label": "Despedir a alguien", "value": "wealth", "cost": "{other} se queda sin sitio y te guardará rencor", "gut": { "trait": 1, "text": "Mejor uno en la calle que todos." } }
+    ]
+  },
+  "hire": {
+    "situation": "Hay un sitio libre en {what} de {town}. {other} acaba de empezar, pero {name} todavía puede dárselo a otra persona.",
+    "options": [
+      { "label": "A quien más sabe", "value": "knowledge", "cost": "{best}", "gut": { "trait": 1, "text": "El trabajo bien hecho se nota." } },
+      { "label": "A quien menos cobra", "value": "wealth", "cost": "{cheap}", "gut": { "trait": 2, "text": "Lo demás se aprende." } },
+      { "label": "A quien más lo necesita", "value": "fairness", "cost": "{poor}", "gut": { "trait": 3, "text": "Un sueldo cambia una casa entera." } }
+    ]
+  }
+}
