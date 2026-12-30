@@ -315,8 +315,7 @@ impl Campaign {
                 &first.map_or_else(|| "quien sepa".to_owned(), name),
             );
         let cause = site.order.or(self.goods.places[town].event);
-        let opened = self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
-        self.psyche_tone(opened, 1);
+        self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
         world.log(text);
     }
 }

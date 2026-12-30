@@ -220,21 +220,7 @@ impl Campaign {
         if self.has_seat(person) {
             let name = world.people[person].name(person);
             let text = format!("{name} {does} {}.", TOWN_NAMES[town]);
-            let told = self.told(world, &[person], Some(event), text);
-            // Taken for all to see: it is news to whoever has them against.
-            let against = match stance {
-                Stance::Rebels => self
-                    .seat(town)
-                    .map(|seat| seat.ruler)
-                    // A ruler can lead the rising: whoever joins is with them.
-                    .filter(|&ruler| self.rebellion(town).map(|war| war.organizer) != Some(ruler)),
-                Stance::Government => self.rebellion(town).map(|war| war.organizer),
-                Stance::Out => None,
-            };
-            if let Some(against) = against {
-                self.psyche_tone(told, -2);
-                self.psyche_befell(told, vec![against]);
-            }
+            self.told(world, &[person], Some(event), text);
         }
     }
 

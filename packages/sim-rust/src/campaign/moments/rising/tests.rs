@@ -272,24 +272,3 @@ fn a_town_at_peace_and_a_game_without_the_layer_ask_nobody() {
         assert!(case.stances().is_empty() && !case.asked());
     }
 }
-
-/// Whoever joins a rising has the ruler against them, but for the one who leads it: a ruler does
-/// not take ill that somebody stands with them.
-#[test]
-fn a_ruler_who_leads_the_rising_is_not_against_who_joins() {
-    for leads in [false, true] {
-        let mut case = risen();
-        case.edit().psyche_turn_on();
-        let (town, leader, ruler) = (case.town, case.war().organizer, case.ruler());
-        assert_ne!(leader, ruler);
-        if leads {
-            case.edit().rebellions[town].as_mut().unwrap().organizer = ruler;
-        }
-        case.answer(JOIN).unwrap();
-        let campaign = case.campaign();
-        let told = campaign.events.last().unwrap();
-        assert!(told.text.contains("se une al alzamiento"));
-        let against: &[usize] = if leads { &[] } else { &[ruler] };
-        assert_eq!(campaign.psyche_unnamed(told.id), against);
-    }
-}

@@ -170,14 +170,6 @@ Past a person's breaking point a **crisis** happens: a visible event with its ca
 collapse (a season without work), a turn to God or the loss of faith, a vocation, a vow of revenge, a reconciliation,
 running away, giving up an ambition, and a second wind after surviving. Crises are thresholds, not dice.
 
-**Built in piece 1:** collapse, turn to God, loss of faith, vow (never to forgive somebody alive who wronged them, while it
-still angers them), reconciliation (with family or an old friend whose wrong had
-turned them against that one), giving up an ambition (from the
-age of 30, after a failure of their own) and second wind. The first that fits, in the order of the data, and not the same
-twice in a row if another fits. Two more end a story of collapses in place of the third: **coming to terms** and, for the
-distrustful and the frail, **hardening**. From then on the old burdens never break them; a new heavy blow can. The page says
-beside the cause what weighed on them that year. **Not yet:** a vocation and running away, which need other pieces.
-
 ### 6. Bonds
 
 The opinion number stays (other rules read it). On top, each person holds up to 8 **bonds** with the people who matter

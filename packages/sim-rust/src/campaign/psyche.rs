@@ -2,13 +2,11 @@
 //! character, feelings, memories and stress moved by what happens to them.
 //!
 //! Everyone is born with a character built from their temperament (`character.rs`), and at the end
-//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings;
-//! some weigh more, and are remembered longer, for being the first or the highest of their kind or for
-//! coming from somebody dear (`ties.rs`).
+//! of each day judges the events that reached them (`reach.rs`, `appraise.rs`), which stirs feelings.
 //! What weighs most is remembered (`memory.rs`), moves the opinion of whoever is blamed or thanked and
 //! bends the character. On each person's weekly turn what they feel fades, weighs on them and tilts
-//! what they choose to do (`stress.rs`), and whoever carries too much breaks (`crises.rs`). A marked
-//! change and a crisis are told in the chronicle (`EventKind::Feeling`). What a page shows of all this is a view of
+//! what they choose to do, and whoever carries too much breaks (`stress.rs`). A marked change and a
+//! crisis are told in the chronicle (`EventKind::Feeling`). What a page shows of all this is a view of
 //! it (`view.rs`). The weights are in
 //! `data/people/psyche.json`. No dice are rolled.
 //! Switched on per game (`CampaignOptions::psyche`, layout-2 second flag word, bit 5), so earlier
@@ -17,24 +15,20 @@ use super::*;
 
 mod appraise;
 mod character;
-mod crises;
 mod memory;
 mod reach;
 mod rules;
 mod stress;
 #[cfg(test)]
 mod tests;
-mod ties;
 mod told;
 mod view;
 use character::birth_character;
-pub use crises::Crisis;
-use reach::Role;
 use rules::rules;
-pub use stress::Coping;
 pub(super) use stress::{laid_low, BARRED};
+pub use stress::{Coping, Crisis};
 pub use told::{MindPart, Told};
-pub use view::{Again, FeelingLine, Load, MemoryLine, MindView};
+pub use view::{FeelingLine, Load, MemoryLine, MindView};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -162,54 +156,11 @@ pub struct Memory {
     pub weight: u8,
     pub blame: Blame,
     pub formative: bool,
-    /// They were a child, and what marks a child gives way to nothing.
-    young: bool,
-    /// Who they were in it.
-    role: Role,
-    /// What whoever is blamed was to them, when it was a betrayal.
-    dear: Option<ties::Tie>,
-    /// Which of its kind it is when it is remembered apart from the rest; 0 for the rest.
-    apart: u8,
     /// The kind of `event`.
     kind: EventKind,
-    /// They have come to terms with it: remembered, it weighs no more unless it comes back.
-    settled: bool,
-    /// They have sworn never to forgive it.
-    sworn: bool,
     /// The last day it hurt again, if it is a wound that has.
     reopened: Option<u32>,
     latest: Latest,
-    then: Then,
-}
-
-impl Memory {
-    #[cfg(test)]
-    pub(super) fn is_betrayal(&self) -> bool {
-        self.dear.is_some()
-    }
-}
-
-impl Campaign {
-    /// Leaves these people with nothing felt nor remembered, and what has happened judged.
-    #[cfg(test)]
-    pub(super) fn psyche_forget(&mut self, people: &[usize]) {
-        for &person in people {
-            let mind = &mut self.psyche.minds[person];
-            mind.feelings = [0; 10];
-            mind.memories.clear();
-            self.lives[person].traits[4] = 50;
-        }
-        self.psyche.seen = self.events.len();
-    }
-}
-
-/// How someone stood when what they remember came: it says how it bent them (`character.rs`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Then {
-    /// They had no partner.
-    alone: bool,
-    /// They were hungry, ill or in mourning.
-    hard: bool,
 }
 
 /// The last time what someone remembers befell them, which is the first when it never came back.
@@ -220,9 +171,6 @@ struct Latest {
     blame: Blame,
     /// How much of the feeling it stirred.
     amount: u8,
-    /// Who they were in it, and whether it was good or bad news (`Psyche::tones`).
-    role: Role,
-    tone: i8,
 }
 
 /// One person's inner life.
@@ -239,7 +187,6 @@ pub struct Mind {
     pub coping: Option<Coping>,
     /// The last time it broke them, and the event that told it.
     pub crisis: Option<(Crisis, usize)>,
-    fall: crises::Fall,
     /// Weeks of rest a collapse still asks for.
     resting: u8,
     pub memories: Vec<Memory>,
@@ -252,8 +199,8 @@ pub struct Mind {
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
     told: u32,
-    /// How often they have judged each (kind of event, role).
-    habits: appraise::Habits,
+    /// How often they have judged each (kind of event, role), in the order of `appraise::slot`.
+    habits: [u8; appraise::SLOTS],
 }
 
 impl Mind {
@@ -266,14 +213,13 @@ impl Mind {
             stress: 0,
             coping: None,
             crisis: None,
-            fall: crises::Fall::default(),
             resting: 0,
             memories: Vec::new(),
             wounds: 0,
             names: 0,
             reasons: Vec::new(),
             told: 0,
-            habits: appraise::Habits::default(),
+            habits: [0; appraise::SLOTS],
         }
     }
 }
@@ -291,9 +237,6 @@ pub(super) struct Psyche {
     tones: BTreeMap<usize, i8>,
     /// By event: those it befell though it names nobody. Only for events not judged yet, too.
     unnamed: BTreeMap<usize, Vec<usize>>,
-    /// By person and whom they think of: their opinion before the change that took it over the line
-    /// of a friend or a rival. Only until the day is judged, too.
-    before: BTreeMap<(usize, usize), i8>,
     /// Every tone ever given, for the test of the places that give them.
     #[cfg(test)]
     given: Vec<(usize, i8)>,

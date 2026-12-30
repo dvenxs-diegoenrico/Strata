@@ -20,12 +20,11 @@ const ON: CampaignOptions = CampaignOptions {
 const LINE: usize = 44;
 const WORD: usize = 18;
 
-/// An island forty years old: lives with a past, and people who died. Of this seed, for on others
-/// (7) nobody happens to be under strain that day, and the tab has to show someone who is.
+/// An island forty years old: lives with a past, and people who died.
 fn island() -> &'static World {
     static ISLAND: OnceLock<World> = OnceLock::new();
     ISLAND.get_or_init(|| {
-        let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, ON);
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, ON);
         for _ in 0..40 * 336 {
             world.advance_day();
         }
@@ -103,7 +102,7 @@ fn headings(items: &[Item]) -> Vec<&str> {
 #[test]
 fn the_mind_tab_exists_only_with_the_layer() {
     let sheets = [CampaignOptions::GAME, ON].map(|options| {
-        let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, options);
         world.advance_day();
         let id = world.villager(0, None).unwrap();
         assert!(View::new(Kind::Life, 0).sheet(&world).tabs.is_empty());
@@ -232,28 +231,6 @@ fn a_theft_they_did_not_see_opens_nothing() {
 fn sheet_of(world: &World, id: usize, event: Option<usize>) -> Sheet {
     let life = crate::life::sheet(world, Some(id), &Draft::default());
     page(world, id, event, life)
-}
-
-/// Beside what caused a crisis, what weighed on them that year; and only for whoever broke.
-#[test]
-fn a_crisis_says_what_weighed_lately() {
-    let mut said = 0;
-    for (id, _) in island().people() {
-        let Some((_, event)) = campaign().mind(id).unwrap().crisis else {
-            continue;
-        };
-        let open = sheet_of(island(), id, Some(event));
-        let weighed = campaign().weighed_lately(island(), id, event);
-        assert_eq!(says(&open, " le pesaba: "), weighed.is_some());
-        if let Some(line) = weighed {
-            assert_eq!(told(&open.left, &line), [("", None)]);
-            said += 1;
-        }
-        // What the crisis came from is something else, and opens without the line.
-        let cause = campaign().event(event).unwrap().cause.unwrap();
-        assert!(!says(&sheet_of(island(), id, Some(cause)), " le pesaba: "));
-    }
-    assert!(said > 0);
 }
 
 #[test]

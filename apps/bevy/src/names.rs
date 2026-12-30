@@ -15,6 +15,8 @@ pub const FAR: f32 = 45.0;
 /// How high over its tile a name hangs: above the roofs.
 pub const ABOVE: f32 = 0.42;
 const WIDTH: f32 = 220.0;
+/// The first row of the screen a name may use: above it is the strip of the status line.
+const UNDER_STATUS: f32 = 42.0;
 
 /// One name to show: the words and the point of the world it hangs over.
 #[derive(Clone, Debug, PartialEq)]
@@ -75,6 +77,12 @@ pub fn towns(sim: &Sim) -> Vec<Named> {
 /// Whether names are shown with the camera this far away.
 pub fn legible(distance: f32) -> bool {
     distance <= FAR
+}
+
+/// Where a name that hangs over this point of the screen starts: over it, but never on the status
+/// line, which it would make unreadable. A place above the screen has no name on it.
+fn top(over: f32) -> Option<f32> {
+    (over >= 0.0).then(|| (over - 22.0).max(UNDER_STATUS))
 }
 
 /// A name on the map: the point of the world it hangs over.
@@ -158,10 +166,10 @@ fn place(
     let open = catalog.is_none() && legible(orbit.distance);
     for (label, mut node, mut visibility) in &mut labels {
         let spot = catalog::on_screen(camera, lens.fov, view.grid, label.at).filter(|_| open);
-        match spot {
-            Some(at) => {
+        match spot.and_then(|at| Some((at, top(at.y)?))) {
+            Some((at, top)) => {
                 node.left = px(at.x - WIDTH / 2.0);
-                node.top = px(at.y - 22.0);
+                node.top = px(top);
                 *visibility = Visibility::Inherited;
             }
             None => *visibility = Visibility::Hidden,
@@ -195,5 +203,14 @@ mod tests {
         assert!(legible(crate::camera::MIN_DISTANCE) && legible(FAR));
         assert!(!legible(FAR + 0.1) && !legible(crate::camera::MAX_DISTANCE));
         const { assert!(ABOVE > 0.3) };
+    }
+
+    #[test]
+    fn a_name_hangs_over_its_place_and_never_on_the_status_line() {
+        assert_eq!(top(400.0), Some(378.0));
+        assert_eq!(top(-1.0), None);
+        for over in [0.0, 10.0, 40.0, 63.0] {
+            assert_eq!(top(over), Some(UNDER_STATUS));
+        }
     }
 }

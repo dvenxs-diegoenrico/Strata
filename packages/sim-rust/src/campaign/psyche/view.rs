@@ -4,6 +4,7 @@
 //! reads it. What it shows and its words are in the data (`rules/sight.rs`); how they are put
 //! together is in `told.rs`.
 use super::character::{plasticity, pulls, Lesson};
+use super::reach::{subjects, Role};
 use super::rules::{rules, Level, Sight};
 use super::*;
 
@@ -47,31 +48,19 @@ pub struct FeelingLine {
     pub feeling: Feeling,
     pub level: u8,
     /// «por Mina L3», «contra quien gobierna», from the last time of what is behind it; and why,
-    /// when it is great or they feel another thing towards the same one. When nothing they remember is, that a
-    /// great one has built up, and nothing of a slight one.
+    /// when they feel another thing towards the same one. Empty when nothing they remember is.
     pub about: String,
     /// None, too, when what the chronicle says of it is more than they know.
     pub event: Option<usize>,
 }
 
-/// To whom what someone remembers came back.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Again {
-    /// To them, or to nobody in particular.
-    Own,
-    Family,
-    Friend,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MemoryLine {
     pub text: String,
-    /// Who did it to them, when it was somebody dear: «Greta L3 era su amiga». Empty otherwise.
-    pub betrayed: String,
     /// From 1, as the chronicle counts them.
     pub year: u32,
-    /// The year it last came back, if it was another and they remember the first; and to whom.
-    pub again: Option<(u32, Again)>,
+    /// The year it last came back, if it was another and they remember the first.
+    pub again: Option<u32>,
     pub formative: bool,
     /// They were too young to remember it, though it marked them.
     pub early: bool,
@@ -107,7 +96,6 @@ impl Campaign {
     /// and for nobody.
     pub fn mind_view(&self, world: &World, person: usize) -> Option<MindView> {
         let (mind, sight) = (self.mind(person)?, sight());
-        let words = sight.lines(world.alive(person));
         let grown = world.try_person(person)?.age(world.month()) >= sight.character_from;
         let load = match mind.stress {
             stress if stress < sight.load[0] => Load::Low,
@@ -124,21 +112,17 @@ impl Campaign {
             .iter()
             .zip(&sources)
             .map(|(&(feeling, level), source)| {
-                // Whom it is towards says little of a great feeling, or when they feel two things
-                // towards the same one.
+                // Whom it is towards says little when they feel two things towards the same one.
                 let towards = |memory: &Memory| Self::towards(memory).map(|_| memory.latest.blame);
                 let whom = source.and_then(towards);
                 let same = sources.iter().flatten().filter(|of| towards(of) == whom);
-                let why = whom.is_some() && (level >= sight.built_from || same.count() > 1);
+                let why = whom.is_some() && same.count() > 1;
                 FeelingLine {
                     feeling,
                     level,
-                    about: match source {
-                        Some(memory) => self.about(world, person, memory, why),
-                        // Great, and nothing they remember is behind it.
-                        None if level >= sight.built_from => words.built.clone(),
-                        None => String::new(),
-                    },
+                    about: source.map_or(String::new(), |memory| {
+                        self.about(world, person, memory, why)
+                    }),
                     event: source.and_then(|memory| self.known(person, memory.latest.event)),
                 }
             });
@@ -183,23 +167,14 @@ impl Campaign {
             let early = age_at(world, person, memory.day) < sight().remember_from;
             let line = MemoryLine {
                 text: self.recalled(person, memory.event),
-                betrayed: self.betrayed(world, memory),
                 year,
-                again: (latest != year && !early).then_some((
-                    latest,
-                    match memory.latest.role {
-                        Role::Partner | Role::Household | Role::Kin => Again::Family,
-                        Role::Friend => Again::Friend,
-                        Role::Subject | Role::Other | Role::Rival | Role::Town => Again::Own,
-                    },
-                )),
+                again: Some(latest).filter(|&latest| latest != year && !early),
                 formative: memory.formative,
                 early,
                 event: self.known(person, memory.event),
             };
             let told = |other: &&mut MemoryLine| {
                 (&other.text, other.year, other.again) == (&line.text, line.year, line.again)
-                    && other.betrayed == line.betrayed
             };
             match lines.iter_mut().find(told) {
                 Some(told) => told.formative |= line.formative,
@@ -210,7 +185,8 @@ impl Campaign {
     }
 
     /// Of what a person remembers and their last crisis, what pushed a disposition that way the
-    /// most. How much each did is not kept, so it is worked out again from what it weighs today.
+    /// most. How much each did is not kept, so it is worked out again from what it weighs today;
+    /// where only the past could tell (whether a home was shared then), it is not named.
     pub(super) fn pushed(
         &self,
         world: &World,
@@ -227,19 +203,10 @@ impl Campaign {
                 kind: memory.kind,
                 feeling: memory.feeling,
                 blame: memory.blame,
-                role: memory.role,
+                role: self.role_then(world, person, memory),
                 proud,
-                betrayed: memory.dear.is_some(),
-                first: (1..u8::MAX).contains(&memory.apart)
-                    || !mind.memories.iter().any(|other| {
-                        (other.kind, other.feeling) == (memory.kind, memory.feeling)
-                            && other.event < memory.event
-                    }),
                 times: 1,
                 age,
-                born: mind.born,
-                then: memory.then,
-                again: false,
             };
             let depth = i64::from(memory.weight) * i64::from(plasticity(age));
             (pulls(&lesson)[side as usize] * depth, memory.event)
@@ -255,6 +222,52 @@ impl Campaign {
             .filter(|&(push, _)| push != 0 && (push > 0) == up)
             .max_by_key(|&(push, event)| (push.abs(), std::cmp::Reverse(event)))
             .map(|(_, event)| event)
+    }
+
+    /// Who a person was in what a memory tells, as far as it is known: of their closest kin, whether
+    /// they shared a home then is not, and is taken for granted. Only as the data judges that kind of
+    /// event: whoever an outbreak names lived it as the rest of their town.
+    fn role_then(&self, world: &World, person: usize, memory: &Memory) -> Role {
+        let mut all = rules().appraisals.iter();
+        let entry = all.find(|entry| entry.kind == memory.kind);
+        let event = self.event(memory.event);
+        match entry.zip(event) {
+            Some((entry, event))
+                if entry.reaches(Role::Subject) && subjects(entry, event).contains(&person) =>
+            {
+                Role::Subject
+            }
+            Some((entry, event))
+                if entry.reaches(Role::Other) && event.actors.contains(&person) =>
+            {
+                Role::Other
+            }
+            _ if self.was_close(world, person, memory) => Role::Household,
+            _ => Role::Town,
+        }
+    }
+
+    /// Whether what a memory tells is known to have befallen a person or their closest kin.
+    fn was_close(&self, world: &World, person: usize, memory: &Memory) -> bool {
+        let near = [Role::Subject, Role::Other, Role::Household, Role::Kin];
+        let reaches = rules().appraisals.iter().any(|entry| {
+            entry.kind == memory.kind && near.into_iter().any(|role| entry.reaches(role))
+        });
+        let (Some(event), Some(me)) = (self.event(memory.event), world.try_person(person)) else {
+            return false;
+        };
+        let child_of = |child: &crate::demo_world::Person, parent: usize| {
+            child
+                .parents
+                .is_some_and(|parents| parents.contains(&parent))
+        };
+        reaches
+            && event.actors.iter().any(|&id| {
+                let kin = world.try_person(id).is_some_and(|other| {
+                    child_of(me, id) || child_of(other, person) || other.partner == Some(person)
+                });
+                id == person || kin || me.partner == Some(id)
+            })
     }
 }
 

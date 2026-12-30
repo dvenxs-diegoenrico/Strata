@@ -149,8 +149,8 @@ pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
-    Again, Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine,
-    Mind, MindPart, MindView, Told,
+    Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
+    MindPart, MindView, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;

@@ -4,9 +4,8 @@ Status: approved by Diego on 2026-12-28 ("Approved. But more complex"); parts 10
 
 ## Intent
 
-Diego asked why riots halved with the inner life on. The answer: what feelings make people do with their week accounts for all of it in
-protests and about 60 % in riots, saving and helping being its largest known part (how they act is only partly known; measured on the rules before
-goods and hands); but anger never reaches the street. Offered a small, a middle and a whole version of a remedy, he chose the whole: "Option 3. But keep in
+Diego asked why riots halved with the inner life on. The answer: feelings make people save, spend less and help more, so fewer go hungry;
+but anger never reaches the street. Offered a small, a middle and a whole version of a remedy, he chose the whole: "Option 3. But keep in
 mind the other factors, and that all NPCs matter and think and feel."
 
 Two rules follow, and every part below obeys them:

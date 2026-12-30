@@ -59,9 +59,6 @@ fn every_frozen_save_replays_into_its_recorded_world() {
     assert!(list.len() >= 30, "{} fixtures", list.len());
     for fixture in &list {
         let bytes = fs::read(dir().join(&fixture.file)).expect("fixture file");
-        if fixture.file == TRIAL {
-            continue;
-        }
         let (world, fidelity) = replay::restore_checked(&bytes)
             .unwrap_or_else(|error| panic!("{} no longer loads: {error}", fixture.file));
         assert_ne!(fidelity, replay::Fidelity::Diverged, "{}", fixture.file);
@@ -73,20 +70,6 @@ fn every_frozen_save_replays_into_its_recorded_world() {
             fixture.ruleset
         );
     }
-}
-
-/// The inner life was on trial, off in every new game, when this file was frozen with it (level 1),
-/// and its rules have changed since. It is told apart from a broken file and never replayed into
-/// another history.
-const TRIAL: &str = "game_ties.save";
-
-#[test]
-fn a_save_of_the_inner_life_on_trial_is_refused_by_name() {
-    let bytes = fs::read(dir().join(TRIAL)).unwrap();
-    assert_eq!(
-        replay::restore(&bytes).err(),
-        Some("La partida usa otra versión de la mente de los vecinos.")
-    );
 }
 
 /// Both sets of rules of surprises have a save that plays by them.

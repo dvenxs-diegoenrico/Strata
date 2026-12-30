@@ -1,10 +1,9 @@
 //! Appraisal: at the end of a day each person judges the events that reached them (`reach.rs`),
 //! by who they were in them, how used to it they are, and whom they hold answerable. The judgement,
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
-use super::character::{Lesson, Turn};
+use super::character::Turn;
 use super::reach::{Reached, Role};
-use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS, USED};
-use super::ties::Tie;
+use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS};
 use super::*;
 
 /// What one person made of one event.
@@ -15,14 +14,6 @@ pub(super) struct Appraised {
     pub feeling: Feeling,
     pub amount: u8,
     pub blame: Blame,
-    /// What it weighs as a memory.
-    pub weight: u8,
-    /// What whoever is blamed was to them, when that makes it a betrayal.
-    pub dear: Option<Tie>,
-    /// Which of its kind it is, when it is remembered apart (`Memory::apart`).
-    pub apart: u8,
-    /// The weight from which it is remembered for life, if it can be.
-    pub for_life: Option<u8>,
 }
 
 impl Campaign {
@@ -45,7 +36,7 @@ impl Campaign {
 
     #[cfg(test)]
     pub(in super::super) fn psyche_unnamed(&self, event: usize) -> &[usize] {
-        self.psyche.unnamed.get(&event).map_or(&[], Vec::as_slice)
+        &self.psyche.unnamed[&event]
     }
 
     /// The end of the day: everyone judges what has happened since the last one.
@@ -72,7 +63,7 @@ impl Campaign {
                     *felt = felt.saturating_sub(amount);
                 }
                 if let Some(blow) = &effect.blow {
-                    let amount = self.amount(entry, event, &reached, blow);
+                    let amount = self.amount(entry, &reached, blow);
                     if amount == 0 {
                         // Most of a town's news: one more of the kind, and nothing to feel.
                         self.psyche.minds[reached.person].grow_used(entry, reached.role);
@@ -85,7 +76,6 @@ impl Campaign {
         }
         self.psyche.tones.clear();
         self.psyche.unnamed.clear();
-        self.psyche.before.clear();
         for turn in turns {
             self.tell_turn(world, &turn);
         }
@@ -107,29 +97,13 @@ impl Campaign {
         // Asked only of what is remembered: most of a town's news is not.
         let month = self.day / DAYS_PER_MONTH;
         let age = || world.people[person].age(month);
-        let then = self.stood(world, person);
         let before = self.psyche.minds[person].character;
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
-        let first = self.psyche.minds[person].is_first(entry.kind, judgement);
-        let left = self.remember(judgement, (role, then), entry.is_own_news(role), age);
+        let formed = self.remember(judgement, entry.is_own_news(role), age);
         let mind = &mut self.psyche.minds[person];
-        if let Some((weight, again)) = left {
-            let lesson = Lesson {
-                kind: entry.kind,
-                feeling: judgement.feeling,
-                blame: judgement.blame,
-                role,
-                proud: mind.is_proud(),
-                betrayed: judgement.dear.is_some(),
-                first,
-                times,
-                age: age(),
-                born: mind.born,
-                then,
-                again,
-            };
-            mind.bend(&lesson, weight);
+        if let Some(weight) = formed {
+            mind.bend(entry.kind, role, judgement, weight, times, age());
         }
         if mind.character != before {
             mind.mark(person, judgement.event, turns);
@@ -147,7 +121,7 @@ impl Campaign {
             .iter()
             .filter_map(|reached| {
                 let blow = entry.reach[reached.role as usize].as_ref()?.blow.as_ref()?;
-                let amount = self.amount(entry, event, reached, blow);
+                let amount = self.amount(entry, reached, blow);
                 Some(self.judge_news(world, entry, event, reached, blow, amount))
             })
             .collect()
@@ -163,19 +137,17 @@ impl Campaign {
     }
 
     /// How hard an event lands on someone it reaches.
-    fn amount(&self, entry: &Entry, event: usize, reached: &Reached, blow: &Blow) -> u8 {
+    fn amount(&self, entry: &Entry, reached: &Reached, blow: &Blow) -> u8 {
         let person = reached.person;
         let mind = &self.psyche.minds[person];
         let tuning = &rules().appraisal;
         let bond = match (reached.role, reached.subject) {
-            (Role::Partner | Role::Household | Role::Kin | Role::Friend, Some(subject)) => self
+            (Role::Household | Role::Kin | Role::Friend, Some(subject)) => self
                 .opinion(person, subject)
                 .map_or(100, |opinion| (100 + i64::from(opinion)).clamp(0, 200)),
             _ => 100,
         };
-        // Nobody is used to what stands apart from the rest of its kind.
-        let apart = self.stands_apart(person, event, &blow.marks);
-        let times = u32::from(mind.habits.times(slot(entry, reached.role))) * u32::from(!apart);
+        let times = u32::from(mind.habits[slot(entry, reached.role)]);
         let news = i64::from(
             100_u32
                 .saturating_sub(tuning.step * times)
@@ -208,31 +180,12 @@ impl Campaign {
             Blame::God if !mind.accepts_god() => Feeling::Anger,
             Blame::God | Blame::Nobody => blow.feel,
         };
-        let (mut weighing, mut apart) = self.marked_weight(person, event, &blow.marks);
-        if blow.apart && apart == 0 {
-            apart = u8::MAX;
-        }
-        let dear = match blame {
-            Blame::Person(other) if blow.betrays && !self.had_it_coming(person, event) => {
-                self.dear(world, person, other)
-            }
-            _ => None,
-        };
-        if dear.is_some() {
-            weighing = weighing.and(rules().appraisal.betrayal);
-        }
-        let amount = (u32::from(amount) * weighing.feel / 100).min(255);
-        let weight = amount * blow.weigh / 100 * weighing.weigh / 100;
         Appraised {
             person,
             event,
             feeling,
-            amount: amount as u8,
+            amount,
             blame,
-            weight: weight.min(255) as u8,
-            dear,
-            apart,
-            for_life: blow.for_life,
         }
     }
 
@@ -271,24 +224,11 @@ impl Campaign {
                 Candidate::Myself => Some((255 - is(Disposition::SelfEsteem), Blame::Myself)),
                 // A theft names whoever did it, and an answered moment whoever chose, seen or not:
                 // nobody learns a name by following causes back to one of those.
-                // A choice judged for itself was made to their face, or for all to see.
-                Candidate::Person => {
-                    let theirs = |&actor: &usize| actor != person && Some(actor) != sufferer;
-                    let mut told = chain()
-                        .enumerate()
-                        .filter(|(back, event)| match event.kind {
-                            EventKind::Crime => false,
-                            EventKind::Choice => *back == 0,
-                            _ => true,
-                        })
-                        .map(|(_, event)| event.actors.iter().copied().filter(theirs));
-                    let actor = if entry.last_answers {
-                        told.find_map(Iterator::last)
-                    } else {
-                        told.find_map(|mut actors| actors.next())
-                    };
-                    actor.map(|actor| (is(Disposition::Pride), Blame::Person(actor)))
-                }
+                Candidate::Person => chain()
+                    .filter(|event| !matches!(event.kind, EventKind::Crime | EventKind::Choice))
+                    .flat_map(|event| event.actors.iter().copied())
+                    .find(|&actor| actor != person && Some(actor) != sufferer)
+                    .map(|actor| (is(Disposition::Pride), Blame::Person(actor))),
                 Candidate::Group => Some((255 - is(Disposition::Belonging), Blame::Group)),
                 Candidate::Ruler => {
                     let town = self.events[event].town.unwrap_or(world.people[person].town);
@@ -344,35 +284,15 @@ impl Mind {
 
     /// One more of a kind of event in a role; says how many that makes.
     fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
-        self.habits.once_more(slot(entry, role))
+        let slot = slot(entry, role);
+        self.habits[slot] = self.habits[slot].saturating_add(1);
+        self.habits[slot]
     }
 }
 
-/// How often someone has judged each kind of event of the data in each role, up to `USED`: after a
-/// few times nothing changes any more. Two to a byte, for every event of a town asks everyone in it.
-/// Together by role, so that a town's news finds all of a person's habits of it side by side.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Habits([u8; (Role::ALL.len() * MOST_KINDS).div_ceil(2)]);
-
-impl Default for Habits {
-    fn default() -> Self {
-        Self([0; (Role::ALL.len() * MOST_KINDS).div_ceil(2)])
-    }
-}
-
-impl Habits {
-    fn times(&self, slot: usize) -> u8 {
-        self.0[slot / 2] >> (slot % 2 * 4) & USED
-    }
-
-    fn once_more(&mut self, slot: usize) -> u8 {
-        let times = self.times(slot);
-        if times < USED {
-            self.0[slot / 2] += 1 << (slot % 2 * 4);
-        }
-        self.times(slot)
-    }
-}
+/// The places in `Mind::habits`: a kind of event of the data lived in a role. Together by role, so
+/// that a town's news finds all of a person's habits of it side by side.
+pub(super) const SLOTS: usize = Role::ALL.len() * MOST_KINDS;
 
 fn slot(entry: &Entry, role: Role) -> usize {
     role as usize * MOST_KINDS + entry.habit

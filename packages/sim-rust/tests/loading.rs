@@ -9,10 +9,6 @@ fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saves")
 }
 
-/// Frozen with the inner life on trial, and refused since its rules changed (`save_fixtures.rs`):
-/// a load in slices must refuse it for the same reason as a whole one.
-const TRIAL: &str = "game_ties.save";
-
 #[test]
 fn every_frozen_save_loads_in_slices_into_the_same_world() {
     let mut files = 0;
@@ -23,11 +19,6 @@ fn every_frozen_save_loads_in_slices_into_the_same_world() {
         }
         files += 1;
         let bytes = fs::read(&path).unwrap();
-        if path.ends_with(TRIAL) {
-            assert_eq!(Loading::new(&bytes).err(), replay::restore(&bytes).err());
-            assert!(Loading::new(&bytes).is_err());
-            continue;
-        }
         let (whole, fidelity) = replay::restore_checked(&bytes).unwrap();
         let mut loading = Loading::new(&bytes).unwrap();
         let mut last = loading.progress().0;

@@ -158,8 +158,8 @@ pub fn mouth(terrain: &Terrain, town: usize) -> Option<usize> {
     };
     let highest = |own: bool| {
         (0..terrain.tiles.len())
-            .filter(|&tile| wild(tile) && hex_distance(tile, site, terrain.width) <= 9)
             .filter(|&tile| !own || usize::from(terrain.tiles[tile].town) == town + 1)
+            .filter(|&tile| hex_distance(tile, site, terrain.width) <= 9 && wild(tile))
             .max_by_key(|&tile| (terrain.tiles[tile].elevation, tile))
     };
     highest(true).or_else(|| highest(false))
@@ -831,6 +831,20 @@ mod tests {
                 let count = |state| vents(&terrain, &[(town, state)]).len();
                 assert_eq!(count(Mountain::Restless { urgent: true }), 1);
                 assert!(count(Mountain::Erupting) > count(Mountain::Cold));
+            }
+        }
+    }
+
+    #[test]
+    fn nobody_builds_where_the_volcano_opens() {
+        for seed in 0..12 {
+            let sim = Sim::new(seed);
+            let terrain = sim.world().campaign().unwrap().terrain();
+            let climate = crate::seasons::Climate::of(sim.world());
+            for town in 0..terrain.towns.len() {
+                let ground = scenery::building_tiles(terrain, &climate, town);
+                let tile = mouth(terrain, town).unwrap();
+                assert!(!ground.contains(&tile), "seed {seed}, town {town}");
             }
         }
     }

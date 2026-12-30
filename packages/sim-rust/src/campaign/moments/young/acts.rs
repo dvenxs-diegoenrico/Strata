@@ -12,13 +12,6 @@ pub(super) const TELL_HOME: usize = 1;
 pub(super) const WRITE: usize = 1;
 pub(super) const BYE: usize = 0;
 
-/// What each answer is to whoever it is news for (`Campaign::psyche_tone`): done for the other one,
-/// a friend seen off, something dared, and the other one let down.
-const KINDNESS: i8 = 1;
-const GOODBYE: i8 = 2;
-const DARED: i8 = 3;
-const FAILED: i8 = -3;
-
 /// Places of the needs.
 const ENERGY: usize = 1;
 const COMPANY: usize = 2;
@@ -49,8 +42,7 @@ impl Campaign {
                 if option != CARE {
                     self.move_opinion(parent, child, rule.neglect_opinion);
                     let text = format!("{name}{WENT_ON}{its} estaba en cama.");
-                    let event = self.told(world, &[child, parent], cause, text);
-                    self.psyche_tone(event, FAILED);
+                    self.told(world, &[child, parent], cause, text);
                     return;
                 }
                 let life = &mut self.lives[parent];
@@ -61,8 +53,7 @@ impl Campaign {
                 self.move_need(child, ENERGY, rule.care_energy);
                 self.move_need(child, COMPANY, rule.care_company);
                 let text = format!("{name}{CARED}{its}.");
-                let event = self.told(world, &[child, parent], cause, text);
-                self.psyche_tone(event, KINDNESS);
+                self.told(world, &[child, parent], cause, text);
             }
             Young::Blamed {
                 sibling,
@@ -87,12 +78,7 @@ impl Campaign {
                         format!("{name}{TOOK_IT}{its} con {mate}.")
                     }
                 };
-                let event = self.told(world, &[child, sibling], None, text);
-                match option {
-                    TELL => self.psyche_tone(event, FAILED),
-                    QUIET => {}
-                    _ => self.psyche_tone(event, KINDNESS),
-                }
+                self.told(world, &[child, sibling], None, text);
             }
             Young::Dare { mate, hurt } => {
                 let rule = &young().dare;
@@ -105,7 +91,6 @@ impl Campaign {
                 self.move_opinion(mate, child, rule.accept_opinion);
                 let text = format!("{name}{ACCEPTED}{its}.");
                 let event = self.told(world, &[child, mate], None, text);
-                self.psyche_tone(event, DARED);
                 self.hurt_child(world, child, hurt, event, "en el reto");
             }
             Young::Bully { rival, hurt } => self.act_bully(world, child, [rival, option], hurt),
@@ -135,9 +120,7 @@ impl Campaign {
                     }
                 };
                 let cause = self.leaving_event(friend);
-                let event = self.told(world, &[child, friend], cause, text);
-                let went = matches!(option, BYE | WRITE);
-                self.psyche_tone(event, if went { GOODBYE } else { FAILED });
+                self.told(world, &[child, friend], cause, text);
             }
         }
     }
@@ -156,14 +139,12 @@ impl Campaign {
             FACE if hurt.is_none() => {
                 self.move_opinion(rival, child, rule.face_opinion);
                 let text = format!("{name} plantó cara a {its}, que se lo respeta.");
-                let event = self.told(world, &who, None, text);
-                self.psyche_tone(event, DARED);
+                self.told(world, &who, None, text);
             }
             FACE => {
                 self.move_opinion(rival, child, rule.lose_opinion);
                 let text = format!("{name} plantó cara a {its} y salió perdiendo.");
                 let event = self.told(world, &who, None, text);
-                self.psyche_tone(event, DARED);
                 self.hurt_child(world, child, hurt, event, "en la pelea");
             }
             TELL_HOME => {
