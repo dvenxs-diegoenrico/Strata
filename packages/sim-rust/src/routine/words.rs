@@ -249,7 +249,7 @@ impl Because {
             }
             Because::Gives(asker) => {
                 format!(
-                    "{} ha llamado a su puerta: no tiene para el pan.",
+                    "{} le ha pedido: en su casa no alcanza para el pan.",
                     who(asker)
                 )
             }

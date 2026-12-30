@@ -309,7 +309,7 @@ pub enum Because {
         way: u8,
         dearth: bool,
     },
-    /// This person asked at their door for bread, and was given.
+    /// This person asked them for bread, and was given.
     Gives(usize),
 }
 
