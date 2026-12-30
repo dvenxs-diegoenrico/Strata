@@ -38,6 +38,9 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 - `remembrance` llegó antes con el bit 20: esta regla pasa al 22 (el 21 está anunciado para las costumbres de los pueblos) y su partida congelada se rehízo.
 - `divergence`: la prueba de que los pueblos se distinguen en gente pide ahora **41 islas de 48** y no 44, **con el acuerdo de Diego («Bajar a 41»)**, solo esa prueba. Con talleres daba 43. En 182 islas la pasan 168 sin
   talleres y 167 con ellos (92 %): 48 islas dan 44 de media, así que el límite fallaba por azar. A cambio, una bajada pequeña podría no notarse. Medido antes de juntar los días de recuerdo.
+- `indexation`: la prueba de que hay menos alzamientos si las cantidades siguen a la moneda mira ahora **12 islas y no 4**, con el acuerdo de Diego; sigue pidiendo lo mismo. Con talleres,
+  las islas 1 a 4 daban 15 sin la regla y 20 con ella. En 24 islas de cien años: 125 y 71 sin talleres, 142 y 74 con ellos, así que la regla cumple y los talleres no cambian los
+  alzamientos de forma clara. Cuatro islas cualesquiera dicen lo contrario una vez de cada doce, con talleres o sin ellos. En las doce: 81 y 50 con talleres.
 - `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
 
 **Sabido**
