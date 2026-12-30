@@ -425,6 +425,7 @@ fn clicks(
 }
 
 /// Works out which scene is on and what is in it. A scene is read again each day.
+#[allow(clippy::too_many_arguments)]
 fn direct(
     mut stage: ResMut<Stage>,
     sim: Res<Sim>,

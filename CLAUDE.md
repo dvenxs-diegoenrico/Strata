@@ -78,6 +78,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
   picks who from the game in play or from a small sample island. `Cover::on` is None between two, so one gives the camera back before
   the next takes it. `--modo vida:3` previews one.
+  The living town: `packages/sim-rust/src/routine` says who is where and why (read-only, another layer's job); the view draws it.
+  `openings.rs` shuts and opens kept places (every model notes its doors and windows with `Builder::doorway`/`opening`, so a new
+  building needs nothing else), `stops.rs` says where people stand (on land, outside walls, one to a spot), `yard::has_library`
+  must stay the planner's rule, `seats/library.rs` is the inside at an hour, `kit/stalls.rs` and `kit/carry.rs` are what is sold and carried.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`

@@ -1,5 +1,26 @@
 # STRATA — progress log
 
+## El pueblo vivo, parte A: lugares, cosas y sitios (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+**Por qué.** El usuario quiere que cada pueblo se vea como un mecanismo de relojería. Otra sesión escribe el horario de cada vecino (`packages/sim-rust/src/routine`, rama
+`claude/charming-maxwell-8azqm3`, ya unida aquí); esta dibuja lo que ese horario nombra. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Biblioteca** (`kit/books.rs`), una por era, por fuera; el pueblo la tiene mientras guarda archivo, papel o imprenta (`yard::has_library`, la misma regla que usa el horario).
+- **Por dentro** (`seats/library.rs`, Gobierno, escena `biblioteca`): estantes, mesa del guarda, mesa de lectura y una puerta que se ve atrancada. Quién guarda, quién lee, quién quedó
+  dentro y por qué está cerrada salen del horario del día, a la hora del cielo.
+- **Puestos de mercado** (`kit/stalls.rs`): toldo del color de su dueño; lleno, a medias, vacío o tapado, en las siete eras.
+- **Lo que se lleva en la mano** (`kit/carry.rs`, `figures::Hold::Good`): pescado en sarta o cesta, pan, saco, harina, cántaro, leña, libros, herramientas y un plato tapado.
+- **Abierto y cerrado** (`openings.rs`): cada modelo apunta sus puertas y ventanas al dibujarse; cerrado, se atrancan, se tapian y deja de salir humo; abierto, la puerta queda
+  entornada y al atardecer arde un farol.
+- **Dónde se ponen** (`stops.rs`): puerta, cola, asientos y puestos alrededor del ayuntamiento; en tierra, fuera de los muros y uno por sitio.
+
+**Falta en la parte A (pide cambios en archivos de la sesión del horario).** En la isla nadie anda todavía con cosas en la mano ni se para en esos sitios: hace falta que `people.rs`
+ponga `holds: Hold::Good(..)` y use `stops`. `openings::Doors` está vacío hasta que la parte B lo llene con el horario; `--puertas abiertas|cerradas|tarde` lo enseña en una captura.
+Los puestos aún no se plantan en la plaza.
+
+**Sin comprobar.** De noche solo se miraron la biblioteca por dentro y el ayuntamiento; las eras de dentro, solo la mercantil.
+
 ## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay

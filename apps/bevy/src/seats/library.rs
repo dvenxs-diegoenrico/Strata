@@ -77,7 +77,7 @@ pub fn set(seen: &Seen, day: &TownDay, minute: u16) -> Set {
     // Whoever was left inside tries the door, looks out and goes back to the book.
     let tries = [
         (Gesture::Reach, [WAY_IN[0], 0.0, WAY_IN[2] + 0.035], 3.0),
-        (Gesture::Idle, [-0.125, 0.0, -0.11], 3.14),
+        (Gesture::Idle, [-0.125, 0.0, -0.11], std::f32::consts::PI),
     ];
     for (&id, (gesture, at, yaw)) in there.locked.iter().zip(tries) {
         board.who(id, gesture, at, yaw);
