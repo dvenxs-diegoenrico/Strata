@@ -154,6 +154,7 @@ impl Plugin for StrataPlugin {
                             daypage::open_day.run_if(game::free_view),
                             deeds::open_deed.run_if(game::free_view),
                             daypage::follow_day,
+                            daypage::ride,
                         )
                             .chain(),
                         deeds::map_key
