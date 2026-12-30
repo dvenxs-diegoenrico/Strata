@@ -125,6 +125,12 @@ impl Doing {
             Doing::Travel => "va de camino",
             Doing::Lend => "atiende los préstamos",
             Doing::Dun => "reclama lo que le deben",
+            Doing::Forage => "busca qué comer",
+            Doing::Beg => "pide para el pan",
+            Doing::Give => "da a quien pide",
+            Doing::Remember => "guarda el día con el pueblo",
+            Doing::Recount => "cuenta al pueblo lo que pasó",
+            Doing::Offer => "se ofrece para recados",
         }
     }
 }
@@ -144,6 +150,7 @@ impl Good {
             Good::Meat => "carne",
             Good::Coin => "monedas",
             Good::Book => "un libro",
+            Good::Found => "lo que ha encontrado",
         }
     }
 }
@@ -200,9 +207,14 @@ impl Because {
                 who(keeper),
                 clock(at)
             ),
-            Because::LockedIn { keeper, until } => format!(
-                "{} salió a comer y cerró con gente dentro. Vuelve a las {}.",
+            Because::LockedIn {
+                keeper,
+                until,
+                meal,
+            } => format!(
+                "{} salió{} y cerró con gente dentro. Vuelve a las {}.",
                 who(keeper),
+                if meal { " a comer" } else { "" },
                 clock(until)
             ),
             Because::ShutDoor { place, keeper, why } => {
@@ -235,6 +247,20 @@ impl Because {
             Because::Lends(home) => format!("Fía a la {}.", home_name(world, home)),
             Because::Handover(_) => "Algo cambia de manos.".to_owned(),
             Because::Seat => "Lo decidió quien lleva su vida.".to_owned(),
+            Because::Fends { way, dearth } => {
+                let how = crate::campaign::way_told(usize::from(way));
+                if dearth {
+                    format!("Apenas queda grano en el pueblo y no llega para su casa: {how}.")
+                } else {
+                    format!("En su casa no alcanza para el pan: {how}.")
+                }
+            }
+            Because::Gives(asker) => {
+                format!(
+                    "{} le ha pedido: en su casa no alcanza para el pan.",
+                    who(asker)
+                )
+            }
         }
     }
 }

@@ -150,6 +150,34 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
 - Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
 
+- **Quien guarda un sitio lejos de su casa y de la plaza come en su puesto** (`lunchAway`, 180 minutos de ida y vuelta como mucho): en un pueblo extendido la
+  bibliotecaria tardaba dos horas y media en ir a comer y la biblioteca no volvía a abrir hasta las 18:35. Ahora sigue abierta y nadie se queda encerrado allí;
+  donde la plaza queda cerca, todo sigue como antes (sale, cierra, y quien esté dentro se queda dentro).
+
+- **Quien sale a buscarse la vida se ve.** El juego ya mandaba cada día a la gente de las casas sin pan a recolectar, pescar y poner trampas, hacer recados o
+  pedir (`survival`), y lo olvidaba el mismo día. `campaign/onlooker.rs` lo guarda ahora (`FendSeen`: quién, cómo, si volvió con algo, qué casa le dio y cuánto;
+  sin bandera, sin dados, fuera del resumen: las partidas congeladas se reproducen igual) y `routine/fending.rs` lo pone en el día: al monte o a la orilla, en la
+  plaza cargando bultos o pidiendo, y a la puerta de la casa que dio, con las monedas pasando de mano (`Because::Fends`, `Because::Gives`, `Doing::Forage|Beg|Give`,
+  `Good::Found`). El motivo son las palabras del propio juego: «En su casa no alcanza para el pan: pide de puerta en puerta». Medido en la isla 5, doce años:
+  68 550 salidas, 35 488 vistas (las demás no caben en horas propias y de día: no se enseñan), 1 900 de 2 448 limosnas vistas de mano en mano.
+
+- **El día que el pueblo guarda se ve.** Cuando un pueblo guarda uno de sus días (`remembrance`, `Campaign::special_day`), quien tiene parte en él deja lo que
+  hacía a las 15:30 y va al camposanto (a la plaza si ya es fiesta); quien lo cuenta, lo cuenta (`Doing::Recount`), los demás lo guardan (`Doing::Remember`) o
+  lloran a los suyos, y de allí a casa. El motivo es el suceso de ese día. Quien guarda un sitio lo cierra para ir; no van los que guardan cama, los que pasan la
+  noche en un puesto ni los que ese día tienen entierro, boda o parto. Medido en la isla 5: de 1 090 con parte en seis días guardados, 1 048 están allí.
+- **«Salió a comer» solo cuando salió a comer.** `Because::LockedIn` lleva `meal`: si a quien guarda la puerta se lo llevó otra cosa, la frase no dice que fue a comer.
+
+- **Las cargas.** La otra sesión ya dibuja lo que cada cual lleva (`carried.rs`); de este lado quien lleva algo en la mano va sin la herramienta de su oficio y sin saco a la espalda (`Act::Bears`), y lo que alguien encontró para su mesa va en un saco a la espalda.
+- **Revisión.** Cuatro lectores y cuatro escépticos repasaron lo de hoy: 17 fallos confirmados y corregidos. Los que cambian lo que se ve: quien sale a
+  buscarse la vida y se muda ese mismo día ya no aparece en el pueblo nuevo (`FendSeen::town`); quien no consigue recado no carga nada («se ofrece para recados»,
+  `Doing::Offer`); lo encontrado se lleva a casa una vez y no reaparece en visitas posteriores; solo lleva pescado la barca que desembarcó alguno; a la orilla solo
+  se va el día en que el mar da algo; «apenas queda grano en el pueblo» en vez de «no queda»; el día de recuerdo cita su propio suceso aunque dos caigan en la misma
+  fecha; quien está encerrado no sale antes de que vuelvan a abrirle; quien acabó pronto espera donde se reúne el pueblo en vez de alargar su parada; un niño que
+  acompaña al trabajo no toma la reunión por el trabajo; quien pide no se dibuja comiendo ni con una moneda, ni quien recolecta con la herramienta de su oficio; el
+  corro del camposanto queda fuera de la capilla y a su distancia. Las dos pruebas nuevas comprueban ahora cada gesto, y hay una del lado del juego.
+
+**Sin probar todavía.** La batería entera del simulador no terminó aquí (la máquina la cortó por tiempo): la corre GitHub con este envío y leo su resultado.
+
 **Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
 `routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
 

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use super::facts::{Stage, Town};
 use super::keepers::Keepers;
 use super::rules::rules;
-use crate::campaign::{EventKind, Lender};
+use crate::campaign::{DayPart, EventKind, FendSeen, Lender};
 
 /// A burial held today.
 #[derive(Debug, Clone)]
@@ -53,6 +53,18 @@ pub(super) struct Lent {
     pub coins: u64,
 }
 
+/// A day the town keeps for its dead, or the feast it has become.
+#[derive(Debug, Clone)]
+pub(super) struct Kept {
+    /// What the chronicle says of it today.
+    pub event: usize,
+    pub feast: bool,
+    /// Who tells the story.
+    pub leader: Option<usize>,
+    /// Everybody who comes.
+    pub parts: BTreeMap<usize, DayPart>,
+}
+
 /// What pulls one person out of their day.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Pull {
@@ -77,6 +89,10 @@ pub(super) struct Today {
     pub caught: Vec<(usize, usize, usize)>,
     /// The levy was gathered today: its event.
     pub levy: Option<usize>,
+    /// Who went out for food because their home could not buy bread.
+    pub fends: Vec<FendSeen>,
+    /// The town keeps one of its days today (`remembrance`).
+    pub kept: Option<Kept>,
     pub pulls: BTreeMap<usize, Pull>,
 }
 
@@ -242,6 +258,19 @@ impl Today {
             }
         }
         today.levy = town.today(EventKind::Levy).last().map(|event| event.id);
+        // The keeping's own event: two of a town's days can fall on one date.
+        let keeping = campaign.special_day(town.town);
+        if let Some((keeping, event)) = keeping.and_then(|kept| Some((kept, kept.day.last?))) {
+            today.kept = Some(Kept {
+                event,
+                feast: keeping.day.feast,
+                leader: keeping.leader,
+                parts: keeping.parts.iter().copied().collect(),
+            });
+        }
+        let fends = campaign.fend_seen();
+        let fends = fends.filter(|seen| seen.town == town.town && here(seen.person));
+        today.fends = fends.copied().collect();
         today
     }
 }
