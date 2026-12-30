@@ -43,6 +43,22 @@ fn a_town_short_of_plots_leaves_the_last_families_without() {
     assert_eq!(told("ya no quedaba tierra"), families - 40);
 }
 
+/// The oldest map, which a few experiments still use, now and then finds room for four towns only.
+#[test]
+fn a_town_the_map_had_no_room_for_has_houses_and_no_land() {
+    for options in [CampaignOptions::GAME, CampaignOptions::ALL] {
+        let mut world = World::new_campaign_with_options(173, 1_100, Difficulty::Gentle, options);
+        assert_eq!(state(&world).terrain().towns.len(), 4);
+        live(&mut world, 336);
+        let there = |kind: HoldingKind| {
+            let all = state(&world).holdings().iter();
+            all.filter(|one| one.town == 4 && one.kind == kind).count()
+        };
+        assert!(there(HoldingKind::House) > 0);
+        assert_eq!(there(HoldingKind::Field), 0);
+    }
+}
+
 #[test]
 fn a_town_nobody_lives_in_yet_has_rested_land() {
     let world = start(1);

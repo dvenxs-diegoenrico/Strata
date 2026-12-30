@@ -360,8 +360,23 @@ impl Campaign {
         actors.extend(group);
         let town = Some(self.homes[to].town);
         let event = self.event_add(EventKind::Refuge, town, &actors, cause, text);
-        self.psyche_tone(event, if willing { 1 } else { -1 });
-        self.psyche_befell(event, group.to_vec());
+        // Going to their own father or mother is a comfort, and nobody's favour.
+        let tone = match bond {
+            Bond::Parent => 4,
+            _ if willing => 1,
+            _ => -2,
+        };
+        self.psyche_tone(event, tone);
+        // Only that parent's own go to theirs: whoever comes along is taken in.
+        let own = |id: &usize| {
+            let mut parents = world.people[*id].parents.into_iter().flatten();
+            bond != Bond::Parent || parents.any(|parent| self.homes[to].members.contains(&parent))
+        };
+        let (own, mut others): (Vec<usize>, Vec<usize>) = group.iter().partition(|id| own(id));
+        if bond != Bond::Parent {
+            others.push(keeper);
+        }
+        self.psyche_between(event, own, others);
     }
 
     /// The death that left them alone, if it is recent.

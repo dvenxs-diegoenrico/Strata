@@ -185,6 +185,9 @@ fn childhood(seed: u32) -> Option<World> {
         // Made before offers and rents were asked about.
         deals: false,
         landlords: false,
+        bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -228,8 +231,11 @@ fn childhood(seed: u32) -> Option<World> {
 /// alone, on an island with every kind of shelter and a town that keeps a house.
 fn fending(seed: u32) -> Option<World> {
     use strata_sim::campaign::Fend;
-    let mut world =
-        World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let options = CampaignOptions {
+        bosses: false,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
     world.advance_day();
     let id = world
         .residents(0)
@@ -261,6 +267,9 @@ fn ties(seed: u32) -> Option<World> {
         childhood_surprises: false,
         deals: false,
         landlords: false,
+        bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -327,6 +336,9 @@ fn childhood_surprises(seed: u32) -> Option<World> {
         // Made before offers and rents were asked about.
         deals: false,
         landlords: false,
+        bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -377,6 +389,7 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
         posts: property,
         deals,
         landlords,
+        bosses: false,
         remembrance,
         ..CampaignOptions::GAME
     };
@@ -426,13 +439,60 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
     let whole = young >= 3 && trade == 1 && grown >= 4;
     let kept = world.campaign()?.remembrance_totals();
     let remembers = !remembrance || kept.kept >= 20 && kept.ended >= 1;
-    (whole && remembers && (!deals || property[0] >= 2 && property[1] >= 1)).then_some(world)
+    // `game_deals` and `game_landlords` keep the offers and rents; the last is there for its days.
+    let asked = !deals || remembrance || property[0] >= 2 && property[1] >= 1;
+    (whole && remembers && asked).then_some(world)
 }
 
 /// Whether a save is already frozen. One searched for among many islands is not looked for again: it stays
 /// as it is, and today's rules may need another island.
 fn frozen(name: &str) -> bool {
     dir().join(format!("{name}.save")).exists()
+}
+
+/// A new game where somebody who runs a workshop of their family's answers whatever it asks for eight
+/// years, leaves it to character and takes it back.
+fn bosses(seed: u32) -> Option<World> {
+    let options = CampaignOptions::GAME;
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    let owner = |world: &World| {
+        let campaign = world.campaign()?;
+        let mut shops = (0..world.town_count()).flat_map(|town| campaign.workshops(town));
+        shops.find_map(|shop| {
+            let id = shop.boss?;
+            (campaign.household_part(id, shop.holding?) > 0).then_some(id)
+        })
+    };
+    let mut id = None;
+    for _ in 0..40 * DAYS {
+        world.advance_day();
+        id = owner(&world);
+        if id.is_some() {
+            break;
+        }
+    }
+    let id = id?;
+    world.follow(id).unwrap();
+    let mut asked = 0;
+    for day in 0..8 * DAYS {
+        if !world.alive(id) {
+            return None;
+        }
+        while let Some(kind) = world.moment_kind(id) {
+            asked += u32::from(kind == MomentKind::Shop);
+            if world.answer(id, Some(day as usize % 3)).is_err() {
+                world.answer(id, None).unwrap();
+            }
+        }
+        if world.year_due(id) {
+            world.begin_year(id).unwrap();
+        }
+        world.advance_day();
+    }
+    world.delegate(id, MomentKind::Shop, true).unwrap();
+    world.delegate(id, MomentKind::Shop, false).unwrap();
+    (asked >= 3).then_some(world)
 }
 
 #[test]
@@ -641,6 +701,7 @@ fn write_save_fixtures() {
             ties: false,
             survival: false,
             refuge: false,
+            bosses: false,
             holdings: false,
             posts: false,
             ..CampaignOptions::GAME
@@ -719,6 +780,9 @@ fn write_save_fixtures() {
         let options = CampaignOptions {
             deals: false,
             landlords: false,
+            bosses: false,
+            survival: false,
+            refuge: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(21, 1_100, Difficulty::Gentle, options);
@@ -788,7 +852,7 @@ fn write_save_fixtures() {
     }));
     worlds.push(("game_one_flag_word", {
         // Two years of the game, frozen before any save had a second word of flags:
-        // `tests/psyche.rs` checks that a save without those layers keeps every byte.
+        // `tests/psyche/saves.rs` checks that a save without those layers keeps every byte.
         let options = CampaignOptions {
             credit: false,
             necessity: false,
@@ -819,10 +883,13 @@ fn write_save_fixtures() {
         worlds.push((name, replay::encode(&world)));
     }
     // Children who fend for themselves, and those somebody takes in.
-    let world = (1..=30)
-        .find_map(fending)
-        .expect("a life that decides, on an island that shelters");
-    worlds.push(("game_refuge", replay::encode(&world)));
+    if !frozen("game_refuge") {
+        let world = (1..=30).find_map(fending);
+        let world = world.expect("a life that decides, on an island that shelters");
+        worlds.push(("game_refuge", replay::encode(&world)));
+    }
+    let world = (1..=30).find_map(bosses).expect("a boss who is asked");
+    worlds.push(("game_bosses", replay::encode(&world)));
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {
         let world = (1..=30).find_map(ties).expect("an island with visits");

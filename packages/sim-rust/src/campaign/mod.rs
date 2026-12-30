@@ -57,6 +57,7 @@ mod mint;
 mod moments;
 mod necessity;
 mod offices;
+mod onlooker;
 mod people;
 mod politics;
 mod polity;
@@ -131,8 +132,9 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
-    BeerTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned,
-    Quote, Raising, ShopTotals, Skill, Thing, Way, Workshop, WorkshopKind,
+    Absence, BeerTotals, BossTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals,
+    Missing, Order, Owned, Quote, Raising, ShopMatter, ShopTotals, Skill, Style, Thing, Way,
+    Workshop, WorkshopKind,
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
@@ -148,13 +150,14 @@ pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
 };
+pub use onlooker::{Left, PlaySeen, TaleSeen, WeekSeen};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
-    Again, Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine,
-    Mind, MindPart, MindView, Told,
+    Again, Blame, Coping, Crisis, Disposition, Extreme, Feeling, FeelingLine, InnerNews, Load,
+    Memory, MemoryLine, Mind, MindPart, MindView, MourningLine, MourningTotals, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
@@ -474,6 +477,11 @@ pub(crate) enum Input {
     },
 }
 
+/// «de el» and «a el» as they are said, for texts made of pieces.
+pub fn contracted(text: &str) -> String {
+    text.replace(" de el ", " del ").replace(" a el ", " al ")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 pub enum EventKind {
     Decree,
@@ -563,6 +571,9 @@ pub enum EventKind {
     Refuge,
     /// A town keeps a day of its past (`remembrance.rs`).
     Remembrance,
+    /// What happened between somebody and whoever runs the workshop they work or learn in: news for
+    /// them, not for the island (`goods/workshops/bosses.rs`).
+    Work,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -669,6 +680,8 @@ pub struct Campaign {
     town_parent: [Option<usize>; MAX_TOWNS],
     /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
     scene: scene::Scene,
+    /// What the game chose and forgot the same day (`onlooker.rs`); no rule reads it.
+    onlooker: onlooker::Onlooker,
     levied: [u64; MAX_TOWNS],
     /// Levies paid after a question (`moments/levy.rs`), felt with next month's.
     late_levy: [u64; MAX_TOWNS],
@@ -954,6 +967,7 @@ impl Campaign {
             town_island: shipping::founding_islands(),
             town_parent: [None; MAX_TOWNS],
             scene: scene::Scene::default(),
+            onlooker: onlooker::Onlooker::default(),
             levied: [0; MAX_TOWNS],
             late_levy: [0; MAX_TOWNS],
             relief: [0; MAX_TOWNS],
@@ -1435,6 +1449,7 @@ impl Campaign {
             self.weekly_beer(world);
         }
         self.health(world);
+        self.psyche_partings(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_credit(world);
@@ -1484,6 +1499,7 @@ impl Campaign {
         self.turn_year(world);
         self.daily_visits(world);
         self.property_evening(world);
+        self.shop_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

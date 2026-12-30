@@ -56,7 +56,7 @@ pub fn part(raising: &Raising) -> u8 {
     part.min(u32::from(PARTS) - 1) as u8
 }
 
-fn model(kind: WorkshopKind) -> &'static str {
+pub(super) fn model(kind: WorkshopKind) -> &'static str {
     match kind {
         WorkshopKind::Mill => "mill",
         WorkshopKind::Bakery => "bakery",
@@ -65,7 +65,7 @@ fn model(kind: WorkshopKind) -> &'static str {
 }
 
 /// Those who work there, `first` before the rest.
-fn workers(seen: &Seen, kind: WorkshopKind, first: Option<usize>) -> Vec<usize> {
+pub(super) fn workers(seen: &Seen, kind: WorkshopKind, first: Option<usize>) -> Vec<usize> {
     let shops = seen.campaign.workshops(seen.town()).iter();
     let mut ids: Vec<usize> = shops
         .filter(|shop| shop.kind == kind)
@@ -104,7 +104,7 @@ pub fn shop(seen: &Seen, kind: WorkshopKind, first: Option<usize>, buyer: Option
 }
 
 /// Where whoever works in each shop stands, the main task first, and what is seen of them.
-type Post = (Point, Gesture, f32);
+pub(super) type Post = (Point, Gesture, f32);
 
 fn inside(
     seen: &Seen,
@@ -114,13 +114,36 @@ fn inside(
     buyer: Option<usize>,
 ) -> Set {
     let mut board = Board::room(seen, Use::Shop);
+    let campaign = seen.campaign;
+    let post = fit_out(&mut board, kind, open);
+    if open {
+        staff(&mut board, seen, kind, first, post);
+        let wants = |home: usize| match kind {
+            WorkshopKind::Mill => campaign.order(home) == Order::Flour,
+            WorkshopKind::Bakery => campaign.bread_way(home) == BreadWay::TownOven,
+            // Whoever drinks the beer is not written down: nobody is said to.
+            WorkshopKind::Brewery => false,
+        };
+        let mut line: Vec<usize> = buyer.into_iter().collect();
+        line.extend(callers(seen, 6, wants));
+        let look = [0.02, 0.0, 0.0];
+        let places = [[0.095, 0.0, 0.05], [0.145, 0.0, 0.035], [0.19, 0.0, 0.06]];
+        let gestures = [Gesture::Buy, Gesture::Idle, Gesture::Listen];
+        board.group(&line, &places, look, &gestures);
+    }
+    board.finish(0.44)
+}
+
+/// What a workshop has inside, as far as it is working. Returns where its main task is done.
+pub(super) fn fit_out(board: &mut Board, kind: WorkshopKind, open: bool) -> Post {
+    let seen = board.seen;
     let (campaign, town) = (seen.campaign, seen.town());
     let served = campaign
         .workshops(town)
         .iter()
         .find(|shop| shop.kind == kind)
         .map_or(0, |shop| shop.served);
-    let post: Post = match kind {
+    match kind {
         WorkshopKind::Mill => {
             let stones = Thing::Millstones(open);
             board
@@ -163,23 +186,7 @@ fn inside(
                 toward([-0.085, 0.0, -0.045], OVEN) * 0.55,
             )
         }
-    };
-    if open {
-        staff(&mut board, seen, kind, first, post);
-        let wants = |home: usize| match kind {
-            WorkshopKind::Mill => campaign.order(home) == Order::Flour,
-            WorkshopKind::Bakery => campaign.bread_way(home) == BreadWay::TownOven,
-            // Whoever drinks the beer is not written down: nobody is said to.
-            WorkshopKind::Brewery => false,
-        };
-        let mut line: Vec<usize> = buyer.into_iter().collect();
-        line.extend(callers(seen, 6, wants));
-        let look = [0.02, 0.0, 0.0];
-        let places = [[0.095, 0.0, 0.05], [0.145, 0.0, 0.035], [0.19, 0.0, 0.06]];
-        let gestures = [Gesture::Buy, Gesture::Idle, Gesture::Listen];
-        board.group(&line, &places, look, &gestures);
     }
-    board.finish(0.44)
 }
 
 /// Where the oven or the boiler of a workshop is.

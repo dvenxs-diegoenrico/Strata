@@ -1,5 +1,6 @@
 //! What becomes of holdings when an owner dies, what the dead owed the town for them, and the turn
 //! of the year in a riot.
+use super::felt::{LEFT, SEIZED};
 use super::*;
 
 #[derive(Deserialize)]
@@ -33,7 +34,7 @@ impl Campaign {
     }
 
     /// Of some coins of a household, what is over the bread nobody takes from it for its holdings.
-    fn beyond_bread_in(&self, home: usize, coins: u64) -> u64 {
+    pub(super) fn beyond_bread_in(&self, home: usize, coins: u64) -> u64 {
         let keep = self.bread_cost(home) * rules().prices.buyer_bread_days;
         coins.saturating_sub(keep)
     }
@@ -103,6 +104,9 @@ impl Campaign {
             .replace("{count}", &self::estate_count(theirs.len()));
         let actors: Vec<usize> = std::iter::once(dead).chain(heirs.iter().copied()).collect();
         let event = self.event_add(EventKind::Holding, Some(town), &actors, Some(cause), text);
+        if !heirs.is_empty() {
+            self.psyche_tone(event, LEFT);
+        }
         for id in theirs {
             let town = self.holdings.all[id].town;
             let mut left = 0;
@@ -111,6 +115,11 @@ impl Campaign {
                 left += if mine { part.permille } else { 0 };
                 !mine
             });
+            let learnt = if heirs.is_empty() && left > 0 {
+                self.shop_heir(world, id, dead, event)
+            } else {
+                None
+            };
             let mut give = |owner, permille| {
                 if permille > 0 {
                     self.holdings.all[id].parts.push(Part { owner, permille });
@@ -131,7 +140,7 @@ impl Campaign {
                 give(Owner::Person(child), share);
                 left -= share;
             }
-            give(Owner::Town(town), left);
+            give(learnt.map_or(Owner::Town(town), Owner::Person), left);
             self.holdings.offers.remove(&id);
             self.holdings.all[id].tell(event);
             self.gather_parts(id);
@@ -222,6 +231,7 @@ impl Campaign {
             .replace("{name}", &world.people[head].name(head))
             .replace("{town}", TOWN_NAMES[town]);
         let event = self.event_add(EventKind::Holding, Some(town), &[head], None, text);
+        self.psyche_tone(event, SEIZED);
         self.holdings.all[id].tell(event);
     }
 
@@ -230,7 +240,7 @@ impl Campaign {
     pub(in super::super) fn riot_rents(&mut self, town: usize) {
         let custom = |kind| match kind {
             HoldingKind::Field => rules().owner_permille,
-            HoldingKind::House => 1_000,
+            HoldingKind::House | HoldingKind::Workshop(_) => 1_000,
         };
         let all = self.holdings.all.iter().enumerate();
         let mut hard: Vec<(bool, u32, usize)> = all

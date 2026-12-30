@@ -50,6 +50,13 @@ impl Campaign {
         let cause = self.lives[id].hunger_cause;
         let event = self.event_add(EventKind::Survival, Some(person.town), &[id], cause, text);
         self.psyche_tone(event, if alone { -1 } else { -2 });
+        if !alone {
+            // Whoever is told of may be a child: the bread is for those grown to earn.
+            let members = self.homes[home].members.iter().copied();
+            let earn =
+                members.filter(|&id| world.people[id].age(world.month) >= lineage::adult_age());
+            self.psyche_between(event, earn.collect(), Vec::new());
+        }
         self.survival.wits[id].told = Some(event);
     }
 

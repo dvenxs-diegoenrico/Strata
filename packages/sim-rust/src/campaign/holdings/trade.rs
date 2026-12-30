@@ -35,6 +35,8 @@ pub fn rent_limits(kind: HoldingKind) -> [u16; 2] {
     match kind {
         HoldingKind::Field => rules().prices.field_rent,
         HoldingKind::House => rules().prices.house_rent,
+        // Nobody rents a workshop yet.
+        HoldingKind::Workshop(_) => [1_000; 2],
     }
 }
 
@@ -63,6 +65,7 @@ impl Campaign {
                     * u64::from(rent_permille)
                     / u64::from(rules().owner_permille.max(1))
             }
+            HoldingKind::Workshop(_) => self.shop_month(holding),
         }
     }
 
@@ -72,6 +75,13 @@ impl Campaign {
         let rule = &rules().prices;
         let thing = &self.holdings.all[holding];
         let given: u64 = thing.earned.iter().map(|&coins| u64::from(coins)).sum();
+        let [buyers, sellers] = self.holdings.wanted[thing.town].map(u64::from);
+        let wanted =
+            (1_000 * (2 + buyers) / (2 + sellers)).clamp(rule.least_permille, rule.most_permille);
+        if let HoldingKind::Workshop(kind) = thing.kind {
+            let year = self.shop_has_a_year(holding).then_some(given);
+            return (self.shop_worth(thing.town, kind, year) * wanted / 1_000).max(1);
+        }
         let all_year = thing.earned.iter().filter(|&&coins| coins > 0).count() >= 11;
         let year = if thing.kind == HoldingKind::Field && all_year {
             given
@@ -79,15 +89,22 @@ impl Campaign {
             // Whatever its owner asks: nobody pays more for a thing because of that.
             self.gives(holding, usual_rent(thing.kind)) * 12
         };
-        let [buyers, sellers] = self.holdings.wanted[thing.town].map(u64::from);
-        let wanted =
-            (1_000 * (2 + buyers) / (2 + sellers)).clamp(rule.least_permille, rule.most_permille);
         let kept = u64::from(thing.condition);
         let months = match thing.kind {
             HoldingKind::Field => rule.field_months,
             HoldingKind::House => rule.house_months,
+            HoldingKind::Workshop(_) => unreachable!("priced above"),
         };
         (year * months / 12 * kept / 1_000 * wanted / 1_000).max(1)
+    }
+
+    /// A thing in the middle of a sentence.
+    pub(super) fn thing_words(kind: HoldingKind) -> &'static str {
+        match kind {
+            HoldingKind::Field => &rules().prices.a_field,
+            HoldingKind::House => &rules().prices.a_house,
+            HoldingKind::Workshop(kind) => Self::shop_words(kind),
+        }
     }
 
     /// What a household owns, at price: its people's parts of everything.
@@ -209,7 +226,7 @@ impl Campaign {
     }
 
     /// A holding changes hands. The buyer's couple owns it by halves.
-    pub(super) fn change_hands(
+    pub(in super::super) fn change_hands(
         &mut self,
         world: &World,
         holding: usize,
@@ -225,10 +242,7 @@ impl Campaign {
             _ => None,
         };
         let rule = &rules().prices;
-        let what = match thing.kind {
-            HoldingKind::Field => &rule.a_field,
-            HoldingKind::House => &rule.a_house,
-        };
+        let what = Self::thing_words(thing.kind);
         let text = (rule.sold)
             .replace(
                 "{seller}",
@@ -237,9 +251,11 @@ impl Campaign {
             .replace("{buyer}", &world.people[heads[0]].name(heads[0]))
             .replace("{what}", what)
             .replace("{coins}", &coins.to_string());
+        let sale = self.before_sale(holding, home);
         self.pay_parts(home, holding, coins);
         let actors: Vec<usize> = seller.into_iter().chain(heads.iter().copied()).collect();
         let event = self.event_add(EventKind::Holding, Some(town), &actors, cause, text);
+        self.after_sale(event, sale, &heads);
         let thing = &mut self.holdings.all[holding];
         thing.parts = shared(&heads);
         thing.tell(event);
@@ -255,6 +271,9 @@ impl Campaign {
         }
         self.holdings.offers.remove(&holding);
         self.holdings.sales += 1;
+        if matches!(self.holdings.all[holding].kind, HoldingKind::Workshop(_)) {
+            self.name_bosses(world, town);
+        }
         self.count_worth();
     }
 
@@ -393,7 +412,11 @@ impl World {
     /// it, or a house's rent against the custom, both in permille.
     pub fn set_rent(&mut self, holding: usize, rent: u16) -> Result<(), &'static str> {
         let (campaign, _) = self.own_property(holding)?;
-        let [least, most] = rent_limits(campaign.holdings.all[holding].kind);
+        let kind = campaign.holdings.all[holding].kind;
+        if matches!(kind, HoldingKind::Workshop(_)) {
+            return Err("Un taller no se alquila.");
+        }
+        let [least, most] = rent_limits(kind);
         if !(least..=most).contains(&rent) {
             return Err("Nadie aceptaría ese alquiler.");
         }

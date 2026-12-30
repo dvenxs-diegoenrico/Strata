@@ -12,13 +12,6 @@ pub(super) const TELL_HOME: usize = 1;
 pub(super) const WRITE: usize = 1;
 pub(super) const BYE: usize = 0;
 
-/// What each answer is to whoever it is news for (`Campaign::psyche_tone`): done for the other one,
-/// a friend seen off, something dared, and the other one let down.
-const KINDNESS: i8 = 1;
-const GOODBYE: i8 = 2;
-const DARED: i8 = 3;
-const FAILED: i8 = -3;
-
 /// Places of the needs.
 const ENERGY: usize = 1;
 const COMPANY: usize = 2;
@@ -89,7 +82,7 @@ impl Campaign {
                 };
                 let event = self.told(world, &[child, sibling], None, text);
                 match option {
-                    TELL => self.psyche_tone(event, FAILED),
+                    TELL => self.psyche_tone(event, TOLD_ON),
                     QUIET => {}
                     _ => self.psyche_tone(event, KINDNESS),
                 }

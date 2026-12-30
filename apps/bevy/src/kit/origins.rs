@@ -233,6 +233,7 @@ pub(super) fn hide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2])
         b.color("cloth_undyed"),
     );
     let half = size[0] / 2.0;
+    b.doorway(x, y, size[0], size[1], z);
     front(b, [x - half, x + half], [y, y + size[1]], z, dark);
     for side in [-1.0, 1.0] {
         b.beam(

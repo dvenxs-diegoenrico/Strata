@@ -64,17 +64,18 @@ fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
 
 #[test]
 fn grain_that_travels_saves_a_town_that_had_none() {
-    // On island 14, without the land and office careers nor an end to old rent debts, hundreds die beside an empty granary while other
-    // towns are full.
+    // On island 40, without the land and office careers, an end to old rent debts nor the days of remembrance (with them 85
+    // die), hundreds die beside an empty granary while other towns are full.
     let starved = |options: CampaignOptions| {
         let plain = CampaignOptions {
             land: false,
             offices: false,
             lore: false,
             landlords: false,
+            remembrance: false,
             ..options
         };
-        let mut world = game(14, plain);
+        let mut world = game(40, plain);
         for _ in 0..80 * YEAR {
             world.advance_day();
         }

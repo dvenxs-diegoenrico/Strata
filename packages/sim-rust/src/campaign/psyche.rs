@@ -15,10 +15,18 @@
 //! saves replay as they did.
 use super::*;
 
+mod about;
 mod appraise;
+mod burdens;
 mod character;
 mod crises;
+mod digest;
+mod extremes;
+mod habits;
+mod kept;
+mod lately;
 mod memory;
+mod mourning;
 mod reach;
 mod rules;
 mod stress;
@@ -27,14 +35,19 @@ mod tests;
 mod ties;
 mod told;
 mod view;
+mod worst;
+mod wrongs;
 use character::birth_character;
-pub use crises::Crisis;
+pub use crises::{Crisis, InnerNews};
+pub use extremes::Extreme;
+pub use kept::Memories;
+pub use mourning::MourningTotals;
 use reach::Role;
 use rules::rules;
 pub use stress::Coping;
 pub(super) use stress::{laid_low, BARRED};
 pub use told::{MindPart, Told};
-pub use view::{Again, FeelingLine, Load, MemoryLine, MindView};
+pub use view::{Again, FeelingLine, Load, MemoryLine, MindView, MourningLine};
 
 /// What a person is like, at 128 when ordinary. Its place in `ALL` is its place in `Mind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -174,12 +187,14 @@ pub struct Memory {
     kind: EventKind,
     /// They have come to terms with it: remembered, it weighs no more unless it comes back.
     settled: bool,
-    /// They have sworn never to forgive it.
-    sworn: bool,
+    /// Whom they have sworn never to forgive for it.
+    sworn: Option<usize>,
     /// The last day it hurt again, if it is a wound that has.
     reopened: Option<u32>,
     latest: Latest,
     then: Then,
+    /// They remembered no other of the kind when it came, or it stood out among them.
+    first: bool,
 }
 
 impl Memory {
@@ -196,7 +211,7 @@ impl Campaign {
         for &person in people {
             let mind = &mut self.psyche.minds[person];
             mind.feelings = [0; 10];
-            mind.memories.clear();
+            mind.memories = Memories::default();
             self.lives[person].traits[4] = 50;
         }
         self.psyche.seen = self.events.len();
@@ -218,6 +233,8 @@ struct Latest {
     event: usize,
     day: u32,
     blame: Blame,
+    /// Who ruled then, when it is the ruler they blame.
+    ruler: Option<usize>,
     /// How much of the feeling it stirred.
     amount: u8,
     /// Who they were in it, and whether it was good or bad news (`Psyche::tones`).
@@ -242,18 +259,19 @@ pub struct Mind {
     fall: crises::Fall,
     /// Weeks of rest a collapse still asks for.
     resting: u8,
-    pub memories: Vec<Memory>,
-    /// The kinds of the memories that are wounds, a bit for each `EventKind`, and how many memories
-    /// name someone: most people are passed over by these without a look at the rest
-    /// (`Mind::tally`).
-    wounds: u128,
-    names: u8,
+    pub memories: Memories,
+    /// Those close to them they have lost of late, or still mourn.
+    griefs: Vec<mourning::Grief>,
+    /// Since when they can bear no more and have nobody (`worst.rs`).
+    alone_since: Option<u32>,
+    /// Who has been with them since then.
+    company: Vec<worst::Company>,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
     told: u32,
     /// How often they have judged each (kind of event, role).
-    habits: appraise::Habits,
+    habits: habits::Habits,
 }
 
 impl Mind {
@@ -268,12 +286,13 @@ impl Mind {
             crisis: None,
             fall: crises::Fall::default(),
             resting: 0,
-            memories: Vec::new(),
-            wounds: 0,
-            names: 0,
+            memories: Memories::default(),
+            griefs: Vec::new(),
+            alone_since: None,
+            company: Vec::new(),
             reasons: Vec::new(),
             told: 0,
-            habits: appraise::Habits::default(),
+            habits: habits::Habits::default(),
         }
     }
 }
@@ -290,10 +309,17 @@ pub(super) struct Psyche {
     /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
     /// By event: those it befell though it names nobody. Only for events not judged yet, too.
-    unnamed: BTreeMap<usize, Vec<usize>>,
+    unnamed: BTreeMap<usize, (Vec<usize>, Vec<usize>)>,
     /// By person and whom they think of: their opinion before the change that took it over the line
     /// of a friend or a rival. Only until the day is judged, too.
     before: BTreeMap<(usize, usize), i8>,
+    mourning: MourningTotals,
+    /// By event: what each `EventKind::Feeling` told, marked where it is told.
+    news: BTreeMap<usize, InnerNews>,
+    /// By death: who ruled that town when it came, if anybody did. Only until the day is judged.
+    rulers: BTreeMap<usize, usize>,
+    /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
+    partings: Vec<(usize, usize)>,
     /// Every tone ever given, for the test of the places that give them.
     #[cfg(test)]
     given: Vec<(usize, i8)>,

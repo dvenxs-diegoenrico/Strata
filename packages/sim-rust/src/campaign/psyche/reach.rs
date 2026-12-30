@@ -135,10 +135,10 @@ impl Campaign {
         let unnamed = self.psyche.unnamed.get(&event);
         let event = &self.events[event];
         let (named, subjects) = match unnamed {
-            Some(people) => (&people[..], &people[..]),
-            None => (&event.actors[..], subjects(entry, event)),
+            Some((people, others)) => ([&people[..], others].concat(), &people[..]),
+            None => (event.actors.clone(), subjects(entry, event)),
         };
-        let mut near = self.near(world, named, subjects, &around.acquaintances);
+        let mut near = self.near(world, &named, subjects, &around.acquaintances);
         near.retain(|link| entry.reaches(link.role) && world.people[link.person].died.is_none());
         // A stable sort: of two subjects a person is as close to, the first named counts.
         near.sort_by_key(|link| (link.person, link.role as usize));
@@ -185,8 +185,8 @@ impl Campaign {
         for &person in named {
             let (role, subject) = match subjects.first() {
                 _ if subjects.contains(&person) => (Role::Subject, person),
-                Some(&subject) => (Role::Other, subject),
-                None => continue,
+                // Of what befell nobody in particular, each is there for themselves.
+                first => (Role::Other, first.copied().unwrap_or(person)),
             };
             near.push(Link {
                 person,

@@ -74,6 +74,9 @@ pub(in super::super) struct About {
 pub(in super::super) struct Toned {
     pub(in super::super) own: String,
     pub(in super::super) other: String,
+    /// For whoever is in the event and it befell somebody else: the brother who stays with whoever
+    /// wants to live alone.
+    pub(in super::super) wronged: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -100,6 +103,15 @@ pub(in super::super) struct Lines {
     pub(in super::super) change: String,
     /// What brought a change.
     pub(in super::super) since: String,
+    /// A mourning: whom it is for in its first year, after one, after more, and once it lifts; and
+    /// that they can bear no more and have nobody, of a man and of a woman.
+    pub(in super::super) grief: String,
+    pub(in super::super) mourns: [String; 3],
+    pub(in super::super) lifting: String,
+    /// What lifts it when nothing else has.
+    pub(in super::super) by_years: String,
+    pub(in super::super) worst: [String; 2],
+    pub(in super::super) extremes: Extremes,
     pub(in super::super) pull: String,
     pub(in super::super) sides: String,
     pub(in super::super) memory: String,
@@ -124,6 +136,18 @@ pub(in super::super) struct Lines {
     /// Beside a crisis, what weighed on them; and two things together.
     pub(in super::super) lately: String,
     pub(in super::super) and: String,
+    /// How whoever rules is said, and whoever ruled then, when it is somebody else.
+    pub(in super::super) former: [String; 2],
+}
+
+/// What a mourning has come to: with nobody to blame and with somebody, and the other two.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Extremes {
+    pub(in super::super) blame: String,
+    pub(in super::super) guilty: String,
+    pub(in super::super) toil: String,
+    pub(in super::super) shut: String,
 }
 
 #[derive(Debug)]
@@ -202,14 +226,29 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
         for (who, words) in row {
             let who = candidates(&format!("view.blamed.{name}"), &[who])?;
             if who[0] == Candidate::Person {
-                has(&format!("view.blamed.{name}.person"), &words, &["{nombre}"])?;
+                let field = format!("view.blamed.{name}.person");
+                has(&field, &words, &["{nombre}"])?;
+                // Why is said after a name, never inside its words (`Campaign::about`).
+                if words.contains("{motivo}") {
+                    return Err(format!("{field}: {{motivo}} has no place here"));
+                }
             }
             whom.push((who[0], words));
         }
     }
     let about = raw.about.into_iter().map(|(name, about)| {
         let kind = event_kind(&name).ok_or(format!("view.about.{name}: no such kind of event"))?;
-        about.check(&format!("view.about.{name}"), kind)?;
+        let field = format!("view.about.{name}");
+        about.check(&field, kind)?;
+        let told = |tone: i8| {
+            let mut entries = appraisals.iter();
+            entries.any(|entry| (entry.kind, entry.tone) == (kind, tone))
+        };
+        if let Some(tone) = about.tones.keys().find(|&&tone| !told(tone)) {
+            return Err(format!(
+                "{field}.tones.{tone}: nothing is told in that tone"
+            ));
+        }
         Ok((kind, about))
     });
     let about = about.collect::<Result<Vec<_>, String>>()?;
@@ -259,6 +298,13 @@ fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
     }
 }
 
+fn not_empty(field: &str, words: &str) -> Result<(), String> {
+    if words.trim().is_empty() {
+        return Err(format!("{field}: empty"));
+    }
+    Ok(())
+}
+
 impl Lines {
     fn read(field: &str, raw: Map<String, Value>) -> Result<Self, String> {
         let lines: Self = serde_json::from_value(Value::Object(raw))
@@ -268,6 +314,9 @@ impl Lines {
     }
 
     fn check(&self, of: &str) -> Result<(), String> {
+        not_empty(&format!("view.{of}.built"), &self.built)?;
+        not_empty(&format!("view.{of}.byYears"), &self.by_years)?;
+        not_empty(&format!("view.{of}.former"), &self.former[0])?;
         for (field, words, gaps) in [
             ("now", &self.now, &["{texto}"][..]),
             ("load", &self.load, &["{texto}"]),
@@ -275,6 +324,19 @@ impl Lines {
             ("character", &self.character, &["{texto}"]),
             ("change", &self.change, &["{texto}"]),
             ("since", &self.since, &["{texto}"]),
+            ("grief", &self.grief, &["{texto}"]),
+            ("mourns", &self.mourns[0], &["{otro}"]),
+            ("mourns", &self.mourns[1], &["{otro}"]),
+            ("mourns", &self.mourns[2], &["{otro}", "{n}"]),
+            ("lifting", &self.lifting, &["{otro}"]),
+            ("extremes.blame", &self.extremes.blame, &["{otro}"]),
+            (
+                "extremes.guilty",
+                &self.extremes.guilty,
+                &["{culpable}", "{otro}"],
+            ),
+            ("extremes.toil", &self.extremes.toil, &[]),
+            ("extremes.shut", &self.extremes.shut, &[]),
             ("pull", &self.pull, &["{texto}"]),
             ("sides", &self.sides, &["{uno}", "{otro}", "{gana}"]),
             ("memory", &self.memory, &["{texto}"]),
@@ -314,11 +376,17 @@ impl About {
             _ => (&[], &[]),
         };
         // Money can be owed to a treasury or a bank, which are nobody.
+        if let Some(words) = &self.wronged {
+            not_empty(&format!("{field}.wronged"), words)?;
+        }
         let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
         for (tone, words) in &self.tones {
             // Whoever a falling-out is with is named as the one it is against.
             has(&format!("{field}.tones.{tone}.other"), &words.other, other)?;
+            if let Some(words) = &words.wronged {
+                not_empty(&format!("{field}.tones.{tone}.wronged"), words)?;
+            }
         }
         for (name, words, gaps) in [
             ("own", Some(&self.own), own),

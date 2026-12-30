@@ -610,7 +610,8 @@ fn blame_and_a_parent_ill_remember_the_last_answer() {
 }
 
 /// What a child decides is felt by whoever it is done to, and in the end of that day, not before:
-/// told on by a brother or left alone when ill, they were failed by one of theirs.
+/// left alone when ill, they were failed by one of theirs. Whoever did fight and is told on is
+/// angry, and nobody has betrayed them: it is the truth.
 #[test]
 fn what_a_child_decides_is_felt_by_whoever_it_is_done_to() {
     let felt = |option: usize, what: fn(&Case) -> Young, whom: fn(&Case) -> usize| {
@@ -645,7 +646,7 @@ fn what_a_child_decides_is_felt_by_whoever_it_is_done_to() {
         whom.map(|(feeling, blame, dear)| (feeling, matches!(blame, Blame::Person(_)), dear))
     };
     let told_on = by(felt(TELL, blamed, sibling).1);
-    assert_eq!(told_on, Some((Feeling::Anger, true, true)));
+    assert_eq!(told_on, Some((Feeling::Anger, true, false)));
     let covered = by(felt(TAKE, blamed, sibling).1);
     assert_eq!(covered, Some((Feeling::Gratitude, true, false)));
     assert_eq!(by(felt(QUIET, blamed, sibling).1), None);

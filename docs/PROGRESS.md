@@ -1,5 +1,156 @@
 # STRATA — progress log
 
+## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,
+faster is good so we can see what they do». Solo vista y plan del día: ninguna regla cambia.
+
+**Construido**
+- A la velocidad «Vivir el día» la gente anda al **doble** del paso de siempre (`living::STRIDE` = 2): una casilla son 44 minutos de juego en vez de 89.
+- **Quien llega tarde corre**: el plan le deja hacer el camino en dos tercios del tiempo (`hurry` en `routines.json`, 67 %), y en el mapa se le ve correr
+  (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
+- Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
+
+**Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
+`routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
+
+**Pendiente.** El paso 3 (pescado), con la indicación del usuario: «this develops later on in the game, with businesses, shipping, etc. right now they can fish it
+themselves, buy from a fisherman, steal, etc.».
+## Talleres de las familias, cada cual con su manera de llevarlos (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** los talleres se llevan según la manera de ser de quien manda, que sale de su carácter y de lo que ha vivido, y las familias pueden comprarlos. Solo talleres: para otra
+cosa se pregunta antes. Queda **encendida en el juego y en «all»** (opción `bosses`, segunda palabra de banderas, bit 22; orden 233). Las partidas guardadas conservan sus reglas.
+Diseño: `docs/superpowers/specs/2026-12-29-bosses-design.md`.
+
+**Construido** (`campaign/goods/workshops/bosses/`, `campaign/holdings/shops.rs`, `data/world/bosses.json`, `data/people/shop_cards.json`)
+- El pueblo abre el molino, el horno o la cervecería y lo pone en venta. Una familia puede **comprarlo, llevarlo, venderlo y dejarlo en herencia**. El del pueblo lo lleva quien mejor conoce el oficio.
+- **Tres maneras:** dura, corriente y amable. Deciden sueldo y precio, a quién se contrata, qué pasa con quien enferma o está de duelo y qué se hace en un mal mes.
+- **Quien trabaja lo recuerda:** se va si lo tratan mal, no acepta un puesto de quien tiene mala fama y, si un día manda, lo hace marcado por lo que vivió. Cerrar o perder gente cambia también a quien manda.
+- **Aprendices** con maestro; pueden heredar el taller o abrir otro enfrente. Si quien manda enferma o muere, sigue quien más confianza tiene.
+- **Cuatro cartas** para quien se sigue: cómo llevarlo, alguien falta, un mal mes y un sitio libre. Cada una con su escena: `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Los paneles dicen de quién es, quién lo lleva, cómo y quién aprende. Sin dados. Quien lo deja todo a su carácter vive como si nadie mirara (`tests/bosses.rs`). Partida congelada: `game_bosses.save`.
+
+**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 1 808 | 1 785 | −24 ± 61 |
+| Muertes que nombran el hambre | 141 | 143 | +2 ± 7 |
+| Motines y protestas | 15,7 | 14,2 | −1,5 ± 2,5 |
+| Meses malos de taller | 28 | 24 | −4 ± 5 |
+| Meses de taller abierto | 1 379 | 1 402 | +23 ± 92 |
+
+Ninguna diferencia es clara: la regla cambia de quién son los talleres y cómo se vive en ellos, no cómo le va a la isla. Más de la mitad del tiempo (745 meses de 1 402) son de una familia: 222 meses con
+manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guarda el sitio a 1,7 y se sustituye a 0,5. Nadie heredó por ser aprendiz en estas islas.
+
+**Lo que encontraron las pruebas y una revisión aparte,** arreglado antes de llegar a `main`
+- Una partida guardada con propiedad y sin esta regla se repetía distinta: quien trabajaba en un taller contaba como si quisiera comprarlo.
+- Al dar un sitio libre, la misma persona podía quedarse con dos. Quien lleva el taller de otra familia podía poner dinero de esa familia. Un mal mes se perdía si, al preguntar, algo había cambiado.
+- Quien había muerto seguía decidiendo hasta fin de mes sobre quien faltaba, y se decidía también sobre quien ya no trabajaba allí.
+- Los textos dicen «del» y «al», también los de los cargos. `game_bosses.save` se rehizo: nunca llegó a `main`.
+- `survival` y `refuge` llegaron antes a `main` con la orden 232: esta pasa a la 233, y su partida congelada se rehízo otra vez. Lo medido arriba es de antes de juntarlas.
+- La propiedad (`holdings`, ya en `main`) se cerraba de golpe al crear 7 de cada 3 000 islas del mapa antiguo, el fijo de algunos experimentos, donde solo caben cuatro pueblos. En el mapa del juego no pasa en ninguna
+  de 3 000. Ahora el quinto pueblo tiene casas y no tiene tierra.
+- `remembrance` llegó antes con el bit 20: esta regla pasa al 22 (el 21 está anunciado para las costumbres de los pueblos) y su partida congelada se rehízo.
+- `divergence`: la prueba de que los pueblos se distinguen en gente pide ahora **41 islas de 48** y no 44, **con el acuerdo de Diego («Bajar a 41»)**, solo esa prueba. Con talleres daba 43. En 182 islas la pasan 168 sin
+  talleres y 167 con ellos (92 %): 48 islas dan 44 de media, así que el límite fallaba por azar. A cambio, una bajada pequeña podría no notarse. Medido antes de juntar los días de recuerdo.
+- `indexation`: la prueba de que hay menos alzamientos si las cantidades siguen a la moneda mira ahora **12 islas y no 4**, con el acuerdo de Diego; sigue pidiendo lo mismo. Con talleres,
+  las islas 1 a 4 daban 15 sin la regla y 20 con ella. En 24 islas de cien años: 125 y 71 sin talleres, 142 y 74 con ellos, así que la regla cumple y los talleres no cambian los
+  alzamientos de forma clara. Cuatro islas cualesquiera dicen lo contrario una vez de cada doce, con talleres o sin ellos. En las doce: 81 y 50 con talleres.
+- `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
+
+**Sabido**
+- Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
+  un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
+- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
+
+**Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
+
+## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
+
+**Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
+(opción `remembrance`, segunda palabra de banderas, bit 20). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
+- Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
+- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando. Cabe un puñado de recuerdos por persona: los del propio pueblo tienen siempre sitio.
+- Quienes perdieron a alguien por lo mismo se tienen más aprecio unos meses, con un tope, como tras un entierro. Quien acude tiene compañía.
+- Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
+- La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
+- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa, salvo que alguien muera o se mude entre medias. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
+
+**Medido sobre el juego de hoy (con `survival` y `refuge`), 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 786 | 2 879 | +93 ± 134 |
+| Muertes por hambre | 80 | 48 | −32 ± 35 |
+| Motines | 4,5 | 3,5 | −1,0 ± 1,6 |
+| Protestas | 29,9 | 18,1 | −11,8 ± 9,2 |
+| Guerras | 1,1 | 0,2 | −0,8 ± 1,2 |
+
+Lo único que se mueve con claridad son las protestas, que bajan. Por isla y siglo empiezan 14 días (sobre todo epidemias y erupciones; con menos hambre, los del hambre son ya raros), se pierden 5 y uno se vuelve
+fiesta. Cada pueblo acaba con uno a tres, y suelen llegar pasados los primeros 40 años. No tarda más. Antes de que llegaran `survival` y `refuge` ninguna diferencia era clara (gente −17 ± 82, hambre −27 ± 64, protestas +3,4 ± 9,8).
+
+**Los dos límites que Diego aceptó bajar por esta regla ya no hacen falta.** `survival` y `refuge` llegaron antes con los suyos, también consultados con él: el pan por encima de su mínimo (20 % de media en el juego de hoy)
+y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
+
+**Pruebas que miran más islas, con el mismo límite.** Con pocas islas decidía la suerte.
+- El pósito salva del hambre (`tests/posito.rs`): 16 → 32 islas. En 48 son 26 ± 20 muertes menos por isla con esta regla y 27 ± 22 sin ella.
+- La necesidad compartida (`tests/necessity.rs`, menos del 88 %): 12 → 24 islas. En 48 es el 79 % con esta regla y el 75 % sin ella.
+- Los amigos que se hacen jugando (`tests/childhood.rs`): 1 → 4 islas. Sin jugar van de 0 a 7 por isla, con la regla y sin ella.
+- Los hornos que cada cual se hace (`panels/src/chronicle.rs`): 1 → 3 islas (10, 11 y 26, y se piden más de 10 por isla).
+
+**Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
+contaba cada día de cada año.
+
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+
+
+## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+- **Ventanas** (`windows.rs`): en un pueblo que vive su día, una casa solo brilla de noche si alguien de ella está en casa y despierto; el resto, y los locales cerrados, tienen el cristal oscuro. Antes brillaban todas.
+- **Sonido** (`sound/`): tres fondos nuevos (martillo mientras la herrería abre, gaviotas en la orilla de día, gallo al amanecer en las eras 1-3) y el murmullo del pueblo sigue a cuánta gente anda fuera y a los puestos abiertos.
+- **Acompañar** (`daypage.rs`): un botón en «El día» hace que la cámara vaya con esa persona (si está bajo techo, mira el sitio).
+- **Hoy en el pueblo** (`today.rs`): desde que anochece, una franja cuenta el recorrido más largo de mano en mano del día; al tocarla se abre el día de quien lo recibió.
+- **Sin comprobar:** la franja y el botón no se ha pulsado con ratón ni dedo (solo la prueba y una captura forzada); nadie ha oído los sonidos todavía (solo se prueban sus muestras); las eras primeras no tienen cristal, así que en ellas las ventanas no cambian; los pueblos lejanos siguen brillando enteros.
+
+## El pueblo vivo, parte B: la vista sigue el horario (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+**Construido**, todo leyendo el mismo plan con el que anda la gente (`people.rs`, `Folk::lived`):
+- Las puertas se abren y se cierran con sus guardas y arde el farol al atardecer (`openings`).
+- Cada puesto de la plaza, del color de su casa: tapado si no está, vacío antes de cargar, lleno, a medias o agotado según lo que el plan entrega (`market.rs`).
+- Un clic en alguien abre **«El día»** (`panels/src/day.rs`, palabras en `data/people/day_panel.json`): ahora, después, por qué, a quién espera y de dónde viene lo que le llegó.
+- La vida seguida tiene la escena **«Ahora mismo»** (`seats/hour.rs`): su casa, su puesto, la biblioteca, la calle, con quienes están allí y lo que lleva en la mano.
+
+**Falta o no encaja** (en archivos de la sesión del horario, sin tocar):
+- `people/living.rs` manda a quien va a leer a la imprenta (`works_press`), no a la biblioteca que ahora existe (`building_library`).
+- En el mapa nadie lleva cosas en la mano ni usa los sitios de `stops.rs`.
+
+**Sin hacer:** los extras (luces en las casas con gente, la hora según la era, sonidos, animales, seguir a alguien, «Hoy en el pueblo»).
+**Sin comprobar:** el clic con un dedo en tableta; las eras 0 y 3 a 6 dentro de las escenas nuevas.
+
+## El pueblo vivo, parte A: lugares, cosas y sitios (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+**Por qué.** El usuario quiere que cada pueblo se vea como un mecanismo de relojería. Otra sesión escribe el horario de cada vecino (`packages/sim-rust/src/routine`, rama
+`claude/charming-maxwell-8azqm3`, ya unida aquí); esta dibuja lo que ese horario nombra. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Biblioteca** (`kit/books.rs`), una por era, por fuera; el pueblo la tiene mientras guarda archivo, papel o imprenta (`yard::has_library`, la misma regla que usa el horario).
+- **Por dentro** (`seats/library.rs`, Gobierno, escena `biblioteca`): estantes, mesa del guarda, mesa de lectura y una puerta que se ve atrancada. Quién guarda, quién lee, quién quedó
+  dentro y por qué está cerrada salen del horario del día, a la hora del cielo.
+- **Puestos de mercado** (`kit/stalls.rs`): toldo del color de su dueño; lleno, a medias, vacío o tapado, en las siete eras.
+- **Lo que se lleva en la mano** (`kit/carry.rs`, `figures::Hold::Good`): pescado en sarta o cesta, pan, saco, harina, cántaro, leña, libros, herramientas y un plato tapado.
+- **Abierto y cerrado** (`openings.rs`): cada modelo apunta sus puertas y ventanas al dibujarse; cerrado, se atrancan, se tapian y deja de salir humo; abierto, la puerta queda
+  entornada y al atardecer arde un farol.
+- **Dónde se ponen** (`stops.rs`): puerta, cola, asientos y puestos alrededor del ayuntamiento; en tierra, fuera de los muros y uno por sitio.
+
+**Falta en la parte A (pide cambios en archivos de la sesión del horario).** En la isla nadie anda todavía con cosas en la mano ni se para en esos sitios: hace falta que `people.rs`
+ponga `holds: Hold::Good(..)` y use `stops`. `openings::Doors` está vacío hasta que la parte B lo llene con el horario; `--puertas abiertas|cerradas|tarde` lo enseña en una captura.
+Los puestos aún no se plantan en la plaza.
+
+**Sin comprobar.** De noche solo se miraron la biblioteca por dentro y el ayuntamiento; las eras de dentro, solo la mercantil.
+
 ## Salir adelante y acogida: quien no tiene quien lo mantenga (capas `survival` y `refuge`) (2026-12-29, rama `claude/elegant-curie-xsy2o1`)
 
 **Por qué.** La mayoría de las muertes por no poder pagar el pan eran de niños y mayores en hogares sin nadie en edad de ganar. Diego aprobó que los acojan la familia, un
@@ -39,10 +190,6 @@ y 23 viviendo solos.
 - El pan pasa más tiempo a su precio mínimo (por encima de él el 25 % del tiempo en vez del 30 %, 12 islas).
 - Un siglo tarda en torno a un 20 % más en calcularse (medido en dos islas), en parte porque vive más gente.
 
-**Lo que deja en la gente** (2026-12-30, con `psyche`; mientras esté apagada no cambia nada)
-- Un niño que se busca la vida solo tiene miedo; en una casa que no llega al pan hay vergüenza; quien cumple 16 así lo recuerda con alegría.
-- A quien abre su puerta se le agradece por su nombre; la casa del pueblo, a quien gobierna o a Dios. No tener a nadie es soledad, y preferir vivir solo, esperanza.
-
 **Errores encontrados y arreglados**
 - El monte daba lo mismo por cabeza en todas partes y los pueblos se parecían más; ahora depende de su tierra (de 48 islas, 45 con pueblos distintos: lo mismo que sin las capas).
 - El Laboratorio llevaba las reglas en 64 bits y ya son más: las dos últimas compartían sitio con las dos primeras. Ahora son 128.
@@ -59,56 +206,9 @@ y 23 viviendo solos.
 - `childhood` y `surprises_levy` buscan ellas mismas una isla que cumpla lo que piden. Un gobernante que sigues espera tus órdenes, y por eso solo ahí se separan las dos historias.
 
 **Pendiente**
-- `psyche`: con menos hambre el carácter cambia algo menos (isla 7: 8 rasgos en los dos sentidos, y se piden 9).
+- `psyche`: con menos hambre el carácter cambia algo menos (isla 7: 8 rasgos en los dos sentidos, y se piden 9), y los sucesos `Survival` y `Refuge` aún no provocan sentimientos (`appraisals`).
 - Las muertes por pobreza en hogares donde sí hay un adulto que gana.
 - `wageReservePerPerson` (`trade.json`) sigue en monedas de los fundadores, sin indexar.
-## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
-
-**Decisión de Diego:** la vida interior se enciende en las partidas nuevas. Aquí se unen los pesos y las crisis nuevas con las decisiones y la propiedad; la capa sigue apagada hasta que acaben los
-arreglos de su sesión.
-
-- **Nivel 2.** `game_ties.save` se congeló con la capa a prueba (nivel 1) y sus reglas ya no existen. El archivo no se toca: ahora se rechaza con su mensaje, y no se repite como otra historia. Lo mismo
-  les pasa a las partidas guardadas con `--mente` antes de hoy. Al encender la capa se congela otra partida con charlas y visitas, que cubre lo que aquella cubría.
-
-## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
-
-**Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
-(opción `remembrance`, segunda palabra de banderas, bit 20). Las partidas guardadas conservan sus reglas.
-
-**Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
-- Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
-- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando. Cabe un puñado de recuerdos por persona: los del propio pueblo tienen siempre sitio.
-- Quienes perdieron a alguien por lo mismo se tienen más aprecio unos meses, con un tope, como tras un entierro. Quien acude tiene compañía.
-- Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
-- La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
-- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa, salvo que alguien muera o se mude entre medias. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
-
-**Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
-
-| | sin | con | diferencia |
-|---|---|---|---|
-| Gente al final | 2 873 | 2 856 | −17 ± 82 |
-| Muertes por hambre | 248 | 221 | −27 ± 64 |
-| Motines | 4,1 | 5,2 | +1,2 ± 2,1 |
-| Protestas | 24,6 | 28,0 | +3,4 ± 9,8 |
-| Guerras | 0,6 | 0,8 | +0,1 ± 0,8 |
-
-Ninguna diferencia es clara: da historia sin inclinar la isla. Por isla y siglo empiezan unos 20 días (sobre todo epidemias, hambres y erupciones), se pierden 7 y de 1 a 2 se vuelven fiesta.
-
-**Dos límites, bajados con el acuerdo de Diego (2026-12-30)**
-- El pan por encima de su precio mínimo (`tests/economy.rs`, islas 1-12): de 30 a **25 %** de media. Estaba en 30,5 % sin esta regla y queda en 29,1 %; en 24 islas la diferencia es de −1,1 ± 1,5 puntos, que puede
-  ser azar. Ninguna isla puede bajar del 20 %, como antes. Probado sin la compañía del día (+1,6 ± 1,6 puntos frente a la regla entera) y sin el aprecio (+0,9 ± 1,0): no hay una causa clara, y no se han retocado las reglas para pasar.
-- Los pueblos de distinto tamaño en el año 50 (`tests/divergence.rs`): de 23 a **22 islas de 24**. Fallan la 4 y la 5. En 72 islas la distancia media no baja (611 ‰ con la regla, 586 sin ella; +25 ± 40) y se quedan cortas 3, y 1 sin ella.
-
-**Dos pruebas que miran más islas, con el mismo límite.** Con pocas islas decidía la suerte.
-- El pósito salva del hambre (`tests/posito.rs`): 16 → 32 islas. En 48 son 26 ± 20 muertes menos por isla con esta regla y 27 ± 22 sin ella.
-- La necesidad compartida (`tests/necessity.rs`, menos del 88 %): 12 → 24 islas. En 48 es el 79 % con esta regla y el 75 % sin ella.
-
-**Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
-contaba cada día de cada año.
-
-**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
-
 
 ## Vista: aerogeneradores que se ven, y nombres que no tapan el estado (2026-12-30, rama `claude/practical-lovelace-hmpmwu`)
 
@@ -124,6 +224,191 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
   Los campos caen al azar, así que alguno muy pequeño (unos 12 de 1500) sigue sin campo.
 - `--semilla N` hace la captura en otra isla.
 - Vistos y bien: las banderas de los ayuntamientos y el invierno del laboratorio. Sin probar en una tarjeta gráfica de verdad.
+
+## El día vivo: cada vecino tiene su día, y un recado mueve el siguiente (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** El usuario pidió que el mundo se sienta vivo «como una gran máquina, y cada pueblo su motor, que funcione como un reloj»: que quien va a leer vaya a la
+biblioteca, que la bibliotecaria lo reciba, salga a comer y lo deje encerrado, que compre en el puesto de alguien, y que todo eso se vea. Diseño y tabla de rutinas de
+todos: `docs/superpowers/specs/2026-12-29-living-day-design.md`. Pasos 1 (día lento, horarios, lugares con guarda) y 2 (cosas de mano en mano dentro de un pueblo)
+aprobados y hechos aquí. **El paso 3 (pescado vendido entre pueblos) es un cambio de reglas y espera el sí del usuario: no hay código suyo.**
+Ninguna regla cambia: una partida con todos sus días planeados tiene el mismo resumen que una sin planear.
+
+**Construido**
+- **«Vivir el día»** (tecla `0` y un botón junto a Pausar): un día dura tres minutos, lo que ya duraba el día del cielo. Hay una sola hora para lo que se ve
+  (`SimClock.hour`): el cielo la sigue a cualquier velocidad, y a esta velocidad el calendario también: a medianoche se vive un día entero y los tres minutos
+  siguientes lo enseñan. Una carta o la página del año que espera se enseña a las 07:00, no a medianoche. Las velocidades 1 a 4 no cambian. La hora no se guarda:
+  una partida cargada empieza al alba.
+- **El planificador** (`packages/sim-rust/src/routine/`, solo lectura como `stories/`): para el día que el pueblo acaba de vivir da a cada vecino sus paradas
+  (de qué minuto a qué minuto, dónde, haciendo qué, con quién, cargando qué y **por qué**), lo que abre y quién lo guarda, lo que está cerrado y por qué, y lo que
+  cambia de manos. Los huecos entre paradas son la caminata, medida sobre el mapa real: se sale con tiempo y quien vive lejos llega tarde.
+- **Lugares con guarda**, elegidos entre vecinos reales con reglas escritas: un puesto por cada vecino del gremio de comercio de rango 2 o más que trabaja esa semana;
+  fragua, capilla, banco, ayuntamiento y granero para el primero de su escalera o cargo; molino, horno y cervecería para quien el juego ya nombra; biblioteca cuando
+  el pueblo tiene `letters.archive`, `letters.paper` o `letters.printing`, y escuela con `letters.schools` (`TownDay::has` es la única regla, para que edificio y guarda
+  aparezcan juntos). Antes de la escuela, el lector más viejo enseña en el banco de la plaza. Un sitio abre solo mientras su guarda está: quien llega pronto espera
+  a la puerta, quien está dentro de la biblioteca, el banco o el ayuntamiento cuando el guarda sale a comer se queda encerrado, y un guarda enfermo o de duelo es una
+  puerta cerrada y otro plan, con ese motivo, para quien contaba con ella. Tras una muerte el sitio sigue cerrado unos días a su nombre.
+- **Todos tienen día**: bebés (van con quien los cuida), niños (escuela o lección, juego con el compañero que el juego les dio, agua, el trabajo de un padre),
+  labradores, pastores, pescadores (salen de noche, desembarcan a media mañana), leñadores, mineros, obras, guardia de día y sereno de noche, panaderos antes del alba,
+  molinero, cervecero, mercaderes y porteadores, cura, curandero (ronda por las casas con enfermos), escribanos, juez, recaudador (de puerta en puerta el día del
+  gravamen), gobernante, jefes de cada área, estudiosos, quien descansa, viejos, enfermos, hambrientos (a la puerta del granero), y aldeas (su pozo y su ejido).
+  El marco de horas cambia con la era y las técnicas del pueblo: por el sol al principio, por el reloj después, turnos con el vapor, noches largas con la luz.
+- **El día se dobla** con lo que la crónica dice que pasó: un entierro (el cortejo y el cura, que cierra la capilla), un nacimiento (la casa no sale y las amistades
+  visitan), una boda (en la plaza), una protesta, motín o alzamiento, un cargamento que zarpa, un préstamo, un ladrón al que la guardia vio (el que nadie vio no se
+  enseña nunca).
+- **De mano en mano**, solo lo que el juego cuenta ese día: la pesca desembarcada por cada barca y repartida a las casas, el grano del pan que cada casa compra en un
+  puesto (que el tendero sacó del granero al abrir), la limosna, el pan del horno y de la vecina que hornea, la harina del molino, monedas de un préstamo o de una
+  semana de ayuda, el grano de un cargamento. `TownDay::trace` sigue una cosa hacia atrás, del plato a la barca.
+- **Lo que el juego decide y olvida el mismo día** (`campaign/onlooker.rs`, como `scene.rs`: sin marca, sin dados, fuera del resumen): con quién pasó cada uno su
+  semana, quién jugó con quién, quién contó a quién un rumor y qué era cada muerto. Así un rumor pasa de la boca que lo contó a la que lo oyó de verdad.
+- **En el mapa** (`apps/bevy/src/people/living.rs`): los pueblos cerca de la cámara se planean una vez al día sobre sus distancias reales y su gente se dibuja donde su
+  día la tiene en ese minuto. Se elige a quién enseñar para que una cadena se vea entera (guardas, quien espera o está encerrado, quien más trata con otros, y con
+  quién). Nadie se dibuja dormido dentro de casa ni en la mar. Nadie atraviesa el ayuntamiento. Los pueblos lejanos siguen con un recado por persona.
+- `strata-day` imprime el día de un pueblo o de una persona; `STRATA_DIA=1` lo imprime en el juego al planearlo.
+
+**Decisiones tomadas al construir, no por el usuario**
+- Se planea el día que la simulación acaba de vivir (no el siguiente), para que una muerte o un préstamo tengan su hora.
+- El registro del mirón dentro de la simulación, para que «con quién» sea lo que el juego hizo y no una suposición.
+- El precedente del 2026-12-28 era no nombrar a nadie cuando el juego no guarda la venta; la regla que el usuario dio para este trabajo permite elegir qué vecino
+  real entregó qué parte de una cifra real. Se aplica solo a cifras de ese día y nunca a monedas que el juego no movió.
+- Las bodas se celebran en la plaza: el cura sale de la capilla.
+- Campanas, turnos y trabajo de noche por era son nuevos; están en `data/people/routines.json`.
+
+**Visto.** Puerto, año 61, día 11 del mes 1 (`--captura … --vivir si --hora H --dias 20170 --pueblo 1`, con `STRATA_DIA=1`): Knut L2670 guarda la biblioteca
+(7:32 a 12:00 y 15:27 a 18:00). Sela L2689 y Lorn L2723, en su semana de estudio, llegan a las 11:07 y a las 10:24. A las 12:00 Knut sale a comer y cierra: los dos
+se quedan dentro. Knut camina hasta el puesto de Fenna L1428 (llega a las 13:05), compra, come en el banco de la plaza y vuelve a las 15:27. Ulf L1853 llega a
+las 15:08 y espera a la puerta hasta que abre. Fenna había sacado su grano del granero a las 6:02, de manos de Knut L1166. Lo del pescado traído de otro pueblo es
+el paso 3.
+
+**Medido**
+- Planear el día de un pueblo de 301 vecinos: 0,72 ms (`strata-day`, pasos redondos). Se hace una vez por día y pueblo cercano; a las velocidades rápidas un mismo
+  día se mira veinte segundos antes de tomar otro.
+- `medir 30 5` (un dibujo, doce por segundo): 2,59 ms sin el día vivo (`STRATA_UN_RECADO=1`) y 2,65 ms con él (+2 %); la gente, 2 632 vértices sin y 2 772 con.
+  Medido con los días parados; no hay medida con una tarjeta gráfica real.
+- **Las distancias no caben bien en el día.** Al paso de siempre (0,09 unidades por segundo) y con un día de tres minutos, una casilla es hora y media de camino.
+  En Puerto, año 61: de la plaza a la casa más cercana 47 minutos de juego, a la del medio 3 h 37 min, a la más lejana 5 h 8 min; la escuela y la capilla están a
+  más de cuatro horas y media de la plaza. De cada cien minutos despiertos, 35 son de camino. Con paso doble serían 23 y la casa del medio quedaría a 1 h 49 min;
+  con paso triple, 17 y 1 h 14 min (`living::STRIDE`, hoy 1). Decide el usuario: se dejó el paso que él dio.
+  Lo que sí se acercó, porque es elección de la vista: cada tierra se labra en el campo dibujado más cercano a la casa de quien la trabaja, y el grano se reparte junto
+  al ayuntamiento cuando el edificio del granero queda a más de una casilla.
+
+**No hecho, o no comprobado**
+- El paso 3 (pescado entre pueblos): solo diseño, espera al usuario. Hoy la pesca se reparte gratis en el embarcadero, como en las reglas.
+- No hay clic sobre una persona ni panel del día: es de la otra sesión. Lo que el panel dirá ya existe (`Stop::told`, `Because::told`).
+- La gente va en línea recta entre dos sitios, rodeando solo el ayuntamiento: puede cruzar la esquina de una casa. No hay calles.
+- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. Cuando se escribió esto no había barcas, tumbas, biblioteca ni
+  puestos propios dibujados; desde `864ee4db` la biblioteca tiene su edificio (`building_library`) y la gente va a él (si no cupo en el pueblo, a la piedra escrita de la plaza).
+- A las velocidades rápidas la gente de los pueblos cercanos vive un día a la hora del cielo durante veinte segundos y luego pasa a otro: algunos cambian de sitio
+  de golpe en ese momento. No se ha mirado en movimiento, solo en capturas.
+- Incendios, riadas, epidemias y erupciones no mueven todavía a nadie de su día (sí los entierros de después). La guerra entre pueblos tampoco.
+- Las cartas antiguas (`offer_card`), la despedida y el nacimiento siguen parando el reloj a medianoche, no por la mañana.
+- La guía del juego aún dice «1 a 4» para las velocidades (es de `packages/panels`).
+- Las revisiones automáticas del planificador (cinco revisores) no llegaron a terminar por un límite de uso; lo comprobado es lo que dicen las pruebas.
+
+**Pruebas nuevas.** `tests/routine.rs` (un año planeado a diario con el mismo resumen; dos islas durante dos años y una durante 110 sin ninguna falta; cosas que
+cambian de manos sin pasar de lo que el juego contó) y en el juego: las horas del planificador son las del cielo, una caminata dura lo que dice el reloj, un pueblo
+vive su día sobre su propio suelo sin que nadie salte, nadie cruza el ayuntamiento, y a quien se sigue se le ve con su casa y con quien trata.
+
+## La vida interior, repasada antes de encenderla (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8h) (2026-12-30)
+
+Dos revisiones encontraron fallos. Aquí se arreglan todos, cada uno con una prueba que antes fallaba. La capa sigue apagada y sin ella nada cambia.
+
+- **La culpa es de quien tuvo parte.** Cada duelo guarda a quién se culpó y quién gobernaba **ese día**. Quien llega después al gobierno no carga con ello, y otra muerte posterior no presta su culpable.
+- **Solo levantan un duelo largo** aceptarlo, dejar atrás **esa** muerte, una buena noticia o la compañía (pasado el primer año) o los años (desde el tercero). Ni un derrumbe, ni un juramento, ni otro entierro, ni hacer las paces por otra cosa. Vivir para la culpa ya no ahonda la pena.
+  Cada duelo se cuenta como de verdad fue, y el final de un extremo se cuenta siempre.
+- **El final más raro.** La ficha avisa **doce semanas** antes. Lo evitan la familia cercana del pueblo que no piense mal de la persona, un amigo, o quien la acompañe en cuatro semanas distintas desde el aviso, sea vecino o jugador
+  (`Mind::company`); y llega a tiempo quien se gana ese mismo día. Ocurre a la vez que las demás muertes del día, y ninguna historia de familia la nombra ni la cuenta.
+- **Cada muerte, lo suyo.** Un segundo juramento tiene su propio recuerdo y no borra el primero; quien causó una muerte no tiene la culpa de quien años después no pudo seguir sin aquella persona; esa muerte es tan repentina como un accidente y no se
+  cuenta entre las víctimas de ninguna calamidad (`remembrance`). El recuerdo guarda quién gobernaba, aunque el relevo fuera el mismo día. Otra pérdida ahonda la de quien vive en un extremo.
+- **Un robo frustrado asusta, no es un robo.** Cuando la guardia sorprendía al ladrón y no se llevaba nada, la casa sentía la misma rabia que si la hubieran robado, muchas veces contra el gobernante cuya guardia lo había impedido, y
+  otra vez contra el ladrón al leer la multa. Era la mayor causa de ira de la isla, el doble que los robos de verdad. Ahora es un susto (`Crime` con tono -1), y la ira va para el ladrón.
+- **Una partida guardada se comprueba con sus mentes:** `replay::state_digest` ve cada mente y cada opinión (`psyche/digest.rs`). Los recuerdos se cambian en un solo sitio (`psyche/kept.rs`).
+- Las deudas viejas arregladas a medias y el tiempo para pagar se sienten. Los archivos de más de 400 líneas están partidos por lo que hace cada uno.
+
+**La ira pasaba del límite** (`psyche_century`: 40,8 %, límite 40). No la subieron ni los alquileres nuevos ni estos arreglos: en las mismas 24 islas manda en el 37,1 % de los años de adulto en `e226a4eb`, en el 37,1 al unir main y en el
+36,4 antes del último arreglo, y 6 o 7 de las 24 pasaban ya de 40. Una isla sola cambia unos 2 puntos con cualquier regla nueva. Con el robo frustrado bien juzgado baja a 32,4 (−4,0 ± 0,4) y ninguna pasa. El límite, la isla y los años no se han tocado.
+
+**Lo que se siente al quedarse solo o sin pan** (`survival` y `refuge`; las filas vienen de `3041842c`, corregidas). Un niño que se queda sin nadie mayor tiene miedo, y sus hermanos con él; a quien nadie puede acoger le pesa la soledad, y también a quien el pueblo
+manda a una casa donde no lo querían (esa casa se enfada un poco con quien gobierna, nunca con el niño); quien encuentra una puerta abierta se lo agradece por su nombre a quien la abrió; ir con el padre o la madre que queda es un consuelo y no un favor, y el hermano que va con él sin ser su hijo lo agradece como quien es acogido; si el mayor no quiere que nadie los acoja, los pequeños que se quedan con él tienen miedo. No
+tener para pan avergüenza a los mayores de la casa, no al niño que salió a buscarlo. Nadie culpa a quien gobierna de haberse quedado solo: la muerte que lo causó ya se juzgó en su día. Llegar a los 16 solo es una alegría de las grandes. Ninguna de estas filas sube
+la ira: en 24 islas, 30,6 % sin ellas y 30,7 con ellas (+0,1 ± 0,4), y ninguna isla pasa de 40.
+
+**Medido** en `618f0172`, con todo lo de main (`survival` y `refuge` incluidas), `GAME` con `psyche`, 100 años:
+
+| | meta | islas 1-16 | islas 49-64 | islas 65-80 |
+|---|---|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 65,6 / 24,9 / **9,5** | 65,7 / 24,7 / **9,6** | 65,8 / 24,8 / **9,5** |
+| extremos | 2-6 %, de los tres | 4,3 | 4,4 | 4,2 |
+| el final más raro, de las muertes de adultos | menos del 0,2 % | 0,02 % (6) | 0,01 % (4) | 0,01 % (4) |
+| acompañados a tiempo | | 21 | 21 | 29 |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 4,0 % | 2,2 % | 3,0 % |
+
+- **Tras la segunda revisión** (`493d9048`, ya con los días de recuerdo; islas 1-16, antes y después): 66,1 / 24,6 / 9,3 y 66,2 / 24,4 / **9,4**; extremos 4,2 y 4,3 %; el final más raro, 7 y 4 personas. La ira, en las islas 1-24 y 60 años, 30,4 % las dos
+  veces (−0,1 ± 0,5), y ninguna isla pasa de 40. La tabla de arriba es de antes.
+- **El duelo largo queda medio punto por debajo de su meta.** Antes de unir main era el 10,3 %: con la acogida y con quien sale adelante queda menos gente sola, que es una de las cosas que lo alargan. Ningún término de la suma está mal puesto, y no se ha
+  movido un número solo para llegar a 10.
+- **Cómo acaban los extremos** (islas 65-80): por un amigo, un nacimiento o una boda, 7 de cada 10 de los que acaban; por los años, 3 de cada 10; por aceptarlo o por compañía, 1 de cada 100. En 1 247 de 12 177 la persona muere antes de otra cosa.
+- **Sin nadie que juegue,** de los 18 avisos de esas 48 islas, 4 acabaron bien: en 3 bajó la carga y en 1 lo acompañó un vecino. A quien está así de solo casi siempre lo salva quien juega, o no haberse quedado solo.
+- El amor explica el 40,6 % de los cambios de carácter (islas 65-76). La deriva mayor es de 9,2 puntos de media (disciplina) y 12 en una isla.
+- **Precios** (`ALL`, islas 1-12 y 13-24): 24 y 25 % del tiempo por encima del mínimo con `psyche`, y 28 y 26 sin ella; la isla peor, 17 y 15. Cumplen los límites de hoy (20 y 15), la isla 17 por nada.
+- **Contra `game`,** 12 islas y un siglo, por isla (diferencia media ± error típico): protestas 39 → 19 (−20 ± 8), motines 4,4 → 2,2 (−2,2 ± 1,6), alzamientos 1,9 → 0,8 (−1,2 ± 1,1), muertes de hambre por no poder pagar 110 → 51 (−59 ± 34), leen 943 → 928
+  por mil (−15 ± 13). Son cifras de mucho azar: antes de estas filas, en las mismas islas, las protestas bajaban 9 ± 9 y los motines nada.
+- **Tiempo:** el siglo de la isla 42 costaba lo mismo antes y después de los arreglos (48,4 y 48,5 s con la capa, en `d26b24f2`, tres veces cada uno por turnos).
+
+**Siguiente.** Encender la capa y congelar una partida con ella. En `economy::prices_leave_the_floor`, la parte de «antes» parte de `ALL`: tendrá que apagar `psyche`, como apaga las demás reglas posteriores.
+
+## Cada cual hace su duelo, y lo que se tiene se siente (capa `psyche`, apagada; nivel 2; pieza 1, tareas 8e y 8g) (2026-12-29)
+
+**Decisiones de Diego:** «not everyone grieves more times, allow NPCs to take it to extremes», «make it as similar to human psychology» y, sobre el suicidio, «take the limit off, but make it low%».
+
+**Construido.** Sin dados; todo en `data/people/psyche.json`.
+- **El duelo tiene curso** (`psyche/mourning.rs`): quien pierde a uno de los suyos lo sobrelleva, cae y se recupera, o lo arrastra años, según cómo nació, cuánto lo quería y a quién le queda. El largo lo
+  levantan un nacimiento en casa, una boda, un amigo, aceptarlo, la compañía o los años, y la ficha dice cuál. Bajo la rabia de un duelo largo hay pena, y sale cuando la rabia se enfría.
+- **Extremos** (`extremes.rs`), tras un año: vivir para la culpa de alguien que sí tuvo parte, no parar de trabajar, encerrarse. Se cuenta cuándo empieza y cuándo acaba.
+- **Un duelo largo pesa años, pero solo no quiebra a nadie:** se calma hasta quedarse en poco, y quien no para de trabajar se desgasta en vez de caer sin remedio.
+- **Quebrarse deja huella:** cada derrumbe baja el aguante y, desde el segundo, todo pesa más. Aceptarlo asienta aquella historia, no la huella: esa solo la quita la calma, antes con alguien querido en casa y más despacio a quien se endureció.
+- **El consuelo cambia a quien lo recibe**, y lo que se cuenta de la vida interior lleva su marca desde que se cuenta (`Campaign::inner_news`), en vez de reconocerse por el texto.
+- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa doce semanas antes, y lo evita quien esté a su lado (los detalles, en la entrada de 8h): quien juega puede conseguirlo visitando a un vecino a tiempo (probado). Solo se dice que ocurrió. La guía lo avisa en una línea.
+- **Casa, tierra, renta y desahucio se sienten** (`holdings/felt.rs`), y los ocho fallos y nueve hallazgos de revisión de 8e.
+
+**Medido** (`GAME` con `psyche`, 100 años, commit `e226a4eb`: ya con los oficios de la tierra, los cargos y `lore`). Islas 33-48, que no se usaron para ajustar:
+| | meta | islas 33-48 |
+|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,4 / 25,3 / 10,4 |
+| extremos | 2-6 %, cada uno en casi todas | 4,3 %, 16 de 16 |
+| el final más raro, de las muertes de adultos | menos del 0,2 %, ninguno en algunas (entonces se pedía también un mínimo de 0,05; ya no) | 0,07 % (23; tres islas sin ninguno); 51 salvados |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,3 % |
+| otra crisis en diez años tras el 1.er / 2.º derrumbe | más tras el 2.º | 74 / 82 % |
+
+En 12 de esas islas el amor explica el 41,3 % de los cambios de carácter, los logros 11,5 y las traiciones 0,9; la deriva mayor es de 9,9 puntos de media (disciplina) y 12,7 en una isla.
+**Se quiebra el 2,7 % de todos los que han vivido.** Quitando una cosa cada vez (islas 33-40): sin duelos largos, 0,9 %; sin el trabajo que no descansa, 1,9 %; sin la huella, igual (2,7 %), pero entonces el segundo derrumbe ya no
+trae más crisis que el primero.
+
+**La ira y los oficios nuevos.** `psyche_century` vive otra vez todas las reglas del juego: la ira manda en el 38,5 % de los años de adulto (límite 40), 0,7 puntos más que sin los oficios. No viene de ellos: son los robos, el hambre,
+las muertes que se achacan a Dios y las multas, como antes. Lo que cuentan los oficios nuevos usa las filas de `Career`, que ya tenían tono.
+
+**Leer.** Antes de `lore` leía menos gente con `psyche` porque las penas y los miedos llevan las semanas a otras cosas y nadie estudia por ellos; ya pasaba antes de estas tareas, y es una regla con sentido. Con `lore` casi no queda:
+925 → 904 por mil en las islas 1-12 y 924 → 926 en las 33-44, dentro del azar.
+
+**Contra `game`**, por isla y siglo (islas 1-12 / 33-44): motines 7,1 → 4,7 / 3,4 → 1,3; protestas 34 → 27 / 26 → 19; guerras entre pueblos (`diplomacy_totals`) 3,0 → 2,6 / 3,1 → 1,8. Los sucesos `War`, que son sobre todo meses de alzamiento armado,
+suben de 55 a 84 en total en las 1-12 y bajan de 61 a 34 en las 33-44: los ponen dos o tres islas, y no dicen nada del conjunto. Más robos en las 1-12 (+9 %).
+
+**Tiempo.** Por persona y día, 8g cuesta alrededor de un 1 % más de instrucciones (14 años de la isla 7).
+
+**Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
+todo lo que se contaba de una vida. Los límites no se han tocado.
+
+**Al encenderla fallaba `economy::prices_leave_the_floor`** (con los límites de entonces; los de hoy, en la entrada de 8h): con `ALL` y `psyche`, el pan está por encima del precio mínimo el 27 % del tiempo (islas 1-12 y 13-24; mínimo, la 17 con 19 %); el límite es 30 y 20, y sin
+`psyche` está justo en él (30 y 30 %, mínimo 20). Lo que las emociones hacen con la semana lo explica casi todo: sin eso son 29 y 30 %. Va menos gente al mercado (156 semanas de cada mil en vez de 169), y la cosecha y las reservas no bajan. El límite no se ha tocado.
+
+**Siguiente.** Encender la capa en las partidas nuevas y congelar una partida con ella.
+
+## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** la vida interior se enciende en las partidas nuevas. Aquí se unen los pesos y las crisis nuevas con las decisiones y la propiedad; la capa sigue apagada hasta que acaben los
+arreglos de su sesión.
+
+- **Nivel 2.** `game_ties.save` se congeló con la capa a prueba (nivel 1) y sus reglas ya no existen. El archivo no se toca: ahora se rechaza con su mensaje, y no se repite como otra historia. Lo mismo
+  les pasa a las partidas guardadas con `--mente` antes de hoy. Al encender la capa se congela otra partida con charlas y visitas, que cubre lo que aquella cubría.
 
 ## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
@@ -637,7 +922,7 @@ prueba los compara); lo demás sube.
 - La alegría se apaga más despacio (12 → 5 por semana).
 - El suceso dice cómo de bueno o malo es, de −3 a 3 (`psyche_tone`), donde se emite.
 
-**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0]. Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0] (después, en la segunda ronda, 17 solo en los inseguros). Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
 88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
 
 **Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre

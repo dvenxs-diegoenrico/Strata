@@ -7,12 +7,14 @@ use strata_sim::campaign::{
     Campaign, CampaignOptions, Difficulty, EventKind, Feeling, Load, MindView,
 };
 
-/// The island these pages were written on, before old rent debts came to an end (`landlords`) and towns
-/// kept their days (`remembrance`): with either nobody mourns above all else on the day it is read.
+/// The island these pages were written on, before old rent debts came to an end (`landlords`), towns
+/// kept their days (`remembrance`) and families had workshops (`bosses`): with any of them nobody
+/// mourns above all else on the day it is read.
 const ON: CampaignOptions = CampaignOptions {
     psyche: true,
     landlords: false,
     remembrance: false,
+    bosses: false,
     ..CampaignOptions::GAME
 };
 /// Letters that fit a line of the sheet at the side (`life.rs` wraps at them), and a word in the
@@ -254,6 +256,33 @@ fn a_crisis_says_what_weighed_lately() {
         assert!(!says(&sheet_of(island(), id, Some(cause)), " le pesaba: "));
     }
     assert!(said > 0);
+}
+
+/// What the chronicle tells with a nought is said otherwise here, wherever it comes: what is open
+/// and what caused it.
+#[test]
+fn no_nought_reaches_the_page_through_what_it_opens() {
+    let raw = |event: usize| {
+        let event = campaign().event(event).unwrap();
+        (Campaign::reworded(event) != event.text).then_some(&*event.text)
+    };
+    let (mut opened, mut caused) = (0, 0);
+    for event in campaign().events() {
+        let (own, cause) = (raw(event.id), event.cause.and_then(raw));
+        if own.or(cause).is_none() {
+            continue;
+        }
+        let person = event.actors.first().copied().unwrap_or(0);
+        let page = sheet_of(island(), person, Some(event.id));
+        for text in own.into_iter().chain(cause) {
+            assert!(!says(&page, text), "{:?}", page.words());
+        }
+        let told =
+            |event: usize| says(&page, &Campaign::reworded(campaign().event(event).unwrap()));
+        opened += u32::from(own.is_some() && told(event.id));
+        caused += u32::from(cause.is_some() && event.cause.is_some_and(told));
+    }
+    assert!(opened > 0 && caused > 0, "{opened} {caused}");
 }
 
 #[test]

@@ -8,6 +8,7 @@ pub mod census;
 pub mod chronicle;
 pub mod command;
 pub mod cradle;
+pub mod day;
 pub mod decrees;
 pub mod ending;
 pub mod fend;
@@ -65,6 +66,8 @@ pub enum Kind {
     Holding,
     /// The last page of a game that reached its last year.
     Ending,
+    /// One person's day, hour by hour: a click on them opens it.
+    Day,
 }
 
 impl Kind {
@@ -109,6 +112,11 @@ pub struct View {
     pub goods: bool,
     /// What the property panel shows.
     pub deed: holding::Deed,
+    /// The minute of the day the «El día» page reads, and the plan the island is drawn from.
+    pub minute: u16,
+    pub plan: Option<day::Plan>,
+    /// Whether the camera goes with them.
+    pub riding: bool,
 }
 
 impl View {
@@ -133,6 +141,9 @@ impl View {
             rule: None,
             goods: false,
             deed: holding::Deed::default(),
+            minute: 600,
+            plan: None,
+            riding: false,
         }
     }
 
@@ -227,6 +238,16 @@ impl View {
             Kind::Inspector => inspector::sheet(world, self.tab, self.open),
             Kind::Holding => holding::page(world, followed, self.deed),
             Kind::Ending => ending::sheet(world),
+            Kind::Day => {
+                let mut page = day::sheet(
+                    world,
+                    self.open.or(followed).unwrap_or(0),
+                    self.minute,
+                    self.plan.as_ref().map(|plan| &*plan.0),
+                );
+                day::ride_row(&mut page, self.riding);
+                page
+            }
         }
     }
 
@@ -275,6 +296,7 @@ impl View {
             }
             Action::Open(id) => self.open = Some(id),
             Action::Back => self.open = None,
+            Action::Ride => self.riding = !self.riding,
             Action::Scope => {
                 self.own = !self.own;
                 self.page = 0;

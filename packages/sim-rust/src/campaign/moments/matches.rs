@@ -127,7 +127,8 @@ impl Campaign {
                 let points = rules().matches.refuse_opinion;
                 self.move_opinion(other, person, points);
                 let text = format!("{name} no quiso casarse con {peer}.");
-                self.told(world, &[person, other], None, text);
+                let event = self.told(world, &[person, other], None, text);
+                self.psyche_tone(event, REJECTED);
             }
         }
     }
