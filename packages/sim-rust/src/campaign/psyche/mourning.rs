@@ -121,6 +121,7 @@ impl Campaign {
             event,
             feeling,
             blame,
+            amount,
             ..
         } = judgement;
         let Some(&dead) = self.events[event].actors.first() else {
@@ -159,6 +160,10 @@ impl Campaign {
                 |grief: &Grief| (grief.now(day), grief.is_long() && grief.extreme.is_some());
             let least = (0..griefs.len()).min_by_key(|&i| weighs(&griefs[i]));
             griefs.remove(least.expect("there are some"));
+        }
+        // It takes them further than what they had when they came to an extreme, however it is felt.
+        for extreme in griefs.iter_mut().filter(|grief| grief.extreme.is_some()) {
+            extreme.most = extreme.most.saturating_add(amount);
         }
         griefs.push(Grief {
             dead,
@@ -227,24 +232,29 @@ impl Campaign {
         let place = lifts
             .position(|lift| lift.kind == kind && lift.feel == feeling && lift.who.contains(&role));
         if let Some(place) = place {
-            let from = rules().mourning.lift_after;
-            self.lift_mourning(world, person, event, place, from);
+            self.lift_old_mourning(world, person, (event, place));
         }
     }
 
-    /// Every long mourning of theirs of at least `after` days begins to lift, for that reason.
+    /// What anybody or anything good can do for a mourning: nothing in its first year.
+    pub(super) fn lift_old_mourning(&mut self, world: &World, person: usize, why: (usize, usize)) {
+        let (day, from) = (self.day, rules().mourning.lift_after);
+        self.lift_mourning(world, person, why, |grief| day >= grief.day + from);
+    }
+
+    /// Every long mourning of theirs of which that is true begins to lift, for that reason: the
+    /// event, and its place in `MourningTotals::lifted`.
     pub(super) fn lift_mourning(
         &mut self,
         world: &World,
         person: usize,
-        why: usize,
-        place: usize,
-        after: u32,
+        why: (usize, usize),
+        which: impl Fn(&Grief) -> bool,
     ) {
         for i in 0..self.psyche.minds[person].griefs.len() {
             let grief = &self.psyche.minds[person].griefs[i];
-            if grief.is_long() && self.day >= grief.day + after {
-                self.lift(world, person, i, (why, place));
+            if grief.is_long() && which(grief) {
+                self.lift(world, person, i, why);
             }
         }
     }
@@ -374,10 +384,13 @@ impl Mind {
         found
     }
 
-    /// Whether they have a death that still weighs on them.
-    pub(super) fn carries_a_death(&self) -> bool {
-        let mut memories = self.memories.iter();
+    /// The deaths that still weigh on them.
+    pub(super) fn deaths_carried(&self) -> Vec<usize> {
+        let memories = self.memories.iter();
         memories
-            .any(|memory| memory.kind == EventKind::Death && memory.is_burden() && !memory.settled)
+            .filter(|memory| memory.kind == EventKind::Death && memory.is_burden())
+            .filter(|memory| !memory.settled)
+            .flat_map(|memory| [memory.event, memory.latest.event])
+            .collect()
     }
 }

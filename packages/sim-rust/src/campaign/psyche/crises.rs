@@ -5,7 +5,7 @@
 //! just fallen on them: they come to terms with what they carry or harden, and those burdens never
 //! break them again. Another such blow can: each collapse lowers what they can bear, and how heavy such a
 //! blow has to be, until years of calm give it back. Each crisis is told in the chronicle with what is behind it.
-use super::mourning::LIFTED_BY_TERMS;
+use super::mourning::{Grief, LIFTED_BY_TERMS};
 use super::rules::rules;
 use super::*;
 
@@ -271,7 +271,7 @@ impl Campaign {
         let news = InnerNews::Crisis(crisis);
         let told = self.tell_inner(news, (town, &actors), Some(over.event), text);
         let mind = &mut self.psyche.minds[person];
-        let mourned = mind.carries_a_death();
+        let carried = mind.deaths_carried();
         mind.crisis = Some((crisis, told));
         mind.stress = (u32::from(mind.stress) * kind.load / 100) as u16;
         for &(side, by) in &kind.bend {
@@ -319,15 +319,18 @@ impl Campaign {
             }
         }
         let mind = &mut self.psyche.minds[person];
+        // Asked before the end of a story settles all the rest: that breaks them no more, and they
+        // go on mourning it.
+        let still = mind.deaths_carried();
         if mind.fall.ended {
             mind.settle(|_| true);
         }
-        // They have come to terms with whom they lost: with everything, or with that death. Whoever
-        // only broke, or feels less, has not, though it breaks them no more.
-        let terms = match crisis {
+        // They have come to terms with whom they lost: with everybody, or with the very death they
+        // leave behind. Whoever only broke, or feels less, has not.
+        let left = |grief: &Grief| match crisis {
             Crisis::Acceptance => true,
             Crisis::SecondWind | Crisis::TurnToGod | Crisis::Reconciliation => {
-                mourned && !mind.carries_a_death()
+                carried.contains(&grief.event) && !still.contains(&grief.event)
             }
             Crisis::Collapse
             | Crisis::LossOfFaith
@@ -335,9 +338,7 @@ impl Campaign {
             | Crisis::GivingUp
             | Crisis::Hardening => false,
         };
-        if terms {
-            self.lift_mourning(world, person, told, LIFTED_BY_TERMS, 0);
-        }
+        self.lift_mourning(world, person, (told, LIFTED_BY_TERMS), left);
         told
     }
 }

@@ -153,7 +153,7 @@ impl Campaign {
         self.psyche.mourning.stayed += 1;
         let mind = &mut self.psyche.minds[person];
         mind.stress = (u32::from(mind.stress) * rule.load / 100) as u16;
-        self.lift_mourning(world, person, told, LIFTED_BY_COMPANY, 0);
+        self.lift_old_mourning(world, person, (told, LIFTED_BY_COMPANY));
     }
 
     /// With the other deaths of the day, before anything of the evening asks who is left: an

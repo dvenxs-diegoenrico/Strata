@@ -7,6 +7,7 @@ use super::breaks::burden;
 use super::mourning::{born, griefs, long_mourning, pair, rises};
 use super::stress::week;
 use super::view::{lines, name};
+use super::worst::at_the_edge;
 use super::*;
 
 fn weeks(world: &mut World, person: usize, count: u32) {
@@ -249,4 +250,137 @@ fn no_end_goes_untold() {
     let told = ends(&world, person, Extreme::Toil);
     assert_eq!(told.len(), 1);
     assert!([Some(birth), Some(again)].contains(&told[0].1));
+}
+
+/// Whoever makes their peace with a brother, turns to God or finds new strength over something else
+/// still mourns, whether or not their story of collapses had ended: only the mourning of the very
+/// death they leave behind begins to lift.
+#[test]
+fn what_is_left_behind_lifts_its_own_mourning_and_no_other() {
+    use Crisis::{Reconciliation, SecondWind, TurnToGod};
+    for crisis in [SecondWind, TurnToGod, Reconciliation] {
+        for (ended, over_it) in [(false, false), (true, false), (false, true), (true, true)] {
+            let mut world = island(1_100);
+            let brother = neighbours(&world, 0, 9)[8];
+            let (person, _, death) = long_mourning(&mut world);
+            campaign(&mut world).psyche.minds[person].fall.ended = ended;
+            let with_him = (Feeling::Anger, 90, Blame::Person(brother), Role::Subject);
+            let quarrel = burden(&mut world, person, EventKind::Bond, &[person], with_him);
+            if over_it {
+                let mind = &mut campaign(&mut world).psyche.minds[person];
+                mind.memories[0].blame = Blame::Person(brother);
+            }
+            let over = Over {
+                memory: Some(usize::from(!over_it)),
+                event: if over_it { death } else { quarrel },
+                other: (crisis == Reconciliation).then_some(brother),
+                mourned: None,
+            };
+            with(&mut world, |campaign, world| {
+                campaign.go_through(world, person, crisis, &over)
+            });
+            let long = griefs(&world, person)[0].is_long();
+            assert_eq!(long, !over_it, "{crisis:?} {ended}");
+            let page = lines(&world, person);
+            let line = page
+                .iter()
+                .find(|line| line.starts_with("Duelo: "))
+                .unwrap();
+            assert_eq!(line.contains("Va saliendo"), over_it, "{line}");
+        }
+    }
+}
+
+/// Of two deaths, the one they leave behind, and the other goes on.
+#[test]
+fn each_death_is_left_behind_by_itself() {
+    let mut world = island(1_100);
+    let (person, ..) = long_mourning(&mut world);
+    let loss = (Feeling::Grief, 100, Blame::Nobody, Role::Friend);
+    let other = burden(&mut world, person, EventKind::Death, &[person], loss);
+    let mind_ = &mut campaign(&mut world).psyche.minds[person];
+    let mut second = mind_.griefs[0];
+    second.event = other;
+    mind_.griefs.push(second);
+    let over = Over {
+        memory: Some(1),
+        event: other,
+        ..NOBODY
+    };
+    with(&mut world, |campaign, world| {
+        campaign.go_through(world, person, Crisis::SecondWind, &over)
+    });
+    let long: Vec<bool> = griefs(&world, person)
+        .iter()
+        .map(|of| of.is_long())
+        .collect();
+    assert_eq!(long, [true, false]);
+}
+
+/// Somebody stays with them over the loss that brought them there; one of these months goes on.
+#[test]
+fn company_lifts_nothing_within_the_year() {
+    let year = DAYS_PER_YEAR;
+    for (days, long) in [(year - 1, true), (year, false)] {
+        let mut world = island(1_100);
+        let (person, _) = at_the_edge(&mut world);
+        let friend = neighbours(&world, 0, 9)[8];
+        aged(&mut world, friend, 30);
+        campaign(&mut world).lives[person].opinions = vec![(friend, 80)];
+        campaign(&mut world).lives[friend].opinions = vec![(person, 80)];
+        let today = campaign(&mut world).day;
+        let mind_ = &mut campaign(&mut world).psyche.minds[person];
+        let mut second = mind_.griefs[0];
+        (second.day, second.extreme) = (today - days, None);
+        mind_.griefs.push(second);
+        super::stress::carry(&mut world, person, 1_000);
+        with(&mut world, |campaign, world| {
+            campaign.worst_days(world, person)
+        });
+        assert_eq!(world.campaign().unwrap().mourning_totals().stayed, 1);
+        assert!(!griefs(&world, person)[0].is_long());
+        assert_eq!(griefs(&world, person)[1].is_long(), long, "{days}");
+    }
+}
+
+/// Another loss does deepen it, though it comes as anger: when that cools, there is grief under it.
+#[test]
+fn another_loss_deepens_what_an_extreme_holds() {
+    for (cause, feeling) in [
+        (DeathCause::OldAge, Feeling::Grief),
+        (DeathCause::Hunger, Feeling::Anger),
+    ] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 9);
+        let (friend, ruler) = (people[3], people[4]);
+        seat(&mut world, 0, ruler);
+        let (person, _, death) = long_mourning(&mut world);
+        plain(&mut world, person);
+        make(&mut world, person, Disposition::Trust, 0);
+        make(&mut world, person, Disposition::Resilience, 60);
+        weeks(&mut world, person, 20);
+        let begun = feels(&world, person, Feeling::Grief);
+        let grief = &mut campaign(&mut world).psyche.minds[person].griefs[0];
+        (grief.extreme, grief.most) = (Some((Extreme::Toil, death)), begun);
+        campaign(&mut world).lives[person]
+            .opinions
+            .insert(0, (friend, 100));
+        let behind = (cause == DeathCause::Hunger)
+            .then(|| tell(&mut world, EventKind::Hunger, 0, &[friend]));
+        dies(&mut world, friend, cause, behind);
+        day_ends(&mut world);
+        assert_eq!(griefs(&world, person)[1].feeling, feeling);
+        campaign(&mut world).psyche.minds[person].griefs[1].course = Course::Long;
+        let most = griefs(&world, person)[0].most;
+        assert!(most > begun + 20, "{feeling:?} {most} {begun}");
+        let mut deepest = 0;
+        for _ in 0..30 {
+            weeks(&mut world, person, 1);
+            deepest = deepest.max(feels(&world, person, Feeling::Grief));
+        }
+        assert!(
+            (begun + 20..=most).contains(&deepest),
+            "{feeling:?} {deepest}"
+        );
+    }
 }
