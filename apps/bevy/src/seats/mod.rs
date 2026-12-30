@@ -7,15 +7,12 @@
 //! and the camera sits before it beside the panel. A new scene is one more function that returns
 //! a `Set`: nothing here has to change for it.
 //! Only the presentation is here: the stage reads the world and never writes it.
-use std::sync::Arc;
-
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use bevy::window::PrimaryWindow;
 use strata_panels::{ending, goods, lineage, stories, Action, Kind, View};
 use strata_sim::demo_world::World as Isle;
-use strata_sim::routine::{town_day, TownDay};
 use strata_sim::stories::{sift, Story};
 
 use crate::camera::{self, Orbit, FIELD_OF_VIEW};
@@ -38,8 +35,6 @@ pub mod company;
 pub mod farewell;
 pub mod furniture;
 pub mod ground;
-pub mod hour;
-pub mod library;
 pub mod life;
 pub mod line;
 pub mod pantry;
@@ -125,11 +120,6 @@ pub struct Stage {
     set: Option<Set>,
     caption: String,
     season: Option<Season>,
-    /// The hour of the sky, by the minute, and whether the day is being lived hour by hour.
-    minute: u16,
-    living: bool,
-    /// The plan of a town's day, kept while it serves.
-    day_plan: Option<(u32, usize, Arc<TownDay>)>,
     /// A scene to show whatever the life is doing, for captures (`--escena`).
     pub only: Option<Act>,
     /// The stories of the panel and the day they were looked for: it is a long search.
@@ -432,7 +422,6 @@ fn clicks(
 }
 
 /// Works out which scene is on and what is in it. A scene is read again each day.
-#[allow(clippy::too_many_arguments)]
 fn direct(
     mut stage: ResMut<Stage>,
     sim: Res<Sim>,
@@ -440,21 +429,14 @@ fn direct(
     panels: Res<Panels>,
     pointed: Res<Pointed>,
     time: Res<Time<Real>>,
-    sky: Option<Res<crate::sky::SkyClock>>,
-    clock: Option<Res<crate::sim::SimClock>>,
-    folk: Option<Res<crate::people::Folk>>,
     mut library: ResMut<Library>,
 ) {
-    // The minute by the sky, in steps of a few, as the hour of the island goes.
-    stage.minute = sky.map_or(600, |sky| (sky.hour.clamp(0.0, 23.99) * 12.0) as u16 * 5);
-    stage.living = clock.is_some_and(|clock| clock.living());
     let isle = match stage.billed {
         Some(_) => cover.world(&sim),
         None => sim.world(),
     };
     match stage.who.filter(|_| stage.open) {
         Some(Seat::Life(who)) => {
-            plan_the_day(&mut stage, isle, folk.as_deref(), who);
             direct_life(
                 &mut stage,
                 isle,
@@ -642,40 +624,16 @@ fn direct_rule(stage: &mut Stage, isle: &Isle, town: usize, passed: f32, library
     let Act::Rule(scene) = on else {
         return;
     };
-    // The library is another place each hour.
-    let hourly = (scene == rule::Scene::Library).then_some((stage.minute / 60) as u8);
-    let key = Some((day, on, hourly));
+    let key = Some((day, on, None));
     if stage.seen == key {
         return;
     }
-    let Some(mut reign) = reign.or_else(|| Reign::of(isle, town)) else {
+    let Some(reign) = reign.or_else(|| Reign::of(isle, town)) else {
         return;
     };
-    reign.minute = stage.minute;
     let set = rule::set(&reign, scene);
     let caption = rule::caption(&reign, scene);
     put_on(stage, key, set, caption, reign.host.season, library);
-}
-
-/// The plan of the followed person's day: the island's own when their town lives it by the hour,
-/// so that the stage and the map agree, or else one made here.
-fn plan_the_day(stage: &mut Stage, isle: &Isle, folk: Option<&crate::people::Folk>, who: usize) {
-    let (Some(campaign), Some(person)) = (isle.campaign(), isle.try_person(who)) else {
-        return;
-    };
-    let (day, town) = (campaign.day(), person.town);
-    if stage
-        .day_plan
-        .as_ref()
-        .is_some_and(|(on, at, _)| (*on, *at) == (day, town))
-    {
-        return;
-    }
-    let lived = folk
-        .and_then(|folk| folk.lived.get(&town))
-        .filter(|lived| lived.plan.day == day);
-    let plan = lived.map_or_else(|| town_day(isle, town), |lived| lived.plan.clone());
-    stage.day_plan = Some((day, town, Arc::new(plan)));
 }
 
 fn direct_life(
@@ -699,18 +657,6 @@ fn direct_life(
         return;
     }
     let mut reel: Vec<Act> = life::reel(&seen).into_iter().map(Act::Life).collect();
-    // Where they are at this very minute; while the day is lived, that is what is watched.
-    let now_of = stage
-        .day_plan
-        .clone()
-        .filter(|(_, _, plan)| plan.of(who).is_some() && seen.life.death.is_none());
-    if now_of.is_some() {
-        reel.insert(0, Act::Hour);
-        if stage.living && !stage.held && stage.on != Some(Act::Hour) {
-            stage.on = Some(Act::Hour);
-            stage.since = 0.0;
-        }
-    }
     // What the player is about to choose is shown before they do.
     let draft = view.and_then(|view| view.draft.activity);
     let tried = draft
@@ -731,20 +677,6 @@ fn direct_life(
     let Some(on) = stage.on else {
         return;
     };
-    if let (Act::Hour, Some((_, _, plan))) = (on, &now_of) {
-        // Read again when the minute does.
-        let key = Some((
-            seen.campaign.day(),
-            on,
-            Some((stage.minute / 5 % 256) as u8),
-        ));
-        if stage.seen != key {
-            let set = hour::set(&seen, plan, stage.minute);
-            let caption = hour::caption(isle, who, plan, stage.minute);
-            put_on(stage, key, set, caption, seen.season, library);
-        }
-        return;
-    }
     let Act::Life(scene) = on else {
         return;
     };

@@ -57,7 +57,6 @@ mod mint;
 mod moments;
 mod necessity;
 mod offices;
-mod onlooker;
 mod people;
 mod politics;
 mod polity;
@@ -149,14 +148,13 @@ pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
 };
-pub use onlooker::{Left, PlaySeen, TaleSeen, WeekSeen};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
-    Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
-    MindPart, MindView, Told,
+    Again, Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine,
+    Mind, MindPart, MindView, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
@@ -671,8 +669,6 @@ pub struct Campaign {
     town_parent: [Option<usize>; MAX_TOWNS],
     /// Houses, disaster dead and herds as an onlooker sees them (`scene.rs`); no rule reads it.
     scene: scene::Scene,
-    /// What the game chose and forgot the same day (`onlooker.rs`); no rule reads it.
-    onlooker: onlooker::Onlooker,
     levied: [u64; MAX_TOWNS],
     /// Levies paid after a question (`moments/levy.rs`), felt with next month's.
     late_levy: [u64; MAX_TOWNS],
@@ -958,7 +954,6 @@ impl Campaign {
             town_island: shipping::founding_islands(),
             town_parent: [None; MAX_TOWNS],
             scene: scene::Scene::default(),
-            onlooker: onlooker::Onlooker::default(),
             levied: [0; MAX_TOWNS],
             late_levy: [0; MAX_TOWNS],
             relief: [0; MAX_TOWNS],

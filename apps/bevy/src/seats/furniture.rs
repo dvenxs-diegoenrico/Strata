@@ -7,7 +7,6 @@ mod bakehouse;
 mod coin;
 mod hearth;
 mod home;
-mod library;
 mod realm;
 mod rites;
 mod rule;
@@ -19,7 +18,6 @@ use coin::{bank_front, bench, counter, deeds, tallies, vault};
 pub use coin::{DEEDS, TALLIES};
 use hearth::{hanging, hearth};
 use home::{bed, chest, cradle, rug, shelf};
-use library::{door, reading_table};
 use realm::{books, lore, map, peak, tide};
 use rites::{altar, arch, candle, toys, vase};
 use rule::{laws, sacks, throne};
@@ -122,12 +120,6 @@ pub enum Thing {
     Vault(u8),
     /// The bank from the street, shut with boards or open.
     BankFront(bool),
-    /// A way in from inside: open, or barred and locked.
-    Door(bool),
-    /// A long table with what is being read on it.
-    ReadingTable,
-    /// A market stall, as full as that and in that household's color.
-    Stall(crate::kit::stalls::Level, &'static str),
 }
 
 /// How high tables and beds are.
@@ -207,7 +199,6 @@ impl Thing {
                 | Thing::HandMill(true)
                 | Thing::Millstones(true)
                 | Thing::Trough
-                | Thing::ReadingTable
                 | Thing::Boiler(true)
                 | Thing::Tub(true)
                 | Thing::Brazier
@@ -232,12 +223,6 @@ impl Thing {
             Thing::Table(food) => table(b, &make, food, true),
             Thing::Gruel(food) => table(b, &make, food, false),
             Thing::Oven(lit) => oven(b, &make, lit, RISING),
-            Thing::Door(locked) => door(b, &make, locked),
-            Thing::ReadingTable => reading_table(b, &make),
-            Thing::Stall(level, dye) => {
-                use crate::kit::stalls::{stall, Ware};
-                stall(b, make.look, Ware::Grain, level, dye);
-            }
             Thing::OvenRising(part) => oven(b, &make, false, part.min(RISING - 1)),
             Thing::HandMill(works) => hand_mill(b, &make, works),
             Thing::Millstones(works) => millstones(b, &make, works),

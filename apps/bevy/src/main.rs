@@ -25,8 +25,6 @@
 //! `mente:dilema`.
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
 //! `alzamiento`, or a family moving house is half way (`mudanza`), and turns the view there; `--luego` then lives some days more.
-//! `--hora H` holds the sky at that hour, and people are seen at it too. `--vivir si` puts the clock on the
-//! slow day («Vivir el día») and leaves it at that hour of the day it is: no day goes by while the picture is taken.
 //! It exits with code 3 when the frame comes out nearly blank, which is how a shader that failed
 //! to compile shows up (the CI runs it on Linux with a software GPU).
 use std::path::PathBuf;
@@ -48,7 +46,6 @@ use strata_bevy::lab::{Bench, Islands, LabPlugin};
 use strata_bevy::life::LifePlugin;
 use strata_bevy::look::LookPlugin;
 use strata_bevy::names::NamesPlugin;
-use strata_bevy::openings;
 use strata_bevy::panels::Panels;
 use strata_bevy::relief;
 use strata_bevy::seats::{self, SeatsPlugin};
@@ -134,8 +131,6 @@ struct Capture {
     hd: bool,
     /// Hour the sky is held at (`--hora`).
     hour: f32,
-    /// The clock on the slow day, stopped at that hour (`--vivir si`).
-    living: bool,
     /// Materials without the pass, as the catalog is shown (`--hd no` drops them too).
     finishes: bool,
     /// Show a group of the model kit on a plate instead of the island (`--catalogo`).
@@ -149,8 +144,6 @@ struct Capture {
     crisis: bool,
     /// Show every working building in every town, to see the models in place (`--oficios si`).
     trades: bool,
-    /// Every keeper's door open or shut, and whether it is dusk (`--puertas`).
-    doors: Option<(bool, bool)>,
     /// Start loading the saved game, to show the sheet of a load under way.
     load: bool,
     /// Show this scene of the followed life with `--panel vida`, or of the family with
@@ -255,11 +248,6 @@ fn main() -> AppExit {
         if capture.trades {
             app.insert_resource(yard::Preview(Some(Yard::FULL)));
         }
-        if let Some((open, dusk)) = capture.doors {
-            app.insert_resource(openings::Forced)
-                .insert_resource(openings::Doors::all(open))
-                .insert_resource(openings::Dusk(dusk));
-        }
         if let Some(view) = capture.catalog {
             app.add_plugins(CatalogPlugin(view));
         }
@@ -268,28 +256,13 @@ fn main() -> AppExit {
             finishes: capture.finishes,
             ..default()
         })
-        .insert_resource(strata_bevy::sky::SkyClock::held_at(held_hour(&capture)))
+        .insert_resource(strata_bevy::sky::SkyClock::held_at(capture.hour))
         .insert_resource(capture)
         .add_systems(Update, capture_frame);
     } else {
         app.add_plugins((SoundPlugin, SpeakersPlugin));
     }
     app.run()
-}
-
-/// The last hour a capture of the slow day is held at: a frame short of the midnight that would live
-/// the next day.
-const LAST_HOUR: f32 = 23.9;
-
-/// The hour a capture's sky is held at. On the slow day it is the game's hour too, and stays inside
-/// the day.
-fn held_hour(capture: &Capture) -> f32 {
-    let hour = capture.hour.rem_euclid(24.0);
-    if capture.living {
-        hour.min(LAST_HOUR)
-    } else {
-        hour
-    }
 }
 
 /// Frames between two drawings of a saved animation: time for the plate to be drawn again.
@@ -343,7 +316,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     colors: None,
                     hd: true,
                     hour: 10.0,
-                    living: false,
                     finishes: true,
                     catalog: None,
                     animate: 0,
@@ -351,7 +323,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     focus: None,
                     crisis: false,
                     trades: false,
-                    doors: None,
                     load: false,
                     scene: None,
                     lab: None,
@@ -385,7 +356,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     }
                     "guia" => Kind::Guide,
                     "vida" => Kind::Life,
-                    "dia" => Kind::Day,
                     "cuna" => {
                         target.cradles = true;
                         Kind::Life
@@ -503,16 +473,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .ok_or("--era espera de 1 (Orígenes) a 7 (Horizonte): el aspecto de esa era")?;
                 strata_bevy::scenery::preview_look(look - 1);
             }
-            // Every keeper's door open, shut, or open with the lamps of dusk.
-            "--puertas" => {
-                let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.doors = Some(match value.as_str() {
-                    "abiertas" => (true, false),
-                    "tarde" => (true, true),
-                    "cerradas" => (false, false),
-                    _ => return Err("--puertas espera abiertas, cerradas o tarde"),
-                });
-            }
             "--crisis" | "--oficios" | "--cargar" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let on = match value.as_str() {
@@ -566,14 +526,6 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     _ => return Err("--duenos espera si o no"),
                 };
             }
-            "--vivir" => {
-                let target = capture.as_mut().ok_or("usa --captura antes")?;
-                target.living = match value.as_str() {
-                    "si" => true,
-                    "no" => false,
-                    _ => return Err("--vivir espera si o no"),
-                };
-            }
             "--fueros" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 target.charters = match value.as_str() {
@@ -610,7 +562,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--vivir si] [--puertas abiertas|cerradas|tarde] [--mirar G] [--rumbo G] [--semilla N]",
+                    "opciones: [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G] [--semilla N]",
                 )
             }
         }
@@ -682,10 +634,6 @@ fn capture_frame(
     }
     if capture.days > 0 {
         sim.skip_days(std::mem::take(&mut capture.days));
-    }
-    // The sky is held at the capture's hour and the clock takes it from there: no midnight comes.
-    if std::mem::take(&mut capture.living) {
-        clock.set_speed(strata_bevy::sim::LIVING);
     }
     // A few frames on, when everything has been drawn once, the rest of the days go by.
     if *frame == FOUND_FRAME + 4 && capture.then > 0 {
@@ -842,9 +790,6 @@ fn capture_frame(
         panels.toggle(kind, capture.town.unwrap_or(0));
         if let Some(view) = panels.view.as_mut() {
             view.open = site;
-            if kind == Kind::Day {
-                view.open = strata_bevy::sim::first_adult(sim.world());
-            }
             view.rule = capture.hands.then(Default::default);
             view.draft.cradles = capture.cradles;
             view.goods = capture.goods;

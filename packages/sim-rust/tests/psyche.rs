@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use strata_sim::campaign::{CampaignOptions, Difficulty, Disposition, EventKind, Feeling};
+use strata_sim::campaign::{CampaignOptions, Crisis, Difficulty, Disposition, EventKind, Feeling};
 use strata_sim::demo_world::{World, LONG_END_MONTH};
 use strata_sim::hash::Hasher;
 use strata_sim::replay::{self, Fidelity, PSYCHE_LEVEL};
@@ -34,9 +34,9 @@ const DRIVE: u32 = 1 << 9;
 const ERA_STEPS: u32 = 1 << 10;
 const TEMPER: u32 = 1 << 13;
 const PROVISION: u32 = 1 << 11;
+const REMEMBRANCE: u32 = 1 << 20;
 /// What every new game carries in that word.
 const GAME: u32 = NECESSITY
-    | REMEMBRANCE
     | HOLDINGS
     | POSTS
     | HANDS
@@ -54,7 +54,8 @@ const GAME: u32 = NECESSITY
     | DEALS
     | LANDLORDS
     | SURVIVAL
-    | REFUGE;
+    | REFUGE
+    | REMEMBRANCE;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const LORE: u32 = 1 << 15;
@@ -62,7 +63,6 @@ const DEALS: u32 = 1 << 16;
 const LANDLORDS: u32 = 1 << 17;
 const SURVIVAL: u32 = 1 << 18;
 const REFUGE: u32 = 1 << 19;
-const REMEMBRANCE: u32 = 1 << 20;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -194,7 +194,7 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // From 21 on nobody has asked for a bit.
+    // From 18 on nobody has asked for a bit.
     for bit in 21..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
@@ -202,7 +202,7 @@ fn a_bad_second_word_or_level_is_refused() {
     // The first word promises a second one that says nothing: no game writes that.
     let empty = with_word(&bytes, OPTIONAL, 0);
     assert_eq!(replay::restore(&empty).err(), Some(OTHER_VERSION));
-    for level in [0, 2, u32::MAX] {
+    for level in [0, 1, PSYCHE_LEVEL + 1, u32::MAX] {
         let forged = with_word(&bytes, OPTIONAL + 4, level);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_LEVEL), "{level}");
     }
@@ -379,7 +379,8 @@ fn the_layer_changes_the_island() {
 
 #[test]
 fn every_feeling_event_has_a_cause() {
-    let world = game(42, 40, ON);
+    // Long enough for stories of collapses to end.
+    let world = game(42, 60, ON);
     let campaign = world.campaign().unwrap();
     let told = campaign
         .events()
@@ -393,10 +394,18 @@ fn every_feeling_event_has_a_cause() {
         assert_eq!(event.actors.len(), 1);
     }
     // A crisis comes from something they remember, perhaps from long ago, that moved them.
+    let mut seen = [false; Crisis::ALL.len()];
     for event in &crises {
         let cause = campaign.event(event.cause.expect("a cause")).unwrap();
         assert!(cause.id < event.id && cause.kind != EventKind::Feeling);
-        assert!(matches!(event.actors.len(), 1 | 2));
+        let kind = campaign.crisis_told(&world, event.id).expect("a crisis");
+        let with = matches!(kind, Crisis::Vow | Crisis::Reconciliation);
+        assert_eq!(event.actors.len(), 1 + usize::from(with), "{kind:?}");
+        seen[kind as usize] = true;
+    }
+    use Crisis::{Acceptance, Collapse, GivingUp, Hardening, TurnToGod, Vow};
+    for kind in [Collapse, TurnToGod, Vow, GivingUp, Acceptance, Hardening] {
+        assert!(seen[kind as usize], "{kind:?}");
     }
     for (id, _) in world.people() {
         if let Some((_, event)) = campaign.mind(id).unwrap().crisis {

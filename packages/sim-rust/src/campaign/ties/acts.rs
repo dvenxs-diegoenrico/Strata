@@ -113,11 +113,6 @@ impl Campaign {
         lasts.map(|&(_, death)| death)
     }
 
-    /// The same, for the onlooker.
-    pub(in super::super) fn mourned(&self, id: usize) -> Option<usize> {
-        self.grief(id)
-    }
-
     pub(in super::super) fn mourns(&self, id: usize) -> bool {
         self.grief(id).is_some()
     }

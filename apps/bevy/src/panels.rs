@@ -79,9 +79,7 @@ impl Panels {
 
     /// Whether the open panel sits at the side, leaving the island free to look at and click.
     pub fn docked(&self) -> bool {
-        let beside = |view: &View| {
-            crate::plan::picks_tiles(view) || matches!(view.kind, Kind::Holding | Kind::Day)
-        };
+        let beside = |view: &View| crate::plan::picks_tiles(view) || view.kind == Kind::Holding;
         self.staged || self.view.as_ref().is_some_and(beside)
     }
 

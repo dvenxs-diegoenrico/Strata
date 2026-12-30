@@ -1314,7 +1314,6 @@ pub(crate) fn flank(b: &mut Builder, x: f32, z: [f32; 2], y: [f32; 2], facing: f
 pub(crate) fn door(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32, color: Color) {
     let [x, y] = at;
     let (w, h) = (size[0] / 2.0, size[1]);
-    b.doorway(x, y, size[0], size[1], z);
     let (frame, seam, handle) = (b.tint(color), b.shade(color), b.color("brass"));
     let rim = (size[0] * 0.12).clamp(0.003, 0.008);
     front(b, [x - w - rim, x + w + rim], [y, y + h + rim], z, frame);
@@ -1350,7 +1349,6 @@ pub(crate) fn window(b: &mut Builder, at: [f32; 2], size: [f32; 2], z: f32) {
         b.color("wood_mid"),
     );
     let ([x, y], w, h, rim) = (at, size[0] / 2.0, size[1], 0.005);
-    b.opening(x, y, size[0], size[1], z);
     front(
         b,
         [x - w - rim, x + w + rim],
@@ -2060,7 +2058,6 @@ fn frame(b: &mut Builder) {
 /// A pane of glass on a front wall with a pale frame: the cheap window of a house with many.
 pub(crate) fn pane(b: &mut Builder, x: f32, y: f32, size: [f32; 2], z: f32) {
     let (frame, glass) = (b.color("bone"), b.color("window_glass"));
-    b.opening(x, y, size[0], size[1], z);
     front(
         b,
         [x - size[0] / 2.0 - 0.003, x + size[0] / 2.0 + 0.003],

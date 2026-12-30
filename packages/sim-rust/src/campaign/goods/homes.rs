@@ -240,11 +240,6 @@ impl Campaign {
         })
     }
 
-    /// The same, for the onlooker.
-    pub(in super::super) fn home_baker(&self, world: &World, home: usize) -> Option<usize> {
-        self.baker(world, home)
-    }
-
     /// Notes what an average worker of each town was paid today.
     pub(in super::super) fn note_day_wages(
         &mut self,

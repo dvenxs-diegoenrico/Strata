@@ -160,7 +160,6 @@ pub(super) fn module(b: &mut Builder, at: Point, size: Point, window: bool) {
 pub(super) fn slide_door(b: &mut Builder, x: f32, y: f32, z: f32, size: [f32; 2]) {
     let [_, trim, dark, light] = shell(b);
     let half = size[0] / 2.0;
-    b.doorway(x, y, size[0], size[1], z);
     front(
         b,
         [x - half - 0.004, x + half + 0.004],

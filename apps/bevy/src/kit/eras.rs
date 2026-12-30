@@ -12,7 +12,7 @@ use super::{set, Builder, Model};
 use std::f32::consts::TAU;
 
 /// The buildings that change with the era, by the id of their first form.
-pub const CHANGING: [&str; 8] = [
+pub const CHANGING: [&str; 7] = [
     "building_civic",
     "building_market",
     "building_workshop",
@@ -20,7 +20,6 @@ pub const CHANGING: [&str; 8] = [
     "building_mill",
     "building_watchtower",
     "building_school",
-    "building_library",
 ];
 
 /// The building named `era<look>_<name>`, or the building itself in the agrarian look and when it

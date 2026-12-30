@@ -244,15 +244,7 @@ impl Journeys {
 
 /// The moment of the island in days, with the hours gone since its last day.
 pub fn moment(day: u32, clock: Option<&SimClock>) -> f32 {
-    day as f32
-        + clock.map_or(0.0, |clock| {
-            if clock.living() {
-                // A day lived by the hour: the hour says how far into it the island is.
-                (clock.hour / 24.0).clamp(0.0, 1.0)
-            } else {
-                clock.remainder.clamp(0.0, 1.0)
-            }
-        })
+    day as f32 + clock.map_or(0.0, |clock| clock.remainder.clamp(0.0, 1.0))
 }
 
 /// Reads the chronicle once a day for who has left.

@@ -217,7 +217,7 @@ pub struct Click {
 
 impl Click {
     /// One frame of the pointer, `at` where it is over the island. Returns where a click ended.
-    pub(crate) fn follow(
+    fn follow(
         &mut self,
         buttons: &ButtonInput<MouseButton>,
         fingers: usize,
