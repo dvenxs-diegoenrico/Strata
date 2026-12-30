@@ -41,13 +41,25 @@ fn nothing_changes_before_there_is_something_to_keep() {
     let mut with = game(1, 0, ON);
     let mut without = game(1, 0, OFF);
     let kept = |world: &World| world.campaign().unwrap().remembrance_totals().kept;
+    let mut month = 0;
     for _ in 0..40 * DAYS {
         with.advance_day();
         if kept(&with) > 0 {
             break;
         }
         without.advance_day();
-        assert_eq!(with.population(), without.population());
+        let events = |world: &World| {
+            world
+                .campaign()
+                .unwrap()
+                .events()
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        if with.month() != month {
+            month = with.month();
+            assert_eq!(events(&with), events(&without));
+        }
     }
     assert!(kept(&with) > 0, "forty years with nothing to remember");
     let told = |world: &World| {
@@ -82,6 +94,16 @@ fn saved_on_the_eve_it_goes_on_the_same() {
     assert!(one.remembrance_totals().kept > 0);
     assert_eq!(one.remembrance_totals(), other.remembrance_totals());
     for id in (0..world.town_count()).flat_map(|town| world.residents(town)) {
-        assert_eq!(one.holds_of(id), other.holds_of(id));
+        assert!(one.holds_of(id).eq(other.holds_of(id)));
     }
+}
+
+/// The coin of the island is the same after a generation of days kept.
+#[test]
+fn it_keeps_the_coin_of_the_island() {
+    let start = game(1, 0, ON).campaign().unwrap().total_coins();
+    let world = game(1, 12 * DAYS, ON);
+    let campaign = world.campaign().unwrap();
+    assert!(campaign.remembrance_totals().kept > 0);
+    assert_eq!(campaign.total_coins(), start);
 }

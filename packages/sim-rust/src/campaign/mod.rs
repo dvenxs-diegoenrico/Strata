@@ -108,7 +108,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use provision::{Policy, ProvisionTotals, TownDebt};
-pub use remembrance::{Calamity, DayPart, Held, KeptDay, Remembering, RemembranceTotals};
+pub use remembrance::{Calamity, DayPart, Held, Keeping, KeptDay, Remembering, RemembranceTotals};
 pub use ties::{Acquaintance, Act};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};

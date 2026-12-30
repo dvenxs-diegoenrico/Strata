@@ -39,8 +39,8 @@ dead reach both a floor and a share of the town. The day is that of the worst we
 three kept, a new one enters only by weighing more than the lightest.
 
 **Who holds it.** Everybody of five or more in town when it closed lived it: strongly if they lost a partner, parent, child, sibling or
-housemate; less if not. On the day, each child of 6 to 15 hears it from whoever holds it most firmly at home, and keeps who told them.
-What was lived does not fade; what was told fades a little each year. Whoever moves away keeps it, but no longer counts for the town.
+housemate; less if not. On the day, each child of 5 to 15 who has never heard it hears it from whoever holds it most firmly at home, and keeps who told them.
+What was lived does not fade; what was told fades a little each year, and once let go it is not told again. Whoever moves away keeps it, but no longer counts for the town.
 
 **What happens on the day.** Those who hold it firmly gather. It feeds their need for company, and those who lost somebody to the same thing
 grow a little closer, up to a limit (as at a funeral). One event a year per day kept, led by whoever holds it most firmly.
@@ -51,8 +51,9 @@ and the telling says so. When too few hold it, nobody comes and it is over; the 
 **What the player sees.** «Memoria» on the town page: the next day kept, why, what it has become, how many remember and how many of them
 lived it. The chronicle tells the first one, the turn into a feast and the end; every tenth in between.
 
-**What others can ask** (read-only, for the "live the day" planner): `special_day(town)` for today, `days_kept(town)` for all, and
-`part_in(person, day)`: mourns, attends, hears it for the first time, or none.
+**What others can ask** (read-only, for the "live the day" planner): `special_day(town)`, how today's was kept: who came and in what
+part (mourns, attends, hears it for the first time), who told it, and whether it turned into a feast or was the last; `days_kept(town)`,
+`next_kept(town)`; and `will_keep(world, day)`, the same answer ahead of time.
 
 ## Measured before it goes on
 

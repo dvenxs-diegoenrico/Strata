@@ -1145,7 +1145,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// Who works where in each town and who is at the head of it, with the ability no panel shows.
 /// The days each town keeps and who still remembers them.
 fn print_days_kept(world: &World, campaign: &strata_sim::campaign::Campaign) {
     let totals = campaign.remembrance_totals();
@@ -1159,7 +1158,7 @@ fn print_days_kept(world: &World, campaign: &strata_sim::campaign::Campaign) {
         for day in campaign.days_kept(town) {
             let count = campaign.who_remember(world, day);
             println!(
-                "  {name} · {}{} · {} muertos, {} plazas · {} veces · lo recuerdan {} de {}, {} lo vivieron",
+                "  {name} · {}{} · muertos {}, plazas {} · veces {} · lo recuerdan {} de {}, {} lo vivieron",
                 day.title(),
                 if day.feast { " (fiesta)" } else { "" },
                 day.dead,
@@ -1173,6 +1172,7 @@ fn print_days_kept(world: &World, campaign: &strata_sim::campaign::Campaign) {
     }
 }
 
+/// Who works where in each town and who is at the head of it, with the ability no panel shows.
 fn print_hands(world: &World, campaign: &strata_sim::campaign::Campaign) {
     use strata_sim::campaign::Post;
     println!("Brazos (‰ en campo, mar, monte, obras y guardia · tierra ‰):");

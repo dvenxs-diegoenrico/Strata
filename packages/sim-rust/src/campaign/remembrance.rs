@@ -10,6 +10,7 @@ mod toll;
 mod view;
 
 use super::*;
+pub use day::Keeping;
 use rules::rules;
 pub use view::{DayPart, Remembering};
 
@@ -30,6 +31,11 @@ impl Calamity {
     /// «el hambre», «la guerra»...
     pub fn name(self) -> &'static str {
         &rules().kinds[self as usize].name
+    }
+
+    /// «lo» or «la».
+    pub fn pronoun(self) -> &'static str {
+        &rules().kinds[self as usize].pronoun
     }
 
     pub fn short(self) -> &'static str {
@@ -131,6 +137,10 @@ pub(super) struct Remembrance {
     days: Vec<KeptDay>,
     /// By person.
     held: BTreeMap<usize, Vec<Held>>,
+    /// How the days that fell today were kept.
+    today: Vec<Keeping>,
+    /// The events of days kept as every year, in ascending id: they are not news.
+    routine: Vec<usize>,
     totals: RemembranceTotals,
 }
 

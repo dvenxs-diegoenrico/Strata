@@ -42,6 +42,7 @@ pub(super) struct Told {
     pub percent: u32,
     pub fade: u8,
     pub least: u8,
+    pub until_age: u32,
 }
 
 #[derive(Deserialize)]
@@ -52,6 +53,7 @@ pub(super) struct Day {
     pub bond: i8,
     pub bond_to: i8,
     pub mates: usize,
+    pub told_every: u32,
 }
 
 #[derive(Deserialize)]
@@ -71,6 +73,8 @@ pub(super) struct Ends {
 pub(super) struct Kind {
     pub name: String,
     pub short: String,
+    /// «lo» or «la», as in «quedan 3 que la vivieron».
+    pub pronoun: String,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -81,6 +85,7 @@ pub(super) fn rules() -> &'static Rules {
         assert_eq!(rules.kinds.len(), Calamity::COUNT);
         assert!(rules.most > 0 && rules.holds.most_held > 0 && rules.told.percent <= 100);
         assert!(rules.told.least > 0 && rules.day.firm >= rules.told.least);
+        assert!(rules.day.told_every > 0);
         rules
     })
 }

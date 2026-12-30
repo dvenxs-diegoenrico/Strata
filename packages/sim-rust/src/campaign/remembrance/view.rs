@@ -1,13 +1,13 @@
 //! What can be asked about the days a town keeps. Read only.
 use super::*;
 
-/// What somebody does on a day their town keeps.
+/// What somebody does on a day their town keeps. Whoever has a part in it comes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DayPart {
     /// They lost somebody to it.
     Mourns,
     Attends,
-    /// They have not heard it yet and will at home.
+    /// They hear it for the first time, at home, and go along.
     Hears,
 }
 
@@ -51,10 +51,17 @@ impl Campaign {
         days.filter(move |day| day.town == town)
     }
 
-    /// The day the town keeps today; the heaviest, if there are two.
-    pub fn special_day(&self, town: usize) -> Option<&KeptDay> {
-        let today = self.days_kept(town).filter(|day| day.falls_on(self.day));
-        today.max_by_key(|day| day.weight())
+    /// How the town has kept today one of its days, the heaviest if two fell together. It is there from the
+    /// start of the day the player sees to its end.
+    pub fn special_day(&self, town: usize) -> Option<&Keeping> {
+        let today = self.remembrance.today.iter();
+        let today = today.filter(|kept| kept.day.town == town);
+        today.max_by_key(|kept| kept.day.weight())
+    }
+
+    /// Whether an event is of a day kept as every year, which is no news.
+    pub fn is_routine(&self, event: usize) -> bool {
+        self.remembrance.routine.binary_search(&event).is_ok()
     }
 
     /// The next one to come, and how many days there are to it.
@@ -64,30 +71,10 @@ impl Campaign {
         days.min_by_key(|(_, to)| *to)
     }
 
-    /// What somebody holds of the days of a town, living or told.
-    pub fn holds_of(&self, person: usize) -> &[Held] {
-        let held = self.remembrance.held.get(&person);
-        held.map_or(&[], Vec::as_slice)
-    }
-
-    /// What a resident does on that day; `None` for whoever has nothing to do with it.
-    pub fn part_in(&self, world: &World, person: usize, day: &KeptDay) -> Option<DayPart> {
-        let one = world.try_person(person)?;
-        let old = one.age(world.month) >= rules().holds.from_age;
-        if one.died.is_some() || one.town != day.town || !old {
-            return None;
-        }
-        match self.held_of(person, day.event) {
-            Some(held) if held.loss && !day.feast => Some(DayPart::Mourns),
-            Some(held) if held.strength >= rules().day.firm => Some(DayPart::Attends),
-            _ if day.feast => Some(DayPart::Attends),
-            Some(_) => None,
-            None => {
-                let home = &self.homes[self.lives[person].household].members;
-                let told = home.iter().any(|&id| self.held_of(id, day.event).is_some());
-                told.then_some(DayPart::Hears)
-            }
-        }
+    /// What somebody holds of the days of a town, lived or told.
+    pub fn holds_of(&self, person: usize) -> impl Iterator<Item = &Held> {
+        let held = self.remembrance.held.get(&person).into_iter().flatten();
+        held.filter(|held| held.strength >= rules().told.least)
     }
 
     pub fn who_remember(&self, world: &World, day: &KeptDay) -> Remembering {

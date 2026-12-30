@@ -1,9 +1,39 @@
 //! The day itself: it is told at home, those who hold it come, and what it has become is settled.
+//! What will happen is worked out first (`will_keep`), without touching anything, so that whoever asks
+//! the evening before is told what the town then does.
 use super::*;
 
 const SOCIAL: usize = 2;
 const FAMILY: usize = 2;
 const LOYALTY: usize = 7;
+/// How many others somebody thinks something of; `people.rs` lets one go to make room for another.
+const KNOWN: usize = 8;
+
+/// How a town keeps one of its days on one date.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Keeping {
+    /// The day as it is once kept.
+    pub day: KeptDay,
+    /// Everybody who does something, in ascending id.
+    pub parts: Vec<(usize, DayPart)>,
+    /// Whoever tells the story: of those who hold it most firmly, the eldest.
+    pub leader: Option<usize>,
+    /// It turns into a feast.
+    pub turns: bool,
+    /// Too few hold it: this is the last time.
+    pub ends: bool,
+    /// Those who come and lived it.
+    pub lived: u32,
+    /// Who hears it, from whom and how firmly they take it.
+    told: Vec<(usize, usize, u8)>,
+}
+
+impl Keeping {
+    pub fn part(&self, person: usize) -> Option<DayPart> {
+        let place = self.parts.binary_search_by_key(&person, |&(id, _)| id);
+        place.ok().map(|place| self.parts[place].1)
+    }
+}
 
 impl Campaign {
     /// Every day: the towns that keep it today do.
@@ -11,11 +41,10 @@ impl Campaign {
         if !self.remembrance.on {
             return;
         }
-        let today = self.day;
-        let falls = |day: &KeptDay| day.falls_on(today);
+        self.remembrance.today.clear();
         // From the last, as keeping one can take it out.
         for place in (0..self.remembrance.days.len()).rev() {
-            if falls(&self.remembrance.days[place]) {
+            if self.remembrance.days[place].falls_on(self.day) {
                 self.keep_day(world, place);
             }
         }
@@ -25,183 +54,239 @@ impl Campaign {
         }
     }
 
+    /// How a town would keep this day the next time it comes, as things stand.
+    pub fn will_keep(&self, world: &World, day: &KeptDay) -> Keeping {
+        let rule = rules();
+        let living = world.living.iter().copied();
+        let here: Vec<usize> = living
+            .filter(|&id| {
+                let person = &world.people[id];
+                person.town == day.town && person.age(world.month) >= rule.holds.from_age
+            })
+            .collect();
+        let holds = |id: usize| self.held_after_a_year(id, day.event);
+        let told = self.who_hears(world, &here, day.event);
+        let firm = rule.day.firm;
+        let hears = |id: usize| {
+            let place = told.binary_search_by_key(&id, |&(id, _, _)| id).ok()?;
+            Some(told[place].2)
+        };
+        let come: Vec<(usize, Option<Held>, u8)> = here
+            .iter()
+            .filter_map(|&id| {
+                let held = holds(id);
+                let strength = held.map(|held| held.strength).or_else(|| hears(id))?;
+                (strength >= firm).then_some((id, held, strength))
+            })
+            .collect();
+        let lived = come
+            .iter()
+            .filter(|(_, held, _)| held.is_some_and(|held| held.lived));
+        let lived = lived.count() as u32;
+        let share = |part: u32, of: usize| part * 1_000 / of.max(1) as u32;
+        let ends = come.is_empty() || share(come.len() as u32, here.len()) < rule.ends.held_below;
+        let turns = !ends && !day.feast && share(lived, come.len()) < rule.feast.lived_below;
+        let feast = day.feast || turns;
+        let leader = come.iter().max_by_key(|&&(id, _, strength)| {
+            let born = std::cmp::Reverse(self.lives[id].born_day);
+            (strength, born, std::cmp::Reverse(id))
+        });
+        let leader = leader.map(|&(id, _, _)| id);
+        let part = |id: usize| match holds(id) {
+            Some(held) if held.lived && held.loss && !feast => Some(DayPart::Mourns),
+            Some(held) if held.strength >= firm => Some(DayPart::Attends),
+            // Whoever is told goes along with those who told them.
+            _ if !ends && hears(id).is_some() => Some(DayPart::Hears),
+            _ if !ends && feast => Some(DayPart::Attends),
+            _ => None,
+        };
+        let parts = here.iter().filter_map(|&id| Some((id, part(id)?)));
+        Keeping {
+            parts: parts.collect(),
+            day: KeptDay {
+                feast,
+                times: day.times + u32::from(!ends),
+                ..day.clone()
+            },
+            leader,
+            turns,
+            ends,
+            lived,
+            told: if ends { Vec::new() } else { told },
+        }
+    }
+
     fn keep_day(&mut self, world: &World, place: usize) {
         let rule = rules();
-        let day = self.remembrance.days[place].clone();
-        let from_age = rule.holds.from_age;
-        let here: Vec<usize> = world
-            .living
-            .iter()
-            .copied()
-            .filter(|&id| world.people[id].town == day.town)
-            .filter(|&id| world.people[id].age(world.month) >= from_age)
-            .collect();
-        self.fade_told(&here, day.event);
-        self.tell_at_home(&here, day.event);
-        let holds = |id: usize| self.held_of(id, day.event);
-        let firm = |held: &Held| held.strength >= rule.day.firm;
-        let come: Vec<(usize, Held)> = here
-            .iter()
-            .filter_map(|&id| Some((id, holds(id).filter(firm)?)))
-            .collect();
-        let share = |part: usize, of: usize| (part * 1_000 / of.max(1)) as u32;
-        let name = TOWN_NAMES[day.town];
-        // Whoever holds it most firmly leads; between two, the eldest.
-        let leader = come
-            .iter()
-            .max_by_key(|(id, held)| {
-                let born = self.lives[*id].born_day;
-                (
-                    held.strength,
-                    std::cmp::Reverse(born),
-                    std::cmp::Reverse(*id),
-                )
-            })
-            .map(|&(id, _)| id);
-        let Some(leader) = leader.filter(|_| share(come.len(), here.len()) >= rule.ends.held_below)
-        else {
+        let before = self.remembrance.days[place].clone();
+        let mut kept = self.will_keep(world, &before);
+        self.fade_told(world, &before);
+        let text = words(world, &before, &kept);
+        // What happened leads to the day, and the day to its end.
+        let cause = before.last.filter(|_| kept.ends).unwrap_or(before.event);
+        let who: Vec<usize> = kept.leader.into_iter().collect();
+        let kind = EventKind::Remembrance;
+        let told = self.event_add(kind, Some(before.town), &who, Some(cause), text);
+        kept.day.last = Some(told);
+        let times = kept.day.times;
+        let worth_telling =
+            kept.ends || kept.turns || times == 1 || times.is_multiple_of(rule.day.told_every);
+        if !worth_telling {
+            self.remembrance.routine.push(told);
+        }
+        if kept.ends {
             self.forget_day(world, place);
             self.remembrance.totals.ended += 1;
-            let title = day.title();
-            let text = match leader {
-                Some(last) => format!(
-                    "Casi nadie acude ya a recordar {title} en {name}. {} es de los últimos que lo tienen presente.",
-                    world.people[last].name(last)
-                ),
-                None => format!("Nadie recuerda ya {title} en {name}: el día pasa como otro cualquiera."),
-            };
-            let who: Vec<usize> = leader.into_iter().collect();
-            let cause = day.last.or(Some(day.event));
-            self.event_add(EventKind::Remembrance, Some(day.town), &who, cause, text);
-            return;
-        };
-        let lived = come.iter().filter(|(_, held)| held.lived).count();
-        let turns = !day.feast && share(lived, come.len()) < rule.feast.lived_below;
-        let feast = day.feast || turns;
-        let guests: Vec<usize> = if feast {
-            here
         } else {
-            come.iter().map(|&(id, _)| id).collect()
-        };
-        let company = [rule.day.company, rule.feast.company][usize::from(feast)];
-        for &id in &guests {
-            let need = &mut self.lives[id].needs[SOCIAL];
-            *need = need.saturating_add(company);
-        }
-        let mourners: Vec<usize> = come
-            .iter()
-            .filter(|(_, held)| held.lived && held.loss)
-            .map(|&(id, _)| id)
-            .collect();
-        if !feast {
+            for &(id, teller, strength) in &kept.told {
+                let from = Some(teller);
+                let event = before.event;
+                self.hold(
+                    id,
+                    Held {
+                        event,
+                        lived: false,
+                        loss: false,
+                        from,
+                        strength,
+                    },
+                );
+            }
+            let feast = kept.day.feast;
+            let company = [rule.day.company, rule.feast.company][usize::from(feast)];
+            for &(id, _) in &kept.parts {
+                let need = &mut self.lives[id].needs[SOCIAL];
+                *need = need.saturating_add(company);
+            }
+            let mourners = kept.parts.iter();
+            let mourners = mourners.filter(|(_, part)| *part == DayPart::Mourns);
+            let mourners: Vec<usize> = mourners.map(|&(id, _)| id).collect();
             self.mourn_together(&mourners);
+            let totals = &mut self.remembrance.totals;
+            totals.told += kept.told.len() as u32;
+            totals.kept += 1;
+            totals.feasts += u32::from(kept.turns);
+            self.remembrance.days[place] = kept.day.clone();
         }
-        let who = world.people[leader].name(leader);
-        let (title, of_title) = (day.title(), day.of_title());
-        let many = guests.len();
-        let left = match lived {
-            0 => "ya no queda nadie que lo viviera".to_owned(),
-            1 => "queda 1 que lo vivió".to_owned(),
-            _ => format!("quedan {lived} que lo vivieron"),
-        };
-        let text = if turns {
-            format!(
-                "{name} hace fiesta por haber salido {of_title}: {left}. {who} cuenta la historia."
-            )
-        } else if feast {
-            format!("Fiesta en {name} por haber salido {of_title}. {who} cuenta la historia ante {many} vecinos.")
-        } else if day.times == 0 {
-            format!(
-                "{name} guarda por primera vez el día {of_title}: {many} vecinos acuden con {who}."
-            )
-        } else {
-            format!("{name} recuerda {title}: {many} vecinos acuden con {who}.")
-        };
-        let cause = Some(day.event);
-        let told = self.event_add(
-            EventKind::Remembrance,
-            Some(day.town),
-            &[leader],
-            cause,
-            text,
-        );
-        let kept = &mut self.remembrance.days[place];
-        (kept.feast, kept.last) = (feast, Some(told));
-        kept.times += 1;
-        self.remembrance.totals.kept += 1;
-        self.remembrance.totals.feasts += u32::from(turns);
+        self.remembrance.today.push(kept);
     }
 
+    /// What somebody holds, if they have not let it go.
     pub(super) fn held_of(&self, person: usize, event: usize) -> Option<Held> {
         let list = self.remembrance.held.get(&person)?;
-        list.iter().copied().find(|held| held.event == event)
+        let held = list.iter().copied().find(|held| held.event == event);
+        held.filter(|held| held.strength >= rules().told.least)
     }
 
-    /// What was told fades a little from one year to the next; what was lived does not.
-    fn fade_told(&mut self, here: &[usize], event: usize) {
-        let rule = &rules().told;
-        for id in here {
-            let Some(list) = self.remembrance.held.get_mut(id) else {
+    /// The same when the day has come round: what was told is a little fainter each year.
+    fn held_after_a_year(&self, person: usize, event: usize) -> Option<Held> {
+        let mut held = self.held_of(person, event)?;
+        held.strength = faded(&held);
+        (held.strength >= rules().told.least).then_some(held)
+    }
+
+    /// Wherever they live now, unless their own town keeps a day of the same thing. What is let go stays
+    /// in the list with no strength: it is not told to them again.
+    fn fade_told(&mut self, world: &World, day: &KeptDay) {
+        let others = self.remembrance.days.iter();
+        let others = others.filter(|other| other.event == day.event && other.town != day.town);
+        let others: Vec<usize> = others.map(|other| other.town).collect();
+        for (&id, list) in &mut self.remembrance.held {
+            if others.contains(&world.people[id].town) {
                 continue;
-            };
-            for held in list.iter_mut() {
-                if held.event == event && !held.lived {
-                    held.strength = held.strength.saturating_sub(rule.fade);
-                }
             }
-            list.retain(|held| held.lived || held.strength >= rule.least);
+            for held in list.iter_mut().filter(|held| held.event == day.event) {
+                held.strength = faded(held);
+            }
         }
     }
 
-    /// Whoever does not hold it hears it from whoever holds it most firmly at home.
-    fn tell_at_home(&mut self, here: &[usize], event: usize) {
+    /// Each child who has never heard it hears it from whoever holds it most firmly at home.
+    fn who_hears(&self, world: &World, here: &[usize], event: usize) -> Vec<(usize, usize, u8)> {
         let rule = &rules().told;
-        let mut told = Vec::new();
-        for &id in here {
-            if self.held_of(id, event).is_some() {
-                continue;
+        let hears = here.iter().filter_map(|&id| {
+            let knew = self.remembrance.held.get(&id);
+            let knew = knew.is_some_and(|list| list.iter().any(|held| held.event == event));
+            if knew || world.people[id].age(world.month) > rule.until_age {
+                return None;
             }
-            let home = &self.homes[self.lives[id].household].members;
-            let tellers = home.iter().filter(|&&other| other != id);
-            let tellers = tellers.filter_map(|&other| Some((other, self.held_of(other, event)?)));
-            let best =
-                tellers.max_by_key(|(other, held)| (held.strength, std::cmp::Reverse(*other)));
-            let Some((teller, held)) = best else { continue };
+            let home = self.homes[self.lives[id].household].members.iter();
+            let tellers = home.filter(|&&other| other != id);
+            let tellers =
+                tellers.filter_map(|&other| Some((other, self.held_after_a_year(other, event)?)));
+            let (teller, held) =
+                tellers.max_by_key(|(other, held)| (held.strength, std::cmp::Reverse(*other)))?;
             let values = &self.lives[id].values;
             let cares = u32::from(values[FAMILY]) + u32::from(values[LOYALTY]);
-            let strength =
-                u32::from(held.strength) * rule.percent / 100 * (500 + 5 * cares) / 1_000;
+            let firm = u32::from(held.strength);
             // Never more firmly than whoever told it.
-            let strength = strength.min(u32::from(held.strength)) as u8;
-            if strength >= rule.least {
-                told.push((id, teller, strength));
-            }
-        }
-        for (id, teller, strength) in told {
-            self.remembrance.totals.told += 1;
-            self.hold(
-                id,
-                Held {
-                    event,
-                    lived: false,
-                    loss: false,
-                    from: Some(teller),
-                    strength,
-                },
-            );
-        }
+            let strength = (firm * rule.percent / 100 * (500 + 5 * cares) / 1_000).min(firm) as u8;
+            (strength >= rule.least).then_some((id, teller, strength))
+        });
+        hears.collect()
     }
 
-    /// Those who lost somebody to the same thing grow closer: each thinks better of a few of the others.
+    /// Those who lost somebody to the same thing grow closer: each thinks better of a few of the others,
+    /// first those they know best. Nobody is forgotten to make room for it.
     fn mourn_together(&mut self, mourners: &[usize]) {
         let rule = &rules().day;
-        for (place, &id) in mourners.iter().enumerate() {
-            let others = mourners.iter().cycle().skip(place + 1);
-            for &other in others.take(rule.mates.min(mourners.len() - 1)) {
-                if self.opinion_of(id, other) < rule.bond_to {
-                    self.move_opinion(id, other, rule.bond);
-                }
+        for &id in mourners {
+            let known = &self.lives[id].opinions;
+            let mut near: Vec<(std::cmp::Reverse<i8>, usize)> = known
+                .iter()
+                .filter(|(other, opinion)| {
+                    *opinion < rule.bond_to && mourners.binary_search(other).is_ok()
+                })
+                .map(|&(other, opinion)| (std::cmp::Reverse(opinion), other))
+                .collect();
+            near.sort_unstable();
+            near.truncate(rule.mates);
+            let room = (rule.mates - near.len()).min(KNOWN.saturating_sub(known.len()));
+            let place = mourners.partition_point(|&other| other <= id);
+            let around = mourners[place..].iter().chain(&mourners[..place]);
+            let strangers = around
+                .filter(|&&other| other != id && known.iter().all(|&(person, _)| person != other));
+            let strangers: Vec<usize> = strangers.copied().take(room).collect();
+            for other in near.into_iter().map(|(_, other)| other).chain(strangers) {
+                self.move_opinion(id, other, rule.bond);
             }
         }
+    }
+}
+
+fn faded(held: &Held) -> u8 {
+    let fade = if held.lived { 0 } else { rules().told.fade };
+    held.strength.saturating_sub(fade)
+}
+
+/// What the chronicle says of it.
+fn words(world: &World, before: &KeptDay, kept: &Keeping) -> String {
+    let name = TOWN_NAMES[before.town];
+    let (title, of_title, it) = (before.title(), before.of_title(), before.kind.pronoun());
+    let Some(leader) = kept.leader else {
+        return format!("Nadie recuerda ya {title} en {name}: el día pasa como otro cualquiera.");
+    };
+    let who = world.people[leader].name(leader);
+    if kept.ends {
+        return format!("Casi nadie recuerda ya {title} en {name}, y el día pasa como otro cualquiera. {who} es de los últimos que {it} tienen presente.");
+    }
+    let come = match kept.parts.len() - 1 {
+        0 => format!("acude {who}, y nadie más"),
+        1 => format!("acuden {who} y 1 vecino más"),
+        many => format!("acuden {who} y {many} vecinos más"),
+    };
+    let left = match kept.lived {
+        0 => format!("ya no queda nadie que {it} viviera"),
+        1 => format!("queda 1 que {it} vivió"),
+        many => format!("quedan {many} que {it} vivieron"),
+    };
+    if kept.turns {
+        format!("{name} hace fiesta por haber salido {of_title}: {left}. {who} cuenta la historia.")
+    } else if before.feast {
+        format!("Fiesta en {name} por haber salido {of_title}: {come}.")
+    } else if before.times == 0 {
+        format!("{name} guarda por primera vez el día {of_title}: {come}.")
+    } else {
+        format!("{name} recuerda {title}: {come}.")
     }
 }

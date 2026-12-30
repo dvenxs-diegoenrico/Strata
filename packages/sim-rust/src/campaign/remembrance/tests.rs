@@ -154,7 +154,7 @@ fn everybody_there_holds_it_and_whoever_lost_somebody_more_firmly() {
     }
     assert!(losses > 0);
     let elsewhere = case.world.residents(TOWN + 1).next().unwrap();
-    assert!(campaign.holds_of(elsewhere).is_empty());
+    assert_eq!(campaign.holds_of(elsewhere).count(), 0);
 }
 
 #[test]
@@ -209,10 +209,26 @@ fn a_town_keeps_one_day_of_a_kind_the_heavier() {
     case.famine(&[(30, 10)]);
     case.close(100);
     let first = case.day().event;
-    case.famine(&[(400, 8)]);
+    // One of each of eight homes, so that somebody is left to mourn them.
+    let homes = &case.campaign().homes;
+    let homes = homes.iter().map(|home| home.members.clone());
+    let homes: Vec<Vec<usize>> = homes
+        .filter(|home| home.len() > 1 && home.iter().all(|id| case.here.contains(id)))
+        .take(8)
+        .collect();
+    assert_eq!(homes.len(), 8);
+    let loss = |case: &Case, id| case.campaign().held_of(id, first).unwrap().loss;
+    assert!(homes.iter().all(|home| !loss(&case, home[1])));
+    for home in &homes {
+        case.die(400, home[0], DeathCause::Hunger, None);
+    }
+    case.here
+        .retain(|&id| homes.iter().all(|home| home[0] != id));
     case.close(500);
     assert_eq!(case.campaign().days_kept(TOWN).count(), 1);
     assert_eq!(case.day().event, first);
+    // Who lived the first and lost somebody to the second mourns that same day.
+    assert!(homes.iter().all(|home| loss(&case, home[1])));
     case.famine(&[(900, 12)]);
     case.close(1_000);
     assert_eq!(case.campaign().days_kept(TOWN).count(), 1);
@@ -247,88 +263,6 @@ fn with_three_kept_another_comes_in_only_by_its_weight() {
     case.close(500);
     let three = [Calamity::Epidemic, Calamity::Eruption, Calamity::Hunger];
     assert_eq!(of(&case), three);
-}
-
-#[test]
-fn who_did_not_live_it_hears_it_at_home_less_firmly_and_it_fades() {
-    let mut case = case();
-    case.famine(&[(30, 12)]);
-    case.close(100);
-    let event = case.day().event;
-    let homes = &case.campaign().homes;
-    let home = homes.iter().find(|home| {
-        let members = home.members.iter();
-        members.filter(|id| case.here.contains(id)).count() >= 3
-    });
-    let members = home.unwrap().members.iter().copied();
-    let [child, faint, firm]: [usize; 3] = members
-        .filter(|id| case.here.contains(id))
-        .take(3)
-        .collect::<Vec<_>>()
-        .try_into()
-        .unwrap();
-    // The rest of the town holds it, so that the day is kept.
-    case.edit(|campaign, _| {
-        campaign.remembrance.held.remove(&child);
-        campaign.hold(faint, held(event, true, 50));
-        campaign.hold(firm, held(event, true, 90));
-        let home = campaign.lives[child].household;
-        for id in campaign.homes[home].members.clone() {
-            if ![child, faint, firm].contains(&id) {
-                campaign.remembrance.held.remove(&id);
-            }
-        }
-        campaign.lives[child].values = [50; 10];
-    });
-    let mut cold = case.world.clone();
-    cold.campaign.as_mut().unwrap().lives[child].values = [20; 10];
-    case.keep(1);
-    let heard = case.campaign().held_of(child, event).unwrap();
-    assert_eq!((heard.lived, heard.from), (false, Some(firm)));
-    assert_eq!(heard.strength, 58);
-    let mut cold = Case {
-        world: cold,
-        here: Vec::new(),
-    };
-    cold.keep(1);
-    let less = cold.campaign().held_of(child, event).unwrap().strength;
-    assert!(less < heard.strength, "{less}");
-    case.keep(2);
-    let campaign = case.campaign();
-    assert_eq!(campaign.held_of(child, event).unwrap().strength, 57);
-    assert_eq!(campaign.held_of(firm, event).unwrap().strength, 90);
-}
-
-#[test]
-fn those_who_lost_somebody_grow_closer_up_to_a_limit() {
-    let mut case = case();
-    case.famine(&[(30, 12)]);
-    case.close(100);
-    let event = case.day().event;
-    let mourn = Held {
-        loss: true,
-        ..held(event, true, 100)
-    };
-    let (a, b, c) = (case.here[0], case.here[1], case.here[2]);
-    let rest: Vec<_> = case.here[2..]
-        .iter()
-        .map(|&id| (id, held(event, true, 60)))
-        .collect();
-    case.only(&[&[(a, mourn), (b, mourn)][..], &rest].concat());
-    case.edit(|campaign, _| {
-        for id in [a, b, c] {
-            campaign.lives[id].opinions.clear();
-        }
-        campaign.lives[b].opinions = vec![(a, 40)];
-    });
-    case.keep(1);
-    let campaign = case.campaign();
-    assert_eq!(campaign.opinion_of(a, b), 2);
-    assert_eq!(campaign.opinion_of(b, a), 40);
-    assert_eq!(
-        (campaign.opinion_of(a, c), campaign.opinion_of(c, a)),
-        (0, 0)
-    );
 }
 
 #[test]
@@ -376,7 +310,7 @@ fn with_few_left_who_lived_it_the_town_makes_a_feast_of_it() {
     assert_eq!(case.campaign().lives[guest].needs[2], 160);
     let text = &case.last_told().text;
     assert!(
-        text.contains("hace fiesta") && text.contains("queda 1 que lo vivió"),
+        text.contains("hace fiesta") && text.contains("queda 1 que la vivió"),
         "{text}"
     );
     case.keep(2);
@@ -440,14 +374,17 @@ fn an_empty_town_and_those_who_leave_are_no_trouble() {
     case.world.people[mover].town = TOWN + 1;
     let after = case.campaign().who_remember(&case.world, &day);
     assert_eq!((after.of, after.hold), (before.of - 1, before.hold - 1));
-    assert_eq!(case.campaign().holds_of(mover).len(), 1);
-    assert_eq!(case.campaign().part_in(&case.world, mover, &day), None);
+    assert_eq!(case.campaign().holds_of(mover).count(), 1);
+    let kept = case.campaign().will_keep(&case.world, &day);
+    assert_eq!(kept.part(mover), None);
     let all: Vec<usize> = case.world.residents(TOWN).collect();
     for id in all {
         case.die(150, id, DeathCause::OldAge, None);
     }
     case.keep(1);
     assert_eq!(case.campaign().days_kept(TOWN).count(), 0);
+    // It is no day of any town now, and they still have it.
+    assert_eq!(case.campaign().holds_of(mover).count(), 1);
 }
 
 #[test]
@@ -474,25 +411,8 @@ fn two_days_can_fall_together_and_each_is_kept_once() {
     case.keep(1);
     assert_eq!(case.campaign().remembrance_totals().kept, 2);
     let special = case.campaign().special_day(TOWN).unwrap();
-    assert_eq!(special.kind, Calamity::Hunger);
+    assert_eq!(special.day.kind, Calamity::Hunger);
     assert_eq!(case.campaign().next_kept(TOWN).unwrap().1, DAYS_PER_YEAR);
-}
-
-#[test]
-fn what_somebody_does_that_day_agrees_with_what_happens() {
-    let mut case = case();
-    case.famine(&[(30, 12)]);
-    case.close(100);
-    let day = case.day().clone();
-    let parts = |case: &Case, wanted| {
-        let part = |id: &&usize| case.campaign().part_in(&case.world, **id, &day) == Some(wanted);
-        case.here.iter().filter(part).count()
-    };
-    let come = parts(&case, DayPart::Mourns) + parts(&case, DayPart::Attends);
-    assert!(parts(&case, DayPart::Mourns) > 0);
-    let remember = case.campaign().who_remember(&case.world, &day);
-    assert_eq!(remember.hold as usize, come);
-    assert_eq!(remember.of, remember.lived);
 }
 
 /// A war between two towns is one event, and each keeps its own day of it.
@@ -544,4 +464,245 @@ fn the_digest_sees_what_is_remembered() {
     let who = case.here[0];
     case.edit(|campaign, _| campaign.remembrance.held.get_mut(&who).unwrap()[0].strength -= 1);
     assert_ne!(digest(&case), before);
+}
+
+/// Three of one home, two who hold a famine and a child who does not; the rest of the town holds it.
+fn home_with_a_child(values: u8) -> (Case, [usize; 3]) {
+    let mut case = case();
+    case.famine(&[(30, 12)]);
+    case.close(100);
+    let event = case.day().event;
+    let homes = &case.campaign().homes;
+    let home = homes.iter().position(|home| {
+        let members = home.members.iter();
+        members.filter(|id| case.here.contains(id)).count() >= 3
+    });
+    let home = home.unwrap();
+    let members = case.campaign().homes[home].members.clone();
+    let old = members.iter().copied().filter(|id| case.here.contains(id));
+    let three: [usize; 3] = old.take(3).collect::<Vec<_>>().try_into().unwrap();
+    let [child, faint, firm] = three;
+    case.edit(|campaign, world| {
+        for id in members {
+            campaign.remembrance.held.remove(&id);
+            if id != child {
+                world.people[id].born = -40 * 12;
+            }
+        }
+        world.people[child].born = 0;
+        campaign.hold(faint, held(event, true, 50));
+        campaign.hold(firm, held(event, true, 90));
+        campaign.lives[child].values = [values; 10];
+    });
+    (case, three)
+}
+
+#[test]
+fn a_child_hears_it_at_home_less_firmly_and_it_fades() {
+    let (mut case, [child, _, firm]) = home_with_a_child(50);
+    let event = case.day().event;
+    // At four they are too young.
+    case.keep(4);
+    assert_eq!(case.campaign().held_of(child, event), None);
+    case.keep(5);
+    let heard = case.campaign().held_of(child, event).unwrap();
+    assert_eq!((heard.lived, heard.from), (false, Some(firm)));
+    assert_eq!(heard.strength, 58);
+    let part = |case: &Case, id| case.campaign().special_day(TOWN).unwrap().part(id);
+    assert_eq!(part(&case, child), Some(DayPart::Hears));
+    case.keep(6);
+    assert_eq!(part(&case, child), Some(DayPart::Attends));
+    let campaign = case.campaign();
+    assert_eq!(campaign.held_of(child, event).unwrap().strength, 57);
+    assert_eq!(campaign.held_of(firm, event).unwrap().strength, 90);
+
+    let (mut cold, _) = home_with_a_child(20);
+    cold.keep(5);
+    let less = cold.campaign().held_of(child, event).unwrap().strength;
+    assert_eq!(less, 40);
+}
+
+#[test]
+fn a_grown_newcomer_is_not_told_and_what_is_let_go_is_not_told_again() {
+    let (mut case, [one, _, _]) = home_with_a_child(50);
+    let event = case.day().event;
+    case.world.people[one].born = -20 * 12;
+    case.keep(1);
+    assert_eq!(case.campaign().held_of(one, event), None);
+
+    let (mut case, [child, _, firm]) = home_with_a_child(50);
+    let faint = Held {
+        from: Some(firm),
+        ..held(event, false, 10)
+    };
+    case.edit(|campaign, _| campaign.hold(child, faint));
+    for years in 5..8 {
+        case.keep(years);
+        assert_eq!(case.campaign().held_of(child, event), None, "{years}");
+        assert_eq!(case.campaign().holds_of(child).count(), 0);
+    }
+}
+
+/// Somebody who moved away forgets at the same pace.
+#[test]
+fn what_was_told_fades_wherever_they_live() {
+    let mut case = case();
+    case.famine(&[(30, 12)]);
+    case.close(100);
+    let event = case.day().event;
+    let away = case.here[0];
+    case.edit(|campaign, _| campaign.hold(away, held(event, false, 30)));
+    case.world.people[away].town = TOWN + 1;
+    case.keep(1);
+    assert_eq!(case.campaign().held_of(away, event).unwrap().strength, 29);
+}
+
+#[test]
+fn those_who_lost_somebody_grow_closer_and_forget_nobody_for_it() {
+    let mut case = case();
+    case.famine(&[(30, 12)]);
+    case.close(100);
+    let event = case.day().event;
+    let mourn = Held {
+        loss: true,
+        ..held(event, true, 100)
+    };
+    let [a, b, c, d, e] = std::array::from_fn(|place| case.here[place]);
+    let mourners = [a, b, c, d];
+    let rest = case.here[4..].iter().map(|&id| (id, held(event, true, 60)));
+    let holds: Vec<_> = mourners.iter().map(|&id| (id, mourn)).chain(rest).collect();
+    case.only(&holds);
+    let full: Vec<(usize, i8)> = case.here[10..18].iter().map(|&id| (id, 1)).collect();
+    case.edit(|campaign, _| {
+        for id in [a, b, c, d, e] {
+            campaign.lives[id].opinions.clear();
+        }
+        campaign.lives[b].opinions = vec![(a, 60), (c, -20)];
+        campaign.lives[c].opinions = full.clone();
+    });
+    case.keep(1);
+    let campaign = case.campaign();
+    let of = |id: usize| &campaign.lives[id].opinions;
+    assert_eq!(of(a), &[(b, 10), (c, 10), (d, 10)]);
+    assert_eq!(of(b), &[(a, 60), (c, -10), (d, 10)]);
+    assert_eq!(of(c), &full);
+    assert!(of(e).is_empty());
+}
+
+/// What is said the evening before is what happens, whatever becomes of the day.
+#[test]
+fn what_will_be_kept_is_what_is_kept() {
+    let shapes: [fn(usize) -> Option<(bool, u8)>; 4] = [
+        // Everybody lived it.
+        |_| Some((true, 60)),
+        // Told, some just at the edge of coming: a feast.
+        |place| (place % 3 > 0).then_some((place == 1, 20 + (place % 2) as u8)),
+        // Too few.
+        |place| (place % 6 == 0).then_some((true, 80)),
+        |_| None,
+    ];
+    let mut seen = Vec::new();
+    for shape in shapes {
+        let mut case = case();
+        case.famine(&[(30, 12)]);
+        case.close(100);
+        let event = case.day().event;
+        let holds: Vec<_> = case
+            .here
+            .iter()
+            .enumerate()
+            .filter_map(|(place, &id)| {
+                let (lived, strength) = shape(place)?;
+                let loss = lived && place % 4 == 0;
+                Some((
+                    id,
+                    Held {
+                        loss,
+                        ..held(event, lived, strength)
+                    },
+                ))
+            })
+            .collect();
+        case.only(&holds);
+        case.world.month = 12;
+        let day = case.day().clone();
+        let said = case.campaign().will_keep(&case.world, &day);
+        case.edit(|campaign, _| {
+            for life in &mut campaign.lives {
+                life.needs[2] = 0;
+            }
+        });
+        case.keep(1);
+        let campaign = case.campaign();
+        let kept = campaign.special_day(TOWN).unwrap();
+        assert_eq!(kept.parts, said.parts);
+        assert_eq!(
+            (kept.leader, kept.turns, kept.ends),
+            (said.leader, said.turns, said.ends)
+        );
+        let company = |id: usize| campaign.lives[id].needs[2] > 0;
+        for id in case.world.residents(TOWN) {
+            let came = kept.part(id).is_some() && !kept.ends;
+            assert_eq!(company(id), came, "{id}");
+            let hears = kept.part(id) == Some(DayPart::Hears);
+            let told = campaign
+                .held_of(id, event)
+                .is_some_and(|held| held.from.is_some());
+            assert_eq!(hears, told);
+        }
+        seen.push((kept.turns, kept.ends, kept.leader.is_some()));
+    }
+    let every = [
+        (false, false, true),
+        (true, false, true),
+        (false, true, true),
+        (false, true, false),
+    ];
+    assert_eq!(seen, every);
+}
+
+/// The chronicle hears of the first one, every tenth and what changes.
+#[test]
+fn a_day_kept_as_every_year_is_no_news() {
+    let mut case = case();
+    case.famine(&[(30, 12)]);
+    case.close(100);
+    let mut news = Vec::new();
+    for years in 1..=20 {
+        // Nobody grows old enough to die here: only the day comes round.
+        case.keep(years);
+        if !case.campaign().is_routine(case.last_told().id) {
+            news.push(years);
+        }
+    }
+    assert_eq!(news, [1, 10, 20]);
+}
+
+#[test]
+fn a_calamity_is_named_in_its_own_gender() {
+    let day = |kind| KeptDay {
+        town: TOWN,
+        kind,
+        event: 0,
+        about: 11 * DAYS_PER_YEAR,
+        dead: 9,
+        homes: 0,
+        feast: false,
+        times: 0,
+        last: None,
+    };
+    let said = |kind| (day(kind).title(), day(kind).of_title(), kind.pronoun());
+    let of = |one: &str, two: &str, three| (one.to_owned(), two.to_owned(), three);
+    assert_eq!(
+        said(Calamity::Hunger),
+        of("el hambre del año 12", "del hambre del año 12", "la")
+    );
+    assert_eq!(
+        said(Calamity::Fire),
+        of("el incendio del año 12", "del incendio del año 12", "lo")
+    );
+    assert_eq!(
+        said(Calamity::War),
+        of("la guerra del año 12", "de la guerra del año 12", "la")
+    );
 }

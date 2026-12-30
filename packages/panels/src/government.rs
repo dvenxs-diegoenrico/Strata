@@ -2,7 +2,7 @@
 //! The town's orders against a coming disaster (dikes, quarantine, evacuation, firebreaks) show
 //! as buttons while the simulation allows them.
 use strata_sim::calendar::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
-use strata_sim::campaign::{Campaign, GROUPS, STATUTE_COUNT};
+use strata_sim::campaign::{Campaign, KeptDay, GROUPS, STATUTE_COUNT};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
@@ -388,34 +388,47 @@ fn memory(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) 
         1 => "mañana".to_owned(),
         _ => format!("dentro de {to} días"),
     };
-    if let Some(today) = campaign.special_day(town) {
-        line(format!("Hoy recuerda {}.", today.title()), Tone::Accent);
-    } else {
-        let what = if next.feast {
-            format!("hace fiesta por haber salido {}", next.of_title())
+    let what = |day: &KeptDay| {
+        if day.feast {
+            format!("hace fiesta por haber salido {}", day.of_title())
         } else {
-            format!("recuerda {}", next.title())
-        };
-        let text = format!("{} {what}.", capital(&when(to)));
-        line(text, Tone::Accent);
-    }
+            format!("recuerda {}", day.title())
+        }
+    };
+    let today = campaign.special_day(town).filter(|kept| !kept.ends);
+    let text = match today {
+        Some(kept) => format!("Hoy {}.", what(&kept.day)),
+        None => format!("{} {}.", capital(&when(to)), what(next)),
+    };
+    line(text, Tone::Accent);
     for day in campaign.days_kept(town) {
         let count = campaign.who_remember(world, day);
-        let took = match (day.dead, day.homes) {
-            (0, homes) => format!("{homes} plazas de vivienda perdidas"),
-            (1, _) => "1 muerto".to_owned(),
-            (dead, _) => format!("{dead} muertos"),
+        let dead = match day.dead {
+            0 => None,
+            1 => Some("1 muerto".to_owned()),
+            dead => Some(format!("{dead} muertos")),
         };
+        let homes = match day.homes {
+            0 => None,
+            1 => Some("1 plaza de vivienda perdida".to_owned()),
+            homes => Some(format!("{homes} plazas de vivienda perdidas")),
+        };
+        let took: Vec<String> = dead.into_iter().chain(homes).collect();
+        let took = took.join(" y ");
+        let it = day.kind.pronoun();
         let lived = match count.lived {
-            0 => "nadie lo vivió ya".to_owned(),
-            1 => "1 lo vivió".to_owned(),
-            many => format!("{many} lo vivieron"),
+            0 => format!("ya no queda nadie que {it} viviera"),
+            1 => format!("1 {it} vivió"),
+            many => format!("{many} {it} vivieron"),
         };
-        let feast = if day.feast { " Hoy es una fiesta." } else { "" };
+        let feast = if day.feast { " Ya es una fiesta." } else { "" };
         let share = count.hold * 100 / count.of.max(1);
         let title = capital(&day.title());
         line(
-            format!("{title}: {took}. Lo recuerda el {share} % del pueblo; {lived}.{feast}"),
+            format!(
+                "{title}: {took}. {} recuerda el {share} % del pueblo; {lived}.{feast}",
+                capital(it)
+            ),
             Tone::Plain,
         );
     }

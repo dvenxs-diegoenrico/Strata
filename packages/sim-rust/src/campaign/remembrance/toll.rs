@@ -145,7 +145,7 @@ impl Campaign {
             if self.remembrance.days[place].weight() >= day.weight() {
                 // A lesser one of the kind opens the old wound again, for those who have it.
                 let event = self.remembrance.days[place].event;
-                self.renew(world, event, &spell.bereaved);
+                self.renew(event, &spell.bereaved);
                 return;
             }
             self.forget_day(world, place);
@@ -182,15 +182,12 @@ impl Campaign {
         self.remembrance.days.push(day);
     }
 
-    /// Those who hold an older day and lost somebody to a lesser one of its kind hold it as firmly as ever.
-    fn renew(&mut self, world: &World, event: usize, bereaved: &[usize]) {
-        for &id in bereaved {
-            let held = self.remembrance.held.get_mut(&id);
-            let mut held = held.into_iter().flatten();
-            if let Some(held) = held.find(|held| held.event == event) {
-                if world.people[id].died.is_none() {
-                    held.strength = held.strength.max(rules().holds.loss);
-                }
+    /// Those who lived the older one and have lost somebody to a lesser one of its kind now mourn that day.
+    fn renew(&mut self, event: usize, bereaved: &[usize]) {
+        for id in bereaved {
+            let list = self.remembrance.held.get_mut(id).into_iter().flatten();
+            for held in list.filter(|held| held.event == event && held.lived) {
+                (held.loss, held.strength) = (true, rules().holds.loss);
             }
         }
     }
@@ -206,14 +203,11 @@ impl Campaign {
         }
     }
 
-    /// The town keeps it no more, and whoever held it lets it go.
-    /// Where another town keeps a day of the same thing, only those of this one do.
+    /// The town keeps it no more, and its people let it go. Whoever moved away still holds it.
     pub(super) fn forget_day(&mut self, world: &World, place: usize) {
         let day = self.remembrance.days.remove(place);
-        let shared = self.remembrance.days.iter();
-        let shared = shared.filter(|other| other.event == day.event).count() > 0;
         self.remembrance.held.retain(|&id, list| {
-            if !shared || world.people[id].town == day.town {
+            if world.people[id].town == day.town {
                 list.retain(|held| held.event != day.event);
             }
             !list.is_empty()
