@@ -2,14 +2,14 @@
 
 ## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
 
-La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte (visto antes de la ronda 1, que solo cambia filas de la capa).
 
 **Construido.** Lo que cuentan los talleres de familia (`Work`) se siente (`goods/workshops/bosses/felt.rs` dice el tono, filas `Work` de `data/people/psyche.json`):
 
 | Qué pasa | Quien trabaja | Quien manda |
 |---|---|---|
-| Pierde el puesto en cama | rabia 42 contra el jefe; traición si era alguien querido | nada: lo cree justo, como el dueño que desahucia |
-| Lo pierde de duelo | rabia 49, igual | nada |
+| Pierde el puesto en cama | rabia 42 contra el jefe (73 y traición si era alguien querido); en su casa, miedo 20 | nada: lo cree justo, como el dueño que desahucia |
+| Lo pierde de duelo | rabia 49 (85 y traición si era alguien querido); en su casa, miedo 20 | nada |
 | Le guardan el puesto | gratitud 60 | nada |
 | Despido en un mal mes | miedo 35 (rabia si puede más el orgullo que la entereza); en su casa, miedo 20 | culpa 20 |
 | Deja a un jefe que no aguanta | alivio (esperanza 30) | vergüenza 25, o rabia si puede más el orgullo |
@@ -17,12 +17,12 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 | Termina su aprendizaje | alegría 60, por mérito propio o gracias a quien enseñó | alegría 25 |
 | El dueño paga los sueldos de su casa | gratitud 30 de quienes cobran y no son de la casa; la crónica sigue nombrando solo al dueño | nada |
 
-- **Nunca pesa como una enfermedad** (60), ni, de alguien querido, como la ayuda que niega la pareja. Se recuerda, nunca para siempre.
-- **La opinión se mueve una sola vez.** Ya la movían los talleres (-25, +10, -12): ahora lo dicen (`psyche_opined`), y juzgar el suceso da el motivo y no mueve nada más.
-- Los sueldos pagados y el aprendizaje se cuentan aparte: agradecer tres meses no acostumbra a nadie a que lo echen. Por eso `MOST_KINDS` pasa de 36 a 40 (se usan 39).
+- **Pesa menos que una enfermedad (60), con una excepción querida:** las traiciones son lo que más pesa, así que perder el puesto por alguien querido pesa más (102 en cama, 119 de duelo), y siempre menos que la ayuda que niega la pareja (121). Se recuerda, nunca para siempre.
+- **La opinión se mueve una sola vez.** Los talleres ya la movían al perder o guardar un puesto y al despedir (-25, +10, -12): ahora lo dicen (`psyche_opined`), y juzgar el suceso da el motivo y no mueve nada más.
+- Lo bueno (puesto guardado, sueldos pagados, aprendizaje) y haber dejado a un jefe se cuentan aparte: nada de eso acostumbra a nadie a que lo echen. `MOST_KINDS` pasa de 36 a 44 (se usan 41).
 - Quien responde como jefe en una carta causa lo mismo que un residente: es el mismo camino.
 
-**Medido** (`GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia)
+**Medido antes de la ronda 1 de revisión** (sin el miedo en casa de quien pierde el puesto en cama o de duelo, y con el puesto guardado y la marcha sin contar aparte; no se ha vuelto a medir). `GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia.
 
 | | antes | después |
 |---|---|---|
@@ -35,9 +35,10 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 | Entran / terminan de aprendices | 1559 / 1212 | 1641 / 1292 |
 | Meses pagados por el dueño | 193 | 146 |
 
-La ira no sube. La bajada es pequeña y son solo doce islas: no se afirma que la causen estas filas. Perder el puesto es raro (menos de uno por isla en 60 años).
+En esa medida la ira no sube. La bajada es pequeña y son solo doce islas: no se afirma que la causen estas filas. Perder el puesto es raro (menos de uno por isla en 60 años).
 
-**Queda.** La casa de quien pierde el puesto en cama o de duelo no siente nada (el encargo solo lo pedía para el despido). Sin medir: un siglo, más islas y el tiempo de cálculo.
+**Queda.** Sin medir: los cambios de la ronda 1, un siglo, más islas y el tiempo de cálculo.
+
 ## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
 Todo lee el plan del día y la partida; no cambia la simulación ni los archivos del horario.
