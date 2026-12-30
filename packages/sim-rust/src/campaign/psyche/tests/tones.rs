@@ -40,10 +40,14 @@ fn the_emit_sites_tell_good_news_from_bad() {
         campaign.test_opens_a_mill(world, somebody)
     });
     let campaign = world.campaign().unwrap();
-    let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 22];
+    let mut given: BTreeMap<usize, Vec<i8>> = BTreeMap::new();
+    for &(event, tone) in &campaign.psyche.given {
+        given.entry(event).or_default().push(tone);
+    }
+    let mut seen = [0; 23];
     for event in campaign.events() {
-        let tone = given.get(&event.id).copied();
+        let tones = given.get(&event.id).map_or(&[][..], |tones| tones);
+        let tone = tones.first().copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
         let expected = match event.kind {
             EventKind::Career if says(&["ascendió", "recuperó"]) => (Some(1), Some(0)),
@@ -127,11 +131,18 @@ fn the_emit_sites_tell_good_news_from_bad() {
             {
                 (Some(-1), Some(21))
             }
+            // Neither has to come in forty years: `tests/anniversary.rs` has both, and this list only
+            // says what each is told as (`at_the_feast_…`, `the_last_time_…`).
             EventKind::Remembrance if says(&["Fiesta en", "hace fiesta"]) => (Some(1), None),
             EventKind::Remembrance => (Some(-3), None),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
+        // A day that is kept is told once more, to the children who hear of it for the first time.
+        if let Some(again) = tones.get(1..).filter(|again| !again.is_empty()) {
+            assert!(expected.1 == Some(21) && again == [-2], "{}", event.text);
+            seen[22] += 1;
+        }
         if let Some(index) = expected.1 {
             seen[index] += 1;
         }

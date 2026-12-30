@@ -841,13 +841,13 @@
       "Remembrance": {
         "own": "por un día en memoria de otros tiempos",
         "tones": {
-          "-1": { "own": "por quienes se llevó {calamidad}", "other": "por haber dejado atrás {calamidad}" },
+          "-1": { "own": "por quienes perdió, al recordar {calamidad}", "other": "por haber dejado atrás {calamidad}" },
           "-2": { "own": "por lo que le contaron {de_calamidad}", "other": "por lo que le contaron {de_calamidad}" },
           "1": {
-            "own": "por recordar en plena fiesta a quienes se llevó {calamidad}",
-            "other": "por la fiesta que celebra haber salido {de_calamidad}"
+            "own": "por echar en falta a los suyos en la fiesta de haber salido {de_calamidad}",
+            "other": "por la fiesta de haber salido {de_calamidad}"
           },
-          "-3": { "own": "porque ya casi nadie recuerda {calamidad}", "other": "porque ya casi nadie recuerda {calamidad}" }
+          "-3": { "own": "por no tener ya casi con quién recordar {calamidad}", "other": "por no tener ya casi con quién recordar {calamidad}" }
         }
       },
       "Refuge": {

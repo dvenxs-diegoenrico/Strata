@@ -91,7 +91,7 @@ impl Campaign {
         let Some(hears) = hears.filter(|hears| !hears.is_empty()) else {
             return false;
         };
-        self.psyche.tones.insert(event, HEARD);
+        self.psyche_tone(event, HEARD);
         self.psyche.unnamed.insert(event, (hears, Vec::new()));
         true
     }
