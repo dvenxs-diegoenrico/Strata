@@ -8,10 +8,12 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+pub mod afar;
 pub mod asked;
 pub mod atlas;
 pub mod blows;
 pub mod camera;
+pub mod carried;
 pub mod catalog;
 pub mod chunks;
 pub mod coarse;
@@ -25,6 +27,7 @@ pub mod ending;
 pub mod entries;
 pub mod game;
 pub mod ground;
+pub mod habits;
 pub mod havoc;
 pub mod hd2d;
 pub mod hud;
@@ -62,6 +65,7 @@ pub mod sun;
 pub mod surface;
 pub mod telling;
 pub mod theme;
+pub mod timekeeper;
 pub mod today;
 pub mod touch;
 pub mod until;
@@ -385,7 +389,7 @@ pub fn rebuild_world(
     }
     if let Some(campaign) = sim.world().campaign() {
         for (mut orbit, mut transform) in &mut cameras {
-            *orbit = Orbit::new(map_size(campaign.terrain()) / 2.0);
+            *orbit = opening(campaign.terrain());
             *transform = orbit.transform();
         }
     }
@@ -465,10 +469,23 @@ fn map_size(terrain: &Terrain) -> Vec2 {
     )
 }
 
+/// Where the towns of an island stand.
+fn sites(terrain: &Terrain) -> Vec<Vec3> {
+    let towns = terrain.towns.iter();
+    towns
+        .map(|town| scenery::tile_point(terrain, town.tile).into())
+        .collect()
+}
+
+/// The view a game opens on: its towns, wherever on the map they are.
+fn opening(terrain: &Terrain) -> Orbit {
+    Orbit::over(map_size(terrain) / 2.0, &sites(terrain))
+}
+
 /// The one camera. It outlives every island: a camera spawned while the first shaders still
-/// compile can stay blank for good, so a new game only moves it back to the middle.
+/// compile can stay blank for good, so a new game only moves it over its towns.
 fn spawn_camera(commands: &mut Commands, terrain: &Terrain) {
-    let orbit = Orbit::new(map_size(terrain) / 2.0);
+    let orbit = opening(terrain);
     commands.spawn((
         Camera3d::default(),
         Projection::from(PerspectiveProjection {

@@ -129,6 +129,7 @@ impl Campaign {
                 .map(|(_, event)| event);
             let line = &rule.leaves;
             let event = self.tell_shop(world, town, kind, EventKind::Work, line, &names, cause);
+            self.psyche_tone(event, felt::WALKED_OUT);
             self.part_with(town, index, id, event);
             self.goods.shops.bosses.totals.left += 1;
             self.live_work(boss, rule.walked_out);
@@ -228,6 +229,7 @@ impl Campaign {
         let Some(event) = self.tell_absence(world, [town, index], id, line) else {
             return;
         };
+        self.psyche_tone(event, felt::LOST);
         let boss = self.goods.shops.open[town][index].boss;
         self.part_with(town, index, id, event);
         if let Some(boss) = boss {
@@ -257,7 +259,9 @@ impl Campaign {
         boss: usize,
         id: usize,
     ) {
-        self.tell_absence(world, [town, index], id, &bossing().kept_line);
+        if let Some(event) = self.tell_absence(world, [town, index], id, &bossing().kept_line) {
+            self.psyche_tone(event, felt::KEPT);
+        }
         self.move_opinion(id, boss, bossing().kept);
     }
 
@@ -294,6 +298,7 @@ impl Campaign {
         let (kind, names) = (shop.kind, [("{boss}", boss), ("{name}", id)]);
         let line = &rule.laid_off_line;
         let event = self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
+        self.psyche_tone(event, felt::LOST);
         self.part_with(town, index, id, event);
         self.goods.shops.open[town][index].smaller = true;
         self.move_opinion(id, boss, rule.laid_off);

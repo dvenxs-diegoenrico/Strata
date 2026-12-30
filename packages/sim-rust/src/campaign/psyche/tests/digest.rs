@@ -1,5 +1,6 @@
 //! The summary of a world sees every mind, field by field, and what people think of each other; and
 //! without the layer it is what it was.
+use super::super::anniversary::{Remembered, Stirred};
 use super::super::extremes::Extreme;
 use super::super::memory::Reason;
 use super::super::mourning::Course;
@@ -22,7 +23,27 @@ fn full() -> (World, usize) {
     psyche.news.insert(death, InnerNews::Change);
     psyche.rulers.insert(death, other);
     psyche.partings.push((person, death));
+    let hears = vec![other];
+    let (kind, year) = (Calamity::Hunger, 2);
+    let before = 1;
+    let day = Remembered {
+        kind,
+        year,
+        before,
+        hears,
+    };
+    psyche.days.insert(death, day);
     let mind = &mut psyche.minds[person];
+    mind.stirred = Some(Stirred {
+        event: death,
+        day: 5,
+        feeling: Feeling::Joy,
+        amount: 7,
+        role: Role::Subject,
+        tone: 1,
+        kind,
+        year,
+    });
     mind.company.push(Company {
         who: other,
         times: 1,
@@ -40,6 +61,10 @@ fn full() -> (World, usize) {
 
 type Alter = fn(&mut Campaign, usize);
 
+fn remembered(campaign: &mut Campaign) -> &mut Remembered {
+    campaign.psyche.days.values_mut().next().unwrap()
+}
+
 /// One change to one place, for each there is. `digest.rs` takes every struct apart whole, so that
 /// one that is added has to be written there, and then here.
 const CHANGES: &[(&str, Alter)] = &[
@@ -50,6 +75,11 @@ const CHANGES: &[(&str, Alter)] = &[
     ("tones", |c, _| {
         *c.psyche.tones.values_mut().next().unwrap() = -1
     }),
+    ("days", |c, _| c.psyche.days.clear()),
+    ("days.kind", |c, _| remembered(c).kind = Calamity::War),
+    ("days.year", |c, _| remembered(c).year += 1),
+    ("days.before", |c, _| remembered(c).before += 1),
+    ("days.hears", |c, _| remembered(c).hears.clear()),
     ("unnamed", |c, _| {
         c.psyche.unnamed.values_mut().next().unwrap().1.clear()
     }),
@@ -72,6 +102,10 @@ const CHANGES: &[(&str, Alter)] = &[
 
 type Touch = fn(&mut Mind);
 
+fn stirred(mind: &mut Mind) -> &mut Stirred {
+    mind.stirred.as_mut().unwrap()
+}
+
 const IN_A_MIND: &[(&str, Touch)] = &[
     ("born", |m| m.born[11] ^= 1),
     ("character", |m| m.character[0] ^= 1),
@@ -86,6 +120,15 @@ const IN_A_MIND: &[(&str, Touch)] = &[
     ("fall.worn", |m| m.fall.worn += 1),
     ("resting", |m| m.resting += 1),
     ("alone_since", |m| m.alone_since = Some(0)),
+    ("stirred", |m| m.stirred = None),
+    ("stirred.event", |m| stirred(m).event += 1),
+    ("stirred.day", |m| stirred(m).day += 1),
+    ("stirred.feeling", |m| stirred(m).feeling = Feeling::Fear),
+    ("stirred.amount", |m| stirred(m).amount += 1),
+    ("stirred.role", |m| stirred(m).role = Role::Other),
+    ("stirred.tone", |m| stirred(m).tone = -1),
+    ("stirred.kind", |m| stirred(m).kind = Calamity::War),
+    ("stirred.year", |m| stirred(m).year += 1),
     ("company.who", |m| m.company[0].who += 1),
     ("company.times", |m| m.company[0].times += 1),
     ("company.day", |m| m.company[0].day += 1),

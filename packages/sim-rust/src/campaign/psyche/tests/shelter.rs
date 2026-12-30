@@ -313,8 +313,5 @@ fn the_little_ones_are_afraid_when_the_eldest_wants_no_shelter() {
     assert_eq!(feels(&case.world, little, Feeling::Hope), 0);
     assert_eq!(feels(&case.world, little, Feeling::Fear), 50);
     assert_eq!(case.angry(little), 0);
-    assert_eq!(
-        case.about(little),
-        "por quedarse en casa sin personas mayores"
-    );
+    assert_eq!(case.about(little), "por quedarse en casa sin nadie mayor");
 }

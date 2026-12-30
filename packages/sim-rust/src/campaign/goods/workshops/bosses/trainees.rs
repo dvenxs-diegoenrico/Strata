@@ -23,7 +23,9 @@ impl Campaign {
                     self.goods.shops.bosses.learnt.insert(id, master);
                     let names = [("{boss}", master), ("{name}", id)];
                     let line = &bossing().learnt;
-                    self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
+                    let event =
+                        self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
+                    self.psyche_tone(event, felt::LEARNT);
                 }
                 Some(id) => {
                     let skill = match kind.skill() {
@@ -48,7 +50,9 @@ impl Campaign {
                     self.goods.shops.bosses.totals.apprentices += 1;
                     let names = [("{boss}", master), ("{name}", id)];
                     let line = &bossing().begins;
-                    self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
+                    let event =
+                        self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
+                    self.psyche_tone(event, felt::BEGINS);
                 }
             }
         }
@@ -124,7 +128,7 @@ impl Campaign {
             .map(|(&id, _)| id)?;
         let names = [("{old}", dead), ("{name}", heir)];
         let line = &bossing().heir;
-        self.tell_shop(
+        let event = self.tell_shop(
             world,
             town,
             kind,
@@ -133,6 +137,7 @@ impl Campaign {
             &names,
             Some(cause),
         );
+        self.psyche_tone(event, felt::LEFT_TO);
         self.goods.shops.bosses.totals.heirs += 1;
         Some(heir)
     }
