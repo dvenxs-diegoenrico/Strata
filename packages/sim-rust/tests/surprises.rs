@@ -17,6 +17,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
+    customs: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

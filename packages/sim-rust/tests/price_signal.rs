@@ -33,6 +33,8 @@ const ON: CampaignOptions = CampaignOptions {
     landlords: false,
     survival: false,
     refuge: false,
+    // Tables laid every year move who has grain as well: 75 rises in 151 drought years, not over half.
+    customs: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

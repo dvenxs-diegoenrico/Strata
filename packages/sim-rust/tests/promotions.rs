@@ -106,7 +106,10 @@ fn with_everything_delegated_a_seat_changes_nothing() {
             .unwrap();
         seat.follow(id).unwrap();
         // The later kinds belong to `surprises`, which this game does not have.
-        for &kind in MomentKind::ALL[..3].iter().chain(&[MomentKind::Visit]) {
+        for &kind in MomentKind::ALL[..3]
+            .iter()
+            .chain(&[MomentKind::Visit, MomentKind::Custom])
+        {
             seat.delegate(id, kind, true).unwrap();
         }
         live(&mut seat, 8 * DAYS);

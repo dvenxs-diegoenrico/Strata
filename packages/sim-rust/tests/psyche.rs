@@ -36,6 +36,7 @@ const TEMPER: u32 = 1 << 13;
 const PROVISION: u32 = 1 << 11;
 /// What every new game carries in that word.
 const GAME: u32 = NECESSITY
+    | CUSTOMS
     | REMEMBRANCE
     | HOLDINGS
     | POSTS
@@ -63,6 +64,7 @@ const LANDLORDS: u32 = 1 << 17;
 const SURVIVAL: u32 = 1 << 18;
 const REFUGE: u32 = 1 << 19;
 const REMEMBRANCE: u32 = 1 << 20;
+const CUSTOMS: u32 = 1 << 21;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
