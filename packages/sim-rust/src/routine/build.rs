@@ -2,6 +2,12 @@
 use super::ground::Ground;
 use super::{Because, Doing, Good, Place, Stop, DAY_MINUTES};
 
+/// What a walk takes of whoever is late for where they are going: they hurry.
+pub(super) fn hurried(walk: u16) -> u16 {
+    let percent = u32::from(super::rules::rules().hours.hurry);
+    (u32::from(walk) * percent).div_ceil(100) as u16
+}
+
 /// Somewhere to be for a while.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Wish {
@@ -109,8 +115,14 @@ impl Day {
     /// until when, or nothing if the stay would be too short to be worth it.
     pub fn then(&mut self, ground: &dyn Ground, wish: Wish) -> Option<(u16, u16)> {
         let last = *self.stops.last().expect("a day has a first stop");
-        let walk = ground.minutes(last.place, wish.place);
-        let from = wish.from.max(self.reach(ground, wish.place));
+        let mut walk = ground.minutes(last.place, wish.place);
+        let mut from = wish.from.max(self.reach(ground, wish.place));
+        if from > wish.from {
+            // Late: they hurry, and make up what a quick step can.
+            let least = *self.least.last().expect("a day has a first stop");
+            walk = hurried(walk);
+            from = wish.from.max(last.from + least + walk);
+        }
         if u32::from(from) + u32::from(wish.least.max(1)) > u32::from(wish.until) {
             return None;
         }

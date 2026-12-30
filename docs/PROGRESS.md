@@ -1,5 +1,21 @@
 # STRATA — progress log
 
+## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,
+faster is good so we can see what they do». Solo vista y plan del día: ninguna regla cambia.
+
+**Construido**
+- A la velocidad «Vivir el día» la gente anda al **doble** del paso de siempre (`living::STRIDE` = 2): una casilla son 44 minutos de juego en vez de 89.
+- **Quien llega tarde corre**: el plan le deja hacer el camino en dos tercios del tiempo (`hurry` en `routines.json`, 67 %), y en el mapa se le ve correr
+  (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
+- Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
+
+**Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
+`routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
+
+**Pendiente.** El paso 3 (pescado), con la indicación del usuario: «this develops later on in the game, with businesses, shipping, etc. right now they can fish it
+themselves, buy from a fisherman, steal, etc.».
 ## Talleres de las familias, cada cual con su manera de llevarlos (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** los talleres se llevan según la manera de ser de quien manda, que sale de su carácter y de lo que ha vivido, y las familias pueden comprarlos. Solo talleres: para otra
@@ -281,8 +297,8 @@ el paso 3.
 - El paso 3 (pescado entre pueblos): solo diseño, espera al usuario. Hoy la pesca se reparte gratis en el embarcadero, como en las reglas.
 - No hay clic sobre una persona ni panel del día: es de la otra sesión. Lo que el panel dirá ya existe (`Stop::told`, `Because::told`).
 - La gente va en línea recta entre dos sitios, rodeando solo el ayuntamiento: puede cruzar la esquina de una casa. No hay calles.
-- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. No hay barcas, tumbas, biblioteca ni puestos propios
-  dibujados todavía (la biblioteca es la imprenta si el pueblo la tiene, o la piedra escrita de la plaza).
+- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. Cuando se escribió esto no había barcas, tumbas, biblioteca ni
+  puestos propios dibujados; desde `864ee4db` la biblioteca tiene su edificio (`building_library`) y la gente va a él (si no cupo en el pueblo, a la piedra escrita de la plaza).
 - A las velocidades rápidas la gente de los pueblos cercanos vive un día a la hora del cielo durante veinte segundos y luego pasa a otro: algunos cambian de sitio
   de golpe en ese momento. No se ha mirado en movimiento, solo en capturas.
 - Incendios, riadas, epidemias y erupciones no mueven todavía a nadie de su día (sí los entierros de después). La guerra entre pueblos tampoco.
