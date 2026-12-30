@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.
+
+**Construido.** Lo que cuentan los talleres de familia (`Work`) se siente (`goods/workshops/bosses/felt.rs` dice el tono, filas `Work` de `data/people/psyche.json`):
+
+| Qué pasa | Quien trabaja | Quien manda |
+|---|---|---|
+| Pierde el puesto en cama | rabia 42 contra el jefe; traición si era alguien querido | nada: lo cree justo, como el dueño que desahucia |
+| Lo pierde de duelo | rabia 49, igual | nada |
+| Le guardan el puesto | gratitud 60 | nada |
+| Despido en un mal mes | miedo 35 (rabia si puede más el orgullo que la entereza); en su casa, miedo 20 | culpa 20 |
+| Deja a un jefe que no aguanta | alivio (esperanza 30) | vergüenza 25, o rabia si puede más el orgullo |
+| Entra de aprendiz | esperanza 30; en su casa, alegría 15 | alegría 10 |
+| Termina su aprendizaje | alegría 60, por mérito propio o gracias a quien enseñó | alegría 25 |
+| El dueño paga los sueldos de su casa | gratitud 30 de quienes cobran y no son de la casa; la crónica sigue nombrando solo al dueño | nada |
+
+- **Nunca pesa como una enfermedad** (60), ni, de alguien querido, como la ayuda que niega la pareja. Se recuerda, nunca para siempre.
+- **La opinión se mueve una sola vez.** Ya la movían los talleres (-25, +10, -12): ahora lo dicen (`psyche_opined`), y juzgar el suceso da el motivo y no mueve nada más.
+- Los sueldos pagados y el aprendizaje se cuentan aparte: agradecer tres meses no acostumbra a nadie a que lo echen. Por eso `MOST_KINDS` pasa de 36 a 40 (se usan 39).
+- Quien responde como jefe en una carta causa lo mismo que un residente: es el mismo camino.
+
+**Medido** (`GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia)
+
+| | antes | después |
+|---|---|---|
+| Ira, % de años de adulto | 28,75 | 28,00 (−0,75 ± 0,31) |
+| Crisis por isla | 188,5 | 182,3 (−6,2 ± 6,5) |
+| Puesto perdido en cama / de duelo | 3 / 7 | 5 / 6 |
+| Puesto guardado | 35 | 30 |
+| Despidos | 7 | 13 |
+| Dejan al jefe | 130 | 151 |
+| Entran / terminan de aprendices | 1559 / 1212 | 1641 / 1292 |
+| Meses pagados por el dueño | 193 | 146 |
+
+La ira no sube. La bajada es pequeña y son solo doce islas: no se afirma que la causen estas filas. Perder el puesto es raro (menos de uno por isla en 60 años).
+
+**Queda.** La casa de quien pierde el puesto en cama o de duelo no siente nada (el encargo solo lo pedía para el despido). Sin medir: un siglo, más islas y el tiempo de cálculo.
+
 ## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
 
 La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.

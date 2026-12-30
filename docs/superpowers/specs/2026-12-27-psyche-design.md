@@ -209,6 +209,12 @@ A master can be respected and feared without affection; a brother loved and envi
   so the day is never a loss, a comfort, a blow to break over nor a reason to blame somebody else. What wears off is each
   solemn day by itself, by the times its town has kept it, and not a habit of such days: another calamity starts whole,
   and so are always a story heard for the first time, a feast and a last time.
+  *Work under a boss (task 8j):* who works in a family's workshop is angry with a boss who gives their place away while
+  they are ill, more while they mourn, and betrayed if the boss was dear; sent home in a bad month, they fear for the
+  living and only the proud hold it against the boss, who feels some guilt; a place kept and wages paid out of the
+  owner's purse are thanked; leaving a hard boss is a relief, and stings the boss; learning a trade begins in hope and
+  ends in joy. None of it weighs as an illness, and from somebody dear it stays under a plea refused by a partner.
+  Workshops never read the inner life.
 
 ### 7. Life stages
 
