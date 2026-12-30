@@ -2,7 +2,7 @@
 
 ## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
 
-La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte (visto antes de la ronda 1, que solo cambia filas de la capa).
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte (visto antes de la ronda 1 de revisión y de unir las dos versiones; lo añadido después solo toca la capa, que apagada no hace nada).
 
 **Construido.** Lo que cuentan los talleres de familia (`Work`) se siente (`goods/workshops/bosses/felt.rs` dice el tono, filas `Work` de `data/people/psyche.json`):
 
