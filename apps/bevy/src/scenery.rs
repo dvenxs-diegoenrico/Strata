@@ -427,19 +427,22 @@ impl Houses {
 }
 
 /// Land a town can build houses on: its own dry, open ground, nearest to its centre first.
-/// Woods, marsh, peaks and fields are left to trees and farming.
+/// Woods it has not cleared, marsh, peaks and fields are left to trees and farming, and nobody
+/// builds where the volcano opens.
 pub fn building_tiles(terrain: &Terrain, climate: &Climate, town: usize) -> Vec<usize> {
     let Some(site) = terrain.towns.get(town).map(|site| site.tile) else {
         return Vec::new();
     };
+    let mouth = crate::havoc::mouth(terrain, town);
     let mut tiles: Vec<usize> = (0..terrain.tiles.len())
         .filter(|&index| {
             let tile = &terrain.tiles[index];
             usize::from(tile.town) == town + 1
+                && Some(index) != mouth
                 && index != site
                 && tile.elevation > terrain.sea_level
                 && tile.freshwater == Freshwater::None
-                && !matches!(tile.biome, 1 | 2 | 6 | 7 | 8)
+                && !matches!(climate.biome(terrain, index), 1 | 2 | 6 | 7 | 8)
                 && is_field(terrain, index, climate).is_none()
         })
         .collect();
@@ -1947,7 +1950,8 @@ pub fn planted(
             continue;
         }
         let ground = relief::height(terrain, index);
-        if matches!(tile.biome, 5 | 9) && ground <= relief::SHORE {
+        let biome = climate.biome(terrain, index);
+        if matches!(biome, 5 | 9) && ground <= relief::SHORE {
             continue;
         }
         let by_town = || {
@@ -1959,7 +1963,7 @@ pub fn planted(
         let high = ground > SNOW_LINE;
         let (plant, count) = grove(terrain, index)
             .filter(|_| !by_town())
-            .unwrap_or_else(|| plants(tile.biome, scatter(index) as usize, high, winter));
+            .unwrap_or_else(|| plants(biome, scatter(index) as usize, high, winter));
         let [x, y, z] = tile_point(terrain, index);
         for k in 0..count {
             let h = scatter(index * 31 + k + 1);
@@ -2091,6 +2095,45 @@ mod tests {
             assert_eq!(houses.ruined[town], 0, "a new world has no ruins");
         }
         assert!(houses.standing.iter().sum::<usize>() > 20);
+    }
+
+    /// The island of the tests has open land everywhere; a player picks any seed.
+    #[test]
+    fn a_town_founded_in_the_woods_clears_room_to_live_on_any_island() {
+        let (mut hewn, mut sown) = (0, 0);
+        for seed in 0..300 {
+            let terrain = Terrain::watersheds(seed);
+            let climate = Climate {
+                hewn: crate::seasons::hewn(&terrain),
+                ..Climate::calm()
+            };
+            for town in 0..terrain.towns.len() {
+                let homes = building_tiles(&terrain, &climate, town).len() * HOUSES_PER_TILE;
+                assert!(homes >= 36, "seed {seed}, town {town}: {homes} houses");
+                hewn += usize::from(climate.hewn[town]);
+                let farmed = |tile| is_field(&terrain, tile, &climate) == Some(town);
+                let sows = climate.hewn[town] && (0..terrain.tiles.len()).any(farmed);
+                sown += usize::from(sows);
+            }
+            // No tree is left where they build and sow.
+            if seed == 5 {
+                let shape = crate::ground::Shape::of(&terrain);
+                assert!(climate.hewn[2]);
+                let roads = crate::roads::Roads::of(&terrain, &climate);
+                let cleared = |at: Point| {
+                    building_tiles(&terrain, &climate, 2).into_iter().any(|t| {
+                        let [x, _, z] = tile_point(&terrain, t);
+                        (x - at[0]).hypot(z - at[2]) < 0.3
+                    })
+                };
+                let trees = planted(&terrain, &shape, &climate, &roads);
+                let wood = trees.iter().filter(|tree| cleared(tree.at)).count();
+                assert!(wood < 12, "{wood} trees on the cleared land");
+            }
+        }
+        assert!(hewn > 50, "{hewn}");
+        // Fields fall by chance: a very small town can be left without one.
+        assert!(sown * 10 >= hewn * 9, "{sown} of {hewn} towns sow");
     }
 
     #[test]

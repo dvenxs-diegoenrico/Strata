@@ -9,6 +9,7 @@ use crate::renewal::{self, Eras};
 use bevy::prelude::*;
 use strata_sim::campaign::Campaign;
 use strata_sim::demo_world::{World, MAX_TOWNS};
+use strata_sim::terrain::{hex_distance, Freshwater, Terrain};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Season {
@@ -100,6 +101,30 @@ pub struct Climate {
     pub scorched: [u8; MAX_TOWNS],
     pub singed: [u8; MAX_TOWNS],
     pub ash: [u8; MAX_TOWNS],
+    /// Towns founded in the woods, with too little open land to live on: they have cleared the
+    /// trees around their hall (`Climate::biome`).
+    pub hewn: [bool; MAX_TOWNS],
+}
+
+/// With fewer tiles of dry open land than this, a town clears the woods around it.
+const ENOUGH: usize = 30;
+/// How far from the hall such a town has cleared them, in tiles.
+const HEWN: i32 = 4;
+/// What woods become where a town has cleared them: plains.
+const PLAINS: u8 = 9;
+
+/// The towns that must clear their woods to have where to build and sow.
+pub(crate) fn hewn(terrain: &Terrain) -> [bool; MAX_TOWNS] {
+    let mut open = [0; MAX_TOWNS];
+    for tile in &terrain.tiles {
+        let dry = tile.elevation > terrain.sea_level && tile.freshwater == Freshwater::None;
+        if let Some(town) = usize::from(tile.town).checked_sub(1) {
+            if dry && matches!(tile.biome, 3 | 4 | 5 | 9) && town < MAX_TOWNS {
+                open[town] += 1;
+            }
+        }
+    }
+    std::array::from_fn(|town| town < terrain.towns.len() && open[town] < ENOUGH)
 }
 
 /// Woods whole: every tree standing.
@@ -123,6 +148,23 @@ impl Climate {
         self.cleared.contains(&(index as u32 + 1))
     }
 
+    /// The land of a tile as it is now: its biome, or plains where a town founded in the woods
+    /// has cleared them. Whatever builds, sows, grows or paints asks here.
+    pub fn biome(&self, terrain: &Terrain, index: usize) -> u8 {
+        let tile = &terrain.tiles[index];
+        let cleared = matches!(tile.biome, 6 | 8)
+            && usize::from(tile.town).checked_sub(1).is_some_and(|town| {
+                self.hewn.get(town) == Some(&true)
+                    && self.settled.get(town) == Some(&true)
+                    && hex_distance(index, terrain.towns[town].tile, terrain.width) <= HEWN
+            });
+        if cleared {
+            PLAINS
+        } else {
+            tile.biome
+        }
+    }
+
     pub fn of(world: &World) -> Self {
         let towns = world.towns();
         let struck = world
@@ -143,6 +185,9 @@ impl Climate {
             scorched: shares(&|game, town| blows::scorched(game, town, &struck)),
             singed: shares(&|game, town| blows::singed(game, town, &struck)),
             ash: shares(&blows::ash),
+            hewn: world
+                .campaign()
+                .map_or([false; MAX_TOWNS], |game| hewn(game.terrain())),
             season: Season::at(world.calendar().month),
             year: world.calendar().year,
             paved: looks.map(|look| look > 0),
@@ -190,6 +235,7 @@ impl Climate {
             scorched: [0; MAX_TOWNS],
             singed: [0; MAX_TOWNS],
             ash: [0; MAX_TOWNS],
+            hewn: [false; MAX_TOWNS],
         }
     }
 

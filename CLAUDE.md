@@ -75,6 +75,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   One set of colors for words (`theme.rs`): no file that writes over the game makes up its own (tested). What turns with the season keeps its finish (`surface::leafy`).
   Between towns: `roads.rs` works out the roads (painted by `relief.rs`, a bridge at each crossing) and keeps plants off them; `journeys.rs`
   walks each household of a `Relocation` event along them. `scenery::grove` gathers the open land's wood into groves that `Climate::woods` thins.
+  A town founded in the woods clears them around its hall (`Climate::hewn`): ask `Climate::biome`, never `tile.biome`, for what a tile's land is now. Island 42 has no
+  such town: look at another one with `--semilla 5`.
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
   picks who from the game in play or from a small sample island. `Cover::on` is None between two, so one gives the camera back before
   the next takes it. `--modo vida:3` previews one.
