@@ -140,6 +140,12 @@ impl Campaign {
         };
         let mut near = self.near(world, &named, subjects, &around.acquaintances);
         near.retain(|link| entry.reaches(link.role) && world.people[link.person].died.is_none());
+        if entry.spares_named {
+            // Before that role is dropped for having no row, their tie would be all that is left.
+            near.retain(|link| {
+                matches!(link.role, Role::Subject | Role::Other) || !named.contains(&link.person)
+            });
+        }
         // A stable sort: of two subjects a person is as close to, the first named counts.
         near.sort_by_key(|link| (link.person, link.role as usize));
         near.dedup_by_key(|link| link.person);
