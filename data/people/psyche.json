@@ -249,13 +249,15 @@
     {
       "kind": "Work", "tone": -1, "subject": "last",
       "reach": {
-        "subject": { "feel": "anger", "amount": 42, "blame": ["person"], "betrays": true }
+        "subject": { "feel": "anger", "amount": 42, "blame": ["person"], "betrays": true },
+        "household": { "feel": "fear", "amount": 20, "blame": [] }
       }
     },
     {
       "kind": "Work", "tone": -2, "subject": "last",
       "reach": {
-        "subject": { "feel": "anger", "amount": 49, "blame": ["person"], "betrays": true }
+        "subject": { "feel": "anger", "amount": 49, "blame": ["person"], "betrays": true },
+        "household": { "feel": "fear", "amount": 20, "blame": [] }
       }
     },
     {
@@ -267,7 +269,7 @@
       }
     },
     {
-      "kind": "Work", "tone": 1, "subject": "last", "thanks": true,
+      "kind": "Work", "tone": 1, "countedApart": true, "subject": "last", "thanks": true,
       "reach": {
         "subject": { "feel": "gratitude", "amount": 60, "blame": ["person"] }
       }
@@ -294,7 +296,7 @@
       }
     },
     {
-      "kind": "Work", "tone": 5, "subject": "last",
+      "kind": "Work", "tone": 5, "countedApart": true, "subject": "last",
       "reach": {
         "subject": { "feel": "hope", "amount": 30, "blame": [] },
         "other": { "feel": "shame", "amount": 25, "blame": ["myself", "person"] }
@@ -886,7 +888,7 @@
           "4": { "own": "por haber terminado el aprendizaje", "other": "por el aprendizaje de {otro}", "wronged": "por haber enseñado el oficio" },
           "5": {
             "own": "por haber dejado de trabajar para {nombre}", "other": "por haber dejado {otro} de trabajar para {nombre}",
-            "wronged": "por una renuncia en su taller"
+            "wronged": "por una renuncia en el taller"
           }
         }
       },

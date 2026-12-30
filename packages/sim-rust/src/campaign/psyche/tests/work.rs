@@ -1,12 +1,11 @@
 //! What work under the boss of a family's workshop leaves in people, told as that layer tells it
 //! (`goods/workshops/bosses`).
-use super::super::ties::Tie;
 use super::stress::feel;
 use super::view::{name, view};
 use super::*;
 
 pub(super) const HARD: u8 = 90;
-const KIND: u8 = 10;
+pub(super) const KIND: u8 = 10;
 
 /// The mill of a home of the first town, where two of other homes work, with nobody thinking anything
 /// of anybody.
@@ -55,7 +54,7 @@ impl Mill {
 
     /// Runs what the layer does; whoever is followed and asked answers this. The day is judged and
     /// the last event told of work is returned.
-    fn lives(
+    pub(super) fn lives(
         &mut self,
         answer: Option<usize>,
         act: impl FnOnce(&mut Campaign, &mut World),
@@ -76,10 +75,25 @@ impl Mill {
     }
 
     /// The worker has been in bed as long as a boss waits.
-    fn ill(&mut self, answer: Option<usize>) -> usize {
+    pub(super) fn ill(&mut self, answer: Option<usize>) -> usize {
         let worker = self.worker;
         campaign(&mut self.world).lives[worker].condition = Some(Condition::Fever);
         self.lives(answer, |campaign, world| {
+            campaign.test_long_away(world, worker)
+        })
+    }
+
+    /// Somebody of the worker's home dies, and they are away as long as a boss waits.
+    pub(super) fn mourning(&mut self) -> usize {
+        let worker = self.worker;
+        let members = {
+            let campaign = self.world.campaign().unwrap();
+            &campaign.homes[campaign.lives[worker].household].members
+        };
+        let dead = *members.iter().rfind(|&&id| id != worker).unwrap();
+        dies(&mut self.world, dead, DeathCause::OldAge, None);
+        day_ends(&mut self.world);
+        self.lives(None, |campaign, world| {
             campaign.test_long_away(world, worker)
         })
     }
@@ -97,19 +111,19 @@ impl Mill {
     }
 
     /// Everything somebody feels.
-    fn heart(&self, person: usize) -> Vec<(Feeling, u8)> {
+    pub(super) fn heart(&self, person: usize) -> Vec<(Feeling, u8)> {
         let all = Feeling::ALL.into_iter();
         all.map(|feeling| (feeling, feels(&self.world, person, feeling)))
             .filter(|&(_, level)| level > 0)
             .collect()
     }
 
-    fn thinks(&self, person: usize, of: usize) -> i8 {
+    pub(super) fn thinks(&self, person: usize, of: usize) -> i8 {
         let opinion = self.world.campaign().unwrap().opinion(person, of);
         opinion.unwrap_or(0)
     }
 
-    fn reason(&self, person: usize, of: usize) -> Option<usize> {
+    pub(super) fn reason(&self, person: usize, of: usize) -> Option<usize> {
         self.world.campaign().unwrap().opinion_reason(person, of)
     }
 
@@ -144,7 +158,8 @@ fn whoever_is_replaced_while_ill_is_angry_with_the_boss() {
     assert_eq!((memory.event, memory.blame), (told, Blame::Person(boss)));
     assert_eq!((memory.dear, memory.formative), (None, false));
     assert_eq!(mill.heart(boss), []);
-    assert_eq!(mill.heart(housemate(&mill.world, worker)), []);
+    let mate = housemate(&mill.world, worker);
+    assert_eq!(mill.heart(mate), [(Feeling::Fear, 20)]);
     let about = format!(
         "contra {}, por haberle quitado el puesto durante su enfermedad",
         name(&mill.world, boss)
@@ -170,28 +185,6 @@ fn it_is_worse_while_they_mourn() {
         name(&mill.world, boss)
     );
     assert_eq!(mill.about(worker, Feeling::Anger), about);
-}
-
-/// The same place lost to a stranger is no betrayal.
-#[test]
-fn a_dear_boss_betrays_and_a_stranger_does_not() {
-    let after = |opinion: i8, brothers: bool| {
-        let mut mill = mill(HARD);
-        let (boss, worker) = (mill.boss, mill.worker);
-        campaign(&mut mill.world).lives[worker].opinions = vec![(boss, opinion)];
-        if brothers {
-            let mother = mill.world.people.len() - 1;
-            for id in [boss, worker] {
-                mill.world.people[id].parents = Some([mother, mother]);
-            }
-        }
-        mill.ill(None);
-        let memory = mind(&mill.world, worker).memories[0].clone();
-        (feels(&mill.world, worker, Feeling::Anger), memory.dear)
-    };
-    assert_eq!(after(0, false), (42, None));
-    assert_eq!(after(70, false), (73, Some(Tie::Friend)));
-    assert_eq!(after(0, true), (73, Some(Tie::Sibling)));
 }
 
 #[test]
@@ -365,11 +358,14 @@ fn a_followed_boss_is_felt_as_a_resident_is() {
             (
                 [boss, worker, mate].map(|id| mill.heart(id)),
                 [mill.thinks(worker, boss), mill.thinks(boss, worker)],
+                [(worker, boss), (boss, worker)]
+                    .map(|(who, of)| mill.reason(who, of) == Some(told)),
                 mill.text(told).to_owned(),
             )
         };
         let resident = after(mill(greed), None);
         assert_ne!(resident.0[1], [], "{i}");
+        assert!(resident.2[0], "{i}");
         assert_eq!(after(mill(greed).followed(), Some(option)), resident, "{i}");
     }
 }
