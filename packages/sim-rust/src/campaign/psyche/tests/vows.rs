@@ -249,7 +249,8 @@ fn a_second_vow_has_a_memory_of_its_own() {
         week(&mut world, person);
         assert!(mind(&world, person).has_sworn(order[0].1));
         assert!(!mind(&world, person).has_sworn(order[1].1));
-        let last = dies(&mut world, third, DeathCause::OldAge, None);
+        let war = tell(&mut world, EventKind::War, 0, &[]);
+        let last = dies(&mut world, third, DeathCause::War, Some(war));
         day_ends(&mut world);
         let day = campaign(&mut world).day;
         let mind_ = &mut campaign(&mut world).psyche.minds[person];

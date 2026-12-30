@@ -145,8 +145,7 @@ impl Campaign {
                 && (memory.apart == 0 || memory.role == role)
                 && named(memory.blame) == named(judgement.blame)
                 // What they have sworn over a death is of that death alone.
-                && (memory.sworn.is_none()
-                    || named(memory.latest.blame) == named(judgement.blame))
+                && (memory.sworn.is_none() || memory.sworn == named(judgement.blame))
         });
         if let Some(same) = same {
             mind.memories.change(|memories| {
