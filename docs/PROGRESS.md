@@ -1,5 +1,22 @@
 # STRATA — progress log
 
+## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,
+faster is good so we can see what they do». Solo vista y plan del día: ninguna regla cambia.
+
+**Construido**
+- A la velocidad «Vivir el día» la gente anda al **doble** del paso de siempre (`living::STRIDE` = 2): una casilla son 44 minutos de juego en vez de 89.
+- **Quien llega tarde corre**: el plan le deja hacer el camino en dos tercios del tiempo (`hurry` en `routines.json`, 67 %), y en el mapa se le ve correr
+  (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
+- Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
+
+**Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
+`routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
+
+**Pendiente.** El paso 3 (pescado), con la indicación del usuario: «this develops later on in the game, with businesses, shipping, etc. right now they can fish it
+themselves, buy from a fisherman, steal, etc.».
+
 ## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
 
 **Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**

@@ -54,7 +54,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   seen: the sky follows it at every speed, and at the living speed the calendar does too (one day lived at midnight; a waiting card is shown at 07:00).
   `people/living.rs` plans the towns near the eye once a day on their real distances (`Spots` is where each `routine::Place` stands and the
   `Ground`), picks who is shown so both ends of an errand are on screen (`cast`) and draws each where their day has them at that minute (`seen`);
-  `Folk.lived` holds those plans for whoever draws places or answers a click. Towns seen from afar keep one errand each (`plans`). Nobody is drawn
+  `Folk.lived` holds those plans for whoever draws places or answers a click. People walk at twice the pace of the loops there (`STRIDE`) and
+  whoever is late runs (`RUSH`, the planner's `hurry`). Towns seen from afar keep one errand each (`plans`). Nobody is drawn
   asleep indoors or out at sea. `STRATA_DIA=1` prints a town's day when it is planned; `--captura f.png --vivir si --hora 14.5` shows an hour of it.
   Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
   settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.

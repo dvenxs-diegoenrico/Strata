@@ -16,10 +16,14 @@ use crate::scenery::{Houses, Point};
 use crate::seasons::Climate;
 
 /// How many times the common pace people cover ground at when their day is lived by the hour.
-/// At 1 a tile is an hour and a half of the game's day, and a town's day is mostly walking; a
-/// day seen in three minutes can bear a quicker step. Kept at the pace of every other speed
-/// until the user says otherwise (PROGRESS, 2026-12-30).
-pub const STRIDE: f32 = 1.0;
+/// A day seen in three minutes bears a quicker step than a loop watched for as long as one
+/// likes: at 1 a tile was an hour and a half of the game's day and a third of everybody's
+/// waking day went in walking. The user asked for it faster, "so we can see what they do", and
+/// faster still for whoever is in a rush (PROGRESS, 2026-12-30).
+pub const STRIDE: f32 = 2.0;
+/// How much faster than that somebody late for where they are going covers ground: at a run.
+/// The planner allows a late walk two thirds of its time (`hurry` in `routines.json`).
+pub const RUSH: f32 = 1.5;
 /// Game minutes it takes to walk one map unit: a day is `DAY_SECONDS` long at the living speed.
 pub const MINUTES_PER_UNIT: f32 = 1_440.0 / crate::sky::DAY_SECONDS / (PACE * STRIDE);
 /// A building farther than this from the plaza is where things are stored, not where people
@@ -703,12 +707,21 @@ pub fn seen(
         // Never before half the stop is done: it was come to for something.
         let half = f32::from(from.from) + f32::from(from.until - from.from) / 2.0;
         let arrive = f32::from(to.from);
-        let depart = (arrive - far * MINUTES_PER_UNIT)
-            .max(half)
-            .min(arrive - 1e-3);
-        (far > 0.02 && minute >= depart).then_some((to, way, (minute - depart) / (arrive - depart)))
+        let need = far * MINUTES_PER_UNIT;
+        // Short of time they run before they leave early: they go when the stop ends if a run
+        // gets them there, and sooner only when not even that does.
+        let ends = f32::from(from.until);
+        let depart = if arrive - need >= ends {
+            arrive - need
+        } else {
+            ends.min(arrive - need / RUSH)
+        };
+        let depart = depart.max(half).min(arrive - 1e-3);
+        let running = need > (arrive - depart) * 1.15;
+        let part = (minute - depart) / (arrive - depart);
+        (far > 0.02 && minute >= depart).then_some((to, way, part, running))
     });
-    let Some((to, way, part)) = leg else {
+    let Some((to, way, part, running)) = leg else {
         // Not yet time to go, or nowhere to go: where they are, at what they are doing.
         return at_stop(
             spots,
@@ -727,6 +740,8 @@ pub fn seen(
     };
     let act = match to.carrying {
         Some(routine::Good::Water) => Act::Fetch,
+        // Late, and showing it.
+        None if running => Act::Run,
         _ => Act::Plain,
     };
     Some((Errand::Goes { at, heading, pose }, act))
@@ -974,11 +989,14 @@ mod tests {
 
     #[test]
     fn a_walk_is_as_long_as_the_clock_says() {
-        // One map unit at the walking pace, in the minutes of a day of three real minutes.
-        let seconds = 1.0 / PACE;
+        // One map unit at the pace of the living day, in the minutes of a day of three real
+        // minutes: twice the pace of the loops, by the user's choice of 2026-12-30.
+        let seconds = 1.0 / (PACE * STRIDE);
         let minutes = seconds / crate::sky::DAY_SECONDS * 1_440.0;
         assert!((minutes - MINUTES_PER_UNIT).abs() < 1e-3);
-        assert!((MINUTES_PER_UNIT - 88.9).abs() < 0.1);
+        assert!((MINUTES_PER_UNIT - 44.4).abs() < 0.1);
+        // The view runs as fast as the planner lets the late hurry.
+        assert!((RUSH - 100.0 / 67.0).abs() < 0.01);
     }
 
     #[test]
@@ -1005,7 +1023,8 @@ mod tests {
             let keepers: BTreeSet<usize> = lived.plan.openings.iter().map(|o| o.keeper).collect();
             assert!(keepers.iter().take(20).all(|keeper| shown.contains(keeper)));
             // Nobody jumps: from one minute to the next a person is where a walk could take them.
-            let stride = 1.2 / MINUTES_PER_UNIT + 0.13;
+            // (At a run when late.)
+            let stride = RUSH * 1.2 / MINUTES_PER_UNIT + 0.13;
             for &(id, kit) in &lived.cast {
                 let stops = lived.plan.of(id).unwrap();
                 let mut before: Option<Point> = None;
