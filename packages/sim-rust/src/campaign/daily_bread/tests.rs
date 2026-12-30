@@ -43,7 +43,7 @@ fn a_small_town_with_little_coin_pays_wages_only_with_the_layer() {
         let (mut world, mut campaign) = island(on);
         // A town of a handful, whose business has less than three thousand coins.
         let town = world.people[world.living[0]].town;
-        let few: Vec<_> = world.living.iter().copied().collect();
+        let few: Vec<_> = world.living.to_vec();
         let kept = few
             .iter()
             .filter(|&&id| world.people[id].town == town)

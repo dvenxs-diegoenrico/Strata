@@ -190,7 +190,7 @@ impl Campaign {
                 Some(town),
                 &[],
                 Some(war.event),
-                format!(
+                contracted(&format!(
                     "Combates en {name}, ronda {}: {lost} muertos; la ventaja es de {}.",
                     war.rounds,
                     if war.momentum >= 0 {
@@ -198,7 +198,7 @@ impl Campaign {
                     } else {
                         "el gobierno"
                     }
-                ),
+                )),
             );
             let organizer_alive = world.people[war.organizer].died.is_none();
             self.rebellions[town] = Some(war);

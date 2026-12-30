@@ -17,7 +17,11 @@ fn game(seed: u32) -> World {
 
 /// Each island in a thread of its own.
 fn each<T: Send + 'static>(live: fn(u32) -> T) -> Vec<T> {
-    let islands = SEEDS.map(|seed| std::thread::spawn(move || live(seed)));
+    each_of(SEEDS, live)
+}
+
+fn each_of<T: Send + 'static>(seeds: [u32; 4], live: fn(u32) -> T) -> Vec<T> {
+    let islands = seeds.map(|seed| std::thread::spawn(move || live(seed)));
     islands.map(|island| island.join().unwrap()).into()
 }
 
@@ -103,7 +107,8 @@ fn whoever_runs_a_workshop_is_asked_and_the_game_replays() {
 
 #[test]
 fn a_workshop_left_to_character_is_run_as_by_anybody() {
-    each(|seed| {
+    // On island 4 that boss also rules the town, and a ruler who is followed waits for the player's orders.
+    each_of([3, 5, 6, 10], |seed| {
         let mut left = game(seed);
         let id = until_owned(&mut left);
         let mut none = left.clone();

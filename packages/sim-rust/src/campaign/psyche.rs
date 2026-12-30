@@ -341,6 +341,13 @@ impl Campaign {
         self.psyche.minds.get(person)
     }
 
+    /// What was said of an event, if anything was.
+    #[cfg(test)]
+    pub(super) fn test_tone(&self, event: usize) -> Option<i8> {
+        let mut given = self.psyche.given.iter();
+        given.find(|&&(id, _)| id == event).map(|&(_, tone)| tone)
+    }
+
     /// Before the first day: the founders arrive with their character.
     pub(super) fn psyche_turn_on(&mut self) {
         self.psyche.on = true;

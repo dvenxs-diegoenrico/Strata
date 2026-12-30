@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 pub(in super::super) const USED: u8 = 15;
 /// How many kinds of event the data may judge, with the tones that are counted apart: each person
 /// counts them all (`Mind::habits`).
-pub(in super::super) const MOST_KINDS: usize = 36;
+pub(in super::super) const MOST_KINDS: usize = 40;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 
@@ -216,8 +216,8 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
     for row in raw {
         let field = format!("appraisals.{}", row.kind);
         let kind = event_kind(&row.kind).ok_or(format!("{field}: no such kind of event"))?;
-        if !(-5..=6).contains(&row.tone) {
-            return Err(format!("{field}.tone: from -5 to 6"));
+        if !(-5..=7).contains(&row.tone) {
+            return Err(format!("{field}.tone: from -5 to 7"));
         }
         if entries.iter().any(|e| e.kind == kind && e.tone == row.tone) {
             return Err(format!("{field}: listed twice"));

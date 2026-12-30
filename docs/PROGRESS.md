@@ -1,5 +1,73 @@
 # STRATA — progress log
 
+## Pan del día: quien puede trabajar ya no se muere de hambre junto a un granero lleno (2026-12-30, rama `claude/elegant-curie-xsy2o1`)
+
+**Por qué.** De 588 muertes por no poder pagar el pan en ocho islas, 455 fueron en casas con alguien en edad de trabajar. Tres causas que se suman:
+1. El negocio de cada pueblo apartaba 1 000 monedas al día antes de pagar a nadie, desde el primer motor en Rust. Un pueblo pequeño o repoblado no pagaba **ningún sueldo**.
+2. En esas casas los adultos trabajaban tres de cada diez días de su último mes: descansaban, visitaban o estudiaban.
+3. **Los campos comprados desde otros pueblos** se llevaban la renta durante décadas. En la isla 19 un pueblo de casi 600 vecinos y con grano de sobra pasó de 230 000 a 6 000 monedas en 25 años.
+
+**Decisión de Diego:** «Súbelas encendidas». Queda **encendida en el juego y en «all»** (opción `daily_bread`, segunda palabra de banderas, bit 23). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/daily_bread.rs`, `data/world/daily_bread.json`)
+- **Sueldos a la medida del pueblo:** lo que se aparta va según los vecinos (completo desde 220) y sigue a la moneda por vecino.
+- **Con hambre seria se trabaja:** si en casa alguien llega a 55 de hambre y no hay para el pan de hoy, quien está sano y tiene de 16 a 71 años trabaja esa semana. Una orden, una visita pedida o un año planeado mandan más.
+- **La renta de un campo no toca el pan de hoy.** Los dueños de fuera siguen existiendo y pueden empobrecer un pueblo; ya no lo matan de hambre.
+- Sin dados y sin crear moneda. Partida congelada: `game_daily_bread.save`.
+
+**Medido, 50 islas, las mismas con la regla y sin ella** (media por isla; `docs/audit/daily_bread_*`)
+
+| | 100 años sin | 100 años con | 200 años sin | 200 años con |
+|---|---|---|---|---|
+| Muertes por no poder pagar el pan | 55,2 | **14,9** | 176,3 | **18,7** |
+| Lo mismo, isla típica (mediana) | 20 | **5** | 55 | **7** |
+| Islas con 100 o más de esas muertes | 5 | 2 | 20 | 2 |
+| Muertes sin grano | 9,4 | 11,6 | 10,9 | 11,6 |
+| Motines | 4,3 | 3,6 | 6,1 | 4,0 |
+| Protestas | 25,2 | 24,1 | 63,9 | 54,2 |
+| Guerras | 2,6 | 1,9 | 4,3 | 4,1 |
+| Riqueza mediana de una casa | 1 672 | 1 589 | 2 162 | 2 146 |
+| Desigualdad (Gini, por mil) | 655 | 653 | 654 | 646 |
+| Finales de hambruna | 4 % | 2 % | 6 % | 0 % |
+| Finales de guerra civil | 0 % | 0 % | 0 % | 4 % |
+
+**Lo que empeora, dicho claro:** la isla típica es más tranquila (mediana de protestas de 13 a 6 en cien años y de 32 a 18 en doscientos); la media casi no cambia porque las islas agitadas lo siguen siendo. La
+casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta islas acaban en guerra civil a los doscientos años, y antes ninguna: con tan pocas no se sabe si es azar.
+
+**Probado y quitado:** que el pueblo se quedara la mitad de la renta que sale (no salvó a nadie); hacer trabajar ya con 35 de hambre (casi no quedaban protestas); los sueldos solos (más muertes sin grano).
+
+**Pruebas cambiadas a propósito.** Ninguna pide menos que antes.
+- Las que viven reglas o formatos de guardado de antes de esta la llevan apagada, como las demás: `surprises`, `every_kind`, `discoveries` (guardado antiguo), las islas «de antes» de `economy` y `ecology`, y las noticias del laboratorio.
+- `every_hunger_death_is_classified_once` necesita más de 50 muertes de hambre para decir algo; con la regla hay 37, así que la mira sin ella.
+- `a_workshop_left_to_character_is_run_as_by_anybody` cambia la isla 4 por la 6: con la regla, en la 4 quien lleva el taller también gobierna, y a quien gobierna y es seguido el juego le espera las órdenes.
+
+**De paso:** la crónica decía «la ventaja es de el gobierno»; ahora dice «del».
+
+**Pendiente.** Alguna isla (la 7) sigue perdiendo un pueblo: gasta casi toda su moneda en comercio en los primeros años, porque lo que guarda un comerciante (`wageReservePerPerson`) no sigue a la moneda.
+
+## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+Todo lee el plan del día y la partida; no cambia la simulación ni los archivos del horario.
+
+- **Animales** (`habits.rs`): gaviotas sobre la orilla mientras alguien pesca, un gato junto al puesto que vende pescado y un perro con quien guarda el rebaño.
+- **La hora** (`kit/clocks.rs`, `timekeeper.rs`): estaca, reloj de sol, campana, sirena, reloj público, panel y columna; a las 6, 12 y 18 suenan campana, sirena o pitidos (desde la tercera era).
+- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca.
+- **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
+- **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
+
+## Las deudas que frenan un ascenso, y qué puede hacer quien no tiene pan (2026-12-30, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** las dos («build both»). Solo cambian lo que se lee: ninguna regla, ningún dado, ninguna partida guardada.
+
+- **Deudas.** Dejar de pagar baja la reputación en el pueblo y el tiempo no la devuelve. Por debajo de lo que pide un rango no se asciende, y la página solo decía el número. Ahora dice por qué:
+  «Reputación en el pueblo 0 (tiene -5): le pesa una deuda que no devolvió en el año 3» (`Campaign::next_gate`).
+- **Hambre.** La carta de hambre es solo desde los 16. Un niño ya podía recolectar, poner trampas, hacer recados o pedir (`survival`), pero nada lo decía. Cuando en casa no hay para pan, la página de su
+  vida dice qué sale a hacer, con qué probabilidad, y que se puede elegir en «Salir adelante» (`Campaign::must_fend`, `panels/src/fend.rs`). Vale para cualquier edad desde los 5. Es la misma
+  condición con la que la simulación manda salir a buscar: se separó en `goes_out` y las dos preguntan lo mismo.
+
+**Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
+que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
+
 ## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
 
 La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.
@@ -105,7 +173,9 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
-- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
+- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia: perder el puesto, que lo guarden, irse por no aguantar a quien manda,
+  empezar y terminar de aprender un oficio, comprar el primer taller, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio y no se siente. Poner dinero de casa para los sueldos y hacerse cargo de un
+  taller se cuentan, pero no se sienten. Los tonos llegan ahora a 7 y las clases de suceso que se juzgan a 40.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 

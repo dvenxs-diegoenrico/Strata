@@ -41,7 +41,7 @@ mod speakers {
     pub fn plug(_: &mut bevy::prelude::App) {}
 }
 
-use mix::{hubbub, levels, Ear, Levels, Listener};
+use mix::{hour_call, hubbub, levels, Ear, Levels, Listener};
 use synth::{Bed, Cue};
 
 /// How fast a bed comes and goes, in parts of the way a second.
@@ -122,6 +122,7 @@ pub fn listen(
     cameras: Query<&Orbit>,
     mut sound: ResMut<Sound>,
     mut ears: Local<Listener>,
+    mut struck: Local<u16>,
 ) {
     let world = sim.world();
     let (Some(campaign), Some(orbit)) = (world.campaign(), cameras.iter().next()) else {
@@ -160,6 +161,14 @@ pub fn listen(
             town: town.map(|(far, people, _)| (far, people)),
             hour,
         };
+        // The town's timepiece, near enough to hear.
+        if let Some(hour) = ear.hour.filter(|_| far < 20.0) {
+            let look = crate::scenery::look_shown(campaign.era_index());
+            if let Some(cue) = hour_call(look, *struck, hour.minute) {
+                sound.cue = Some(cue);
+            }
+            *struck = hour.minute;
+        }
         levels(campaign.terrain(), Season::at(world.month()), ear)
     };
     let part = (time.delta_secs() * FADE).min(1.0);
