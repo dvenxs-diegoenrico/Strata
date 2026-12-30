@@ -156,7 +156,7 @@ impl Campaign {
             told.push(Told::new(MindPart::Grief, &*words.worst[female]));
         }
         if let Some(line) = &page.mourning {
-            told.push(self.mourned(world, person, line, words));
+            told.push(self.grief_told(world, person, line, words));
         }
         told.extend(page.changes.iter().map(|&(side, by, event)| {
             let word = &rules().marked.words[side as usize][usize::from(by < 0)][female];
@@ -208,7 +208,7 @@ impl Campaign {
     }
 
     /// Whom they mourn and how long, with what it has come to; or what is lifting it.
-    fn mourned(&self, world: &World, person: usize, line: &MourningLine, words: &Lines) -> Told {
+    fn grief_told(&self, world: &World, person: usize, line: &MourningLine, words: &Lines) -> Told {
         let text = match line.years {
             _ if line.lifting => &words.lifting,
             years => &words.mourns[years.min(2) as usize],
