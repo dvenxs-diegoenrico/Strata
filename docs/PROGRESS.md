@@ -1,5 +1,57 @@
 # STRATA — progress log
 
+## El día vivo: cada vecino tiene su día, y un recado mueve el siguiente (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** El usuario pidió que el mundo se sienta vivo «como una gran máquina, y cada pueblo su motor, que funcione como un reloj»: que quien va a leer vaya a la
+biblioteca, que la bibliotecaria lo reciba, salga a comer y lo deje encerrado, que compre en el puesto de alguien, y que todo eso se vea. Diseño y tabla de rutinas de
+todos: `docs/superpowers/specs/2026-12-29-living-day-design.md`. Pasos 1 (día lento, horarios, lugares con guarda) y 2 (cosas de mano en mano dentro de un pueblo)
+aprobados y hechos aquí. **El paso 3 (pescado vendido entre pueblos) es un cambio de reglas y espera el sí del usuario: no hay código suyo.**
+Ninguna regla cambia: una partida con todos sus días planeados tiene el mismo resumen que una sin planear.
+
+**Construido**
+- **«Vivir el día»** (tecla `0` y un botón junto a Pausar): un día dura tres minutos, lo que ya duraba el día del cielo. Hay una sola hora para lo que se ve
+  (`SimClock.hour`): el cielo la sigue a cualquier velocidad, y a esta velocidad el calendario también: a medianoche se vive un día entero y los tres minutos
+  siguientes lo enseñan. Una carta o la página del año que espera se enseña a las 07:00, no a medianoche. Las velocidades 1 a 4 no cambian. La hora no se guarda:
+  una partida cargada empieza al alba.
+- **El planificador** (`packages/sim-rust/src/routine/`, solo lectura como `stories/`): para el día que el pueblo acaba de vivir da a cada vecino sus paradas
+  (de qué minuto a qué minuto, dónde, haciendo qué, con quién, cargando qué y **por qué**), lo que abre y quién lo guarda, lo que está cerrado y por qué, y lo que
+  cambia de manos. Los huecos entre paradas son la caminata, medida sobre el mapa real: se sale con tiempo y quien vive lejos llega tarde.
+- **Lugares con guarda**, elegidos entre vecinos reales con reglas escritas: un puesto por cada vecino del gremio de comercio de rango 2 o más que trabaja esa semana;
+  fragua, capilla, banco, ayuntamiento y granero para el primero de su escalera o cargo; molino, horno y cervecería para quien el juego ya nombra; biblioteca cuando
+  el pueblo tiene `letters.archive`, `letters.paper` o `letters.printing`, y escuela con `letters.schools` (`TownDay::has` es la única regla, para que edificio y guarda
+  aparezcan juntos). Antes de la escuela, el lector más viejo enseña en el banco de la plaza. Un sitio abre solo mientras su guarda está: quien llega pronto espera
+  a la puerta, quien está dentro de la biblioteca, el banco o el ayuntamiento cuando el guarda sale a comer se queda encerrado, y un guarda enfermo o de duelo es una
+  puerta cerrada y otro plan, con ese motivo, para quien contaba con ella. Tras una muerte el sitio sigue cerrado unos días a su nombre.
+- **Todos tienen día**: bebés (van con quien los cuida), niños (escuela o lección, juego con el compañero que el juego les dio, agua, el trabajo de un padre),
+  labradores, pastores, pescadores (salen de noche, desembarcan a media mañana), leñadores, mineros, obras, guardia de día y sereno de noche, panaderos antes del alba,
+  molinero, cervecero, mercaderes y porteadores, cura, curandero (ronda por las casas con enfermos), escribanos, juez, recaudador (de puerta en puerta el día del
+  gravamen), gobernante, jefes de cada área, estudiosos, quien descansa, viejos, enfermos, hambrientos (a la puerta del granero), y aldeas (su pozo y su ejido).
+  El marco de horas cambia con la era y las técnicas del pueblo: por el sol al principio, por el reloj después, turnos con el vapor, noches largas con la luz.
+- **El día se dobla** con lo que la crónica dice que pasó: un entierro (el cortejo y el cura, que cierra la capilla), un nacimiento (la casa no sale y las amistades
+  visitan), una boda (en la plaza), una protesta, motín o alzamiento, un cargamento que zarpa, un préstamo, un ladrón al que la guardia vio (el que nadie vio no se
+  enseña nunca).
+- **De mano en mano**, solo lo que el juego cuenta ese día: la pesca desembarcada por cada barca y repartida a las casas, el grano del pan que cada casa compra en un
+  puesto (que el tendero sacó del granero al abrir), la limosna, el pan del horno y de la vecina que hornea, la harina del molino, monedas de un préstamo o de una
+  semana de ayuda, el grano de un cargamento. `TownDay::trace` sigue una cosa hacia atrás, del plato a la barca.
+- **Lo que el juego decide y olvida el mismo día** (`campaign/onlooker.rs`, como `scene.rs`: sin marca, sin dados, fuera del resumen): con quién pasó cada uno su
+  semana, quién jugó con quién, quién contó a quién un rumor y qué era cada muerto. Así un rumor pasa de la boca que lo contó a la que lo oyó de verdad.
+- **En el mapa** (`apps/bevy/src/people/living.rs`): los pueblos cerca de la cámara se planean una vez al día sobre sus distancias reales y su gente se dibuja donde su
+  día la tiene en ese minuto. Se elige a quién enseñar para que una cadena se vea entera (guardas, quien espera o está encerrado, quien más trata con otros, y con
+  quién). Nadie se dibuja dormido dentro de casa ni en la mar. Nadie atraviesa el ayuntamiento. Los pueblos lejanos siguen con un recado por persona.
+- `strata-day` imprime el día de un pueblo o de una persona; `STRATA_DIA=1` lo imprime en el juego al planearlo.
+
+**Decisiones tomadas al construir, no por el usuario**
+- Se planea el día que la simulación acaba de vivir (no el siguiente), para que una muerte o un préstamo tengan su hora.
+- El registro del mirón dentro de la simulación, para que «con quién» sea lo que el juego hizo y no una suposición.
+- El precedente del 2026-12-28 era no nombrar a nadie cuando el juego no guarda la venta; la regla que el usuario dio para este trabajo permite elegir qué vecino
+  real entregó qué parte de una cifra real. Se aplica solo a cifras de ese día y nunca a monedas que el juego no movió.
+- Las bodas se celebran en la plaza: el cura sale de la capilla.
+- Campanas, turnos y trabajo de noche por era son nuevos; están en `data/people/routines.json`.
+
+**Pruebas nuevas.** `tests/routine.rs` (un año planeado a diario con el mismo resumen; dos islas durante dos años y una durante 110 sin ninguna falta; cosas que
+cambian de manos sin pasar de lo que el juego contó) y en el juego: las horas del planificador son las del cielo, una caminata dura lo que dice el reloj, un pueblo
+vive su día sobre su propio suelo sin que nadie salte, nadie cruza el ayuntamiento, y a quien se sigue se le ve con su casa y con quien trata.
+
 ## Un solo mundo, segunda vuelta: el mismo invierno, el mismo reloj y el mismo mar (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** El usuario pidió seguir hasta que todo vaya junto: modelos, mundo, animaciones y efectos. Otras diecisiete capturas, antes y después. Solo vista: ninguna regla cambia.

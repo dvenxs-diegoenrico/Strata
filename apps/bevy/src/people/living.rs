@@ -15,8 +15,16 @@ use crate::relief::scatter;
 use crate::scenery::{Houses, Point};
 use crate::seasons::Climate;
 
+/// How many times the common pace people cover ground at when their day is lived by the hour.
+/// At 1 a tile is an hour and a half of the game's day, and a town's day is mostly walking; a
+/// day seen in three minutes can bear a quicker step. Kept at the pace of every other speed
+/// until the user says otherwise (PROGRESS, 2026-12-30).
+pub const STRIDE: f32 = 1.0;
 /// Game minutes it takes to walk one map unit: a day is `DAY_SECONDS` long at the living speed.
-pub const MINUTES_PER_UNIT: f32 = 1_440.0 / crate::sky::DAY_SECONDS / PACE;
+pub const MINUTES_PER_UNIT: f32 = 1_440.0 / crate::sky::DAY_SECONDS / (PACE * STRIDE);
+/// A building farther than this from the plaza is where things are stored, not where people
+/// are served: the town's grain is handed out by the hall instead.
+const SERVED_WITHIN: f32 = 1.0;
 /// The row out to where the boats fish, in game minutes: nobody is seen on the water.
 const ROW_OUT: u16 = 20;
 /// How far apart the stalls of a town stand round the plaza, in radians.
@@ -61,8 +69,10 @@ pub struct Spots {
     doors: BTreeMap<usize, Point>,
     /// The wells of the town's hamlets, in their order.
     hamlets: Vec<Point>,
-    /// The drawn fields nearest the hall, nearest first.
+    /// The drawn fields nearest the hall, nearest first, and the one each holding is worked at:
+    /// the nearest to the homes of those who work it.
     fields: Vec<Point>,
+    worked: BTreeMap<usize, Point>,
     country: super::Country,
     /// Buildings that stand in the town: where people stand at them, and what they face.
     built: BTreeMap<&'static str, (Point, Point)>,
@@ -125,12 +135,34 @@ impl Spots {
         }
         let mut fields = places.fields[town].clone();
         fields.sort_by(|a, b| flat(*a, hall).total_cmp(&flat(*b, hall)));
-        // Nobody walks half a day to a furrow: the nearer half of the fields, three at least.
+        // Which drawn field stands for a holding is the view's to say: the one nearest the
+        // first of its workers' doors, so that those who share a holding share a field and
+        // nobody walks half a day to a furrow.
+        let mut worked = BTreeMap::new();
+        for id in world.residents(town) {
+            let (Some(field), Some(life)) = (campaign.field_of(id), campaign.life(id)) else {
+                continue;
+            };
+            let Some(&door) = homes.get(&life.household) else {
+                continue;
+            };
+            worked.entry(field).or_insert_with(|| {
+                let nearest = fields
+                    .iter()
+                    .copied()
+                    .min_by(|a, b| flat(*a, door).total_cmp(&flat(*b, door)));
+                nearest.unwrap_or(hall)
+            });
+        }
+        // For whoever works no holding of their own: the nearer half of the fields, three at least.
         fields.truncate((fields.len() / 2).max(3));
         let mut built = BTreeMap::new();
         for (key, model) in BUILDINGS {
             if let Some((at, _)) = crate::yard::stand(terrain, climate, houses, yards, town, model)
             {
+                if key == "granary" && flat(at, hall) > SERVED_WITHIN {
+                    continue;
+                }
                 built.insert(key, (toward(at, hall, 0.2), at));
             }
         }
@@ -158,6 +190,7 @@ impl Spots {
             doors: homes,
             hamlets: hamlets.into_iter().map(|(well, _)| well).collect(),
             fields,
+            worked,
             country: places.country[town],
             built,
             biers,
@@ -188,9 +221,10 @@ impl Spots {
                 (door, hall)
             }
             Place::Field(field) => {
-                let at = match self.fields.len() {
-                    0 => around(hall, edge + 0.3, 1.0),
-                    count => self.fields[field % count],
+                let at = match (self.worked.get(&field), self.fields.len()) {
+                    (Some(&at), _) => at,
+                    (None, 0) => around(hall, edge + 0.3, 1.0),
+                    (None, count) => self.fields[field % count],
                 };
                 (at, toward(at, hall, -0.2))
             }
@@ -793,6 +827,61 @@ impl Lived {
                 closed.why.told(&keeper)
             );
         }
+        for place in [
+            Place::Granary,
+            Place::Chapel,
+            Place::Smithy,
+            Place::Mill,
+            Place::Bakery,
+            Place::Brewery,
+            Place::School,
+            Place::Library,
+            Place::Shore,
+            Place::Woods,
+            Place::Pasture,
+            Place::Field(0),
+        ] {
+            let _ = writeln!(
+                text,
+                "  de la plaza a {}: {} min",
+                place.told(world),
+                self.spots.minutes(Place::Plaza, place)
+            );
+        }
+        let mut homes: Vec<u16> = self
+            .spots
+            .doors
+            .keys()
+            .map(|&home| self.spots.minutes(Place::Plaza, Place::Home(home)))
+            .collect();
+        homes.sort_unstable();
+        if !homes.is_empty() {
+            let _ = writeln!(
+                text,
+                "  de la plaza a las casas: {} min la más cercana, {} la del medio, {} la más lejana",
+                homes[0],
+                homes[homes.len() / 2],
+                homes[homes.len() - 1]
+            );
+        }
+        // How much of the waking day goes in walking.
+        let (mut walking, mut awake) = (0u32, 0u32);
+        for (_, stops) in &self.plan.people {
+            for pair in stops.windows(2) {
+                walking += u32::from(pair[1].from - pair[0].until);
+            }
+            let asleep: u32 = stops
+                .iter()
+                .filter(|stop| stop.doing == Doing::Sleep)
+                .map(|stop| u32::from(stop.until - stop.from))
+                .sum();
+            awake += 1_440 - asleep;
+        }
+        let _ = writeln!(
+            text,
+            "  de cada cien minutos despiertos, {} son de camino (paso × {STRIDE})",
+            walking * 100 / awake.max(1)
+        );
         let longest = (0..self.plan.handovers.len()).max_by_key(|&at| self.plan.trace(at).len());
         for step in longest.map(|at| self.plan.trace(at)).unwrap_or_default() {
             let _ = writeln!(
