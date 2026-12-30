@@ -622,21 +622,14 @@ fn at_stop(
     })
 }
 
-/// What a good of the plan looks like in the hands of whoever carries it across the map. Coin
-/// goes in a purse nobody sees, and water in the bucket of `Act::Fetch`.
+/// What `carried.rs` hangs beside whoever carries a good of the plan across the map: the same
+/// table as the stage's. Water goes in the bucket of `Act::Fetch`, and what somebody found for
+/// their table in a sack on their back.
 fn held(good: routine::Good) -> Option<crate::kit::carry::Good> {
-    use crate::kit::carry::Good as Held;
-    Some(match good {
-        routine::Good::Beer | routine::Good::Milk => Held::Jug,
-        routine::Good::Grain | routine::Good::Found => Held::Sack,
-        routine::Good::Flour => Held::Flour,
-        routine::Good::Bread => Held::Bread,
-        routine::Good::Fish => Held::FishString,
-        routine::Good::Firewood | routine::Good::Timber => Held::Firewood,
-        routine::Good::Meat => Held::Dish,
-        routine::Good::Book => Held::Books,
-        _ => return None,
-    })
+    match good {
+        routine::Good::Water | routine::Good::Found => None,
+        good => crate::seats::hour::in_hand(good),
+    }
 }
 
 /// Whether a stop is walked round the plaza: the watch on its round, the militia at drill.
@@ -788,8 +781,9 @@ pub fn seen(
     let (at, heading) = along(way, part);
     // A load is what can be seen: water in its bucket, a good in the hand. Coin is neither.
     let water = to.carrying == Some(routine::Good::Water);
+    let found = to.carrying == Some(routine::Good::Found);
     let bears = to.carrying.and_then(held);
-    let pose = if water || bears.is_some() {
+    let pose = if water || found || bears.is_some() {
         Pose::Carry
     } else {
         Pose::Walk
@@ -1069,7 +1063,12 @@ mod tests {
                         let bears = to.carrying.and_then(held);
                         let water = to.carrying == Some(routine::Good::Water);
                         assert_eq!(matches!(act, Act::Bears(_)), bears.is_some() && !water);
-                        assert_eq!(pose == Pose::Carry, bears.is_some() || water, "{id}");
+                        let found = to.carrying == Some(routine::Good::Found);
+                        assert_eq!(
+                            pose == Pose::Carry,
+                            bears.is_some() || water || found,
+                            "{id}"
+                        );
                         bearing += usize::from(bears.is_some());
                     }
                 }

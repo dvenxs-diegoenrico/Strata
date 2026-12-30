@@ -94,7 +94,7 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   noche en un puesto ni los que ese día tienen entierro, boda o parto. Medido en la isla 5: de 1 090 con parte en seis días guardados, 1 048 están allí.
 - **«Salió a comer» solo cuando salió a comer.** `Because::LockedIn` lleva `meal`: si a quien guarda la puerta se lo llevó otra cosa, la frase no dice que fue a comer.
 
-- **En la mano, lo que llevan.** En el mapa quien lleva algo del plan lo lleva en la mano (`Act::Bears`): saco, pescado, pan, libros.
+- **Las cargas.** La otra sesión ya dibuja lo que cada cual lleva (`carried.rs`); de este lado quien lleva algo en la mano va sin la herramienta de su oficio y sin saco a la espalda (`Act::Bears`), y lo que alguien encontró para su mesa va en un saco a la espalda.
 - **Revisión.** Cuatro lectores y cuatro escépticos repasaron lo de hoy: 17 fallos confirmados y corregidos. Los que cambian lo que se ve: quien sale a
   buscarse la vida y se muda ese mismo día ya no aparece en el pueblo nuevo (`FendSeen::town`); quien no consigue recado no carga nada («se ofrece para recados»,
   `Doing::Offer`); lo encontrado se lleva a casa una vez y no reaparece en visitas posteriores; solo lleva pescado la barca que desembarcó alguno; a la orilla solo
