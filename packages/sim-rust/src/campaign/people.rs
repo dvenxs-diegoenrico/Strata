@@ -923,6 +923,9 @@ impl Campaign {
 
     /// Homes with nobody to look after them join others: all of them, or only those of `left`.
     pub(super) fn guardians(&mut self, world: &World, left: Option<[usize; 2]>) {
+        if self.refuge.on {
+            return self.shelter(world, left);
+        }
         let mut available: [Vec<usize>; MAX_TOWNS] = Default::default();
         let mut dependents = Vec::new();
         for &id in &self.active_homes {

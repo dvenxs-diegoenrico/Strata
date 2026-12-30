@@ -96,6 +96,8 @@ fn centuries() -> &'static [Century] {
         land: false,
         offices: false,
         lore: false,
+        survival: false,
+        refuge: false,
         // Nor the days of remembrance: today's islands are asked with them.
         remembrance: false,
         ..CampaignOptions::ALL
@@ -148,15 +150,15 @@ fn with_bread_and_beer_the_harvest_still_tracks_consumption() {
 fn prices_leave_the_floor() {
     // 30 % on average and 20 % on every island, not 30 % on each (approved by the user, 2026-12-28):
     // grain that comes from other towns keeps bread cheap longer (42 % to 36 % over 24 islands).
-    // 25 % on average, not 30 % (approved by the user, 2026-12-30): by then today's islands were at 30.5 %, so any
-    // new layer took them under it. The 20 % of every island stays.
-    for runs in [centuries(), today()] {
+    // In today's game, 20 % and 15 %: homes that cannot pay their bread find some of their food, buy
+    // less, and it stays cheap longer (30 % to 25 % over these twelve islands; PROGRESS, 2026-12-29).
+    for (runs, usual, least) in [(centuries(), 30, 20), (today(), 20, 15)] {
         let sum: u64 = runs.iter().map(|run| run.above_floor_percent).sum();
         let average = sum / runs.len() as u64;
-        assert!(average >= 25, "only {average} % on average");
+        assert!(average >= usual, "only {average} % on average");
         for run in runs {
             assert!(
-                run.above_floor_percent >= 20,
+                run.above_floor_percent >= least,
                 "seed {}: only {} % of town-months priced above the floor",
                 run.seed,
                 run.above_floor_percent

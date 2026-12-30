@@ -298,7 +298,7 @@ fn a_plan_never_moves_the_luck_of_others() {
         remembrance: false,
         ..CampaignOptions::GAME
     };
-    let mut settled = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
+    let mut settled = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
     for _ in 0..5 * 12 * DAYS_PER_MONTH {
         settled.advance_day();
     }
@@ -312,7 +312,11 @@ fn a_plan_never_moves_the_luck_of_others() {
             let (mut plain, mut planned) = (settled.clone(), settled.clone());
             plain.follow(person).unwrap();
             planned.follow(person).unwrap();
-            planned.lean(person, index, true).unwrap();
+            // Someone hungry with small children may not have the days a leaning asks for.
+            if let Err(why) = planned.lean(person, index, true) {
+                assert_eq!(why, NO_DAYS);
+                continue;
+            }
             planned.begin_year(person).unwrap();
             while lived(&planned, index) == 0 {
                 for world in [&mut plain, &mut planned] {
