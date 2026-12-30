@@ -156,10 +156,11 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals and
-    // landlords, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14, 15, 16 and 17.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
+    // landlords and remembrance, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14, 15, 16, 17 and 20.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 17
+    const FLAGS: u32 = 1 << 20
+        | 1 << 17
         | 1 << 16
         | 1 << 15
         | 1 << 14
@@ -179,7 +180,7 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 18 on nobody has asked for one.
+    // Nobody has taken bit 18 yet.
     assert_eq!(
         replay::restore(&with_flags(FLAGS | 1 << 18)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
@@ -383,8 +384,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    // The game this digest was taken from had no necessity, credit, drive, hands, goods or land and
-    // office careers: `GAME` turned them, and ties, on afterwards.
+    // The game this digest was taken from had no necessity, credit, drive, hands, goods, land and
+    // office careers or remembrance: `GAME` turned them, and ties, on afterwards.
     let options = CampaignOptions {
         necessity: false,
         credit: false,
@@ -400,6 +401,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         land: false,
         offices: false,
         lore: false,
+        remembrance: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
