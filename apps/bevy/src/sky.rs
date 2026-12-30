@@ -11,8 +11,10 @@
 //! the shader through the light itself and the ambient light. The sea mirrors the dome.
 //!
 //! A game day lasts a second or less, and a sky that kept that time would flash. So the sky has
-//! a slow day of its own (`DAY_SECONDS`). Its season follows the island's date smoothly, and at
-//! each of its noons it takes the moon of the date it is.
+//! a slow day (`DAY_SECONDS`), whose hour the game's clock keeps (`SimClock::hour`): at the
+//! faster speeds it goes by on its own, and at the living speed it is the day being lived, so the
+//! date turns at the sky's midnight. Its season follows the island's date smoothly, and at each
+//! of its noons it takes the moon of the date it is.
 use std::f32::consts::{PI, TAU};
 
 use bevy::asset::embedded_asset;
@@ -244,6 +246,20 @@ impl SkyClock {
         self.hour = self.hour.rem_euclid(24.0);
     }
 
+    /// The same, with the hour kept by the game's clock (`SimClock::hour`) instead of counted
+    /// here: season and moon follow as in [`SkyClock::pass`], and the moon is renewed when that
+    /// hour goes through noon.
+    pub fn follow(&mut self, hour: f32, seconds: f32, today: f32, paused: bool) {
+        let before = self.hour;
+        self.pass(seconds, today, paused);
+        // Waiting at midnight for its day to be lived, the game's hour reads 24.
+        let hour = hour.rem_euclid(24.0);
+        if before < 12.0 && hour >= 12.0 {
+            self.moon_day = today;
+        }
+        self.hour = hour;
+    }
+
     pub fn sky(&self) -> Sky {
         // In steps, like the rest of the motion, so that shadows do not crawl every frame.
         let hour = (self.hour * 40.0).floor() / 40.0;
@@ -324,7 +340,15 @@ impl Plugin for SkyPlugin {
         app.add_plugins(MaterialPlugin::<SkyMaterial>::default())
             .init_resource::<SkyClock>()
             .add_systems(Startup, raise_dome)
-            .add_systems(Update, (keep_time, shine).chain())
+            // After the clock, so that the date turns at the very midnight the sky shows; before
+            // the people, who in a capture are seen at the hour its sky is held at.
+            .add_systems(
+                Update,
+                (keep_time, shine)
+                    .chain()
+                    .after(crate::sim::advance_sim)
+                    .before(crate::people::show_people),
+            )
             .add_systems(PostUpdate, carry_dome);
     }
 }
@@ -346,9 +370,25 @@ fn raise_dome(
     ));
 }
 
-fn keep_time(time: Res<Time>, sim: Res<Sim>, speed: Res<SimClock>, mut clock: ResMut<SkyClock>) {
+/// One hour for all that is seen: the sky shows the game's, so that at the living speed the date
+/// turns at the sky's midnight. A sky held at its hour (a capture's `--hora`) gives it to the game
+/// instead, and people are seen at that hour too.
+fn keep_time(
+    time: Res<Time>,
+    sim: Res<Sim>,
+    mut game: ResMut<SimClock>,
+    mut clock: ResMut<SkyClock>,
+) {
     let today = sim.calendar().day_index as f32;
-    clock.pass(time.delta_secs(), today, speed.speed == 0);
+    let paused = game.speed == 0;
+    if clock.held {
+        clock.pass(time.delta_secs(), today, paused);
+        if game.hour != clock.hour {
+            game.hour = clock.hour;
+        }
+    } else {
+        clock.follow(game.hour, time.delta_secs(), today, paused);
+    }
 }
 
 /// Hands the light of the sky to the scene. The color of what is lit travels in the light's own
@@ -575,5 +615,77 @@ mod tests {
         held.pass(9.0, 77.0, false);
         held.pass(9.0, 78.0, false);
         assert_eq!((held.hour, held.season), (23.0, 78.0));
+    }
+
+    /// The game's clock, a world and the sky alone, a quarter of a second a frame.
+    fn app(sky: SkyClock) -> App {
+        use crate::sim::{advance_sim, keep_hour};
+        let mut app = App::new();
+        let frame = std::time::Duration::from_millis(250);
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(frame))
+            .insert_resource(Sim::new(7))
+            .insert_resource(SimClock::default())
+            .insert_resource(sky)
+            .add_systems(Update, (keep_hour, advance_sim, keep_time).chain());
+        // The first frame has no length yet.
+        app.update();
+        app
+    }
+
+    fn clocks(app: &App) -> (SimClock, SkyClock) {
+        let world = app.world();
+        (*world.resource::<SimClock>(), *world.resource::<SkyClock>())
+    }
+
+    #[test]
+    fn the_sky_shows_the_hour_of_the_game_at_every_speed_and_never_jumps() {
+        use crate::sim::{DAWN, LIVING, SPEEDS};
+        let mut app = app(SkyClock::default());
+        let (game, sky) = clocks(&app);
+        assert!((game.hour - DAWN).abs() < 0.04, "a game opens at dawn");
+        assert_eq!(sky.hour, game.hour);
+        let day = |app: &App| app.world().resource::<Sim>().calendar().day_index;
+        // Each speed in turn, the living one last and through two of its midnights.
+        for speed in (1..SPEEDS.len()).chain([0, LIVING]) {
+            let frames = if speed == LIVING { 800 } else { 30 };
+            app.world_mut().resource_mut::<SimClock>().set_speed(speed);
+            for _ in 0..frames {
+                let (today, before) = (day(&app), clocks(&app).1);
+                app.update();
+                let (game, sky) = clocks(&app);
+                assert_eq!(sky.hour, game.hour.rem_euclid(24.0), "speed {speed}");
+                let gone = (sky.hour - before.hour).rem_euclid(24.0);
+                if speed == 0 {
+                    assert_eq!(gone, 0.0, "a pause holds the sky");
+                } else {
+                    assert!((gone - 1.0 / 30.0).abs() < 1e-3, "speed {speed}: {gone}");
+                }
+                if speed == LIVING {
+                    // The date turns as the sky goes through midnight, and at no other hour.
+                    assert_eq!(day(&app) > today, sky.hour < before.hour);
+                }
+            }
+        }
+        let (game, sky) = clocks(&app);
+        assert!(day(&app) > 300, "the faster speeds lived their days");
+        assert!(sky.moon_day > 300.0, "noons went by, and took a new moon");
+        assert!(game.hour > 1.0 && game.hour < 24.0);
+    }
+
+    #[test]
+    fn a_sky_held_at_its_hour_gives_it_to_the_game() {
+        use crate::sim::LIVING;
+        let mut app = app(SkyClock::held_at(15.5));
+        assert_eq!(clocks(&app).0.hour, 15.5);
+        let today = app.world().resource::<Sim>().calendar().day_index;
+        app.world_mut().resource_mut::<SimClock>().set_speed(LIVING);
+        // Four minutes at the living speed: the hour stays, and so does the day.
+        for _ in 0..960 {
+            app.update();
+            let (game, sky) = clocks(&app);
+            assert_eq!((game.hour, sky.hour, game.minute()), (15.5, 15.5, 930));
+        }
+        assert_eq!(app.world().resource::<Sim>().calendar().day_index, today);
     }
 }
