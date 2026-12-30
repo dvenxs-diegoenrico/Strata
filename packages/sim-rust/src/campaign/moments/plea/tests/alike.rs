@@ -150,6 +150,48 @@ fn a_death_of_that_evening_is_judged_once_with_the_day() {
     );
 }
 
+/// The town keeps a day on an evening that waits for an answer: whoever comes is moved once, when the
+/// day ends, however it ends.
+#[test]
+fn a_day_of_remembrance_that_waits_is_felt_once() {
+    let mut case = eve();
+    let homes = case.homes;
+    let mourner = *case
+        .world
+        .living
+        .iter()
+        .find(|&&id| !homes.contains(&case.campaign().lives[id].household))
+        .unwrap();
+    let town = case.world.people[mourner].town;
+    let day = case.campaign().day + 1;
+    let grief = |case: &Case| {
+        case.campaign().mind(mourner).unwrap().feelings
+            [crate::campaign::psyche::Feeling::Grief as usize]
+    };
+    case.edit().psyche_calm();
+    case.world.advance_day();
+    assert!(case.campaign().day == day && case.world.moment(case.asked).is_some());
+    let quiet = case.clone();
+    let told = case.edit().event_add(
+        EventKind::Remembrance,
+        Some(town),
+        &[mourner],
+        None,
+        "El pueblo recuerda.".into(),
+    );
+    case.edit().psyche_tone(told, 1);
+    assert_eq!(grief(&case), grief(&quiet), "not judged yet");
+    let mut silent = case.clone();
+    case.answer(GIVE).unwrap();
+    let felt = grief(&case);
+    assert!(felt > 0 && case.campaign().psyche_judged());
+    for case in [&mut case, &mut silent] {
+        case.world.advance_day();
+        assert!(case.campaign().psyche_judged());
+        assert!(grief(case) > 0 && grief(case) <= felt, "felt once");
+    }
+}
+
 /// A levy the followed home was asked about is still in its purse; a resident home has paid it.
 #[test]
 fn coin_owed_to_the_levy_is_not_counted() {
