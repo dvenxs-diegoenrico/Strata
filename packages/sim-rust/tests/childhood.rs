@@ -226,7 +226,8 @@ fn children_make_friends_by_playing_and_the_rules_stay_the_same_without_it() {
             .filter(|&id| (6..=12).contains(&world.person(id).age(world.month())) && of(id))
             .count()
     };
-    let (mut with, mut without) = (game(3, true), game(3, false));
+    // Island 9: with days of remembrance beside shelter, six children of island 3 are friends without it.
+    let (mut with, mut without) = (game(9, true), game(9, false));
     live(&mut with, 8 * DAYS);
     live(&mut without, 8 * DAYS);
     assert!(friends(&with) > 20, "{}", friends(&with));

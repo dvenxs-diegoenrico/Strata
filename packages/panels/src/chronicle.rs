@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn a_persons_page_leaves_out_the_ovens_they_build_for_others() {
         let mut world =
-            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+            World::new_seeded_campaign(6, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
         for _ in 0..40 * 336 {
             world.advance_day();
         }

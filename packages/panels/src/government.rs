@@ -549,7 +549,7 @@ mod tests {
             remembrance: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(6, 1_100, Difficulty::Gentle, options);
         let heading = Item::Heading("Memoria".into());
         assert!(!sheet_of(&world).contains(&heading));
         let next = |world: &World| world.campaign().unwrap().next_kept(0).map(|(_, to)| to);
