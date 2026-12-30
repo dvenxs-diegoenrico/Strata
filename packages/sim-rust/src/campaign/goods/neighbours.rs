@@ -226,7 +226,7 @@ impl Campaign {
             self.just_gone(id)
                 .or(place.event.filter(|_| place.step < GoodsStep::GoodHand))
         };
-        let rival = self.rival_of(id).filter(|_| begins);
+        let rival = self.rival_of(town, id).filter(|_| begins);
         let told = match rival {
             Some((boss, event)) => {
                 let text = Self::rival_line()

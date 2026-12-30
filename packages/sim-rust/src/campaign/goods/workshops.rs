@@ -11,8 +11,8 @@ pub(super) mod staff;
 pub(super) mod tests;
 
 pub use beer::BeerTotals;
-pub(in super::super) use bosses::ShopAsk;
 pub use bosses::{Absence, BossTotals, ShopMatter, Style};
+pub(in super::super) use bosses::{HelpEnds, ShopAsk};
 pub use sites::Missing;
 use sites::Site;
 

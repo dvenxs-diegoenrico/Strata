@@ -1,6 +1,7 @@
 {
   "note": "Cards of whoever runs a workshop (campaign/moments/shop.rs, option bosses): how they mean to run it, somebody who is away, a month that did not pay the wages and a free place. What each answer does is in campaign/goods/workshops/bosses/asked.rs. The options go kind, even and hard; those of a free place, whoever knows most, whoever costs least and whoever needs it most. Amounts bring their own noun.",
   "noCoin": "En casa no alcanza el dinero.",
+  "noMore": "Ya han sido demasiados meses poniéndolo de casa.",
   "noTill": "En la caja no hay tanto.",
   "nobody": "No queda nadie a quien despedir.",
   "allPaid": "Cobra entero, como hasta hoy",
@@ -31,7 +32,7 @@
     ]
   },
   "hire": {
-    "situation": "Hay un sitio libre en {what} de {town}. {other} ha empezado hoy, pero {name} todavía puede dárselo a otra persona.",
+    "situation": "Hay un sitio libre en {what} de {town}. {other} acaba de empezar, pero {name} todavía puede dárselo a otra persona.",
     "options": [
       { "label": "A quien más sabe", "value": "knowledge", "cost": "{best}", "gut": { "trait": 1, "text": "El trabajo bien hecho se nota." } },
       { "label": "A quien menos cobra", "value": "wealth", "cost": "{cheap}", "gut": { "trait": 2, "text": "Lo demás se aprende." } },

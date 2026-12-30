@@ -164,7 +164,7 @@ fn who(world: &World, campaign: &Campaign, id: usize, out: &mut Vec<Item>) {
                 true => ("Nadie: está parado.".into(), Tone::Muted),
                 false => (names(world, &shop.workers), Tone::Accent),
             };
-            told(out, "Trabajan en él", &text, tone);
+            told(out, "Trabajan allí", &text, tone);
             for line in crate::goods::run_by(world, campaign, shop) {
                 say(out, &line, Tone::Muted);
             }

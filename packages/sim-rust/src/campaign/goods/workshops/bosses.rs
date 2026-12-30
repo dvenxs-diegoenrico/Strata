@@ -13,8 +13,8 @@ mod hiring;
 mod tests;
 mod trainees;
 
-pub(in super::super::super) use asked::ShopAsk;
 pub use asked::ShopMatter;
+pub(in super::super::super) use asked::{HelpEnds, ShopAsk};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -281,6 +281,12 @@ impl Campaign {
         boss == Some(home) || self.shop_family(shop) == Some(home)
     }
 
+    /// Whether whoever runs a workshop is of the home that owns it.
+    fn runs_their_own(&self, shop: &Workshop) -> bool {
+        let home = shop.boss.map(|boss| self.lives[boss].household);
+        home.is_some() && home == self.shop_family(shop)
+    }
+
     /// The household that owns a workshop, unless it is a town's.
     pub(super) fn shop_family(&self, shop: &Workshop) -> Option<usize> {
         let holding = shop.holding?;
@@ -397,6 +403,7 @@ impl Campaign {
         if let Some(first) = letters.next() {
             text = first.to_uppercase().chain(letters).collect();
         }
+        let text = crate::campaign::contracted(&text);
         let actors: Vec<usize> = names.iter().map(|&(_, id)| id).collect();
         self.event_add(event, Some(town), &actors, cause, text)
     }
@@ -413,7 +420,8 @@ impl Campaign {
         let Some(boss) = shop.boss else {
             return false;
         };
-        if self.ask_lean(world, town, shop, boss, short) {
+        let theirs = self.runs_their_own(shop);
+        if theirs && self.ask_lean(world, town, shop, boss, short) {
             // What they answer says whether it was a bad month.
             return true;
         }
@@ -423,7 +431,8 @@ impl Campaign {
                 false
             }
             Style::Even => false,
-            Style::Kind => self.cover(world, town, shop, short),
+            // Nobody puts in the coin of another home.
+            Style::Kind => theirs && self.cover(world, town, shop, short),
         }
     }
 

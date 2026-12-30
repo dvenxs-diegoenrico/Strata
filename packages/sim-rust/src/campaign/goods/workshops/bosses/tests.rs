@@ -388,6 +388,143 @@ fn an_owner_can_save_the_oven_from_a_third_bad_month() {
     }
 }
 
+/// Puts an ask aside for the followed owner of a bad month of 40 coins, and takes it.
+fn lean(world: &mut World) -> (bool, Option<asked::ShopAsk>) {
+    let index = at(world);
+    with(world, |campaign, world| {
+        let mut shops = std::mem::take(&mut campaign.goods.shops.open[0]);
+        let paid = campaign.lean_month(world, 0, &mut shops[index], 40);
+        campaign.goods.shops.open[0] = shops;
+        (paid, campaign.take_shop_asks().first().copied())
+    })
+}
+
+#[test]
+fn nobody_gets_two_places() {
+    let (mut world, baker, owner) = sold();
+    let index = at(&world);
+    let free: Vec<usize> = with(&mut world, |campaign, world| {
+        let shop = campaign.goods.shops.open[0][index].clone();
+        campaign.who_could(world, 0, &shop, |_, _| true)
+    });
+    let ask = asked::ShopAsk {
+        town: 0,
+        kind: SHOP,
+        matter: ShopMatter::Hire,
+        other: Some(baker),
+        picks: [baker, free[0], free[1]],
+        coins: 0,
+    };
+    let stands = |world: &World| {
+        world
+            .campaign()
+            .unwrap()
+            .shop_ask_stands(world, owner, &ask)
+    };
+    assert!(stands(&world));
+    // Another of them got the next place meanwhile.
+    let shops = &mut change(&mut world).goods.shops;
+    shops.open[0][index].workers.push(free[0]);
+    shops.staff.insert(free[0], (SHOP, 5));
+    assert!(!stands(&world));
+}
+
+#[test]
+fn nobody_puts_in_the_coin_of_another_home() {
+    // The owner's home is ill and the baker runs it: kind, and followed or not.
+    for followed in [false, true] {
+        let (mut world, baker, owner) = sold();
+        let home = world.campaign().unwrap().lives[owner].household;
+        for id in world.campaign().unwrap().homes[home].members.clone() {
+            ill(&mut world, id);
+        }
+        with(&mut world, |campaign, world| campaign.name_bosses(world, 0));
+        like(&mut world, baker, 10);
+        change(&mut world).followed = followed.then_some(baker);
+        let coins = world.campaign().unwrap().homes[home].coins;
+        assert_eq!(lean(&mut world), (false, None), "{followed}");
+        assert_eq!(world.campaign().unwrap().homes[home].coins, coins);
+    }
+}
+
+#[test]
+fn a_bad_month_is_asked_or_counted() {
+    let (mut world, baker, owner) = sold();
+    change(&mut world).followed = Some(owner);
+    let index = at(&world);
+    let asked = |world: &mut World| {
+        let mut shops = std::mem::take(&mut change(world).goods.shops.open[0]);
+        with(world, |campaign, world| {
+            assert!(campaign.lean_month(world, 0, &mut shops[index], 40));
+        });
+        change(world).goods.shops.open[0] = shops;
+    };
+    let evening = |world: &mut World| {
+        let mut campaign = world.campaign.take().unwrap();
+        campaign.shop_evening(world);
+        world.campaign = Some(campaign);
+    };
+    // Whoever would have gone is there no more: they are still asked.
+    asked(&mut world);
+    let shop = &mut change(&mut world).goods.shops.open[0][index];
+    shop.workers = vec![owner];
+    change(&mut world).goods.shops.staff.remove(&baker);
+    evening(&mut world);
+    assert_eq!(world.moment_kind(owner), Some(MomentKind::Shop));
+    // The month counts if they no longer run it.
+    let (mut world, baker, owner) = sold();
+    change(&mut world).followed = Some(owner);
+    asked(&mut world);
+    change(&mut world).goods.shops.open[0][index].boss = Some(baker);
+    evening(&mut world);
+    assert_eq!(world.moment_kind(owner), None);
+    let shop = &world.campaign().unwrap().goods.shops.open[0][index];
+    assert_eq!(shop.bad_months, 1);
+}
+
+#[test]
+fn only_the_living_decide_and_only_about_whoever_works_there() {
+    let long = |world: &mut World, id: usize| {
+        let index = at(world);
+        let days = bossing().replace_days;
+        let shop = &mut change(world).goods.shops.open[0][index];
+        shop.missed.insert(id, days);
+        with(world, |campaign, world| campaign.look_at_absent(world, 0));
+        let totals = world.campaign().unwrap().boss_totals();
+        totals.kept + totals.replaced
+    };
+    let (mut world, baker, owner) = sold();
+    ill(&mut world, baker);
+    let alive = world.clone();
+    world.people[owner].died = Some(0);
+    assert_eq!(long(&mut world, baker), 0, "a dead boss says nothing");
+    let mut world = alive.clone();
+    assert_eq!(long(&mut world, baker), 1);
+    let mut world = alive.clone();
+    world.people[baker].died = Some(0);
+    assert_eq!(long(&mut world, baker), 0, "nor is a dead worker replaced");
+    let mut world = alive;
+    let index = at(&world);
+    change(&mut world).goods.shops.open[0][index]
+        .workers
+        .clear();
+    assert_eq!(long(&mut world, baker), 0, "nor whoever left");
+}
+
+#[test]
+fn half_a_year_of_help_is_the_most() {
+    let (mut world, _, owner) = sold();
+    change(&mut world).followed = Some(owner);
+    let ask = lean(&mut world).1.unwrap();
+    assert_eq!(world.campaign().unwrap().help_ends(&ask), None);
+    let index = at(&world);
+    change(&mut world).goods.shops.open[0][index].covered = bossing().cover_months;
+    assert_eq!(
+        world.campaign().unwrap().help_ends(&ask),
+        Some(asked::HelpEnds::Months)
+    );
+}
+
 #[test]
 fn bad_data_is_refused() {
     let good = include_str!("../../../../../../../data/world/bosses.json");

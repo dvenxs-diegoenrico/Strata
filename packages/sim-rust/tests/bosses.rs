@@ -66,6 +66,10 @@ fn whoever_runs_a_workshop_is_asked_and_the_game_replays() {
                         .chain(card.options.iter().map(|option| &option.cost))
                     {
                         assert!(!text.contains(['{', '}']), "{text}");
+                        assert!(
+                            !text.contains(" de el ") && !text.contains(" a el "),
+                            "{text}"
+                        );
                     }
                     turn += 1;
                     let free: Vec<usize> = (0..card.options.len())
@@ -132,6 +136,13 @@ fn what_happens_at_work_is_told_with_names() {
             .filter(|event| event.kind == EventKind::Work)
             .collect();
         assert!(!told.is_empty(), "seed {seed}");
+        for event in campaign.events() {
+            let text = &event.text;
+            assert!(
+                !text.contains(" de el ") && !text.contains(" a el "),
+                "{text}"
+            );
+        }
         for event in told {
             assert!(!event.text.contains(['{', '}']), "{}", event.text);
             assert!(!event.actors.is_empty());

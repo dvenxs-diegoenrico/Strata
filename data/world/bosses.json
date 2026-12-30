@@ -46,6 +46,6 @@
   "covers": "{boss} pone {coins} de su casa para pagar los sueldos de {what} de {town}.",
   "begins": "{name} entra de aprendiz con {boss} en {what} de {town}.",
   "learnt": "{name} termina su aprendizaje con {boss} en {what} de {town}.",
-  "heir": "{old} no deja familia: {what} de {town} pasa a {name}, que aprendió allí.",
+  "heir": "Pero {what} de {town} pasa a {name}, que aprendió allí con {old}.",
   "rival": "{name}, que trabajó para {boss}, hornea ahora para sus vecinos de {town} y le quita clientes."
 }

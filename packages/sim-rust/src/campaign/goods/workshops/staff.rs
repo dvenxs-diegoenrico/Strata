@@ -187,6 +187,8 @@ impl Campaign {
                 // Whoever baked for the street does it here from now on.
                 self.leave_the_street(town, id);
             }
+            let workers = &shop.workers;
+            shop.missed.retain(|id, _| workers.contains(id));
             room -= shop.workers.len();
             let workers = shop.workers.len().max(1) as u32;
             shop.days = week.div_ceil(workers).min(DAYS_PER_WEEK);

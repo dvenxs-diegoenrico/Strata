@@ -1,7 +1,7 @@
 //! What whoever runs a workshop is asked (`data/people/shop_cards.json`, option `bosses`), as cards.
 //! What each answer does is in `goods/workshops/bosses/asked.rs`: the same as anybody else who runs
 //! one does at once. It rolls no dice.
-use super::super::goods::{ShopAsk, ShopMatter};
+use super::super::goods::{HelpEnds, ShopAsk, ShopMatter};
 use super::rules::{check, Choice};
 use super::*;
 use serde::Deserialize;
@@ -19,6 +19,7 @@ struct Rules {
     #[serde(default)]
     note: String,
     no_coin: String,
+    no_more: String,
     no_till: String,
     nobody: String,
     all_paid: String,
@@ -55,9 +56,16 @@ impl Campaign {
 
     /// Among the last things of a day: what a month at work put aside for the followed life.
     pub(in super::super) fn shop_evening(&mut self, world: &mut World) {
-        for ask in self.take_shop_asks() {
+        for mut ask in self.take_shop_asks() {
+            let lean = ask.matter == ShopMatter::Lean;
+            if lean {
+                ask.other = self.who_would_go(world, &ask);
+            }
             let Some(person) = self.followed else {
-                return;
+                if lean {
+                    self.count_bad_month(&ask);
+                }
+                continue;
             };
             let moment = Moment {
                 person,
@@ -66,6 +74,8 @@ impl Campaign {
             };
             if self.stands(world, &moment) {
                 self.arise(world, moment);
+            } else if lean {
+                self.count_bad_month(&ask);
             }
         }
     }
@@ -103,6 +113,7 @@ impl Campaign {
             for (mark, word) in &words {
                 text = text.replace(mark, word);
             }
+            let text = crate::campaign::contracted(&text);
             let mut letters = text.chars();
             letters.next().map_or(String::new(), |first| {
                 first.to_uppercase().chain(letters).collect()
@@ -120,9 +131,10 @@ impl Campaign {
                 blocked[0] = Some(rule.no_till.as_str());
             }
             ShopMatter::Lean => {
-                if !self.can_cover(ask) {
-                    blocked[0] = Some(rule.no_coin.as_str());
-                }
+                blocked[0] = self.help_ends(ask).map(|why| match why {
+                    HelpEnds::Coin => rule.no_coin.as_str(),
+                    HelpEnds::Months => rule.no_more.as_str(),
+                });
                 if ask.other.is_none() {
                     blocked[2] = Some(rule.nobody.as_str());
                 }

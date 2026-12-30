@@ -140,10 +140,17 @@ impl Campaign {
     pub(in super::super) fn look_at_absent(&mut self, world: &World, town: usize) {
         for index in 0..self.goods.shops.open[town].len() {
             let shop = &self.goods.shops.open[town][index];
-            let Some(boss) = shop.boss else { continue };
+            let alive = |id: usize| world.people[id].died.is_none();
+            let Some(boss) = shop
+                .boss
+                .filter(|&id| alive(id) && world.people[id].town == town)
+            else {
+                continue;
+            };
             let long = shop.missed.iter();
             let long: Vec<_> = long
                 .filter(|&(id, &days)| days == bossing().replace_days && *id != boss)
+                .filter(|&(id, _)| shop.workers.contains(id) && alive(*id))
                 .map(|(&id, &days)| (id, days))
                 .collect();
             let mut short = false;

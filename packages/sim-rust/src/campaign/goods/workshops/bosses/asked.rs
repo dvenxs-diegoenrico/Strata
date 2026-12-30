@@ -27,6 +27,13 @@ pub(in super::super::super::super) struct ShopAsk {
     pub coins: u64,
 }
 
+/// Why a home puts no more coin in its workshop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super::super::super) enum HelpEnds {
+    Coin,
+    Months,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(super) struct Asked {
     asks: Vec<ShopAsk>,
@@ -184,15 +191,15 @@ impl Campaign {
         shop.boss == Some(person)
             && here(person)
             && match ask.matter {
-                ShopMatter::Manner => true,
-                ShopMatter::Lean => ask.other.is_none_or(works),
-                ShopMatter::Absence => ask.other.is_some_and(works),
+                ShopMatter::Manner | ShopMatter::Lean => true,
+                ShopMatter::Absence => ask
+                    .other
+                    .is_some_and(|id| works(id) && self.absence(id).is_some()),
                 ShopMatter::Hire => {
                     ask.other.is_some_and(works)
-                        && ask
-                            .picks
-                            .into_iter()
-                            .all(|id| here(id) && (works(id) || self.workplace(id).is_none()))
+                        && ask.picks.into_iter().all(|id| {
+                            here(id) && (ask.other == Some(id) || self.workplace(id).is_none())
+                        })
                 }
             }
     }
@@ -209,13 +216,35 @@ impl Campaign {
         }
     }
 
-    /// What putting the money in would take of the owner's home, if it can.
-    pub(in super::super::super::super) fn can_cover(&self, ask: &ShopAsk) -> bool {
-        self.shop_index(ask).is_some_and(|index| {
-            let shop = &self.goods.shops.open[ask.town][index];
-            self.shop_family(shop)
-                .is_some_and(|home| self.spare_coins(home) >= ask.coins)
-        })
+    /// Why the home of whoever runs a workshop cannot put in what it lacks, if it cannot.
+    pub(in super::super::super::super) fn help_ends(&self, ask: &ShopAsk) -> Option<HelpEnds> {
+        let index = self.shop_index(ask)?;
+        let shop = &self.goods.shops.open[ask.town][index];
+        let home = self.shop_family(shop).filter(|_| self.runs_their_own(shop));
+        if shop.covered >= bossing().cover_months {
+            Some(HelpEnds::Months)
+        } else if home.is_none_or(|home| self.spare_coins(home) < ask.coins) {
+            Some(HelpEnds::Coin)
+        } else {
+            None
+        }
+    }
+
+    /// By the evening, whoever a bad month would send home may be another.
+    pub(in super::super::super::super) fn who_would_go(
+        &self,
+        world: &World,
+        ask: &ShopAsk,
+    ) -> Option<usize> {
+        let shop = &self.goods.shops.open[ask.town][self.shop_index(ask)?];
+        self.last_come(world, ask.town, shop)
+    }
+
+    /// Nobody can be asked about a bad month any more: it counts as one.
+    pub(in super::super::super::super) fn count_bad_month(&mut self, ask: &ShopAsk) {
+        if let Some(index) = self.shop_index(ask) {
+            self.goods.shops.open[ask.town][index].bad_months += 1;
+        }
     }
 
     /// Whether the till can pay what an absence was not paid.

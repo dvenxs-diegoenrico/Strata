@@ -463,6 +463,11 @@ pub(crate) enum Input {
     },
 }
 
+/// «de el» and «a el» as they are said, for texts made of pieces.
+pub fn contracted(text: &str) -> String {
+    text.replace(" de el ", " del ").replace(" a el ", " al ")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 pub enum EventKind {
     Decree,

@@ -137,12 +137,18 @@ impl Campaign {
         Some(heir)
     }
 
-    /// Whoever parted badly with a boss and bakes for the street now: against whom, and what came
+    /// Whoever parted badly with the boss of the town's oven and bakes for the street now: against whom, and what came
     /// between them.
-    pub(in super::super::super) fn rival_of(&self, id: usize) -> Option<(usize, usize)> {
+    pub(in super::super::super) fn rival_of(
+        &self,
+        town: usize,
+        id: usize,
+    ) -> Option<(usize, usize)> {
         let parted = self.goods.shops.bosses.parted.get(&id).copied();
         parted.filter(|&(boss, _)| {
-            self.lives[boss].death.is_none() && self.opinion_of(id, boss) <= bossing().refuse_at
+            self.shop_boss(town, WorkshopKind::Bakery) == Some(boss)
+                && self.lives[boss].death.is_none()
+                && self.opinion_of(id, boss) <= bossing().refuse_at
         })
     }
 
