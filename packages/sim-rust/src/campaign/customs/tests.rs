@@ -500,3 +500,48 @@ fn a_cost_is_shared_out_to_the_last_coin() {
         }
     }
 }
+
+#[test]
+fn an_event_leads_to_its_own_table_and_to_all_who_ate_at_it() {
+    let mut case = Case::begun();
+    let begun = case.custom().event;
+    let keeper = case.custom().keeper;
+    // Another of its kind that is laid the same day, kept by somebody else.
+    let other = case.adults[2];
+    case.edit(|campaign, _| {
+        let mut second = campaign.customs.kept[0].clone();
+        (second.founder, second.keeper) = (other, other);
+        second.homes = vec![(campaign.lives[other].household, 0)];
+        campaign.customs.kept.push(second);
+    });
+    let hungry = [case.adults[3], case.adults[4]];
+    case.starve(&[(hungry[0], 90), (hungry[1], 80)]);
+    case.lay(1);
+    let told: Vec<_> = {
+        let events = case.campaign().events().rev();
+        let customs = events.filter(|event| event.kind == EventKind::Custom);
+        customs.take(2).map(|event| event.id).collect()
+    };
+    // Whoever each event names keeps the table it leads to, and the first one laid fed the hungry.
+    let mut fed = Vec::new();
+    for &event in &told {
+        let keeper = case.campaign().events[event].actors[0];
+        let table = case.campaign().table_of(event).unwrap();
+        assert_eq!(table.custom.keeper, keeper);
+        fed.push((keeper, table.eats.clone()));
+    }
+    fed.sort_unstable();
+    assert_eq!(fed.iter().map(|&(id, _)| id).collect::<Vec<_>>(), {
+        let mut both = [keeper, other];
+        both.sort_unstable();
+        both
+    });
+    assert!(case.campaign().table_of(begun).is_none());
+    let event = told.into_iter().find(|&event| {
+        let table = case.campaign().table_of(event).unwrap();
+        table.eats == hungry
+    });
+    case.leave(hungry[0]);
+    let table = case.campaign().table_of(event.unwrap()).unwrap();
+    assert_eq!(table.eats, hungry);
+}

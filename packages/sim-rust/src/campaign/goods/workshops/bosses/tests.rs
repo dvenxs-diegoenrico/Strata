@@ -174,7 +174,7 @@ fn each_end_of_a_place_says_what_news_it_is() {
     type Act = fn(&mut Campaign, &World, usize, usize);
     let cases: [(Act, i8); 4] = [
         (|c, w, at, id| c.replace_absent(w, 0, at, id), -1),
-        (|c, w, at, _| c.send_home(w, 0, at), -1),
+        (|c, w, at, _| c.send_home(w, 0, at), -3),
         (|c, w, at, id| c.keep_worker(w, 0, at, id), 1),
         (
             |c, w, _, id| {
@@ -182,7 +182,7 @@ fn each_end_of_a_place_says_what_news_it_is() {
                 c.move_opinion(id, boss, -100);
                 c.month_at_work(w, 0);
             },
-            -2,
+            5,
         ),
     ];
     for (act, tone) in cases {

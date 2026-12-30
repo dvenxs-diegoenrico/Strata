@@ -160,9 +160,13 @@ impl<'a> Plan<'a> {
         // The keeper goes for a meal and shuts the door on whoever is inside.
         let next = hours.get(at + 1).copied();
         if let Some(next) = next.filter(|_| wish.until > open.until && locks(place)) {
+            // (Or something else takes them away: the reason says which.)
+            let gone = self.days.get(&open.keeper);
+            let gone = gone.and_then(|day| day.stops.iter().find(|stop| stop.from >= open.until));
             let because = Because::LockedIn {
                 keeper: open.keeper,
                 until: next.from,
+                meal: gone.is_none_or(|stop| stop.because == Because::Meal),
             };
             let locked = Wish::new(place, open.until, next.from, Doing::Locked, because).least(1);
             if day.then(self.ground, locked).is_some() {
@@ -185,7 +189,8 @@ impl<'a> Plan<'a> {
         };
         let mut hours: Vec<Opening> = Vec::new();
         for stop in &day.stops {
-            if stop.place != place || !opens(stop.doing) {
+            // (Whoever eats at their own post is still there to open the door.)
+            if stop.place != place || !(opens(stop.doing) || stop.doing == Doing::Eat) {
                 continue;
             }
             match hours.last_mut() {

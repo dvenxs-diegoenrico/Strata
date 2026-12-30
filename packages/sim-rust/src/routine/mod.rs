@@ -30,6 +30,7 @@ mod check;
 mod days;
 mod events;
 mod facts;
+mod fending;
 mod goods;
 mod ground;
 mod keepers;
@@ -180,6 +181,18 @@ pub enum Doing {
     Lend,
     /// Asking for what is owed.
     Dun,
+    /// Looks for what the woods give: a home short of bread.
+    Forage,
+    /// Asks for bread from door to door.
+    Beg,
+    /// Gives to whoever asked at the door.
+    Give,
+    /// Keeps with the town the day of its dead.
+    Remember,
+    /// Tells the town what happened that day.
+    Recount,
+    /// Asks about the plaza for a load to carry or an errand to run, and has none yet.
+    Offer,
 }
 
 /// A thing that can be carried or change hands. Only things the simulation keeps a real total of,
@@ -200,6 +213,9 @@ pub enum Good {
     Coin,
     /// A book or a paper, where the town writes.
     Book,
+    /// What somebody found in the wild for their table: the game counts mouths fed, not what
+    /// it was.
+    Found,
 }
 
 /// Why a door is shut today.
@@ -259,6 +275,8 @@ pub enum Because {
     LockedIn {
         keeper: usize,
         until: u16,
+        /// Whether the keeper went for their meal; else something else took them away.
+        meal: bool,
     },
     /// They counted on a place that is shut today, and do this instead.
     ShutDoor {
@@ -293,6 +311,14 @@ pub enum Because {
     Handover(usize),
     /// An order of whoever holds this person's seat: the page of their year.
     Seat,
+    /// Their home cannot buy its bread today and they went out for food this way (`survival`);
+    /// `dearth` when it is the market that holds less grain than their home eats in a day.
+    Fends {
+        way: u8,
+        dearth: bool,
+    },
+    /// This person asked them for bread, and was given.
+    Gives(usize),
 }
 
 /// One stretch of a person's day.

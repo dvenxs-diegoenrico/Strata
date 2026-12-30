@@ -662,6 +662,9 @@ pub enum Act {
     Dance,
     /// A neighbour of a hamlet, gathered at its well.
     Gather,
+    /// With something of the day's plan in their hands: fish, a sack, bread, books. `carried.rs`
+    /// draws the thing; here it only frees their hands and their back.
+    Bears(crate::kit::carry::Good),
 }
 
 /// One visible person and their day.
@@ -1522,6 +1525,8 @@ pub fn crowd_mesh(
             let mut who = plan.kit.villager(field);
             who.holds = match plan.act {
                 Act::Fetch => cast::Hold::Bucket,
+                // The load itself hangs beside them (`carried.rs`): their hands are free of tools.
+                Act::Bears(_) => cast::Hold::Nothing,
                 Act::Run | Act::Buy | Act::Dance => cast::Hold::Nothing,
                 _ => cast::Hold::Own,
             };
@@ -1740,6 +1745,11 @@ pub fn villager_pose(
     }
     match moment.pose {
         Pose::Walk => cast::Pose {
+            shut: blink(seconds, id),
+            ..walking
+        },
+        // What is held in the hand brings no sack on the back.
+        Pose::Carry if matches!(act, Act::Bears(_)) => cast::Pose {
             shut: blink(seconds, id),
             ..walking
         },

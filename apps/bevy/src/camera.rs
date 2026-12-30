@@ -22,6 +22,9 @@ pub const MAX_LIFT: f32 = 1.75;
 /// A narrow lens flattens perspective, like a model photographed from afar.
 pub const FIELD_OF_VIEW: f32 = 0.5;
 
+/// The nearest a game opens to its island.
+const OPENING: f32 = 90.0;
+
 /// The v1 scale ladder, all in 3D now. "Mente" lives in the interface, not the camera.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Scale {
@@ -92,6 +95,62 @@ impl Orbit {
             lift: 0.0,
             bounds,
         }
+    }
+
+    /// The view a game opens on: high over the island, with every one of these places in it. A
+    /// seed can put its people anywhere on the map, and its middle can be open sea.
+    pub fn over(bounds: Vec2, places: &[Vec3]) -> Self {
+        let mut orbit = Self::new(bounds);
+        if places.is_empty() {
+            return orbit;
+        }
+        // The middle of them as the camera sees them: across the screen and away from it.
+        let (across, away) = (
+            Vec2::from_angle(-orbit.yaw),
+            Vec2::from_angle(-orbit.yaw).perp(),
+        );
+        let middle = |axis: Vec2| {
+            let along = places.iter().map(|place| place.xz().dot(axis));
+            let (low, high) = along.fold((f32::MAX, f32::MIN), |(low, high), at| {
+                (low.min(at), high.max(at))
+            });
+            (low + high) / 2.0
+        };
+        let focus = across * middle(across) + away * middle(away);
+        orbit.focus = Vec3::new(focus.x, 0.0, focus.y);
+        orbit.distance = OPENING;
+        loop {
+            // What is near looks bigger than what is far, so the middle of the ground is not the
+            // middle of the picture until the view has moved a little.
+            for _ in 0..4 {
+                let seen = places.iter().map(|&place| orbit.seen(place).y);
+                let (low, high) = seen.fold((f32::MAX, f32::MIN), |(low, high), at| {
+                    (low.min(at), high.max(at))
+                });
+                let step = away * -(low + high) / 2.0 * orbit.distance;
+                orbit.focus += Vec3::new(step.x, 0.0, step.y);
+            }
+            if orbit.distance >= MAX_DISTANCE || places.iter().all(|&place| orbit.holds(place)) {
+                return orbit;
+            }
+            orbit.distance = (orbit.distance * 1.05).min(MAX_DISTANCE);
+        }
+    }
+
+    /// Where a place shows, across and up from the middle of the picture, for each unit away.
+    fn seen(&self, place: Vec3) -> Vec2 {
+        let at = self
+            .transform()
+            .to_matrix()
+            .inverse()
+            .transform_point3(place);
+        at.xy() / (-at.z).max(1e-3)
+    }
+
+    /// Whether a place is well inside a view a little wider than it is tall.
+    fn holds(&self, place: Vec3) -> bool {
+        let (at, tall) = (self.seen(place).abs(), (FIELD_OF_VIEW / 2.0).tan() * 0.85);
+        at.y < tall && at.x < tall * 1.4
     }
 
     pub fn scale(&self) -> Scale {
@@ -315,6 +374,24 @@ mod tests {
         let to_focus = (orbit.focus - transform.translation).normalize();
         assert!(transform.forward().dot(to_focus) > 0.9999);
         assert!((transform.translation.distance(orbit.focus) - orbit.distance).abs() < 1e-3);
+    }
+
+    /// On island 7 the middle of the map is open sea, and the towns were half out of the view.
+    #[test]
+    fn a_game_opens_with_every_town_in_view_on_any_island() {
+        for seed in 0..100 {
+            let terrain = strata_sim::terrain::Terrain::watersheds(seed);
+            let orbit = crate::opening(&terrain);
+            let (width, height) = (orbit.bounds.x, orbit.bounds.y);
+            assert!(orbit.focus.x.abs() <= width && orbit.focus.z.abs() <= height);
+            // Inside the window the game opens with, 1280 by 864.
+            let tall = (FIELD_OF_VIEW / 2.0).tan();
+            for place in crate::sites(&terrain) {
+                let at = orbit.seen(place).abs();
+                let inside = at.y < tall && at.x < tall * 1280.0 / 864.0;
+                assert!(inside, "seed {seed}: {place} at {at} from {orbit:?}");
+            }
+        }
     }
 
     #[test]

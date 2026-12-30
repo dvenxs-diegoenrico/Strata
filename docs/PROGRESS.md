@@ -25,10 +25,53 @@ Nada de eso cambia con claridad: es una regla para que los pueblos sean distinto
 acaban 7. Al cabo del siglo 33 de los 120 pueblos no tienen ninguna y los demás se reparten seis combinaciones. Paga quien puede: la quinta parte más rica pone el 44 % de las monedas y la más pobre el 0,1 %. En casa de
 quien la pone se pasa hambre un mes después menos que en el pueblo (1,4 % frente a 8,8 %). No tarda más.
 
+**Medido otra vez con los talleres de las familias** (24 islas de un siglo, `strata-audit --rules game` y `game,-customs`): gente 2 818 → 2 906 (+88 ± 97), nacimientos +187 ± 164, bodas +69 ± 58, gente que se marcha 170 → 130 (−40 ± 36),
+muertes por no poder pagar el pan 64 → 48 (−16 ± 21), motines 3,4 → 5,0 (+1,6 ± 2,7), protestas 25,6 → 32,5 (+7 ± 15), guerras 1,8 → 2,5 (+0,7 ± 1,3), tesoros 14 391 → 12 074 (−2 317 ± 2 101). Lo malo cabe en la suerte. Son muchas
+medidas a la vez: alguna de las que pasan el margen lo hará por azar.
+
 **Corregido antes de encenderlo:** a la vida seguida no se le preguntaba nunca (0 de 22 vidas seguidas desde que nacen hasta los 40), porque los pueblos llenan pronto su sitio para costumbres. Ahora se le pregunta antes
 que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 14 de 20 vidas, de una a cinco veces. Una revisión encontró además que el fin de una costumbre tras un año sin pan se contaba como si la pusiera un muerto, que una vida seguida ya muerta frenaba las de su pueblo, y que un «sí» podía acabar en otra persona de un día para otro. Todo tiene su prueba.
 
 **Por decidir:** nada. El siguiente paso es la fama de la gente del pueblo, contada a los niños.
+
+## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte (visto antes de la ronda 1 de revisión y de unir las dos versiones; lo añadido después solo toca la capa, que apagada no hace nada).
+
+**Construido.** Lo que cuentan los talleres de familia (`Work`) se siente (`goods/workshops/bosses/felt.rs` dice el tono, filas `Work` de `data/people/psyche.json`):
+
+| Qué pasa | Quien trabaja | Quien manda |
+|---|---|---|
+| Pierde el puesto en cama | rabia 42 contra el jefe (73 y traición si era alguien querido); en su casa, miedo 20 | nada: lo cree justo, como el dueño que desahucia |
+| Lo pierde de duelo | rabia 49 (85 y traición si era alguien querido); en su casa, miedo 20 | nada |
+| Le guardan el puesto | gratitud 60; en su casa, gratitud 20 | nada |
+| Despido en un mal mes | miedo 35 (rabia si puede más el orgullo que la entereza); en su casa, miedo 20 | culpa 20 |
+| Deja a un jefe que no aguanta | alivio (esperanza 30) | vergüenza 25, o rabia si puede más el orgullo |
+| Entra de aprendiz | esperanza 30; en su casa, alegría 15 | alegría 10 |
+| Termina su aprendizaje | alegría 60, por mérito propio o gracias a quien enseñó | alegría 25 |
+| El dueño paga los sueldos de su casa | gratitud 30 de quienes cobran y no son de la casa; la crónica sigue nombrando solo al dueño | nada |
+
+- **Pesa menos que una enfermedad (60), con una excepción querida:** las traiciones son lo que más pesa, así que perder el puesto por alguien querido pesa más (102 en cama, 119 de duelo), y siempre menos que la ayuda que niega la pareja (121). Se recuerda, nunca para siempre.
+- **La opinión se mueve una sola vez.** Los talleres ya la movían al perder o guardar un puesto y al despedir (-25, +10, -12): ahora lo dicen (`psyche_opined`), y juzgar el suceso da el motivo y no mueve nada más.
+- Lo bueno (puesto guardado, sueldos pagados, aprendizaje) y haber dejado a un jefe se cuentan aparte: nada de eso acostumbra a nadie a que lo echen. `MOST_KINDS` pasa de 36 a 44 (se usan 43, con el primer taller y hacerse cargo de uno).
+- Quien responde como jefe en una carta causa lo mismo que un residente: es el mismo camino.
+
+**Medido antes de la ronda 1 de revisión** (sin el miedo en casa de quien pierde el puesto en cama o de duelo, sin la gratitud en casa por el puesto guardado, y con el puesto guardado y la marcha sin contar aparte; no se ha vuelto a medir). `GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia.
+
+| | antes | después |
+|---|---|---|
+| Ira, % de años de adulto | 28,75 | 28,00 (−0,75 ± 0,31) |
+| Crisis por isla | 188,5 | 182,3 (−6,2 ± 6,5) |
+| Puesto perdido en cama / de duelo | 3 / 7 | 5 / 6 |
+| Puesto guardado | 35 | 30 |
+| Despidos | 7 | 13 |
+| Dejan al jefe | 130 | 151 |
+| Entran / terminan de aprendices | 1559 / 1212 | 1641 / 1292 |
+| Meses pagados por el dueño | 193 | 146 |
+
+En esa medida la ira no sube. La bajada es pequeña y son solo doce islas: no se afirma que la causen estas filas. Perder el puesto es raro (menos de uno por isla en 60 años).
+
+**Queda.** Sin medir: los cambios de la ronda 1, un siglo, más islas y el tiempo de cálculo.
 
 ## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
@@ -107,6 +150,34 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
 - Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
 
+- **Quien guarda un sitio lejos de su casa y de la plaza come en su puesto** (`lunchAway`, 180 minutos de ida y vuelta como mucho): en un pueblo extendido la
+  bibliotecaria tardaba dos horas y media en ir a comer y la biblioteca no volvía a abrir hasta las 18:35. Ahora sigue abierta y nadie se queda encerrado allí;
+  donde la plaza queda cerca, todo sigue como antes (sale, cierra, y quien esté dentro se queda dentro).
+
+- **Quien sale a buscarse la vida se ve.** El juego ya mandaba cada día a la gente de las casas sin pan a recolectar, pescar y poner trampas, hacer recados o
+  pedir (`survival`), y lo olvidaba el mismo día. `campaign/onlooker.rs` lo guarda ahora (`FendSeen`: quién, cómo, si volvió con algo, qué casa le dio y cuánto;
+  sin bandera, sin dados, fuera del resumen: las partidas congeladas se reproducen igual) y `routine/fending.rs` lo pone en el día: al monte o a la orilla, en la
+  plaza cargando bultos o pidiendo, y a la puerta de la casa que dio, con las monedas pasando de mano (`Because::Fends`, `Because::Gives`, `Doing::Forage|Beg|Give`,
+  `Good::Found`). El motivo son las palabras del propio juego: «En su casa no alcanza para el pan: pide de puerta en puerta». Medido en la isla 5, doce años:
+  68 550 salidas, 35 488 vistas (las demás no caben en horas propias y de día: no se enseñan), 1 900 de 2 448 limosnas vistas de mano en mano.
+
+- **El día que el pueblo guarda se ve.** Cuando un pueblo guarda uno de sus días (`remembrance`, `Campaign::special_day`), quien tiene parte en él deja lo que
+  hacía a las 15:30 y va al camposanto (a la plaza si ya es fiesta); quien lo cuenta, lo cuenta (`Doing::Recount`), los demás lo guardan (`Doing::Remember`) o
+  lloran a los suyos, y de allí a casa. El motivo es el suceso de ese día. Quien guarda un sitio lo cierra para ir; no van los que guardan cama, los que pasan la
+  noche en un puesto ni los que ese día tienen entierro, boda o parto. Medido en la isla 5: de 1 090 con parte en seis días guardados, 1 048 están allí.
+- **«Salió a comer» solo cuando salió a comer.** `Because::LockedIn` lleva `meal`: si a quien guarda la puerta se lo llevó otra cosa, la frase no dice que fue a comer.
+
+- **Las cargas.** La otra sesión ya dibuja lo que cada cual lleva (`carried.rs`); de este lado quien lleva algo en la mano va sin la herramienta de su oficio y sin saco a la espalda (`Act::Bears`), y lo que alguien encontró para su mesa va en un saco a la espalda.
+- **Revisión.** Cuatro lectores y cuatro escépticos repasaron lo de hoy: 17 fallos confirmados y corregidos. Los que cambian lo que se ve: quien sale a
+  buscarse la vida y se muda ese mismo día ya no aparece en el pueblo nuevo (`FendSeen::town`); quien no consigue recado no carga nada («se ofrece para recados»,
+  `Doing::Offer`); lo encontrado se lleva a casa una vez y no reaparece en visitas posteriores; solo lleva pescado la barca que desembarcó alguno; a la orilla solo
+  se va el día en que el mar da algo; «apenas queda grano en el pueblo» en vez de «no queda»; el día de recuerdo cita su propio suceso aunque dos caigan en la misma
+  fecha; quien está encerrado no sale antes de que vuelvan a abrirle; quien acabó pronto espera donde se reúne el pueblo en vez de alargar su parada; un niño que
+  acompaña al trabajo no toma la reunión por el trabajo; quien pide no se dibuja comiendo ni con una moneda, ni quien recolecta con la herramienta de su oficio; el
+  corro del camposanto queda fuera de la capilla y a su distancia. Las dos pruebas nuevas comprueban ahora cada gesto, y hay una del lado del juego.
+
+**Sin probar todavía.** La batería entera del simulador no terminó aquí (la máquina la cortó por tiempo): la corre GitHub con este envío y leo su resultado.
+
 **Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
 `routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
 
@@ -158,9 +229,9 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
-- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia: perder el puesto, que lo guarden, irse por no aguantar a quien manda,
-  empezar y terminar de aprender un oficio, comprar el primer taller, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio y no se siente. Poner dinero de casa para los sueldos y hacerse cargo de un
-  taller se cuentan, pero no se sienten. Los tonos llegan ahora a 7 y las clases de suceso que se juzgan a 40.
+- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia. Lo de quien trabaja y quien manda (`Work`) se escribió a la vez en dos
+  ramas: queda la versión de la tarea 8j (arriba, con sus tonos y sus números). Lo del taller en sí queda como se hizo aquí: comprar el primero, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio
+  y no se siente; hacerse cargo de un taller alegra (35, por mérito propio; 10 en su casa) y a quien lo llevaba no le toca nada; si ese mismo día se lo dejan en herencia, solo se siente la herencia. Los tonos llegan ahora a 7.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
@@ -321,6 +392,10 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
   ayuntamiento y allí construye y siembra (`Climate::hewn`, `Climate::biome`). Los demás pueblos no cambian. Una prueba mira 300 islas: todos tienen sitio para 42 casas o más.
   Los campos caen al azar, así que alguno muy pequeño (unos 12 de 1500) sigue sin campo.
 - `--semilla N` hace la captura en otra isla.
+- **Dónde se abre una partida:** la cámara empezaba en el centro del mapa, que en muchas islas es mar abierto, con los pueblos medio fuera. Ahora se coloca sobre los
+  pueblos y a la altura justa para verlos todos (`Orbit::over`; una prueba mira 100 islas).
+- **Islas con mucho bosque, más ligeras:** la isla 77 tiene 11 400 plantas y desde lo alto gastaba 7,3 millones de puntos en árboles de dos o tres píxeles (la 42, 2,3 millones).
+  Las plantas tienen ahora un cuarto dibujo, muy simple, para lo más lejano (`woods.rs`): menos de 2,5 millones en la 77.
 - Vistos y bien: las banderas de los ayuntamientos y el invierno del laboratorio. Sin probar en una tarjeta gráfica de verdad.
 
 ## El día vivo: cada vecino tiene su día, y un recado mueve el siguiente (2026-12-30, rama `claude/charming-maxwell-8azqm3`)

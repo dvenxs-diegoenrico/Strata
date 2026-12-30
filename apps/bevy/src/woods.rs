@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use std::f32::consts::{PI, TAU};
 
 use crate::camera::Orbit;
-use crate::coarse::{coarse, tier, TIERS};
+use crate::coarse::{coarse, tier};
 use crate::ground;
 use crate::kit::motion;
 use crate::library::{Cast, Copy, Gaze, Library, A_DRAWING};
@@ -19,12 +19,15 @@ use crate::sim::Sim;
 use crate::wind::{self, GUST};
 use crate::{Matte, Paints, Shown, Woods};
 
-/// A plant is drawn finely, in outline or as a few strokes. It changes over this many times its
+/// The details of a plant: one more than other things have, for a wooded island holds over ten
+/// thousand of them, and from the height a game opens at each is two or three art pixels.
+const TIERS: usize = 4;
+/// A plant is drawn finely, in outline, as a few strokes or as a blot. It changes over this many times its
 /// own size away from the eye, which is a fixed size on the screen: about twenty-four art pixels
-/// from end to end, and about ten.
-const LINES: [f32; TIERS - 1] = [24.0, 58.0];
+/// from end to end, about ten, and about five.
+const LINES: [f32; TIERS - 1] = [24.0, 58.0, 110.0];
 /// The cells along the longest side of a plant in each of the coarser drawings.
-const CELLS: [f32; TIERS - 1] = [18.0, 12.0];
+const CELLS: [f32; TIERS - 1] = [18.0, 12.0, 4.0];
 /// From here on a gust would move it by less than an art pixel, and it holds still.
 const STILL: usize = 2;
 
@@ -346,6 +349,36 @@ mod tests {
         assert_eq!(pushes(0.0).min(), Some(-1));
         assert_eq!(pushes(0.0).max(), Some(PUSHES));
         assert!(pushes(0.0).ne(pushes(1.0)));
+    }
+
+    /// Island 77 is woods from shore to shore: it took over seven million points, three times
+    /// what island 42 did, for trees three pixels tall.
+    #[test]
+    fn a_wooded_island_is_light_to_draw_from_where_a_game_opens() {
+        let terrain = strata_sim::terrain::Terrain::watersheds(77);
+        let climate = Climate {
+            hewn: crate::seasons::hewn(&terrain),
+            ..Climate::calm()
+        };
+        let roads = Roads::of(&terrain, &climate);
+        let shape = ground::Shape::of(&terrain);
+        let planted = scenery::planted(&terrain, &shape, &climate, &roads);
+        assert!(planted.len() > 10_000, "{}", planted.len());
+        let eye = crate::opening(&terrain).transform().translation;
+        let mut drawings = std::collections::BTreeMap::new();
+        let mut points = 0;
+        for plant in &planted {
+            let (size, counts) = drawings.entry(plant.model).or_insert_with(|| {
+                let whole = upright(plant.model);
+                let (low, high) = bounds(&whole);
+                let size = scenery::sub(high, low).into_iter().fold(0.0, f32::max);
+                let far = CELLS.map(|cells| coarse(&whole, cells).positions.len());
+                (size, [&[whole.positions.len()], &far[..]].concat())
+            });
+            let away = eye.distance(Vec3::from_array(plant.at));
+            points += counts[tier(LINES, away / (*size * plant.scale), None)];
+        }
+        assert!(points < 2_500_000, "{points} points");
     }
 
     #[test]
