@@ -144,6 +144,9 @@ impl Campaign {
                 && memory.apart == judgement.apart
                 && (memory.apart == 0 || memory.role == role)
                 && named(memory.blame) == named(judgement.blame)
+                // What they have sworn over a death is of that death alone.
+                && (memory.sworn.is_none()
+                    || named(memory.latest.blame) == named(judgement.blame))
         });
         if let Some(same) = same {
             mind.memories.change(|memories| {
@@ -256,10 +259,10 @@ impl Mind {
                 event: grief.event,
                 day: grief.day,
                 blame,
+                ruler: None,
                 amount: tuning.keep_from,
                 role: grief.role,
                 tone: 0,
-                ruler: None,
             },
             then: Then::default(),
             first: false,

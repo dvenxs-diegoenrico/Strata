@@ -111,6 +111,8 @@ impl Campaign {
         let next = |event: &&Event| event.cause.map(|cause| &self.events[cause]);
         let chain = std::iter::successors(Some(&self.events[grief.event]), next)
             .skip(1)
+            // What was behind an earlier death is not behind this one.
+            .take_while(|event| event.kind != EventKind::Death)
             .take(rules().appraisal.cause_steps);
         let mut behind = chain
             .filter(|event| rule.culprits.contains(&event.kind))
@@ -239,18 +241,31 @@ impl Mind {
         memories.position(|memory| memory.kind == EventKind::Death && of(memory))
     }
 
-    /// Whether they remember that death, or there is a place to bring it back to.
+    /// Where they remember that death in a memory that can be laid at somebody's door: not in one it
+    /// shares with another death they have already sworn over.
+    fn free_memory(&self, grief: &Grief) -> Option<usize> {
+        let place = self.death_memory(grief)?;
+        let memory = &self.memories[place];
+        let shared = memory.event != memory.latest.event;
+        (memory.sworn.is_none() || !shared).then_some(place)
+    }
+
+    /// Whether they remember that death so, or there is a place to bring it back to.
     fn has_room_for(&self, grief: &Grief) -> bool {
-        self.death_memory(grief).is_some()
+        self.free_memory(grief).is_some()
             || self.memories.len() < rules().memory.most
             || self.memories.iter().any(|memory| !memory.formative)
     }
 
     /// They lay that death at somebody's door from now on, and only that one: a memory it did no
-    /// more than renew keeps the blame it began with. One that was pushed out comes back.
+    /// more than renew keeps the blame it began with. One that was pushed out comes back, and one
+    /// they had sworn over for another death is left to that other.
     fn lay_at(&mut self, grief: &Grief, who: usize) -> usize {
         let blame = Blame::Person(who);
-        let Some(place) = self.death_memory(grief) else {
+        let Some(place) = self.free_memory(grief) else {
+            if let Some(shared) = self.death_memory(grief) {
+                self.leave_to_the_other(shared, grief);
+            }
             return self.bring_back(grief, blame);
         };
         self.memories.change(|memories| {
@@ -263,6 +278,42 @@ impl Mind {
             }
         });
         place
+    }
+
+    /// A memory of two deaths is of one of them from now on: the one that is not this.
+    fn leave_to_the_other(&mut self, place: usize, grief: &Grief) {
+        let memory = &self.memories[place];
+        let other = if memory.event == grief.event {
+            memory.latest.event
+        } else {
+            memory.event
+        };
+        let mut theirs = self.griefs.iter().filter(|of| of.event == other);
+        let ruler = theirs.next().and_then(|of| of.ruler);
+        self.memories.change(|memories| {
+            let memory = &mut memories[place];
+            if memory.event == grief.event {
+                let Latest {
+                    event,
+                    day,
+                    blame,
+                    role,
+                    ..
+                } = memory.latest;
+                (memory.event, memory.day) = (event, day);
+                (memory.blame, memory.role) = (blame, role);
+            } else {
+                memory.latest = Latest {
+                    event: memory.event,
+                    day: memory.day,
+                    blame: memory.blame,
+                    ruler,
+                    amount: memory.weight,
+                    role: memory.role,
+                    tone: 0,
+                };
+            }
+        });
     }
 
     /// Whoever lives for their blame is never less angry than this.

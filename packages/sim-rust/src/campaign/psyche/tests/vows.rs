@@ -1,8 +1,14 @@
 //! Whoever swears never to forgive: over what, against whom, and when they do not.
+use super::super::mourning::Course;
 use super::breaks::{at, breaks, burden, mourner, wronged};
 use super::crises::crisis;
-use super::stress::feel;
+use super::mourning::{born, griefs, pair, rises};
+use super::stress::{feel, week};
 use super::*;
+
+fn later(world: &mut World, days: u32) {
+    campaign(world).day += days;
+}
 
 #[test]
 fn the_proud_swear_against_who_wronged_them_over_a_heavier_grief() {
@@ -170,4 +176,95 @@ fn nobody_swears_twice_against_the_same_one() {
         campaign(&mut world).day += 2 * DAYS_PER_YEAR;
     }
     assert_eq!(kinds, [Crisis::Vow, Crisis::Collapse, Crisis::Collapse]);
+}
+
+/// A war took the first; whoever could not go on without them was not killed by it.
+#[test]
+fn the_culprit_of_a_death_is_not_that_of_the_next() {
+    for second in [false, true] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 9);
+        let (friend, rebel) = (people[6], people[8]);
+        let (person, other) = pair(&mut world);
+        born(&mut world, person, Disposition::Resilience, 60);
+        born(&mut world, person, Disposition::Belonging, 200);
+        make(&mut world, person, Disposition::Belonging, 200);
+        make(&mut world, person, Disposition::Discipline, 100);
+        make(&mut world, person, Disposition::Pride, 200);
+        let mut behind = rises(&mut world, rebel);
+        if second {
+            behind = dies(&mut world, friend, DeathCause::War, Some(behind));
+        }
+        dies(&mut world, other, DeathCause::Suicide, Some(behind));
+        day_ends(&mut world);
+        campaign(&mut world).psyche.minds[person].griefs[0].course = Course::Long;
+        later(&mut world, DAYS_PER_YEAR);
+        week(&mut world, person);
+        assert_eq!(griefs(&world, person)[0].extreme.is_none(), second);
+        assert_eq!(mind(&world, person).has_sworn(rebel), !second);
+    }
+}
+
+/// Two deaths can share a memory, and each finds its own culprit: neither vow erases the other,
+/// whichever comes first. And another death does not renew what they have sworn over.
+#[test]
+fn a_second_vow_has_a_memory_of_its_own() {
+    for later_first in [false, true] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 9);
+        let (friend, third) = (people[6], people[5]);
+        let rebels = [people[7], people[8]];
+        let (person, first) = pair(&mut world);
+        // Two they were fond of and did not live with: a partner's death stands apart.
+        campaign(&mut world).lives[person].opinions =
+            [first, friend, third].map(|of| (of, 100)).into();
+        (world.people[person].partner, world.people[first].partner) = (None, None);
+        make(&mut world, person, Disposition::Trust, 40);
+        make(&mut world, person, Disposition::Belonging, 200);
+        make(&mut world, person, Disposition::Discipline, 100);
+        make(&mut world, person, Disposition::Pride, 200);
+        let mut falls = |who: usize, by: usize| {
+            let war = rises(&mut world, by);
+            let death = dies(&mut world, who, DeathCause::War, Some(war));
+            day_ends(&mut world);
+            later(&mut world, 1);
+            death
+        };
+        let (death, next) = (falls(first, rebels[0]), falls(friend, rebels[1]));
+        let mind_ = &mut campaign(&mut world).psyche.minds[person];
+        assert_eq!(mind_.memories.len(), 1);
+        let shared = (mind_.memories[0].event, mind_.memories[0].latest.event);
+        assert_eq!(shared, (death, next));
+        for grief in &mut mind_.griefs {
+            grief.course = Course::Long;
+        }
+        if later_first {
+            mind_.griefs.swap(0, 1);
+        }
+        let mut order = [(death, rebels[0]), (next, rebels[1])];
+        if later_first {
+            order.reverse();
+        }
+        later(&mut world, DAYS_PER_YEAR);
+        week(&mut world, person);
+        assert!(mind(&world, person).has_sworn(order[0].1));
+        assert!(!mind(&world, person).has_sworn(order[1].1));
+        let last = dies(&mut world, third, DeathCause::OldAge, None);
+        day_ends(&mut world);
+        let day = campaign(&mut world).day;
+        let mind_ = &mut campaign(&mut world).psyche.minds[person];
+        mind_.griefs[0].lifted = Some((day, last));
+        later(&mut world, 2 * DAYS_PER_YEAR);
+        week(&mut world, person);
+        let mind_ = mind(&world, person);
+        for (death, who) in order {
+            let mut sworn = mind_.memories.iter();
+            let over = sworn.find(|memory| memory.sworn == Some(who));
+            let over = over.expect("both vows");
+            assert!(over.formative);
+            assert_eq!((over.event, over.latest.event), (death, death));
+            assert_eq!(over.latest.blame, Blame::Person(who));
+        }
+        assert!(mind_.memories.iter().any(|memory| memory.event == last));
+    }
 }
