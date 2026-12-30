@@ -5,7 +5,7 @@ use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::World;
 use strata_sim::replay::state_digest;
 use strata_sim::routine::{
-    day_of, faults, now, town_day, Doing, Good, Now, Paces, Place, TownDay, DAY_MINUTES,
+    day_of, faults, now, town_day, Because, Doing, Good, Now, Paces, Place, TownDay, DAY_MINUTES,
 };
 
 fn game(seed: u32) -> World {
@@ -165,4 +165,62 @@ fn places_have_keepers_and_things_change_hands() {
     assert!(goods.contains(&Good::Grain), "{goods:?}");
     assert!(traced > 0, "nothing could be followed back");
     println!("openings {openings}, handovers {handovers} ({goods:?}), waits {waits}, locked in {locked}, traced {traced}");
+}
+
+#[test]
+fn whoever_goes_out_for_food_is_seen_at_it() {
+    // Homes that cannot buy their bread send their people out (`survival`): the day shows who,
+    // where and why, and the coin a door gave passes from the giver's hand.
+    let mut world = game(5);
+    let (mut went, mut shown, mut given, mut handed) = (0, 0, 0, 0);
+    let mut ways = [0; 4];
+    for _ in 0..12 * 336 {
+        world.advance_day();
+        let campaign = world.campaign().expect("a campaign");
+        if campaign.fend_seen().next().is_none() {
+            continue;
+        }
+        for town in 0..world.town_count() {
+            let plan = town_day(&world, town);
+            sound(&world, &plan);
+            for seen in campaign.fend_seen() {
+                let Some(stops) = plan.of(seen.person) else {
+                    continue;
+                };
+                went += 1;
+                let out = stops.iter().find(
+                    |stop| matches!(stop.because, Because::Fends { way, .. } if way == seen.way),
+                );
+                let Some(out) = out else {
+                    continue;
+                };
+                shown += 1;
+                ways[usize::from(seen.way)] += 1;
+                // By daylight, and never at home.
+                assert!(!matches!(out.place, Place::Home(_)) || seen.way == 3);
+                if seen.giver.is_some() && seen.won {
+                    given += 1;
+                    let home = |id: usize| campaign.life(id).map(|life| life.household);
+                    let coin = plan.handovers.iter().find(|hand| {
+                        hand.good == Good::Coin
+                            && hand.to == seen.person
+                            && home(hand.from) == seen.giver
+                            && (out.from..out.until).contains(&hand.minute)
+                    });
+                    if let Some(coin) = coin {
+                        handed += 1;
+                        assert_eq!(u64::from(coin.amount.expect("an amount")), seen.coins);
+                    }
+                }
+            }
+        }
+    }
+    println!("went {went}, shown {shown}, by way {ways:?}, given {given}, handed {handed}");
+    assert!(went > 100, "few went out in twelve years: {went}");
+    assert!(shown * 2 > went, "most are seen at it: {shown} of {went}");
+    assert!(
+        ways.iter().all(|&count| count > 0),
+        "every way is seen: {ways:?}"
+    );
+    assert!(handed > 0, "a door that gives is seen giving");
 }

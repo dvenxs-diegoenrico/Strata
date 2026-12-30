@@ -36,6 +36,7 @@
     "wait": 45,
     "hurry": 67,
     "lunchAway": 180,
+    "fend": [30, 150],
     "lateWake": 60,
     "nap": [780, 870],
     "childBed": 90,

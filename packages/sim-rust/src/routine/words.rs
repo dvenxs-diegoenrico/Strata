@@ -125,6 +125,9 @@ impl Doing {
             Doing::Travel => "va de camino",
             Doing::Lend => "atiende los préstamos",
             Doing::Dun => "reclama lo que le deben",
+            Doing::Forage => "busca qué comer",
+            Doing::Beg => "pide para el pan",
+            Doing::Give => "da a quien pide",
         }
     }
 }
@@ -144,6 +147,7 @@ impl Good {
             Good::Meat => "carne",
             Good::Coin => "monedas",
             Good::Book => "un libro",
+            Good::Found => "lo que ha encontrado",
         }
     }
 }
@@ -235,6 +239,20 @@ impl Because {
             Because::Lends(home) => format!("Fía a la {}.", home_name(world, home)),
             Because::Handover(_) => "Algo cambia de manos.".to_owned(),
             Because::Seat => "Lo decidió quien lleva su vida.".to_owned(),
+            Because::Fends { way, dearth } => {
+                let how = crate::campaign::way_told(usize::from(way));
+                if dearth {
+                    format!("No queda grano que comprar en el pueblo: {how}.")
+                } else {
+                    format!("En su casa no alcanza para el pan: {how}.")
+                }
+            }
+            Because::Gives(asker) => {
+                format!(
+                    "{} ha llamado a su puerta: no tiene para el pan.",
+                    who(asker)
+                )
+            }
         }
     }
 }

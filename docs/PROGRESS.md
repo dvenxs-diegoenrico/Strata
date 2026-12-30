@@ -15,6 +15,13 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   bibliotecaria tardaba dos horas y media en ir a comer y la biblioteca no volvía a abrir hasta las 18:35. Ahora sigue abierta y nadie se queda encerrado allí;
   donde la plaza queda cerca, todo sigue como antes (sale, cierra, y quien esté dentro se queda dentro).
 
+- **Quien sale a buscarse la vida se ve.** El juego ya mandaba cada día a la gente de las casas sin pan a recolectar, pescar y poner trampas, hacer recados o
+  pedir (`survival`), y lo olvidaba el mismo día. `campaign/onlooker.rs` lo guarda ahora (`FendSeen`: quién, cómo, si volvió con algo, qué casa le dio y cuánto;
+  sin bandera, sin dados, fuera del resumen: las partidas congeladas se reproducen igual) y `routine/fending.rs` lo pone en el día: al monte o a la orilla, en la
+  plaza cargando bultos o pidiendo, y a la puerta de la casa que dio, con las monedas pasando de mano (`Because::Fends`, `Because::Gives`, `Doing::Forage|Beg|Give`,
+  `Good::Found`). El motivo son las palabras del propio juego: «En su casa no alcanza para el pan: pide de puerta en puerta». Medido en la isla 5, doce años:
+  68 550 salidas, 35 488 vistas (las demás no caben en horas propias y de día: no se enseñan), 1 900 de 2 448 limosnas vistas de mano en mano.
+
 **Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
 `routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
 

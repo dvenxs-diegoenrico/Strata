@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use super::facts::{Stage, Town};
 use super::keepers::Keepers;
 use super::rules::rules;
-use crate::campaign::{EventKind, Lender};
+use crate::campaign::{EventKind, FendSeen, Lender};
 
 /// A burial held today.
 #[derive(Debug, Clone)]
@@ -77,6 +77,8 @@ pub(super) struct Today {
     pub caught: Vec<(usize, usize, usize)>,
     /// The levy was gathered today: its event.
     pub levy: Option<usize>,
+    /// Who went out for food because their home could not buy bread.
+    pub fends: Vec<FendSeen>,
     pub pulls: BTreeMap<usize, Pull>,
 }
 
@@ -242,6 +244,8 @@ impl Today {
             }
         }
         today.levy = town.today(EventKind::Levy).last().map(|event| event.id);
+        let fends = campaign.fend_seen().filter(|seen| here(seen.person));
+        today.fends = fends.copied().collect();
         today
     }
 }

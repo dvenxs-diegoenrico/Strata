@@ -453,6 +453,8 @@ fn standing(spots: &Spots, stop: &Stop, id: usize) -> Option<(Point, Point)> {
             | Doing::Heal
             | Doing::Lend
             | Doing::Collect
+            | Doing::Beg
+            | Doing::Give
     );
     let Some(with) = stop.with.filter(|_| together) else {
         return alone(spots, stop.place, id);
@@ -526,9 +528,10 @@ fn at_stop(
         | Doing::Bake
         | Doing::Brew
         | Doing::Heal
+        | Doing::Forage
         | Doing::Nurse => (stay(Pose::Idle), Act::Craft),
-        Doing::Sell | Doing::Lend | Doing::Dun => (stay(Pose::Idle), Act::Sell),
-        Doing::Buy => (stay(Pose::Eat), Act::Buy),
+        Doing::Sell | Doing::Lend | Doing::Dun | Doing::Give => (stay(Pose::Idle), Act::Sell),
+        Doing::Buy | Doing::Beg => (stay(Pose::Eat), Act::Buy),
         Doing::Teach | Doing::Preach | Doing::Govern => (stay(Pose::Idle), Act::Preach),
         Doing::Learn | Doing::Read | Doing::Write | Doing::Judge => (stay(Pose::Idle), Act::Read),
         // The round and the drill are walked by the minute, from where they came on to it.

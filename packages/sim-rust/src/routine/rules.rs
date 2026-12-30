@@ -80,6 +80,8 @@ pub(super) struct Hours {
     /// the plaza is nearer than that, there and back, they eat at their post and it stays open.
     #[serde(rename = "lunchAway")]
     pub lunch_away: u16,
+    /// The least and the most somebody out for food stays out at it.
+    pub fend: [u16; 2],
     #[serde(rename = "lateWake")]
     pub late_wake: u16,
     pub nap: [u16; 2],

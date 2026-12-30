@@ -63,6 +63,25 @@ pub struct Left {
     pub practitioner: bool,
 }
 
+/// Somebody of a home short of bread went out for food today (`survival`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FendSeen {
+    pub day: u32,
+    pub person: usize,
+    /// The way they took, as `way_told` words it.
+    pub way: u8,
+    /// Whether they came back with something.
+    pub won: bool,
+    /// They went out because the town has no grain to sell, not for want of coin.
+    pub dearth: bool,
+    /// The town has a shore to fish from.
+    pub shore: bool,
+    /// The home that gave, to whoever asked and was given.
+    pub giver: Option<usize>,
+    /// Coins it brought their home: an errand's pay or what a door gave.
+    pub coins: u64,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(super) struct Onlooker {
     /// By person.
@@ -70,6 +89,10 @@ pub(super) struct Onlooker {
     played: Vec<PlaySeen>,
     told: Vec<TaleSeen>,
     left: Vec<Left>,
+    /// Today's only.
+    fended: Vec<FendSeen>,
+    /// What the one who is out right now was paid, and by which home, until they are noted.
+    fend_pay: Option<(Option<usize>, u64)>,
 }
 
 impl Onlooker {
@@ -88,6 +111,20 @@ impl Onlooker {
     pub(super) fn saw_tale(&mut self, seen: TaleSeen) {
         self.told.retain(|old| old.day + KEPT_DAYS > seen.day);
         self.told.push(seen);
+    }
+
+    /// Coins that whoever is out for food has just been given: by a home, or by the town's
+    /// business for an errand.
+    pub(super) fn fend_paid(&mut self, giver: Option<usize>, coins: u64) {
+        self.fend_pay = Some((giver, coins));
+    }
+
+    pub(super) fn saw_fend(&mut self, mut seen: FendSeen) {
+        self.fended.retain(|old| old.day == seen.day);
+        if let Some((giver, coins)) = self.fend_pay.take() {
+            (seen.giver, seen.coins) = (giver, coins);
+        }
+        self.fended.push(seen);
     }
 
     fn saw_leave(&mut self, left: Left) {
@@ -129,6 +166,16 @@ impl Campaign {
     /// The tales told in the last four weeks, oldest first.
     pub fn tales_seen(&self) -> &[TaleSeen] {
         &self.onlooker.told
+    }
+
+    /// Who went out for food today because their home could not buy its bread, in the order
+    /// they went.
+    pub fn fend_seen(&self) -> impl Iterator<Item = &FendSeen> + '_ {
+        let day = self.day;
+        self.onlooker
+            .fended
+            .iter()
+            .filter(move |seen| seen.day == day)
     }
 
     /// Those who died in the last four weeks and what they were, oldest first.

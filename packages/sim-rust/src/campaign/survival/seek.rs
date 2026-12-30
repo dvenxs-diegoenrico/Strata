@@ -75,6 +75,22 @@ impl Campaign {
             let lucky = roll(rng.expect("survival stream"), 1_000) < odds.permille;
             let feeds = 1 + u32::from(self.survival_skill(id)[odds.way]) / rules().feeds_per_skill;
             let won = lucky && self.bring_home(world, id, odds.way, feeds, wild, &mut found);
+            // For whoever watches the day (`onlooker.rs`): no rule reads it.
+            let shore = self
+                .terrain
+                .towns
+                .get(town)
+                .is_some_and(|site| site.yields.fish > 0);
+            self.onlooker.saw_fend(FendSeen {
+                day: self.day,
+                person: id,
+                way: odds.way as u8,
+                won,
+                dearth: provided,
+                shore,
+                giver: None,
+                coins: 0,
+            });
             self.after_the_day(world, id, odds.way, won);
         }
         found
@@ -125,6 +141,7 @@ impl Campaign {
                 self.markets[town].firm -= pay;
                 self.homes[home].coins += pay;
                 self.survival.totals.earned += pay;
+                self.onlooker.fend_paid(None, pay);
                 true
             }
             _ => {
@@ -138,6 +155,7 @@ impl Campaign {
                 let again = self.day + rules().giver_rests;
                 self.survival.gave.insert(giver, again);
                 self.survival.totals.given += pay;
+                self.onlooker.fend_paid(Some(giver), pay);
                 true
             }
         }
