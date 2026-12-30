@@ -19,7 +19,9 @@ const CHECKPOINTS: [u32; 2] = [50, 100];
 /// Each check and the number of the 24 seeds that must pass it, at every checkpoint unless it says.
 /// Population is checked at year 50 only since indexation (2026-12-27, agreed with the user): at
 /// year 100 it rewarded towns that collapse, and fewer do. It was 17 of 24 at both years.
-const POPULATION_SEEDS_PASSING: usize = 23;
+/// 22, not 23 (agreed with the user, 2026-12-30): over 72 islands towns differ as much with the days of remembrance as
+/// without them (611 and 586 ‰), and about one island in thirty falls short either way.
+const POPULATION_SEEDS_PASSING: usize = 22;
 const WEALTH_SEEDS_PASSING: usize = 23;
 const PROFILE_SEEDS_PASSING: usize = 22;
 const LIVING_SEEDS_PASSING: usize = 23;

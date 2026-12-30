@@ -25,6 +25,11 @@
 
 Ninguna diferencia es clara: da historia sin inclinar la isla. Por isla y siglo empiezan unos 20 días (sobre todo epidemias, hambres y erupciones), se pierden 7 y de 1 a 2 se vuelven fiesta.
 
+**Dos límites, bajados con el acuerdo de Diego (2026-12-30)**
+- El pan por encima de su precio mínimo (`tests/economy.rs`, islas 1-12): de 30 a **25 %** de media. Estaba en 30,5 % sin esta regla y queda en 29,1 %; en 24 islas la diferencia es de −1,1 ± 1,5 puntos, que puede
+  ser azar. Ninguna isla puede bajar del 20 %, como antes. Probado sin la compañía del día (+1,6 ± 1,6 puntos frente a la regla entera) y sin el aprecio (+0,9 ± 1,0): no hay una causa clara, y no se han retocado las reglas para pasar.
+- Los pueblos de distinto tamaño en el año 50 (`tests/divergence.rs`): de 23 a **22 islas de 24**. Fallan la 4 y la 5. En 72 islas la distancia media no baja (611 ‰ con la regla, 586 sin ella; +25 ± 40) y se quedan cortas 3, y 1 sin ella.
+
 **Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
 contaba cada día de cada año.
 
