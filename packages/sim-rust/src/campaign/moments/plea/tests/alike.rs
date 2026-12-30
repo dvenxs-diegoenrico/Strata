@@ -150,45 +150,50 @@ fn a_death_of_that_evening_is_judged_once_with_the_day() {
     );
 }
 
-/// The town keeps a day on an evening that waits for an answer: whoever comes is moved once, when the
-/// day ends, however it ends.
+/// Somebody dies in the morning after an evening that waited: they had taken in what happened the day
+/// before, and those they leave mourn them once.
 #[test]
-fn a_day_of_remembrance_that_waits_is_felt_once() {
+fn a_death_the_morning_after_a_day_that_waited_is_judged_once() {
     let mut case = eve();
     let homes = case.homes;
-    let mourner = *case
+    let month = case.world.month();
+    let away: Vec<usize> = case
         .world
         .living
         .iter()
-        .find(|&&id| !homes.contains(&case.campaign().lives[id].household))
-        .unwrap();
-    let town = case.world.people[mourner].town;
-    let day = case.campaign().day + 1;
-    let grief = |case: &Case| {
-        case.campaign().mind(mourner).unwrap().feelings
-            [crate::campaign::psyche::Feeling::Grief as usize]
+        .copied()
+        .filter(|&id| case.world.people[id].age(month) >= 18)
+        .filter(|&id| !homes.contains(&case.campaign().lives[id].household))
+        .take(3)
+        .collect();
+    let [first, second, last] = away[..] else {
+        panic!("three grown people")
     };
-    case.edit().psyche_calm();
+    for (one, other) in [(first, second), (second, last), (last, second)] {
+        case.world.people[one].partner = Some(other);
+        case.edit().lives[one].opinions = vec![(other, 90)];
+    }
+    case.edit().lives[second].opinions = vec![(first, 90), (last, 90)];
+    case.world.people[second].partner = Some(first);
+    let griefs = |case: &Case, id: usize| case.campaign().psyche_griefs(id);
+    let before = [second, last].map(|id| griefs(&case, id));
+    case.edit().psyche_will_part(first, 0);
     case.world.advance_day();
-    assert!(case.campaign().day == day && case.world.moment(case.asked).is_some());
-    let quiet = case.clone();
-    let told = case.edit().event_add(
-        EventKind::Remembrance,
-        Some(town),
-        &[mourner],
-        None,
-        "El pueblo recuerda.".into(),
-    );
-    case.edit().psyche_tone(told, 1);
-    assert_eq!(grief(&case), grief(&quiet), "not judged yet");
+    assert!(!case.world.alive(first) && case.world.moment(case.asked).is_some());
+    assert_eq!(griefs(&case, second), before[0], "not judged yet");
+
+    // Past saving, even by the bread of that morning.
+    case.edit().lives[second].hunger = 200;
     let mut silent = case.clone();
     case.answer(GIVE).unwrap();
-    let felt = grief(&case);
-    assert!(felt > 0 && case.campaign().psyche_judged());
     for case in [&mut case, &mut silent] {
         case.world.advance_day();
+        assert!(!case.world.alive(second) && case.world.alive(last));
         assert!(case.campaign().psyche_judged());
-        assert!(grief(case) > 0 && grief(case) <= felt, "felt once");
+        assert_eq!(griefs(case, second), before[0] + 1, "they mourned first");
+        assert_eq!(griefs(case, last), before[1] + 1);
+        case.world.advance_day();
+        assert_eq!(griefs(case, last), before[1] + 1, "once");
     }
 }
 

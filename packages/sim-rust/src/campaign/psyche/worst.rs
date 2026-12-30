@@ -174,33 +174,6 @@ impl Campaign {
         self.psyche.partings.push((person, loss));
     }
 
-    /// Nobody feels anything, as long after.
-    #[cfg(test)]
-    pub(in super::super) fn psyche_calm(&mut self) {
-        for mind in &mut self.psyche.minds {
-            mind.feelings = [0; 10];
-        }
-    }
-
-    #[cfg(test)]
-    pub(in super::super) fn psyche_feel_all(&mut self, feeling: Feeling, amount: u8) {
-        for mind in &mut self.psyche.minds {
-            mind.feelings[feeling as usize] = amount;
-        }
-    }
-
-    /// How many memories everybody has with what they weigh, and how many mournings, lifted or not.
-    #[cfg(test)]
-    pub(in super::super) fn psyche_marks(&self) -> Vec<(Vec<u8>, usize, usize)> {
-        let minds = self.psyche.minds.iter();
-        let marks = minds.map(|mind| {
-            let lifted = mind.griefs.iter().filter(|grief| grief.lifted.is_some());
-            let weights = mind.memories.iter().map(|memory| memory.weight);
-            (weights.collect(), mind.griefs.len(), lifted.count())
-        });
-        marks.collect()
-    }
-
     #[cfg(test)]
     pub(in super::super) fn psyche_griefs(&self, person: usize) -> usize {
         self.psyche.minds[person].griefs.len()
