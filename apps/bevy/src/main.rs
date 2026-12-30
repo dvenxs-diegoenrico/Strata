@@ -252,7 +252,8 @@ fn main() -> AppExit {
             app.insert_resource(yard::Preview(Some(Yard::FULL)));
         }
         if let Some((open, dusk)) = capture.doors {
-            app.insert_resource(openings::Doors::all(open))
+            app.insert_resource(openings::Forced)
+                .insert_resource(openings::Doors::all(open))
                 .insert_resource(openings::Dusk(dusk));
         }
         if let Some(view) = capture.catalog {

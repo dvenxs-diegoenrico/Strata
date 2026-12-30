@@ -35,6 +35,7 @@ pub mod library;
 pub mod life;
 pub mod look;
 pub mod march;
+pub mod market;
 pub mod mirror;
 pub mod names;
 pub mod openings;

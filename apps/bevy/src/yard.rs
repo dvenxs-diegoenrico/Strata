@@ -672,6 +672,7 @@ impl Plugin for YardPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Preview>()
             .add_plugins(crate::openings::OpeningsPlugin)
+            .add_plugins(crate::market::MarketPlugin)
             .add_systems(Update, show_yards);
     }
 }

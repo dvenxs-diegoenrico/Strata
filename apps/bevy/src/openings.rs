@@ -13,10 +13,11 @@ use crate::kit::buildings::{card, front};
 use crate::kit::{self, motion};
 use crate::library::{Cast, Copy, Library};
 use crate::palette::Palette;
+use crate::people::Folk;
 use crate::relief::ReliefMesh;
 use crate::scenery::{self, Builder, Doorway, Houses};
 use crate::seasons::Climate;
-use crate::sim::Sim;
+use crate::sim::{Sim, SimClock};
 use crate::yard::{self, Spot, Yards};
 use crate::{Matte, Paints};
 
@@ -90,6 +91,62 @@ pub fn open_at(day: &TownDay, place: Place, minute: u16) -> Option<bool> {
     let kept = day.openings.iter().any(|o| o.place == place)
         || day.closed.iter().any(|closed| closed.place == place);
     kept.then_some(false)
+}
+
+/// What the plan says of each kept building of a town at a minute.
+pub fn doors_of(day: &TownDay, minute: u16) -> Vec<(&'static str, bool)> {
+    const PLACES: [Place; 10] = [
+        Place::Hall,
+        Place::Chapel,
+        Place::School,
+        Place::Library,
+        Place::Smithy,
+        Place::Mill,
+        Place::Bakery,
+        Place::Brewery,
+        Place::Granary,
+        Place::Bank,
+    ];
+    PLACES
+        .into_iter()
+        .filter_map(|place| Some((model_of(place)?, open_at(day, place, minute)?)))
+        .collect()
+}
+
+/// Whether it is dark enough for lamps in a month of the year (0 to 11).
+pub fn lamps(month: u32, minute: u16) -> bool {
+    let (rise, set) = strata_sim::routine::daylight(month as usize);
+    minute < rise || minute >= set
+}
+
+/// Set by a capture that shows every door one way (`--puertas`): the plan leaves them alone.
+#[derive(Resource)]
+pub struct Forced;
+
+/// The doors and lamps of the towns that live their day under the eye.
+fn follow_plan(
+    sim: Res<Sim>,
+    folk: Option<Res<Folk>>,
+    clock: Option<Res<SimClock>>,
+    mut doors: ResMut<Doors>,
+    mut dusk: ResMut<Dusk>,
+) {
+    let (Some(folk), Some(clock)) = (folk, clock) else {
+        return;
+    };
+    let minute = clock.minute();
+    let now = Doors(
+        folk.lived
+            .iter()
+            .flat_map(|(&town, lived)| {
+                doors_of(&lived.plan, minute)
+                    .into_iter()
+                    .map(move |(building, open)| ((town, building), open))
+            })
+            .collect(),
+    );
+    doors.set_if_neq(now);
+    dusk.set_if_neq(Dusk(lamps(sim.world().month() % 12, minute)));
 }
 
 /// Where a model's way in is, and its windows.
@@ -297,7 +354,15 @@ impl Plugin for OpeningsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Doors>()
             .init_resource::<Dusk>()
-            .add_systems(Update, show_openings.run_if(resource_exists::<Matte>));
+            .add_systems(
+                Update,
+                (
+                    follow_plan.run_if(not(resource_exists::<Forced>)),
+                    show_openings.run_if(resource_exists::<Matte>),
+                )
+                    .chain()
+                    .after(crate::people::show_people),
+            );
     }
 }
 
@@ -489,6 +554,24 @@ mod tests {
         // Shut all day for a reason, and nothing said of a place nobody keeps track of.
         assert_eq!(open_at(&day, Place::Chapel, 600), Some(false));
         assert_eq!(open_at(&day, Place::School, 600), None);
+    }
+
+    #[test]
+    fn the_doors_follow_the_plan_and_the_lamps_the_sun() {
+        let day = TownDay {
+            openings: vec![Opening {
+                place: Place::Library,
+                keeper: 7,
+                from: 480,
+                until: 720,
+            }],
+            ..TownDay::default()
+        };
+        assert_eq!(doors_of(&day, 600), [("building_library", true)]);
+        assert_eq!(doors_of(&day, 730), [("building_library", false)]);
+        assert!(doors_of(&TownDay::default(), 600).is_empty());
+        let (rise, set) = strata_sim::routine::daylight(5);
+        assert!(lamps(5, rise - 1) && !lamps(5, rise) && !lamps(5, set - 1) && lamps(5, set));
     }
 
     #[test]
