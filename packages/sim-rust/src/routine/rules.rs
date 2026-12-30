@@ -175,11 +175,15 @@ pub(super) fn rules() -> &'static Rules {
             h.gathering,
             h.calling,
             h.crowd,
+            h.remembrance,
         ] {
             assert!(pair[0] < pair[1] && pair[1] < DAY_MINUTES);
         }
         assert!(h.bakers < h.boats && h.landing + h.landed < h.midday[1]);
         assert!((50..=100).contains(&h.hurry));
+        assert!(h.remembrance[0] + 30 <= h.remembrance[1]);
+        assert!(0 < h.fend[0] && h.fend[0] <= h.fend[1] && h.fend[1] < DAY_MINUTES);
+        assert!(h.lunch_away < DAY_MINUTES);
         assert!(h.shift[0] < h.shift[1] && h.shift[1] < h.shift[2]);
         assert!(h.shift[2] < DAY_MINUTES);
         let a = rules.ages;

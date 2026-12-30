@@ -25,12 +25,30 @@ impl Campaign {
             };
             let woods = |per_ration: u32| left(wood / per_ration, self.forest(town));
             let sea = left(fish / rule.sea_per_ration, self.fish_stock(town));
+            debug_assert_eq!(sea, self.sea_rations(town));
             [
                 woods(rule.wood_per_ration),
                 sea + woods(rule.trap_wood_per_ration),
                 (self.firm_to_spare(town) / self.indexed(rule.firm_per_errand)) as u32,
             ]
         })
+    }
+
+    /// What the sea gives a town's lines in a day, in rations: the sea's part of `wild_today`,
+    /// for whoever watches (`onlooker.rs`).
+    fn sea_rations(&self, town: usize) -> u32 {
+        let fish = self
+            .terrain
+            .towns
+            .get(town)
+            .map_or(0, |site| site.yields.fish);
+        let most = fish / rules().sea_per_ration;
+        let (left, full) = self.fish_stock(town);
+        if self.ecology_enabled() && full > 0 {
+            (u64::from(most) * left.min(full) / full) as u32
+        } else {
+            most
+        }
     }
 
     /// Everyone of a home that cannot pay today's bread goes out for it. Coins go to the home's
@@ -76,13 +94,10 @@ impl Campaign {
             let feeds = 1 + u32::from(self.survival_skill(id)[odds.way]) / rules().feeds_per_skill;
             let won = lucky && self.bring_home(world, id, odds.way, feeds, wild, &mut found);
             // For whoever watches the day (`onlooker.rs`): no rule reads it.
-            let shore = self
-                .terrain
-                .towns
-                .get(town)
-                .is_some_and(|site| site.yields.fish > 0);
+            let shore = self.sea_rations(town) > 0;
             self.onlooker.saw_fend(FendSeen {
                 day: self.day,
+                town,
                 person: id,
                 way: odds.way as u8,
                 won,

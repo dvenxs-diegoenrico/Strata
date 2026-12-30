@@ -1746,6 +1746,11 @@ pub fn villager_pose(
             shut: blink(seconds, id),
             ..walking
         },
+        // What is held in the hand brings no sack on the back.
+        Pose::Carry if matches!(act, Act::Bears(_)) => cast::Pose {
+            shut: blink(seconds, id),
+            ..walking
+        },
         Pose::Carry => gestures::laden(walking),
         Pose::Idle if field => {
             let step = (stepped(seconds) * STEPS) as usize + id * 5;

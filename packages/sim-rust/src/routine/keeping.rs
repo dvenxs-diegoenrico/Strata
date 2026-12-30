@@ -260,16 +260,21 @@ impl Plan<'_> {
             why,
         );
         day.then(self.ground, fishing.least(60));
+        let part = self.goods.parts.get(&who.id).copied().unwrap_or(0);
         let land = Wish::new(
             Place::Dock,
             landing,
             landing + rule.landed,
             Doing::Carry,
             why,
-        )
-        .carrying(Good::Fish);
+        );
+        // Fish in hand only for a boat that landed some.
+        let land = if part > 0 {
+            land.carrying(Good::Fish)
+        } else {
+            land
+        };
         if let Some((from, _)) = day.then(self.ground, land.least(10)) {
-            let part = self.goods.parts.get(&who.id).copied().unwrap_or(0);
             match self.keepers.dock {
                 Some(head) if head != who.id && part > 0 => {
                     // Staggered along the quay, each boat in turn.

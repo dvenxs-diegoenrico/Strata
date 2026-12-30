@@ -111,12 +111,14 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                 Because::Keeps(place) => kept(place),
                 Because::Owes(home) | Because::Lends(home) => campaign.household(home).is_some(),
                 Because::Handover(at) => at < day.handovers.len(),
-                Because::Fends { way, dearth } => campaign
-                    .fend_seen()
-                    .any(|seen| seen.person == *id && seen.way == way && seen.dearth == dearth),
+                Because::Fends { way, dearth } => campaign.fend_seen().any(|seen| {
+                    let theirs = seen.town == day.town && seen.person == *id;
+                    theirs && seen.way == way && seen.dearth == dearth
+                }),
                 Because::Gives(asker) => campaign.fend_seen().any(|seen| {
                     let home = campaign.life(*id).map(|life| life.household);
-                    seen.person == asker && seen.won && seen.giver.is_some() && seen.giver == home
+                    let theirs = seen.town == day.town && seen.person == asker && seen.won;
+                    theirs && seen.giver.is_some() && seen.giver == home
                 }),
                 Because::Ill(_) => campaign.life(*id).is_some_and(|l| l.condition.is_some()),
                 Because::Job { track, rank } => campaign

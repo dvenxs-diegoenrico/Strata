@@ -155,6 +155,29 @@ impl Day {
         while cut.stops.len() > 1 && cut.reach(ground, wish.place) > wish.from {
             cut.pop();
         }
+        let at = cut.stops.len() - 1;
+        let stop = cut.stops[at];
+        let walk = ground.minutes(stop.place, wish.place);
+        let meant = cut.meant[at].max(stop.from + 1);
+        if stop.doing == Doing::Locked && u32::from(meant) + u32::from(walk) > u32::from(wish.from)
+        {
+            // Shut in until the keeper is back: they cannot come.
+            return false;
+        }
+        let early = u32::from(meant) + u32::from(walk) + 20 < u32::from(wish.from);
+        if at > 0 && early && !matches!(stop.place, Place::Home(_)) {
+            // Done where they were long before: they do not stand there, they go and wait
+            // where the others will come.
+            cut.stops[at].until = meant;
+            let wait = Wish::new(
+                wish.place,
+                meant + walk,
+                wish.from,
+                Doing::Loaf,
+                wish.because,
+            );
+            cut.then(ground, wait.least(1).free());
+        }
         if cut.then(ground, wish).is_none() {
             return false;
         }

@@ -67,14 +67,17 @@ pub struct Left {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FendSeen {
     pub day: u32,
+    /// Where they went out: a home can move to another town before the day is over.
+    pub town: usize,
     pub person: usize,
     /// The way they took, as `way_told` words it.
     pub way: u8,
     /// Whether they came back with something.
     pub won: bool,
-    /// They went out because the town has no grain to sell, not for want of coin.
+    /// They went out because the market holds less grain than their home eats in a day, not
+    /// for want of coin.
     pub dearth: bool,
-    /// The town has a shore to fish from.
+    /// The sea had something to give the town's lines today.
     pub shore: bool,
     /// The home that gave, to whoever asked and was given.
     pub giver: Option<usize>,
@@ -120,7 +123,10 @@ impl Onlooker {
     }
 
     pub(super) fn saw_fend(&mut self, mut seen: FendSeen) {
-        self.fended.retain(|old| old.day == seen.day);
+        // All of one day: yesterday's go when today's first comes.
+        if self.fended.last().is_some_and(|old| old.day != seen.day) {
+            self.fended.clear();
+        }
         if let Some((giver, coins)) = self.fend_pay.take() {
             (seen.giver, seen.coins) = (giver, coins);
         }

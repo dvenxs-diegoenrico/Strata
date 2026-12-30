@@ -191,6 +191,8 @@ pub enum Doing {
     Remember,
     /// Tells the town what happened that day.
     Recount,
+    /// Asks about the plaza for a load to carry or an errand to run, and has none yet.
+    Offer,
 }
 
 /// A thing that can be carried or change hands. Only things the simulation keeps a real total of,
@@ -310,7 +312,7 @@ pub enum Because {
     /// An order of whoever holds this person's seat: the page of their year.
     Seat,
     /// Their home cannot buy its bread today and they went out for food this way (`survival`);
-    /// `dearth` when it is the town that has no grain to sell.
+    /// `dearth` when it is the market that holds less grain than their home eats in a day.
     Fends {
         way: u8,
         dearth: bool,

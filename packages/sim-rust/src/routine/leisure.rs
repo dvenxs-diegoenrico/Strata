@@ -221,7 +221,11 @@ impl Plan<'_> {
                     .filter(|parent| parent.paid && parent.able());
                 let along = parent.and_then(|parent| {
                     let stops = &self.days.get(&parent.id)?.stops;
-                    let work = stops.iter().max_by_key(|stop| {
+                    // Where the parent works, not where an event of the day takes them.
+                    let work = stops.iter().filter(|stop| {
+                        !matches!(stop.because, Because::Event(_) | Because::Mourns(_))
+                    });
+                    let work = work.max_by_key(|stop| {
                         let away =
                             stop.place != Place::Home(parent.home) && stop.place != Place::Sea;
                         (away, stop.until - stop.from)

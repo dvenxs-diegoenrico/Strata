@@ -258,11 +258,9 @@ impl Today {
             }
         }
         today.levy = town.today(EventKind::Levy).last().map(|event| event.id);
-        let told = town
-            .today(EventKind::Remembrance)
-            .last()
-            .map(|event| event.id);
-        if let (Some(keeping), Some(event)) = (campaign.special_day(town.town), told) {
+        // The keeping's own event: two of a town's days can fall on one date.
+        let keeping = campaign.special_day(town.town);
+        if let Some((keeping, event)) = keeping.and_then(|kept| Some((kept, kept.day.last?))) {
             today.kept = Some(Kept {
                 event,
                 feast: keeping.day.feast,
@@ -270,7 +268,8 @@ impl Today {
                 parts: keeping.parts.iter().copied().collect(),
             });
         }
-        let fends = campaign.fend_seen().filter(|seen| here(seen.person));
+        let fends = campaign.fend_seen();
+        let fends = fends.filter(|seen| seen.town == town.town && here(seen.person));
         today.fends = fends.copied().collect();
         today
     }

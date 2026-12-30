@@ -26,7 +26,9 @@ impl Plan<'_> {
                 // Line and traps: by the water where the town has any.
                 TRAP if seen.shore => (Place::Shore, Doing::Fish),
                 TRAP => (Place::Woods, Doing::Forage),
-                ERRANDS => (Place::Plaza, Doing::Carry),
+                // A load only for whoever was given one.
+                ERRANDS if seen.won => (Place::Plaza, Doing::Carry),
+                ERRANDS => (Place::Plaza, Doing::Offer),
                 _ => {
                     if !self.given(&seen, why) {
                         self.out(seen.person, Place::Plaza, Doing::Beg, why, false);
@@ -89,13 +91,27 @@ impl Plan<'_> {
         };
         let wish = Wish::new(place, from, from + len, doing, why);
         let day = self.days.get_mut(&id).expect("their day");
-        if let Some(at) = day.leave(self.ground, at, wish) {
-            if found {
-                // What they bring is seen on the way back.
-                if let Some(back) = day.stops.get_mut(at + 1) {
-                    back.carrying = back.carrying.or(Some(Good::Found));
-                }
-            }
+        let left = day.stops[at].place;
+        let walked = self.ground.minutes(left, place) > 0;
+        let Some(at) = day.leave(self.ground, at, wish) else {
+            return;
+        };
+        if !found || !walked {
+            return;
+        }
+        // What they bring is seen on the way back, and set down: a short while that is spoken
+        // for, so that no later call splits it and carries the find about again.
+        let Some(back) = day
+            .stops
+            .get(at + 1)
+            .copied()
+            .filter(|back| back.place == left)
+        else {
+            return;
+        };
+        let until = (back.from + 10).min(back.until);
+        if let Some(piece) = day.cut(at + 1, back.from, until) {
+            day.stops[piece].carrying = Some(Good::Found);
         }
     }
 }

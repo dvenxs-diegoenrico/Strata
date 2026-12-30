@@ -28,6 +28,17 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   noche en un puesto ni los que ese día tienen entierro, boda o parto. Medido en la isla 5: de 1 090 con parte en seis días guardados, 1 048 están allí.
 - **«Salió a comer» solo cuando salió a comer.** `Because::LockedIn` lleva `meal`: si a quien guarda la puerta se lo llevó otra cosa, la frase no dice que fue a comer.
 
+- **En la mano, lo que llevan.** En el mapa quien lleva algo del plan lo lleva en la mano (`Act::Bears`): saco, pescado, pan, libros.
+- **Revisión.** Cuatro lectores y cuatro escépticos repasaron lo de hoy: 17 fallos confirmados y corregidos. Los que cambian lo que se ve: quien sale a
+  buscarse la vida y se muda ese mismo día ya no aparece en el pueblo nuevo (`FendSeen::town`); quien no consigue recado no carga nada («se ofrece para recados»,
+  `Doing::Offer`); lo encontrado se lleva a casa una vez y no reaparece en visitas posteriores; solo lleva pescado la barca que desembarcó alguno; a la orilla solo
+  se va el día en que el mar da algo; «apenas queda grano en el pueblo» en vez de «no queda»; el día de recuerdo cita su propio suceso aunque dos caigan en la misma
+  fecha; quien está encerrado no sale antes de que vuelvan a abrirle; quien acabó pronto espera donde se reúne el pueblo en vez de alargar su parada; un niño que
+  acompaña al trabajo no toma la reunión por el trabajo; quien pide no se dibuja comiendo ni con una moneda, ni quien recolecta con la herramienta de su oficio; el
+  corro del camposanto queda fuera de la capilla y a su distancia. Las dos pruebas nuevas comprueban ahora cada gesto, y hay una del lado del juego.
+
+**Sin probar todavía.** La batería entera del simulador no terminó aquí (la máquina la cortó por tiempo): la corre GitHub con este envío y leo su resultado.
+
 **Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
 `routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
 

@@ -130,6 +130,7 @@ impl Doing {
             Doing::Give => "da a quien pide",
             Doing::Remember => "guarda el día con el pueblo",
             Doing::Recount => "cuenta al pueblo lo que pasó",
+            Doing::Offer => "se ofrece para recados",
         }
     }
 }
@@ -249,7 +250,7 @@ impl Because {
             Because::Fends { way, dearth } => {
                 let how = crate::campaign::way_told(usize::from(way));
                 if dearth {
-                    format!("No queda grano que comprar en el pueblo: {how}.")
+                    format!("Apenas queda grano en el pueblo y no llega para su casa: {how}.")
                 } else {
                     format!("En su casa no alcanza para el pan: {how}.")
                 }
