@@ -315,6 +315,11 @@ impl CampaignOptions {
         land: true,
         offices: true,
         lore: true,
+        charters: true,
+        districts: true,
+        mint: true,
+        price_signal: true,
+        era_rules: true,
         ..Self::NONE
     };
 }

@@ -165,7 +165,7 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "era_rules",
         era_rules,
-        "Leyes, sucesos de facción y modificadores de la era (data/era_rules); fuera de «all» hasta calibrarla",
+        "Leyes, sucesos de facción y modificadores de la era (data/era_rules)",
         ["council"]
     ),
     layer!(
@@ -297,7 +297,7 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "price_signal",
         price_signal,
-        "Precio que mide los días de grano que quedan, no el calendario; fuera de «all» hasta calibrarla",
+        "Precio que mide los días de grano que quedan, no el calendario",
         ["economy"]
     ),
     layer!(
@@ -538,7 +538,7 @@ impl CampaignOptions {
         lore: false,
         codes: false,
     };
-    /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
+    /// Every layer a game can have on.
     pub const ALL: Self = Self {
         careers: true,
         trade: true,
@@ -605,6 +605,11 @@ impl CampaignOptions {
         offices: true,
         lore: true,
         codes: true,
+        charters: true,
+        districts: true,
+        mint: true,
+        price_signal: true,
+        era_rules: true,
         ..Self::NONE
     };
 

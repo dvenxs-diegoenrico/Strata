@@ -18,9 +18,14 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn minting_is_out_of_the_game_until_it_is_calibrated() {
-    const { assert!(!CampaignOptions::GAME.mint && !CampaignOptions::ALL.mint) };
-    let world = game(42, 30, CampaignOptions::GAME);
+fn new_games_mint_and_without_the_rule_there_is_no_vault() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    const { assert!(CampaignOptions::GAME.mint && CampaignOptions::ALL.mint) };
+    let without = CampaignOptions {
+        mint: false,
+        ..CampaignOptions::GAME
+    };
+    let world = game(42, 30, without);
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.mint_vault(), 0);
     assert_eq!(

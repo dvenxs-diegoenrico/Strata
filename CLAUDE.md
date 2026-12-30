@@ -113,7 +113,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and
   replay with it instead of being refused. Councils repeal era laws they now oppose (`era_repeal.rs`,
   `data/world/era_council.json`). (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
-  It is off in the game and out of the Lab's `all` until calibrated.
+  **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version (the first bundle's old text goes to the archive, as above).
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
   (can fall back). Techniques marked `late` (printing, steam, banking, electricity... up to eras 4-7) act only with
@@ -166,14 +166,14 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   routes are per game (`Campaign::island`, `sea_days`); `island_of` and `sea_travel_days` know the founding towns only.
 - Town charters (`campaign/charters.rs`, `data/world/charters.json`, option `charters`, layout-2 extra flag 17, event
   `Charter`, needs hamlets): a town with all its hamlets that stays crowded turns its oldest hamlet into a town in the
-  next free slot, with a quarter of its people, grain and coin and the hamlet's land (`Terrain::split_town`). **Off in
-  the game and out of `all`**: riots and wars double with it, and the 3D models branch still draws five towns. Saves
+  next free slot, with a quarter of its people, grain and coin and the hamlet's land (`Terrain::split_town`). **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  Alone with `districts` it brings many riots; with the other rules of that day and `psyche` they stay few (PROGRESS). Saves
   with it store town pairs in base 12. A town and the towns chartered out of it are one district
   (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
 - Districts (`campaign/districts.rs`, `data/world/districts.json`, option `districts`, layout-2 extra flag 23, needs
   charters): towns of one district never war on each other and only the mother town declares wars; the yearly chance of
   a fire, epidemic or flood in a town of a district of several is scaled by its people over 500 (`hazard_shares`); a blight strikes the whole
-  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **Off in the game and out of `all`.**
+  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
 - Indexation (`campaign/indexation.rs`, `data/world/indexation.json`, option `indexation`, layout-2 extra flag 25, needs
   the state and the economy layer): coin is fixed while people multiply, so amounts written in founders' coins (bread price
   band and the pósito's just price, levy exemptions, riot thresholds, council treasury lines, works reserve, watch pay,
@@ -183,7 +183,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Minting (`campaign/mint.rs`, `data/world/mint.json`, option `mint`, layout-2 extra flag 21, event `Mint`, needs the
   state and the economy layer): the island starts with unissued coin (the vault, counted by `total_coins`); a ruler with
   an empty treasury and a hungry or restless town strikes coin into the treasury, and the bread price floor follows the
-  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **Off in the game and out of `all`.**
+  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
   `Campaign::trade_flow(town)` is each town's balance of trade in coin (read-only, no flag). Extra flags 19 and 20
   are left for the `arable` and game-length branches.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
@@ -199,8 +199,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   in steps (`replay::Loading`, `save::Loading`) and `game::step_load` draws its progress. The tools play a long game only when `--years` is over 100.
 - Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
   `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
-  store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
-  game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
+  store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
 - Government orders (player commands, replay tags 206-208, no flag): `World::open_posito` (free bread for a month, once a
   year per town; in the game), `order_mint` (needs `mint`; twice the legitimacy cost) and `grant_charter` (needs `charters`;
   the oldest hamlet becomes a town now). The Gobierno panel offers each only when `can_*` allows it.

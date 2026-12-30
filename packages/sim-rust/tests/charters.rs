@@ -29,10 +29,14 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn the_game_still_has_five_towns_and_charters_stay_out_of_it_for_now() {
-    // The view and the panels draw five towns; a sixth would be invisible or crash them.
-    const { assert!(!CampaignOptions::GAME.charters && !CampaignOptions::ALL.charters) };
-    let world = game(42, 100, CampaignOptions::GAME);
+fn new_games_charter_towns_and_without_the_rule_there_are_five() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    const { assert!(CampaignOptions::GAME.charters && CampaignOptions::ALL.charters) };
+    let without = CampaignOptions {
+        charters: false,
+        ..CampaignOptions::GAME
+    };
+    let world = game(42, 100, without);
     assert_eq!(world.town_count(), TOWN_COUNT);
     assert_eq!(world.towns().len(), TOWN_COUNT);
     assert!(world.campaign().unwrap().charters().is_empty());

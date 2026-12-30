@@ -186,9 +186,10 @@ fn money_is_conserved_and_the_layer_replays_exactly() {
 }
 
 #[test]
-fn games_and_all_leave_it_off_and_it_needs_the_economy_layer() {
+fn games_and_all_have_it_and_it_needs_the_economy_layer() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
     let sets = [CampaignOptions::GAME, CampaignOptions::ALL];
-    assert!(sets.iter().all(|options| !options.price_signal));
+    assert!(sets.iter().all(|options| options.price_signal));
     let alone = CampaignOptions {
         price_signal: true,
         ..CampaignOptions::NONE

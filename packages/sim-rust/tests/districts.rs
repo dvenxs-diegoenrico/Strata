@@ -35,13 +35,19 @@ fn war_sides(text: &str) -> Option<(usize, usize)> {
 }
 
 #[test]
-fn districts_are_out_of_the_game_and_need_charters() {
-    const { assert!(!CampaignOptions::GAME.districts && !CampaignOptions::ALL.districts) };
+fn districts_are_in_the_game_and_need_charters() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    const { assert!(CampaignOptions::GAME.districts && CampaignOptions::ALL.districts) };
     let alone = CampaignOptions {
+        charters: false,
         districts: true,
         ..CampaignOptions::GAME
     };
-    let (with, without) = (game(42, 20, alone), game(42, 20, CampaignOptions::GAME));
+    let neither = CampaignOptions {
+        districts: false,
+        ..alone
+    };
+    let (with, without) = (game(42, 20, alone), game(42, 20, neither));
     assert!(!with.campaign().unwrap().districts_enabled());
     assert_eq!(with.towns(), without.towns());
     assert!(with
