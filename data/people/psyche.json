@@ -825,7 +825,7 @@
           "2": { "own": "por el pan de la casa de acogida", "other": "por el pan de la casa de acogida" },
           "3": {
             "own": "por vivir por su cuenta", "other": "por los días en que {nombre} prefirió vivir por su cuenta",
-            "wronged": "por quedarse en casa sin personas mayores"
+            "wronged": "por quedarse en casa sin nadie mayor"
           },
           "4": {
             "own": "por irse a vivir con quien le quedaba de sus padres", "other": "por irse a vivir con quien les quedaba de sus padres",

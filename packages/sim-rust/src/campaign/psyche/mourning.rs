@@ -144,6 +144,9 @@ impl Campaign {
         // So little is felt of it that there is nothing to last.
         let felt = &self.psyche.minds[person].feelings;
         let light = felt[feeling as usize].max(felt[Feeling::Grief as usize]) < rule.faded_under;
+        // What came as grief is felt already; what came as something else is grief to come.
+        let to_come = if feeling == Feeling::Grief { 0 } else { amount };
+        let deep = felt[Feeling::Grief as usize].saturating_add(to_come);
         let course = match sum {
             sum if sum >= rule.long_from && !light => Course::Long,
             sum if sum >= rule.recovers_from => Course::Recovers,
@@ -161,9 +164,9 @@ impl Campaign {
             let least = (0..griefs.len()).min_by_key(|&i| weighs(&griefs[i]));
             griefs.remove(least.expect("there are some"));
         }
-        // It takes them further than what they had when they came to an extreme, however it is felt.
+        // It takes them further than they were when they came to an extreme, up to the grief there is.
         for extreme in griefs.iter_mut().filter(|grief| grief.extreme.is_some()) {
-            extreme.most = extreme.most.saturating_add(amount);
+            extreme.most = extreme.most.max(deep);
         }
         griefs.push(Grief {
             dead,
@@ -384,13 +387,13 @@ impl Mind {
         found
     }
 
-    /// The deaths that still weigh on them.
-    pub(super) fn deaths_carried(&self) -> Vec<usize> {
+    /// The deaths that still weigh on them: the first and the last of each memory, mostly the same.
+    pub(super) fn deaths_carried(&self) -> Vec<[usize; 2]> {
         let memories = self.memories.iter();
         memories
             .filter(|memory| memory.kind == EventKind::Death && memory.is_burden())
             .filter(|memory| !memory.settled)
-            .flat_map(|memory| [memory.event, memory.latest.event])
+            .map(|memory| [memory.event, memory.latest.event])
             .collect()
     }
 }
