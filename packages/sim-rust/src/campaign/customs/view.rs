@@ -43,6 +43,13 @@ impl Campaign {
         today.find(|table| table.custom.town == town)
     }
 
+    /// The table an event of today tells of: a town may lay two on one day. Whoever dies later that day
+    /// is still among those who ate.
+    pub fn table_of(&self, event: usize) -> Option<&Table> {
+        let mut today = self.customs.today.iter();
+        today.find(|table| table.custom.last == Some(event))
+    }
+
     /// How many days there are to the next time a custom's day comes, one at least.
     pub fn days_to_table(&self, custom: &Custom) -> u32 {
         let of_year = self.day_of_table(custom).unwrap_or(0);
