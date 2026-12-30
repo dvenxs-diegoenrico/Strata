@@ -18,6 +18,7 @@ use super::*;
 mod appraise;
 mod character;
 mod crises;
+mod digest;
 mod extremes;
 mod kept;
 mod lately;

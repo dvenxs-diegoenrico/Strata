@@ -85,11 +85,11 @@ pub(super) struct Fall {
     /// Their collapses up to the end of their story.
     pub(super) times: u8,
     /// They have come to terms or hardened: from then on it takes a heavy blow to break them.
-    ended: bool,
+    pub(super) ended: bool,
     /// And it was by hardening: calm gives them back less.
-    hardened: bool,
+    pub(super) hardened: bool,
     /// They have turned to God, and have not lost their faith since.
-    turned: bool,
+    pub(super) turned: bool,
     /// What the collapses have worn away of what they can bear, until calm gives it back.
     pub(super) worn: u16,
 }

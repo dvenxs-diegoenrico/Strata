@@ -18,6 +18,7 @@ mod company;
 mod crises;
 mod debts;
 mod deeds;
+mod digest;
 mod endings;
 mod extremes;
 mod guilt;

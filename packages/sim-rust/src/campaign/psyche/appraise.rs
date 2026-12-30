@@ -399,6 +399,15 @@ impl Default for Habits {
 }
 
 impl Habits {
+    pub(super) fn bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    #[cfg(test)]
+    pub(super) fn bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.0
+    }
+
     fn times(&self, slot: usize) -> u8 {
         self.0[slot / 2] >> (slot % 2 * 4) & USED
     }
