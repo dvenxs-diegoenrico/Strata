@@ -1,5 +1,35 @@
 # STRATA — progress log
 
+## Los pueblos recuerdan: costumbres (2026-12-30, memoria de los pueblos, paso 2 de 5)
+
+**Encendido en el juego y en «all»** (opción `customs`, segunda palabra de banderas, bit 21), como aprobó Diego para cada paso del diseño. Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/customs/`, `data/world/customs.json`, `data/people/tables.json`)
+- Alguien que vio pasar hambre a los suyos, o a quien aprecia, y tiene pan de sobra, empieza **una mesa que se pone cada año** para quien no tenga: la de la primera pesca, la de los últimos panes o la del recuerdo, el día que el pueblo guarda.
+- El pan se compra de verdad en el granero, con las monedas de la casa de quien la pone y de las que lo aprecian. Ninguna da de lo que necesita: solo lo que le sobra de un mes de pan, y seis días como mucho.
+- Quien come piensa mejor de quien la pone. Al faltar esa persona, la toma la casa que más años ha pagado; sin nadie, o tras tres años sin poder ponerla, se acaba.
+- **A la vida seguida se le pregunta** (`MomentKind::Custom`): si empieza una, si su casa ayuda a pagar la de otro (una vez por cada persona que la ponga) y si sigue con una que se ha quedado sin dueño. El coste va en días de pan y en monedas.
+- «Memoria», en la página del pueblo, cuenta cada costumbre. `strata-report --customs`. Capturas `--panel mesa|mesa-ajena|mesa-heredada`. Partida congelada nueva: `game_customs.save`. Sin dados.
+
+**Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 879 | 2 907 | +28 ± 62 |
+| Muertes por hambre | 48 | 44 | −4 ± 15 |
+| Motines | 3,5 | 3,7 | +0,2 ± 1,4 |
+| Protestas | 18,1 | 21,2 | +3,1 ± 8,1 |
+| Guerras | 0,2 | 0,3 | 0,0 ± 0,2 |
+
+Nada de eso cambia con claridad: es una regla para que los pueblos sean distintos, no para acabar con el hambre. Por isla y siglo empiezan 12 (8 del recuerdo, 3 de la pesca, 0,5 de los panes), se ponen 460 mesas, cambian de mano 24 veces y se
+acaban 7. Al cabo del siglo 33 de los 120 pueblos no tienen ninguna y los demás se reparten seis combinaciones. Paga quien puede: la quinta parte más rica pone el 44 % de las monedas y la más pobre el 0,1 %. En casa de
+quien la pone se pasa hambre un mes después menos que en el pueblo (1,4 % frente a 8,8 %). No tarda más.
+
+**Corregido antes de encenderlo:** a la vida seguida no se le preguntaba nunca (0 de 22 vidas seguidas desde que nacen hasta los 40), porque los pueblos llenan pronto su sitio para costumbres. Ahora se le pregunta antes
+que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 15 de 20 vidas, de una a cinco veces.
+
+**Por decidir:** nada. El siguiente paso es la fama de la gente del pueblo, contada a los niños.
+
 ## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
 
 **Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**

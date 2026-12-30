@@ -49,9 +49,9 @@ impl Campaign {
 - [x] **3. The table.** `lay_tables` in the daily order after everybody has eaten and before `keep_days`. Tests: hungriest first; each ration at the day's
   price; coins and grain add up; more homes join a keeper who is liked; who ate thinks better of the keeper up to the limit; succession by years joined,
   then opinion, then id; three missed years end it; and the five of the review focus.
-- [ ] **4. The followed life.** A card to begin one and one to take one on (`MomentKind`, at the end of `ALL`), leaving either to character with tag 217.
+- [x] **4. The followed life.** A card to begin one and one to take one on (`MomentKind`, at the end of `ALL`), leaving either to character with tag 217.
   Tests: the same act has the same effect for both; with everything left to character the history equals one without a seat; the card tells the cost in days of bread and never the outcome.
-- [ ] **5. What can be asked and seen.** `view.rs`, «Memoria», chronicle (beginning, who takes it on, no table, end), `strata-report --customs`, a capture.
-- [ ] **6. Measure, judge, switch on.** 24 islands for a century with and without: customs begun and ended, by kind; years they last; how many rations and who
+- [x] **5. What can be asked and seen.** `view.rs`, «Memoria», chronicle (beginning, who takes it on, no table, end), `strata-report --customs`, a capture.
+- [x] **6. Measure, judge, switch on.** 24 islands for a century with and without: customs begun and ended, by kind; years they last; how many rations and who
   pays (by fifth of wealth); keepers' homes hungry within the month; hunger deaths, riots, bread price; time at most +2 %. Then `GAME` and `ALL`, tests bound to
   one island, CLAUDE.md, PROGRESS, REPERCUSIONES, DESARROLLO, full checks, a fresh reader's review, push.
