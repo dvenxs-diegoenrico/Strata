@@ -38,6 +38,7 @@ impl Campaign {
             TOWN_NAMES[town]
         );
         let event = self.event_add(EventKind::Politics, Some(town), &actors, None, text);
+        self.psyche_tone(event, 1);
         self.posts[town][post as usize] = Some(Holder {
             person,
             since: self.day,
@@ -73,13 +74,14 @@ impl Campaign {
             "{} sabía más y se quedó sin el cargo: era para {name}, {tie} de quien gobierna.",
             world.people[passed].name(passed)
         );
-        self.event_add(
+        let told = self.event_add(
             EventKind::Politics,
             Some(town),
             &[passed, person, ruler],
             Some(event),
             text,
         );
+        self.psyche_tone(told, -2);
     }
 
     /// The ruler takes a post back.
@@ -97,7 +99,8 @@ impl Campaign {
         );
         let actors: Vec<usize> = std::iter::once(holder.person).chain(ruler).collect();
         let cause = Some(holder.event);
-        self.event_add(EventKind::Politics, Some(town), &actors, cause, text);
+        let told = self.event_add(EventKind::Politics, Some(town), &actors, cause, text);
+        self.psyche_tone(told, -1);
         if let Some(ruler) = ruler {
             self.move_opinion(holder.person, ruler, rules().feelings.dismissed);
         }

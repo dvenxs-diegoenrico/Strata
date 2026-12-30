@@ -17,7 +17,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         childhood: false,
         childhood_surprises: false,
         // The islands that meet every kind were found before hands, goods, era steps, the grain
-        // layers, childhood, the land and office careers and the days of remembrance joined the game; `surprises_goods.rs` lives today's game.
+        // layers, childhood, the inner life, the land and office careers and the days of remembrance joined the game; `surprises_goods.rs` lives today's game.
         temper: false,
         provision: false,
         goods: false,
@@ -26,6 +26,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         ties: true,
         era_steps: false,
         holdings: false,
+        psyche: false,
         land: false,
         offices: false,
         lore: false,

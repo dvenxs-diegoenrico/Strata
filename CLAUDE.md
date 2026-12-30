@@ -91,7 +91,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   building needs nothing else), `stops.rs` says where people stand (on land, outside walls, one to a spot), `yard::has_library`
   must stay the planner's rule, `seats/library.rs` is the inside at an hour, `kit/stalls.rs` and `kit/carry.rs` are what is sold and carried.
   `market.rs` draws the plaza's stalls, `daypage.rs` opens `panels/src/day.rs` on a click, `seats/hour.rs` is the followed life this minute
-  (`--panel vida --escena ahora`, `--panel dia`, `--puertas abiertas|cerradas|tarde`).
+  (`--panel vida --escena ahora`, `--panel dia`, `--puertas abiertas|cerradas|tarde`). `windows.rs` leaves dark every house with nobody awake and every shut kept place,
+  `today.rs` is the strip of nightfall (`day::today`), `daypage::ride` keeps the camera on one person, and `sound/mix.rs` takes the hour of
+  the nearest lived town (`Hubbub`).
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -369,18 +371,43 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   born from their traits and values and bent by what they remember, ten feelings, stress, twelve memories. `psyche_day` runs last in the day
   and judges each event for whom it reaches (role, weight, expectation, blame); an event's tone is tagged where it is emitted
   (`psyche_tone`). Once a week feelings fade, stress is weighed and the pull goes to `choose`; heavy stress breaks into a crisis from the
-  age of 13. Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
-  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. It never writes `traits` or
+  age of 13. Nine ways to break (`psyche/crises.rs`, `crises` in the data): the first of `order` that fits who they are and what they carry, and not the one of last time
+  (loss of faith, a vow, making peace, giving up an ambition, turning to God, a second wind; collapse is for the rest). Whoever has collapsed twice does not a third time, unless a
+  blow of `heavyFrom` fell on them within the year: they come to terms or harden (`endings`), what they carried is `settled` (remembered, weighs nothing) and only a blow like that breaks
+  them again. `Memory::settled` comes undone when it befalls them again. A new way to break needs its row, its place in `order`, a label in `view.crises` and tests in `tests/breaks.rs`.
+  Each collapse leaves a mark (`crises.mark`): a lower breaking point, a lighter blow is enough and, from the second on, everything weighs more (`heavier`). No ending gives it back: only calm does, sooner with
+  somebody dear at home and more slowly to whoever hardened. A `Feeling` event is told through `tell_inner`, which marks what it is (`InnerNews`): never tell one with `event_add`, nor know a crisis by its text.
+  Grief takes a course (`psyche/mourning.rs`, `mourning` in the data; who holds up, who recovers, who mourns for years) from a sum of who they were born, whom they lost and
+  whom they have left; a birth at home, a wedding, a friend, coming to terms, company or years lift a long one, and the cause is kept (`Grief::lifted`). Of the crises only coming to terms lifts one, or leaving that very death behind (`Mind::deaths_carried`), never another matter; good news and company
+  only after its first year (`lift_old_mourning`), years from the third on (`fadedYears`), never a funeral. A long one eases down to `settlesAt` and stays there for years: by itself it breaks nobody. After a year a few go to an
+  extreme (`extremes.rs`: blame, toil, shutting themselves away), decided at the end of their week and whose end is always told. Each grief keeps whom they blamed and who ruled the day of the death (`Grief::{blame,ruler}`,
+  `Psyche::rulers`): nobody who came to rule later is guilty of it (a memory keeps it too, `Latest::ruler`), nor whoever caused an earlier death of a later one. Each vow is sworn on a memory of that death alone. The rarest end (`worst.rs`, `DeathCause::Suicide`) needs everything at once, never under 18, comes with the other deaths of the day (`psyche_partings`, right after `health`), is
+  warned of on the page twelve weeks before (`warnDays`) and prevented by close family in town that does not think ill of them, by a friend, or by whoever keeps them company from then on (`Mind::company`: a talk, comfort or a gift
+  in `visits` different weeks, by a resident or by a player's orders); family or a friend won over that very day is in time. It is no calamity's victim (`remembrance/toll.rs`). A family's story neither names nor counts it. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
+  mentioned. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.
+  `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
+  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only inside `Memories::change`
+  (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
-  what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
-  `--mente` starts the game with it: the life panel gains the tab «Mente» (`panels/src/mind.rs`), whose words all come from
+  what a row means in a life, never one seed. **On in the game and in `all`** since 2026-12-29, by the user's decision: a change to its rules or to
+  `psyche.json` needs a new level (`PSYCHE_LEVEL`). `strata-report --psyche` prints it. `--mente` is accepted and does nothing: the life panel always has the tab «Mente» (`panels/src/mind.rs`), whose words all come from
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
-  Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands; to be
-  measured again) it halved riots and protests through what feelings make people do with their week (saving and helping are the largest known part; how they act is only partly known) and costs about +60 % of a century's time (+57 to
-  +69 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
-  feelings, crises and friendships. No frozen save carries it yet: one is frozen with the first level switched on in new games, and from then on a
-  change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
+  Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
+  same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
+  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -5 to 6 (2: a seat in
+  the government; -2: passed over, or a side taken against you; `psyche/tests/tones.rs` is the closed list; what a child decides is told in `moments/young/acts.rs`: 1 a kindness, 2 a goodbye, 3 a dare, -3 somebody let down). A `Crime` of tone -1 is a theft the guards stopped: a scare, and nobody was robbed. A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
+  lower a weight to make room: raise the others (`psyche/tests/{weight,loves,betrayal,deeds}.rs`; `weight.rs` pins illness, hunger and death). A row of `bends` with `first`
+  acts only for the first of a kind someone remembers, or their first child. A love does not do the same to everybody: `temper` and `leans` choose the row by what they were **born**
+  with (never by what they are now, or the island would tip), so births, weddings, hard-time friendships and a partner's rise or fall bend a lot, both ways, and the mean stays put. To give
+  something more weight add the row for the opposite temper, not a bigger uniform one. `again` rows also act when a memory is renewed (each later child). At most `mostForLife` memories are for life (childhood's always stay): there is room for what
+  comes next, and what finds none bends all the same. On the page a feeling from `builtFrom` on always says why, and `tones` and `wronged` in `about` (of the kind, or of one tone: whoever is named and it befell somebody else) word it for that event.
+  Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands) it halved riots and
+  protests; what feelings make people do with their week accounts for all of it in protests and about 60 % in riots (saving and helping are the largest known part; how
+  they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +60 % of a century's time (+56 to
+  +64 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28 and 2026-12-29, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
+  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2, the first in new games: from then on a
+  change of behaviour needs a new level, with the rules of the old one kept.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
   word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
   the visitor until that is `enough`, then to the next; warmth fades half as fast as a grudge; nobody visits a rival. A week with someone is
@@ -389,7 +416,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`; the two visits on the stage, `--panel consuelo|rival`):
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
-  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`, which stays off: without `--mente` the page gives none.
+  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`: a game saved without it gives none.
 - Fending for oneself (`campaign/survival.rs` + `survival/{seek,orders,tell}.rs`, `data/people/survival.json`, option `survival`, second flag word,
   bit 18, command tag 232, event `Survival`, stream `campaign.survival`): everyone, whoever they are, knows something of four ways to find food
   (gather, trap, errands, ask), with a ceiling from their genes, a gift some are born with and children inherit, and what they learn by living, by

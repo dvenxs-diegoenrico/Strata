@@ -66,7 +66,7 @@ pub fn summary(world: &World) -> Option<Minds> {
         .events()
         .filter(|event| event.kind == EventKind::Feeling);
     for event in inner {
-        if let Some(crisis) = campaign.crisis_told(world, event.id) {
+        if let Some(crisis) = campaign.crisis_told(event.id) {
             crises[crisis as usize] += 1;
         }
         told[event.actors[0]] += 1;

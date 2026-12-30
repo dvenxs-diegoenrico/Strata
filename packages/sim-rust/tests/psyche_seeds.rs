@@ -19,10 +19,6 @@ fn people_change_both_ways_on_three_islands_and_the_island_does_not_drift() {
 fn a_century(seed: u32) {
     let options = CampaignOptions {
         psyche: true,
-        // The rows were tuned before people fended for themselves and were taken in: fewer go hungry
-        // now, so on island 7 eight dispositions move both ways and not nine.
-        survival: false,
-        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

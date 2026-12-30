@@ -63,11 +63,6 @@ fn century() -> &'static Century {
     CENTURY.get_or_init(|| {
         let options = CampaignOptions {
             psyche: true,
-            // The limits were set before the land and office careers joined the game. With them anger is
-            // the strongest in 40.8 % here: to be looked at again before this layer goes on.
-            land: false,
-            offices: false,
-            lore: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, options);

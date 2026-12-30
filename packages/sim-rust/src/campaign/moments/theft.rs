@@ -68,7 +68,9 @@ impl Campaign {
             world.people[person].name(person),
             world.people[owner].name(owner)
         );
-        self.told(world, &[person, owner], self.present_hunger(person), text);
+        let cause = self.present_hunger(person);
+        let event = self.told(world, &[person, owner], cause, text);
+        self.psyche_tone(event, KINDNESS);
     }
 
     pub(super) fn theft_stands(&self, world: &World, person: usize, victim: usize) -> bool {

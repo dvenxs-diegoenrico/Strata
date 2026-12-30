@@ -122,6 +122,7 @@ impl Campaign {
         let actors = self.homes[home].members.clone();
         let cause = known.or(self.refuge.houses[town]);
         let event = self.event_add(EventKind::Refuge, Some(town), &actors, cause, text);
+        self.psyche_tone(event, 2);
         self.refuge.told.insert(home, event);
         self.refuge.totals.kept += 1;
     }

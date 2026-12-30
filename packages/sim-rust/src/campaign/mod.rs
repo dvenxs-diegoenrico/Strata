@@ -155,8 +155,8 @@ pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
-    Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
-    MindPart, MindView, Told,
+    Again, Blame, Coping, Crisis, Disposition, Extreme, Feeling, FeelingLine, InnerNews, Load,
+    Memory, MemoryLine, Mind, MindPart, MindView, MourningLine, MourningTotals, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
@@ -1401,6 +1401,7 @@ impl Campaign {
     }
 
     pub(super) fn advance(&mut self, world: &mut World) {
+        self.psyche_dawn(world);
         self.day += 1;
         self.settle_moments(world);
         self.update_weather(world);
@@ -1440,6 +1441,7 @@ impl Campaign {
             self.weekly_beer(world);
         }
         self.health(world);
+        self.psyche_partings(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_credit(world);
@@ -1492,7 +1494,7 @@ impl Campaign {
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);
-        self.psyche_day(world);
+        self.psyche_evening(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

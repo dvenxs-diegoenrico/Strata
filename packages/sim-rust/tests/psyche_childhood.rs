@@ -32,13 +32,16 @@ fn a_life_followed_from_birth_grows_a_mind_and_breaks_only_when_older() {
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
-    while world.cradles(0).is_empty() {
-        live(&mut world, 28);
-    }
-    let mother = world.cradles(0)[0].mother;
-    world.expect(mother).unwrap();
-    while world.expecting().is_some() {
-        live(&mut world, 1);
+    // A mother can die before the birth, and the seat is empty again: then another home is waited for.
+    while world.campaign().unwrap().followed().is_none() {
+        while world.cradles(0).is_empty() {
+            live(&mut world, 28);
+        }
+        let mother = world.cradles(0)[0].mother;
+        world.expect(mother).unwrap();
+        while world.expecting().is_some() {
+            live(&mut world, 1);
+        }
     }
     let child = world.campaign().unwrap().followed().unwrap();
     // Too young to have a character to tell: the page says so instead of naming any side of it.
@@ -54,7 +57,7 @@ fn a_life_followed_from_birth_grows_a_mind_and_breaks_only_when_older() {
     let mut played = 0;
     let mut felt = 0;
     for event in campaign.events() {
-        if campaign.crisis_told(&world, event.id).is_some() {
+        if campaign.crisis_told(event.id).is_some() {
             let age = (event.day / 28) as i32 - world.person(event.actors[0]).born;
             assert!(age >= 13 * 12, "a crisis at {age} months: {}", event.text);
             crises += 1;

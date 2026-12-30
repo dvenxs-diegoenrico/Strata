@@ -26,6 +26,8 @@ pub enum Action {
     Back,
     /// Switch between the whole island and the followed life.
     Scope,
+    /// Have the camera go with the person of «El día», or stop.
+    Ride,
     /// Go to another panel, on the followed life when it has one.
     Show(crate::Kind),
     /// Pick an activity for the followed life, to read its effect before confirming it.

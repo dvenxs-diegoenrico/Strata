@@ -673,6 +673,7 @@ impl Plugin for YardPlugin {
         app.init_resource::<Preview>()
             .add_plugins(crate::openings::OpeningsPlugin)
             .add_plugins(crate::windows::WindowsPlugin)
+            .add_plugins(crate::today::TodayPlugin)
             .add_plugins(crate::market::MarketPlugin)
             .add_systems(Update, show_yards);
     }

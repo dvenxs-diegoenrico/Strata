@@ -88,6 +88,10 @@ pub fn sheet(world: &World, followed: Option<usize>, tab: usize, own: bool, page
     sheet.right.push(Item::Gap);
     sheet.right.push(Item::Heading("Causas de muerte".into()));
     for (i, cause) in reports::CAUSES.iter().enumerate() {
+        // The rarest is said only when it has happened.
+        if *cause == strata_sim::campaign::DeathCause::Suicide && stats.deaths_by_cause[i] == 0 {
+            continue;
+        }
         sheet.right.push(Item::Line(
             format!("{}: {}", cause.name(), stats.deaths_by_cause[i]),
             Tone::Plain,

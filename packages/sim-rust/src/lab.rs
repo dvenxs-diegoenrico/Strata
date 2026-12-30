@@ -590,6 +590,7 @@ impl CampaignOptions {
         landlords: true,
         remembrance: true,
         posts: true,
+        psyche: true,
         ties: true,
         survival: true,
         refuge: true,
@@ -691,7 +692,7 @@ pub struct Metrics {
     pub population: u64,
     pub births: u64,
     pub deaths: u64,
-    pub deaths_by_cause: [u64; 7],
+    pub deaths_by_cause: [u64; 8],
     pub gini_permille: u64,
     pub top10_percent: u64,
     pub median_wealth: u64,
@@ -945,8 +946,8 @@ mod tests {
         assert_eq!(parse_rules("all").unwrap(), CampaignOptions::ALL);
         assert_eq!(parse_rules("").unwrap(), CampaignOptions::NONE);
         assert_eq!(parse_rules("game").unwrap(), CampaignOptions::GAME);
-        let minds = parse_rules("game,psyche").unwrap();
-        assert!(minds.psyche && minds.with("psyche", false).unwrap() == CampaignOptions::GAME);
+        let plain = parse_rules("game,-psyche").unwrap();
+        assert!(!plain.psyche && plain.with("psyche", true).unwrap() == CampaignOptions::GAME);
         let o = parse_rules("all,-justice").unwrap();
         assert!(!o.has("justice") && !o.has("rumors") && o.has("state") && o.has("floods"));
         assert!(parse_rules("nope").is_err());

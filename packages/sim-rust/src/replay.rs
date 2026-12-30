@@ -1224,7 +1224,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
 
 /// Summary of the world a save reaches: date, people, money and the shape of the chronicle (day,
 /// kind, town, actors and cause of every event; not its wording, so rewording a text does not count
-/// as another history). A load that replays into another digest produced another history.
+/// as another history). With the inner life on, every mind and what people think of each other
+/// too (`campaign/psyche/digest.rs`). A load that replays into another digest produced another history.
 pub fn state_digest(world: &World) -> [u32; 2] {
     let mut hasher = Hasher::default();
     hasher
@@ -1272,6 +1273,7 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         for told in campaign.roofs_and_debts() {
             hasher.u32(told);
         }
+        campaign.write_minds(&mut hasher);
         for told in campaign.what_is_remembered() {
             hasher.u32(told);
         }

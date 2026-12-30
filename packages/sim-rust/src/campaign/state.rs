@@ -305,6 +305,7 @@ impl CampaignOptions {
         landlords: true,
         remembrance: true,
         posts: true,
+        psyche: true,
         ties: true,
         survival: true,
         refuge: true,

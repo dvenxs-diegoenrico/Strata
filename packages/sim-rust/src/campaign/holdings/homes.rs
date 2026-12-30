@@ -376,6 +376,7 @@ impl Campaign {
         let heads = self.heads(world, home);
         let dwelling = self.start_house(town);
         self.new_house(town, dwelling, &heads);
+        self.own_house_begun(world, town, &heads);
         true
     }
 }

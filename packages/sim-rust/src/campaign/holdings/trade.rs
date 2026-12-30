@@ -237,9 +237,11 @@ impl Campaign {
             .replace("{buyer}", &world.people[heads[0]].name(heads[0]))
             .replace("{what}", what)
             .replace("{coins}", &coins.to_string());
+        let sale = self.before_sale(holding, home);
         self.pay_parts(home, holding, coins);
         let actors: Vec<usize> = seller.into_iter().chain(heads.iter().copied()).collect();
         let event = self.event_add(EventKind::Holding, Some(town), &actors, cause, text);
+        self.after_sale(event, sale, &heads);
         let thing = &mut self.holdings.all[holding];
         thing.parts = shared(&heads);
         thing.tell(event);

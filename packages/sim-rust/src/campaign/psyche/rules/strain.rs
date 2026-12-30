@@ -1,9 +1,8 @@
-//! What feelings do to the week, how people cope and what breaks them (`stress` and `crises` in
-//! the data).
-use super::super::stress::{Coping, Crisis, MOST};
+//! What feelings do to the week, how people cope and what weighs on them (`stress`
+//! in the data).
+use super::super::stress::{Coping, MOST};
 use super::super::{Disposition, Feeling};
 use super::appraisals::feeling;
-use super::memories::{pull, Pull};
 use super::{by_key, disposition};
 use crate::campaign::Activity;
 use serde::Deserialize;
@@ -75,25 +74,6 @@ struct RawWay {
     tilt: BTreeMap<String, i32>,
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct RawCrises {
-    from_age: u32,
-    base: u16,
-    per_resilience: u16,
-    quiet_days: u32,
-    collapse_weeks: u8,
-    kinds: BTreeMap<String, RawCrisis>,
-}
-
-#[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct RawCrisis {
-    from: BTreeMap<String, u8>,
-    bend: BTreeMap<String, i32>,
-    text: String,
-}
-
 /// What a level is read from.
 #[derive(Clone, Copy, Debug)]
 pub(in super::super) enum Level {
@@ -139,26 +119,6 @@ pub(in super::super) struct Strain {
     pub(in super::super) tilts: [Tilts; 10],
     /// By `Coping`.
     pub(in super::super) coping: [Way; Coping::ALL.len()],
-}
-
-/// A kind of crisis: the least character it asks for, what it changes, and how it is told.
-#[derive(Debug)]
-pub(in super::super) struct Breaking {
-    pub(in super::super) from: Vec<(Disposition, u8)>,
-    pub(in super::super) bend: Pull,
-    pub(in super::super) text: String,
-}
-
-#[derive(Debug)]
-pub(in super::super) struct Crises {
-    /// The age from which people break.
-    pub(in super::super) from_age: u32,
-    pub(in super::super) base: u16,
-    pub(in super::super) per_resilience: u16,
-    pub(in super::super) quiet_days: u32,
-    pub(in super::super) collapse_weeks: u8,
-    /// By `Crisis`.
-    pub(in super::super) kinds: [Breaking; Crisis::ALL.len()],
 }
 
 pub(super) fn strain(raw: RawStress) -> Result<Strain, String> {
@@ -247,7 +207,7 @@ pub(super) fn level(name: &str) -> Option<Level> {
         .or_else(|| feeling().map(Level::Felt))
 }
 
-fn tilts(field: &str, raw: BTreeMap<String, i32>) -> Result<Tilts, String> {
+pub(super) fn tilts(field: &str, raw: BTreeMap<String, i32>) -> Result<Tilts, String> {
     raw.into_iter()
         .map(|(name, weight)| {
             let activity = activity(&name).ok_or(format!("{field}.{name}: no such activity"))?;
@@ -263,40 +223,4 @@ fn activity(name: &str) -> Option<Activity> {
     Activity::ALL
         .into_iter()
         .find(|activity| activity.key() == name)
-}
-
-pub(super) fn crises(raw: RawCrises) -> Result<Crises, String> {
-    if raw.base > MOST || raw.per_resilience > 100 {
-        return Err("crises.base, crises.perResilience: more than anyone can carry".into());
-    }
-    let keys = Crisis::ALL.map(Crisis::key);
-    let mut kinds = Vec::with_capacity(keys.len());
-    for (crisis, row) in Crisis::ALL
-        .into_iter()
-        .zip(by_key("crises.kinds", &keys, raw.kinds)?)
-    {
-        let field = format!("crises.kinds.{}", crisis.key());
-        let named = crisis != Crisis::Vow || row.text.contains("{otro}");
-        if !row.text.contains("{nombre}") || !named {
-            return Err(format!("{field}.text: says nobody's name"));
-        }
-        let from = row.from.into_iter().map(|(name, level)| {
-            let side =
-                disposition(&name).ok_or(format!("{field}.from.{name}: no such disposition"))?;
-            Ok((side, level))
-        });
-        kinds.push(Breaking {
-            from: from.collect::<Result<_, String>>()?,
-            bend: pull(&format!("{field}.bend"), row.bend)?,
-            text: row.text,
-        });
-    }
-    Ok(Crises {
-        from_age: raw.from_age,
-        base: raw.base,
-        per_resilience: raw.per_resilience,
-        quiet_days: raw.quiet_days,
-        collapse_weeks: raw.collapse_weeks,
-        kinds: kinds.try_into().expect("one for each kind"),
-    })
 }

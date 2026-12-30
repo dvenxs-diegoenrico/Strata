@@ -6,8 +6,9 @@ const AWAY: usize = 2;
 const TAKE: usize = 2;
 
 /// A game with the layer, two months in.
-fn island() -> World {
+fn island(psyche: bool) -> World {
     let options = CampaignOptions {
+        psyche,
         choices: true,
         childhood: true,
         childhood_surprises: true,
@@ -37,7 +38,10 @@ struct Case {
 }
 
 fn case() -> Case {
-    let mut world = island();
+    case_of(island(false))
+}
+
+fn case_of(mut world: World) -> Case {
     let campaign = world.campaign.as_ref().unwrap();
     let age = |id: usize| world.people[id].age(world.month);
     // Founders came without saying whose children were whose.
@@ -602,5 +606,82 @@ fn blame_and_a_parent_ill_remember_the_last_answer() {
         }
         case.world.answer(case.child, Some(0)).unwrap();
         case.campaign().lives[mother].condition = Some(Condition::Wound);
+    }
+}
+
+/// What a child decides is felt by whoever it is done to, and in the end of that day, not before:
+/// left alone when ill, they were failed by one of theirs. Whoever did fight and is told on is
+/// angry, and nobody has betrayed them: it is the truth.
+#[test]
+fn what_a_child_decides_is_felt_by_whoever_it_is_done_to() {
+    let felt = |option: usize, what: fn(&Case) -> Young, whom: fn(&Case) -> usize| {
+        let mut case = case_of(island(true));
+        case.mother_ill(9);
+        let (child, whom) = (case.child, whom(&case));
+        case.campaign().psyche_forget(&[child, whom]);
+        let what = what(&case);
+        case.answer(what, option);
+        let mut campaign = case.world.campaign.take().unwrap();
+        campaign.psyche_day(&case.world);
+        let memory = |id: usize| {
+            let kept = &campaign.mind(id).unwrap().memories;
+            let kept = kept
+                .iter()
+                .rev()
+                .find(|memory| campaign.events[memory.event].kind == EventKind::Choice);
+            kept.map(|memory| (memory.feeling, memory.blame, memory.is_betrayal()))
+        };
+        (memory(child), memory(whom))
+    };
+    let blamed = |case: &Case| Young::Blamed {
+        sibling: case.sibling,
+        mate: case.other,
+        parent: case.mother,
+    };
+    let sick = |case: &Case| Young::SickParent {
+        parent: case.mother,
+    };
+    let (sibling, mother) = (|case: &Case| case.sibling, |case: &Case| case.mother);
+    let by = |whom: Option<(Feeling, Blame, bool)>| {
+        whom.map(|(feeling, blame, dear)| (feeling, matches!(blame, Blame::Person(_)), dear))
+    };
+    let told_on = by(felt(TELL, blamed, sibling).1);
+    assert_eq!(told_on, Some((Feeling::Anger, true, false)));
+    let covered = by(felt(TAKE, blamed, sibling).1);
+    assert_eq!(covered, Some((Feeling::Gratitude, true, false)));
+    assert_eq!(by(felt(QUIET, blamed, sibling).1), None);
+    let cared = by(felt(CARE, sick, mother).1);
+    assert_eq!(cared, Some((Feeling::Gratitude, true, false)));
+    let left = by(felt(1, sick, mother).1);
+    assert_eq!(left, Some((Feeling::Anger, true, true)));
+    let dare = |case: &Case| Young::Dare {
+        mate: case.other,
+        hurt: None,
+    };
+    let mate = |case: &Case| case.other;
+    let dared = felt(ACCEPT, dare, mate);
+    assert_eq!(by(dared.0), Some((Feeling::Joy, false, false)));
+    assert_eq!(by(felt(1, dare, mate).0), None);
+}
+
+/// A goodbye grieves both; whoever was not seen off was failed by a friend.
+#[test]
+fn a_goodbye_is_grieved_by_both_and_a_missed_one_is_a_betrayal() {
+    for (option, both) in [(BYE, true), (AWAY, false)] {
+        let mut case = case_of(island(true));
+        let what = gone(&mut case);
+        let (child, friend) = (case.child, case.other);
+        case.campaign().psyche_forget(&[child, friend]);
+        case.answer(what, option);
+        let mut campaign = case.world.campaign.take().unwrap();
+        campaign.psyche_day(&case.world);
+        let grief = [child, friend]
+            .map(|id| campaign.mind(id).unwrap().feelings[Feeling::Grief as usize] > 0);
+        assert_eq!(grief, [both; 2]);
+        let betrayed = campaign.mind(friend).unwrap().memories.iter();
+        assert_eq!(
+            betrayed.filter(|memory| memory.is_betrayal()).count() == 1,
+            !both
+        );
     }
 }

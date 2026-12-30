@@ -1,9 +1,9 @@
 //! The words of the page of a mind (`view.rs`): whom or what a feeling is about, what someone
 //! remembers of an event, no more than they know, and the page a line at a time. They are in the
 //! data (`rules/sight.rs`).
-use super::character::names;
-use super::rules::{rules, About, Lines};
-use super::view::sight;
+use super::about::{named, with};
+use super::rules::{rules, Lines};
+use super::view::{sight, Again};
 use super::*;
 
 /// A part of the page. There is a line for each thing it says, but for what they feel.
@@ -12,6 +12,8 @@ pub enum MindPart {
     Now,
     Load,
     Character,
+    /// Whom they mourn, and that they can bear no more.
+    Grief,
     Change,
     Pull,
     Memory,
@@ -25,6 +27,7 @@ impl MindPart {
             Self::Now => &lines.now,
             Self::Load => &lines.load,
             Self::Character => &lines.character,
+            Self::Grief => &lines.grief,
             Self::Change => &lines.change,
             Self::Pull => &lines.pull,
             Self::Memory => &lines.memory,
@@ -149,6 +152,12 @@ impl Campaign {
                 when.replace("{año}", &self.year_of(event).to_string()),
             )
         };
+        if page.alone {
+            told.push(Told::new(MindPart::Grief, &*words.worst[female]));
+        }
+        if let Some(line) = &page.mourning {
+            told.push(self.grief_told(world, person, line, words));
+        }
         told.extend(page.changes.iter().map(|&(side, by, event)| {
             let word = &rules().marked.words[side as usize][usize::from(by < 0)][female];
             // Said in their words, though the page may not lead to the event.
@@ -169,8 +178,13 @@ impl Campaign {
         }
         told.extend(page.memories.iter().map(|memory| {
             let mut when = words.when.replace("{año}", &memory.year.to_string());
-            if let Some(again) = memory.again {
-                let line = words.again.replace("{cuando}", &when);
+            if let Some((again, whose)) = memory.again {
+                let line = match whose {
+                    Again::Own => &words.again,
+                    Again::Family => &words.again_family,
+                    Again::Friend => &words.again_friend,
+                };
+                let line = line.replace("{cuando}", &when);
                 when = line.replace("{luego}", &again.to_string());
             }
             if memory.formative && !memory.early {
@@ -184,129 +198,52 @@ impl Campaign {
             Told {
                 note: when,
                 event: memory.event,
-                ..Told::new(part, words.event.replace("{suceso}", &memory.text))
+                ..Told::new(
+                    part,
+                    words.event.replace("{suceso}", &memory.text) + &memory.betrayed,
+                )
             }
         }));
         told
     }
 
-    /// The words for whom a memory's feeling is towards, when it is towards someone.
-    pub(super) fn towards(memory: &Memory) -> Option<&'static str> {
-        let mut blamed = sight().blamed[memory.feeling as usize].iter();
-        let blamed = blamed.find(|&&(who, _)| names(who, memory.latest.blame));
-        blamed.map(|(_, words)| &**words)
-    }
-
-    /// Whom a memory's feeling is towards, and why if asked; or else what it is about.
-    pub(super) fn about(&self, world: &World, person: usize, memory: &Memory, why: bool) -> String {
-        let Some(words) = Self::towards(memory) else {
-            return self.reason(world, person, memory);
+    /// Whom they mourn and how long, with what it has come to; or what is lifting it.
+    fn grief_told(&self, world: &World, person: usize, line: &MourningLine, words: &Lines) -> Told {
+        let text = match line.years {
+            _ if line.lifting => &words.lifting,
+            years => &words.mourns[years.min(2) as usize],
         };
-        let whom = match memory.latest.blame {
-            Blame::Person(peer) => fill(words, [named(world, peer), None]),
-            _ => words.to_owned(),
+        let text = text.replace("{otro}", &world.people[line.dead].name(line.dead));
+        let event = match line.extreme {
+            Some((_, told)) => Some(told),
+            None => line.since,
         };
-        let reason = if why {
-            self.reason(world, person, memory)
-        } else {
-            String::new()
+        let note = match (line.extreme, line.since) {
+            (Some((extreme, _)), _) => {
+                let words = match (extreme, line.guilty) {
+                    (Extreme::Blame, Some(_)) => &words.extremes.guilty,
+                    (Extreme::Blame, None) => &words.extremes.blame,
+                    (Extreme::Toil, _) => &words.extremes.toil,
+                    (Extreme::Shut, _) => &words.extremes.shut,
+                };
+                let guilty = line.guilty.and_then(|id| named(world, id));
+                let words = words.replace("{culpable}", &guilty.unwrap_or_default());
+                words.replace("{otro}", &world.people[line.dead].name(line.dead))
+            }
+            (None, Some(why)) => {
+                let what = words.event.replace("{suceso}", &self.recalled(person, why));
+                words.since.replace("{texto}", &what)
+            }
+            _ if line.by_years => words.by_years.clone(),
+            _ => String::new(),
         };
-        if reason.is_empty() {
-            return whom;
-        }
-        with(&sight().lines.why, &whom, &reason)
-    }
-
-    /// What it was the last time.
-    fn reason(&self, world: &World, person: usize, memory: &Memory) -> String {
-        let about = about(memory.kind);
-        let Some((about, event)) = about.zip(self.event(memory.latest.event)) else {
-            return String::new();
-        };
-        let own = event.actors.contains(&person);
-        let guilty = memory.latest.blame == Blame::Myself;
-        let foiled = about.foiled.as_ref().filter(|_| self.was_foiled(event));
-        let words = match (foiled, &about.fault, &about.fact, &about.other) {
-            (Some(foiled), ..) if guilty => &foiled.fault,
-            (Some(foiled), ..) => &foiled.own,
-            (_, Some(fault), ..) if guilty => fault,
-            (_, _, Some(fact), _) if memory.feeling != Feeling::Grief => fact,
-            (.., Some(other)) if !own => other,
-            _ => &about.own,
-        };
-        let mut others = event.actors.iter().copied().filter(|&id| id != person);
-        let first = others.next();
-        let names = [first, others.next_back().or(first)];
-        fill(words, names.map(|id| named(world, id?)))
-    }
-
-    /// What someone remembers of an event whose telling says more than they know (who robbed them);
-    /// `None` when they know it all.
-    fn unseen(&self, person: usize, event: &Event) -> Option<&'static str> {
-        let words = about(event.kind)?.unseen.as_deref();
-        words.filter(|_| event.actors.first() != Some(&person) && !self.was_foiled(event))
-    }
-
-    /// The event, if this person may read all that the chronicle says of it.
-    pub fn known(&self, person: usize, event: usize) -> Option<usize> {
-        let told = self.event(event)?;
-        self.unseen(person, told).is_none().then_some(event)
-    }
-
-    /// What someone remembers of an event: what the chronicle says, or as much as they know.
-    pub(super) fn recalled(&self, person: usize, event: usize) -> String {
-        let Some(event) = self.event(event) else {
-            return String::new();
-        };
-        match self.unseen(person, event) {
-            Some(words) => words.to_owned(),
-            None => event
-                .text
-                .strip_suffix('.')
-                .unwrap_or(&event.text)
-                .to_owned(),
+        Told {
+            note,
+            event: event.and_then(|event| self.known(person, event)),
+            ..Told::new(
+                MindPart::Grief,
+                text.replace("{n}", &line.years.to_string()),
+            )
         }
     }
-
-    /// The event behind what someone thinks of another, no more than they know of it, and its year.
-    pub fn reason_told(&self, of: usize, about: usize) -> Option<(String, u32)> {
-        let event = self.opinion_reason(of, about)?;
-        let text = self.recalled(of, event);
-        (!text.is_empty()).then(|| (text, self.year_of(event)))
-    }
-
-    pub(super) fn year_of(&self, event: usize) -> u32 {
-        self.event(event)
-            .map_or(0, |event| event.day / DAYS_PER_YEAR)
-            + 1
-    }
-}
-
-/// Words with something said and its reason, or its year, in place.
-fn with(words: &str, text: &str, note: &str) -> String {
-    let said = words.replace("{motivo}", note).replace("{cuando}", note);
-    said.replace("{texto}", text)
-}
-
-fn about(kind: EventKind) -> Option<&'static About> {
-    let mut all = sight().about.iter();
-    all.find(|(of, _)| *of == kind).map(|(_, about)| about)
-}
-
-fn named(world: &World, id: usize) -> Option<String> {
-    world.try_person(id).map(|someone| someone.name(id))
-}
-
-/// Words with their names in place; nothing when one is missing.
-fn fill(words: &str, names: [Option<String>; 2]) -> String {
-    let mut said = words.to_owned();
-    for (gap, name) in ["{nombre}", "{otro}"].into_iter().zip(names) {
-        if said.contains(gap) {
-            let Some(name) = name else {
-                return String::new();
-            };
-            said = said.replace(gap, &name);
-        }
-    }
-    said
 }

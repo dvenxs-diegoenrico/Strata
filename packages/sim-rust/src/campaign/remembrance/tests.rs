@@ -1,5 +1,7 @@
 use super::*;
 
+mod felt;
+
 const TOWN: usize = 0;
 const ON: CampaignOptions = CampaignOptions {
     remembrance: true,
@@ -13,7 +15,11 @@ struct Case {
 }
 
 fn case() -> Case {
-    let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, ON);
+    case_of(ON)
+}
+
+fn case_of(options: CampaignOptions) -> Case {
+    let world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
     let here = world.residents(TOWN);
     let here = here.filter(|&id| world.people[id].age(world.month) >= 5);
     Case {
@@ -174,6 +180,14 @@ fn a_death_counts_for_the_calamity_behind_it_and_for_one_only() {
     case.die(9, c, DeathCause::OldAge, None);
     let alone = case.tell(EventKind::Illness, None);
     case.die(9, d, DeathCause::Illness, Some(alone));
+    // And whoever could not go on after one of those deaths is nobody's victim.
+    let e = case.here.pop().unwrap();
+    let last = case.campaign().events().rev();
+    let ill = last
+        .into_iter()
+        .find(|event| event.actors.first() == Some(&a));
+    let ill = ill.unwrap().id;
+    case.die(9, e, DeathCause::Suicide, Some(ill));
     let spells = &case.campaign().remembrance.spells;
     let found: Vec<_> = spells
         .iter()

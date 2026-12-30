@@ -96,7 +96,7 @@ fn every_feeling_fades_at_its_own_pace() {
     week(&mut world, person);
     assert_eq!(
         mind(&world, person).feelings,
-        [88, 97, 92, 95, 96, 96, 97, 94, 95, 96]
+        [95, 97, 92, 95, 96, 96, 97, 94, 95, 96]
     );
     campaign(&mut world).psyche.minds[person].feelings = [1; 10];
     week(&mut world, person);

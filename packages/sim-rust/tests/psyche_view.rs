@@ -86,7 +86,7 @@ fn the_summary_counts_every_crisis_and_shows_five_people() {
         .collect();
     let crises = inner
         .iter()
-        .filter(|event| !event.text.contains(" se ha vuelto "))
+        .filter(|event| campaign.crisis_told(event.id).is_some())
         .count();
     assert!(crises > 0);
 
@@ -111,7 +111,10 @@ fn the_summary_counts_every_crisis_and_shows_five_people() {
 
 #[test]
 fn without_the_layer_there_is_nothing_to_show() {
-    let world = new_game(CampaignOptions::GAME);
+    let world = new_game(CampaignOptions {
+        psyche: false,
+        ..ON
+    });
     assert_eq!(world.campaign().unwrap().mind_view(&world, 0), None);
     assert!(minds::summary(&world).is_none() && minds::told(&world).is_none());
 }
