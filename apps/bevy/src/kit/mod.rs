@@ -10,8 +10,10 @@
 pub mod ailments;
 pub mod animals;
 pub mod automation;
+pub mod books;
 pub mod buildings;
 pub(crate) mod callings;
+pub mod carry;
 pub mod disasters;
 pub mod eras;
 pub mod figures;
@@ -32,6 +34,7 @@ pub mod scorched;
 pub mod shapes;
 pub(crate) mod shops;
 pub mod stages;
+pub mod stalls;
 pub mod terrain;
 pub mod tools;
 pub mod wild;
@@ -83,10 +86,16 @@ pub enum Group {
     Callings,
     /// What they carry.
     Gear,
+    /// The town's library in every era.
+    Libraries,
+    /// Market stalls in every era and state.
+    Stalls,
+    /// What people carry in their hands.
+    Carried,
 }
 
 impl Group {
-    pub const ALL: [Group; 26] = [
+    pub const ALL: [Group; 29] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -113,6 +122,9 @@ impl Group {
         Group::Ailments,
         Group::Callings,
         Group::Gear,
+        Group::Libraries,
+        Group::Stalls,
+        Group::Carried,
     ];
 
     /// The name used on the command line and in file names.
@@ -144,6 +156,9 @@ impl Group {
             Group::Ailments => "enfermedades",
             Group::Callings => "oficios",
             Group::Gear => "utiles",
+            Group::Libraries => "bibliotecas",
+            Group::Stalls => "puestos",
+            Group::Carried => "cargas",
         }
     }
 
@@ -179,6 +194,9 @@ impl Group {
             Group::Ailments => ailments::MODELS,
             Group::Callings => callings::MODELS,
             Group::Gear => gear::MODELS,
+            Group::Libraries => books::MODELS,
+            Group::Stalls => stalls::MODELS,
+            Group::Carried => carry::MODELS,
         }
     }
 }
@@ -246,6 +264,12 @@ impl Group {
             // A plume or a banner over the head.
             Group::Callings => (1.4, 2.6),
             Group::Gear => (0.2, 2.1),
+            // From a hut of tablets to a house of brick with its pediment.
+            Group::Libraries => (2.2, 16.0),
+            // A counter under its awning, a little over a person.
+            Group::Stalls => (0.5, 4.0),
+            // From a sack of flour to a slate of books: all of it goes in one hand.
+            Group::Carried => (0.25, 1.0),
         }
     }
 }
