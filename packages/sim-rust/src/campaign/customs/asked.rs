@@ -155,13 +155,11 @@ impl Campaign {
                     self.begin_custom(world, next.who, next.kind, next.cause);
                 }
             }
-            // By character their home goes on helping whoever it thinks well of.
-            Asked::Join { .. } if !chosen => {}
             Asked::Join { event } => {
                 let home = self.lives[id].household;
                 let mut kept = self.customs.kept.iter_mut();
                 if let Some(custom) = kept.find(|custom| custom.event == event) {
-                    custom.said.push((home, option == YES));
+                    custom.said.push((home, chosen.then_some(option == YES)));
                 }
             }
             Asked::Take { event } if option == YES => {

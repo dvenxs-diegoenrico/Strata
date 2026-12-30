@@ -14,12 +14,9 @@ impl Campaign {
             out.extend(homes.flat_map(|&(home, years)| [home as u32, years]));
             out.push(custom.heir.map_or(u32::MAX, |id| id as u32));
             out.extend(custom.refused.iter().map(|&home| home as u32));
-            out.extend(
-                custom
-                    .said
-                    .iter()
-                    .flat_map(|&(home, helps)| [home as u32, u32::from(helps)]),
-            );
+            for &(home, helps) in &custom.said {
+                out.extend([home as u32, helps.map_or(2, u32::from)]);
+            }
         }
         let seen = self.customs.hungry.iter();
         for seen in seen {

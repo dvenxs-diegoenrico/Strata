@@ -26,7 +26,7 @@ acaban 7. Al cabo del siglo 33 de los 120 pueblos no tienen ninguna y los demás
 quien la pone se pasa hambre un mes después menos que en el pueblo (1,4 % frente a 8,8 %). No tarda más.
 
 **Corregido antes de encenderlo:** a la vida seguida no se le preguntaba nunca (0 de 22 vidas seguidas desde que nacen hasta los 40), porque los pueblos llenan pronto su sitio para costumbres. Ahora se le pregunta antes
-que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 15 de 20 vidas, de una a cinco veces.
+que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 14 de 20 vidas, de una a cinco veces. Una revisión encontró además que el fin de una costumbre tras un año sin pan se contaba como si la pusiera un muerto, que una vida seguida ya muerta frenaba las de su pueblo, y que un «sí» podía acabar en otra persona de un día para otro. Todo tiene su prueba.
 
 **Por decidir:** nada. El siguiente paso es la fama de la gente del pueblo, contada a los niños.
 

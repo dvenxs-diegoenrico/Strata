@@ -59,9 +59,10 @@ pub struct Custom {
     pub fed: u32,
     /// The homes that did not want to take it on, until another does.
     pub refused: Vec<usize>,
-    /// The homes that chose whether to help this keeper pay for it: only a followed life is asked, any
-    /// other home helps who it thinks well of.
-    pub said: Vec<(usize, bool)>,
+    /// The homes asked whether they help this keeper pay for it, and what the player chose: only a
+    /// followed life is asked. Any other home, and one that left it to character, helps who it thinks
+    /// well of.
+    pub said: Vec<(usize, Option<bool>)>,
     /// The followed life that said it would go on with it.
     pub heir: Option<usize>,
 }

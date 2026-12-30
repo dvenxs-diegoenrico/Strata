@@ -144,12 +144,10 @@ impl Campaign {
         homes.sort_unstable();
         let gives = homes.into_iter().filter_map(|home| {
             let said = custom.said.iter().find(|(id, _)| *id == home);
+            let helps = said.and_then(|&(_, helps)| helps);
             let joins = self.homes[home].town == custom.town
                 && (home == own
-                    || said.map_or_else(
-                        || self.home_likes(world, home, custom.keeper),
-                        |&(_, helps)| helps,
-                    ));
+                    || helps.unwrap_or_else(|| self.home_likes(world, home, custom.keeper)));
             let share = if joins { self.could_give(home) } else { 0 };
             (share > 0).then_some((home, share))
         });

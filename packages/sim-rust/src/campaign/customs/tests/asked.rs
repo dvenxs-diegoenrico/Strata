@@ -340,7 +340,9 @@ fn what_character_answers_does_not_bind_the_home() {
     let (mut case, who) = before_a_table(0);
     case.evening();
     case.answer(None);
-    assert!(!helps(&case, who) && case.custom().said.is_empty());
+    assert!(!helps(&case, who));
+    case.evening();
+    assert_eq!(case.asked(), None, "nobody is asked the same every year");
     let keeper = case.adults[0];
     case.edit(|campaign, _| campaign.lives[who].opinions = vec![(keeper, 60)]);
     assert!(helps(&case, who), "they think well of them now");
