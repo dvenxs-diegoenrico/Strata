@@ -575,7 +575,8 @@ fn at_stop(
         Doing::Rest => (stay(Pose::Idle), Act::Sit),
         Doing::Loaf if stop.place == Place::Bench => (stay(Pose::Idle), Act::Perch),
         Doing::Loaf => (stay(Pose::Idle), Act::Sit),
-        Doing::Grieve | Doing::Bury => (stay(Pose::Grieve), Act::Plain),
+        Doing::Grieve | Doing::Bury | Doing::Remember => (stay(Pose::Grieve), Act::Plain),
+        Doing::Recount => (stay(Pose::Idle), Act::Preach),
         Doing::Celebrate => (
             Errand::Circle {
                 centre: at,

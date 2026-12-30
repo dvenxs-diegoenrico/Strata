@@ -148,6 +148,20 @@ impl Day {
         Some((from, wish.until))
     }
 
+    /// Lets go of whatever was to come and goes somewhere instead, in time to be there when it
+    /// begins: something calls them away from the rest of their day.
+    pub fn turn_to(&mut self, ground: &dyn Ground, wish: Wish) -> bool {
+        let mut cut = self.clone();
+        while cut.stops.len() > 1 && cut.reach(ground, wish.place) > wish.from {
+            cut.pop();
+        }
+        if cut.then(ground, wish).is_none() {
+            return false;
+        }
+        *self = cut;
+        true
+    }
+
     fn pop(&mut self) {
         self.stops.pop();
         self.least.pop();

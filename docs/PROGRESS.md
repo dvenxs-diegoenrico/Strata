@@ -22,6 +22,12 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   `Good::Found`). El motivo son las palabras del propio juego: «En su casa no alcanza para el pan: pide de puerta en puerta». Medido en la isla 5, doce años:
   68 550 salidas, 35 488 vistas (las demás no caben en horas propias y de día: no se enseñan), 1 900 de 2 448 limosnas vistas de mano en mano.
 
+- **El día que el pueblo guarda se ve.** Cuando un pueblo guarda uno de sus días (`remembrance`, `Campaign::special_day`), quien tiene parte en él deja lo que
+  hacía a las 15:30 y va al camposanto (a la plaza si ya es fiesta); quien lo cuenta, lo cuenta (`Doing::Recount`), los demás lo guardan (`Doing::Remember`) o
+  lloran a los suyos, y de allí a casa. El motivo es el suceso de ese día. Quien guarda un sitio lo cierra para ir; no van los que guardan cama, los que pasan la
+  noche en un puesto ni los que ese día tienen entierro, boda o parto. Medido en la isla 5: de 1 090 con parte en seis días guardados, 1 048 están allí.
+- **«Salió a comer» solo cuando salió a comer.** `Because::LockedIn` lleva `meal`: si a quien guarda la puerta se lo llevó otra cosa, la frase no dice que fue a comer.
+
 **Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
 `routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
 

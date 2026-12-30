@@ -100,7 +100,7 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                 Because::Rumor { event, from } => campaign.event(event).is_some() && known(from),
                 Because::Event(event) => campaign.event(event).is_some(),
                 Because::Opens { keeper, at } => day.open(stop.place, at) == Some(keeper),
-                Because::LockedIn { keeper, until } => {
+                Because::LockedIn { keeper, until, .. } => {
                     day.open(stop.place, until) == Some(keeper) && stop.until == until
                 }
                 Because::ShutDoor { place, .. } => {

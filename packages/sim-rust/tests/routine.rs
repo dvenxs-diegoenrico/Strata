@@ -224,3 +224,60 @@ fn whoever_goes_out_for_food_is_seen_at_it() {
     );
     assert!(handed > 0, "a door that gives is seen giving");
 }
+
+#[test]
+fn a_town_gathers_on_the_day_it_keeps() {
+    // A town that keeps a day for its dead (`remembrance`) stops for it: whoever has a part
+    // comes to the graves, or to the plaza once it is a feast, and one of them tells the story.
+    let mut world = game(5);
+    let (mut days, mut came, mut expected, mut told) = (0, 0, 0, 0);
+    for _ in 0..40 * 336 {
+        world.advance_day();
+        let campaign = world.campaign().expect("a campaign");
+        for town in 0..world.town_count() {
+            let Some(keeping) = campaign.special_day(town) else {
+                continue;
+            };
+            let plan = town_day(&world, town);
+            sound(&world, &plan);
+            days += 1;
+            let place = if keeping.day.feast {
+                Place::Plaza
+            } else {
+                Place::Graveyard
+            };
+            for &(person, _) in &keeping.parts {
+                let Some(stops) = plan.of(person) else {
+                    continue;
+                };
+                expected += 1;
+                let there = stops
+                    .iter()
+                    .find(|stop| stop.place == place && matches!(stop.because, Because::Event(_)));
+                let Some(there) = there else {
+                    continue;
+                };
+                came += 1;
+                let Because::Event(event) = there.because else {
+                    unreachable!()
+                };
+                let event = campaign.event(event).expect("the day's event");
+                assert_eq!(event.day, plan.day, "it is today's");
+                if keeping.leader == Some(person) {
+                    assert_eq!(there.doing, Doing::Recount);
+                    told += 1;
+                }
+            }
+        }
+        if days >= 6 {
+            break;
+        }
+    }
+    println!("days kept {days}, came {came} of {expected}, told by a leader {told}");
+    assert!(days >= 2, "no town kept a day in forty years");
+    assert!(
+        came * 3 > expected * 2,
+        "most who have a part are seen there: {came} of {expected}"
+    );
+    assert!(told > 0, "somebody tells the story");
+}

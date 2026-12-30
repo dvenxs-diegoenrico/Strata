@@ -147,6 +147,12 @@ impl Plan<'_> {
     }
 
     pub fn day_of(&mut self, who: &Who) -> Day {
+        let mut day = self.usual_day(who);
+        self.keep_the_day(&mut day, who);
+        day
+    }
+
+    fn usual_day(&mut self, who: &Who) -> Day {
         let frame = self.town.frame;
         let home = self.home(who);
         if let Some(illness) = who.ill {

@@ -187,6 +187,10 @@ pub enum Doing {
     Beg,
     /// Gives to whoever asked at the door.
     Give,
+    /// Keeps with the town the day of its dead.
+    Remember,
+    /// Tells the town what happened that day.
+    Recount,
 }
 
 /// A thing that can be carried or change hands. Only things the simulation keeps a real total of,
@@ -269,6 +273,8 @@ pub enum Because {
     LockedIn {
         keeper: usize,
         until: u16,
+        /// Whether the keeper went for their meal; else something else took them away.
+        meal: bool,
     },
     /// They counted on a place that is shut today, and do this instead.
     ShutDoor {

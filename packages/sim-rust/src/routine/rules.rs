@@ -91,6 +91,8 @@ pub(super) struct Hours {
     #[serde(rename = "smallBed")]
     pub small_bed: u16,
     pub burial: [u16; 2],
+    /// When a town gathers on a day it keeps for its dead.
+    pub remembrance: [u16; 2],
     pub gathering: [u16; 2],
     pub calling: [u16; 2],
     pub crowd: [u16; 2],

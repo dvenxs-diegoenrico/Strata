@@ -128,6 +128,8 @@ impl Doing {
             Doing::Forage => "busca qué comer",
             Doing::Beg => "pide para el pan",
             Doing::Give => "da a quien pide",
+            Doing::Remember => "guarda el día con el pueblo",
+            Doing::Recount => "cuenta al pueblo lo que pasó",
         }
     }
 }
@@ -204,9 +206,14 @@ impl Because {
                 who(keeper),
                 clock(at)
             ),
-            Because::LockedIn { keeper, until } => format!(
-                "{} salió a comer y cerró con gente dentro. Vuelve a las {}.",
+            Because::LockedIn {
+                keeper,
+                until,
+                meal,
+            } => format!(
+                "{} salió{} y cerró con gente dentro. Vuelve a las {}.",
                 who(keeper),
+                if meal { " a comer" } else { "" },
                 clock(until)
             ),
             Because::ShutDoor { place, keeper, why } => {
