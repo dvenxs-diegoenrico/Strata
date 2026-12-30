@@ -135,8 +135,9 @@ fn the_baker_leaves_the_fields_and_is_paid_by_the_till() {
     days(&mut world, 1);
     let campaign = world.campaign().unwrap();
     let wage = campaign.homes[home].coins - purse;
-    assert!(wage >= 10);
     let bakery = shop(&world, WorkshopKind::Bakery).unwrap();
+    // A hard boss pays a tenth less.
+    assert!(wage * 1_000 >= 10 * campaign.shop_pays_permille(bakery));
     let hands = bakery.workers.len() as u64;
     assert_eq!(
         till - bakery.till,

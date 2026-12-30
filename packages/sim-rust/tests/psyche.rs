@@ -51,12 +51,14 @@ const GAME: u32 = NECESSITY
     | TIES
     | LORE
     | DEALS
-    | LANDLORDS;
+    | LANDLORDS
+    | BOSSES;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const LORE: u32 = 1 << 15;
 const DEALS: u32 = 1 << 16;
 const LANDLORDS: u32 = 1 << 17;
+const BOSSES: u32 = 1 << 20;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";

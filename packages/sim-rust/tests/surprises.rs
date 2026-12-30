@@ -112,6 +112,7 @@ fn a_kind_the_game_lacks_is_refused() {
     const NONE: Result<(), &str> = Err("Esta partida no tiene esa decisión.");
     let options = CampaignOptions {
         deals: false,
+        bosses: false,
         ..CHOICES
     };
     let mut world = new_game(3, options);
@@ -348,10 +349,11 @@ fn an_answered_accusation_replays_and_makes_no_coin() {
 
 #[test]
 fn every_moment_of_the_followed_life_is_counted_by_kind() {
-    // Deals and rents come with deals and visits with ties, which have tests of their own.
+    // Deals and rents come with deals, workshops with bosses and visits with ties, which have tests of their own.
     let options = CampaignOptions {
         ties: false,
         deals: false,
+        bosses: false,
         ..CHOICES
     };
     let mut matches = 0;
@@ -374,7 +376,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
                 0,
                 0,
                 0,
-                0
+                0,
+                0,
             ]
         );
         matches += totals.matches;

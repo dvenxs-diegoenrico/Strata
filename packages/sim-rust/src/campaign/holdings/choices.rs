@@ -294,7 +294,8 @@ impl Campaign {
                 .map(|&id| &self.holdings.all[id]);
             all.any(|h| h.kind.place() == kind && !h.gone && self.own_permille(home, h) > 0)
         };
-        let shop = |&id: &usize| self.workplace(id).is_some();
+        // Without the option nobody can have a workshop, so nobody looks for one.
+        let shop = |&id: &usize| self.bosses_enabled() && self.workplace(id).is_some();
         let farms = |&id: &usize| self.standing_of(id).is_some();
         let lacks = [
             self.homes[home].members.iter().any(farms) && !owns(0),
