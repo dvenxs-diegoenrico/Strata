@@ -435,6 +435,11 @@ fn alone(spots: &Spots, place: Place, id: usize) -> Option<(Point, Point)> {
             around(spot.0, 0.05 + 0.03 * (id % 4) as f32, angle_of(id)),
             spots.hall,
         ),
+        // A gathering stands round the graves, not in a heap.
+        Place::Graveyard => (
+            around(spot.1, 0.09 + 0.035 * (id % 5) as f32, angle_of(id)),
+            spot.1,
+        ),
         _ => aside(id, spot),
     })
 }
@@ -832,15 +837,23 @@ impl Lived {
             Place::School,
             Place::Library,
             Place::Shore,
+            Place::Dock,
             Place::Woods,
             Place::Pasture,
             Place::Field(0),
+            Place::Graveyard,
         ] {
+            // The tile is for aiming a capture at it: `--casilla N`.
+            let tile = self.spots.at(place).and_then(|(at, _)| {
+                let terrain = world.campaign()?.terrain();
+                crate::relief::tile_at(terrain, at[0], at[2])
+            });
             let _ = writeln!(
                 text,
-                "  de la plaza a {}: {} min",
+                "  de la plaza a {}: {} min{}",
                 place.told(world),
-                self.spots.minutes(Place::Plaza, place)
+                self.spots.minutes(Place::Plaza, place),
+                tile.map_or_else(String::new, |tile| format!(" (casilla {tile})"))
             );
         }
         let mut homes: Vec<u16> = self
