@@ -51,6 +51,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Bond if says(&["amistad"]) => (Some(1), Some(2)),
             EventKind::Bond => (Some(-1), None),
             EventKind::Justice => (Some(-1), Some(3)),
+            // What the guards stopped; what was taken has no tone.
+            EventKind::Crime if says(&["intentó llevarse"]) => (Some(-1), None),
             // Comfort is the only talk that is told: given, or put off to whoever asked for it.
             EventKind::Talk if says(&["consoló"]) => (Some(1), None),
             EventKind::Talk => (Some(-1), None),
