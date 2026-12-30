@@ -109,6 +109,7 @@ fn tool(rule: &str) -> &'static str {
         // What a price is agreed over.
         "deals" => "prop_bench",
         "landlords" => "prop_bench",
+        "bosses" => "building_bakery",
         _ => RULE_BOOK,
     }
 }

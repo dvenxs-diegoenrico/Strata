@@ -37,6 +37,8 @@ pub enum Ask {
     },
     /// A card about a field, a house or a rent, by what it is about.
     Property(Matter),
+    /// A card of whoever runs a workshop, by what it is about.
+    Shop(Matter),
     /// A card of need: whoever has it is followed.
     Need(Matter),
     /// The seat waits for a birth, or the birth has come.
@@ -80,6 +82,10 @@ impl Ask {
             "alquiler" => Self::Property(Matter::OwedRent),
             "comprador" => Self::Property(Matter::Bid),
             "en-venta" => Self::Property(Matter::Bargain),
+            "taller-manera" => Self::Shop(Matter::ShopManner),
+            "taller-falta" => Self::Shop(Matter::ShopAbsence),
+            "taller-mal-mes" => Self::Shop(Matter::ShopLean),
+            "taller-puesto" => Self::Shop(Matter::ShopHire),
             _ => return None,
         })
     }
@@ -138,6 +144,7 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
                 Some(concern @ (Concern::Deal { .. } | Concern::Rent { .. })) => {
                     Some(Ask::Property(Matter::of(&concern)))
                 }
+                Some(concern @ Concern::Shop { .. }) => Some(Ask::Shop(Matter::of(&concern))),
                 _ if ask == Ask::Back && kind == MomentKind::Plea => {
                     remembers(sim.world(), id).then_some(Ask::Back)
                 }
@@ -175,6 +182,11 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             // Asked on the first day of a month.
             if (sim.world().tick() / 24 + 1).is_multiple_of(MONTH) {
                 follow(sim, about_property(sim.world(), matter));
+            }
+        }
+        if let Ask::Shop(_) = ask {
+            if (sim.world().tick() / 24 + 1).is_multiple_of(MONTH) {
+                follow(sim, about_a_shop(sim.world(), ask));
             }
         }
         if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
@@ -409,6 +421,26 @@ impl Whose {
 
 fn follow(sim: &mut Sim, id: Option<usize>) -> bool {
     id.is_some_and(|id| Command::Follow(id).run(sim.world_mut()).is_ok())
+}
+
+/// Who would be asked this about the workshop they run tonight, or else whoever runs one.
+fn about_a_shop(world: &World, ask: Ask) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let shops = (0..world.town_count()).flat_map(|town| campaign.workshops(town));
+    let mut bosses: Vec<usize> = shops.filter_map(|shop| shop.boss).collect();
+    bosses.sort_unstable();
+    bosses.dedup();
+    let asked = bosses.iter().copied().find(|&id| {
+        let mut night = world.clone();
+        if night.follow(id).is_err() {
+            return false;
+        }
+        night.advance_day();
+        let concern = night.concern(id);
+        concern.is_some_and(|concern| Ask::Shop(Matter::of(&concern)) == ask)
+    });
+    let now = campaign.followed().filter(|id| bosses.contains(id));
+    asked.or(now).or(bosses.first().copied())
 }
 
 /// Who would be asked this about property tonight: a copy of the island is lived for each head of a

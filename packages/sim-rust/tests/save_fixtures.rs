@@ -168,6 +168,7 @@ fn childhood(seed: u32) -> Option<World> {
         // Made before offers and rents were asked about.
         deals: false,
         landlords: false,
+        bosses: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -219,6 +220,7 @@ fn ties(seed: u32) -> Option<World> {
         childhood_surprises: false,
         deals: false,
         landlords: false,
+        bosses: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -285,6 +287,7 @@ fn childhood_surprises(seed: u32) -> Option<World> {
         // Made before offers and rents were asked about.
         deals: false,
         landlords: false,
+        bosses: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -334,6 +337,7 @@ fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option
         posts: property,
         deals,
         landlords,
+        bosses: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -381,6 +385,51 @@ fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option
     }
     let whole = young >= 3 && trade == 1 && grown >= 4;
     (whole && (!deals || property[0] >= 2 && property[1] >= 1)).then_some(world)
+}
+
+/// A new game where somebody who runs a workshop of their family's answers whatever it asks for eight
+/// years, leaves it to character and takes it back.
+fn bosses(seed: u32) -> Option<World> {
+    let options = CampaignOptions::GAME;
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    let owner = |world: &World| {
+        let campaign = world.campaign()?;
+        let mut shops = (0..world.town_count()).flat_map(|town| campaign.workshops(town));
+        shops.find_map(|shop| {
+            let id = shop.boss?;
+            (campaign.household_part(id, shop.holding?) > 0).then_some(id)
+        })
+    };
+    let mut id = None;
+    for _ in 0..40 * DAYS {
+        world.advance_day();
+        id = owner(&world);
+        if id.is_some() {
+            break;
+        }
+    }
+    let id = id?;
+    world.follow(id).unwrap();
+    let mut asked = 0;
+    for day in 0..8 * DAYS {
+        if !world.alive(id) {
+            return None;
+        }
+        while let Some(kind) = world.moment_kind(id) {
+            asked += u32::from(kind == MomentKind::Shop);
+            if world.answer(id, Some(day as usize % 3)).is_err() {
+                world.answer(id, None).unwrap();
+            }
+        }
+        if world.year_due(id) {
+            world.begin_year(id).unwrap();
+        }
+        world.advance_day();
+    }
+    world.delegate(id, MomentKind::Shop, true).unwrap();
+    world.delegate(id, MomentKind::Shop, false).unwrap();
+    (asked >= 3).then_some(world)
 }
 
 #[test]
@@ -665,6 +714,7 @@ fn write_save_fixtures() {
         let options = CampaignOptions {
             deals: false,
             landlords: false,
+            bosses: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(21, 1_100, Difficulty::Gentle, options);
@@ -759,6 +809,8 @@ fn write_save_fixtures() {
             .expect("a life asked as a child and as an adult");
         worlds.push((name, replay::encode(&world)));
     }
+    let world = (1..=30).find_map(bosses).expect("a boss who is asked");
+    worlds.push(("game_bosses", replay::encode(&world)));
     // These files keep the seed they were made with: another set of rules may need another.
     let world = (1..=30).find_map(ties).expect("an island with visits");
     worlds.push(("game_ties", replay::encode(&world)));

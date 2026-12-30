@@ -125,8 +125,9 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
-    BeerTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned,
-    Quote, Raising, ShopTotals, Skill, Thing, Way, Workshop, WorkshopKind,
+    Absence, BeerTotals, BossTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals,
+    Missing, Order, Owned, Quote, Raising, ShopMatter, ShopTotals, Skill, Style, Thing, Way,
+    Workshop, WorkshopKind,
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
@@ -545,6 +546,9 @@ pub enum EventKind {
     /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
     /// in the digest of a save: the next one goes after this.
     Talk,
+    /// What happened between somebody and whoever runs the workshop they work or learn in: news for
+    /// them, not for the island (`goods/workshops/bosses.rs`).
+    Work,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1453,6 +1457,7 @@ impl Campaign {
         self.turn_year(world);
         self.daily_visits(world);
         self.property_evening(world);
+        self.shop_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

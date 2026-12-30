@@ -113,6 +113,16 @@ impl Campaign {
         lasts.map(|&(_, death)| death)
     }
 
+    /// Whose death somebody mourns, and whether it was in the last few days.
+    pub(in super::super) fn grief_of(&self, id: usize) -> Option<usize> {
+        self.grief(id)
+    }
+
+    pub(in super::super) fn mourns_since(&self, id: usize, days: u32) -> bool {
+        let death = self.grief(id);
+        death.is_some_and(|death| self.day < self.events[death].day + days)
+    }
+
     pub(in super::super) fn mourns(&self, id: usize) -> bool {
         self.grief(id).is_some()
     }

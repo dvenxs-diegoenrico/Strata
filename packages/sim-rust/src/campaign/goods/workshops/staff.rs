@@ -28,10 +28,7 @@ impl Campaign {
         kind: WorkshopKind,
         taken: &[usize],
     ) -> Option<usize> {
-        let skill = match kind {
-            WorkshopKind::Mill => Skill::Building,
-            WorkshopKind::Bakery | WorkshopKind::Brewery => Skill::Baking,
-        };
+        let skill = kind.skill();
         let here = world.living.iter().copied();
         here.filter(|&id| {
             !taken.contains(&id) && self.workplace(id).is_none() && self.hireable(world, town, id)
@@ -45,7 +42,7 @@ impl Campaign {
             .filter(|&id| self.knows_bread(id))
     }
 
-    fn knows_bread(&self, id: usize) -> bool {
+    pub(super) fn knows_bread(&self, id: usize) -> bool {
         self.skill_in(id, Skill::Baking) >= rules().good_hand.knows()
     }
 
@@ -91,7 +88,12 @@ impl Campaign {
             shop.workers.swap(0, place);
             return true;
         }
-        let Some(id) = self.first_baker(world, town) else {
+        let first = if self.bosses_enabled() {
+            self.take_on(world, town, shop, |campaign, id| campaign.knows_bread(id))
+        } else {
+            self.first_baker(world, town)
+        };
+        let Some(id) = first else {
             return false;
         };
         shop.workers.insert(0, id);
@@ -164,13 +166,21 @@ impl Campaign {
             let need = if shut {
                 0
             } else {
-                (week.div_ceil(DAYS_PER_WEEK) as usize).min(room.saturating_sub(kept))
+                let hands = (week.div_ceil(DAYS_PER_WEEK) as usize).min(room.saturating_sub(kept));
+                // After a bad month they do with one less.
+                hands - usize::from(shop.smaller && hands > 1)
             };
+            shop.smaller = false;
             for id in shop.workers.drain(need.min(shop.workers.len())..) {
                 self.goods.shops.staff.remove(&id);
             }
             while shop.workers.len() < need {
-                let Some(id) = self.best_for(world, town, shop.kind, &shop.workers) else {
+                let next = if self.bosses_enabled() {
+                    self.take_on(world, town, shop, |_, _| true)
+                } else {
+                    self.best_for(world, town, shop.kind, &shop.workers)
+                };
+                let Some(id) = next else {
                     break;
                 };
                 shop.workers.push(id);
@@ -215,7 +225,6 @@ impl Campaign {
     /// Sets what each workshop asks of a person for the month: its wages and a little more, shared
     /// among those who came last month (in a new one, among most of those it can serve); never more than the neighbour asks for baking at home.
     pub(super) fn price_shops(&mut self, town: usize) {
-        let rule = &rules().workshops;
         let room = self.oven_room(town) as u64;
         let most = self.hand_price(town);
         let average = self.goods.homes.day_wage[town];
@@ -235,7 +244,8 @@ impl Campaign {
                 (served, _) => u64::from(served),
             };
             let people = came.max(1);
-            Some((month * rule.margin_percent).div_ceil(people * 100).max(1))
+            let percent = campaign.shop_asks_percent(shop);
+            Some((month * percent).div_ceil(people * 100).max(1))
         };
         let mill = share(self, WorkshopKind::Mill).map(|price| price.min(most.div_ceil(2)));
         let oven = share(self, WorkshopKind::Bakery);
@@ -300,7 +310,15 @@ impl Campaign {
                     if person.died.is_some() || person.town != town || !self.at_shop_today(id) {
                         continue;
                     }
-                    let wage = average * u64::from(self.wage_permille(id)) / 1_000;
+                    let mut wage = average * u64::from(self.wage_permille(id)) / 1_000;
+                    if self.bosses_enabled() {
+                        let pay = self.shop_pays_permille(&self.goods.shops.open[town][index]);
+                        let pay = pay * self.absent_pay(town, index, id) / 1_000;
+                        // A coin more or less some days: a day's pay is only a few of them.
+                        let until = |day: u64| wage * pay * day / 1_000;
+                        let day = u64::from(self.day % 1_000);
+                        wage = until(day + 1) - until(day);
+                    }
                     let shop = &mut self.goods.shops.open[town][index];
                     // The month is short by all it should have paid, had it or not.
                     shop.wages += wage;
@@ -310,6 +328,9 @@ impl Campaign {
                     self.homes[home].coins += paid;
                     self.credit_earned(home, paid);
                 }
+            }
+            if self.bosses_enabled() {
+                self.look_at_absent(world, town);
             }
         }
     }

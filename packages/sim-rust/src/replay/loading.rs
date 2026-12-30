@@ -229,6 +229,14 @@ impl Orders {
                 let kind = *kind.ok_or("Orden desconocida.")?;
                 world.delegate(target >> 4, kind, target & 1 == 1)?;
             }
+            DELEGATE_SHOP_TAG => {
+                // Three bits that must be empty: each order is written one way only.
+                if target >> 1 & 7 != 0 {
+                    return Err("Orden desconocida.");
+                }
+                let kind = crate::campaign::MomentKind::Shop;
+                world.delegate(target >> 4, kind, target & 1 == 1)?;
+            }
             DELEGATE_WIDE_TAG => {
                 let kind = target >> 1 & 7;
                 // The first two kinds have the tag above, so each order is written one way only.

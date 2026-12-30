@@ -1,10 +1,13 @@
 //! Del campo a la mesa: how a town turns its grain into bread and beer, who does it and what it lacks
 //! to do it better. A page of the Gobierno panel, with the `goods` rules, once there is something to
 //! show: while every family makes its own there is nobody to name.
-use strata_sim::campaign::{Campaign, GoodsStep, Missing, Order, Workshop, WorkshopKind};
+use strata_sim::campaign::{
+    Campaign, GoodsStep, Missing, Order, Owner, Style, Workshop, WorkshopKind,
+};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 
 use crate::command::Command;
+use crate::holding::Deed;
 use crate::sheet::{Action, Item, Sheet, Tone};
 use crate::text::wrap;
 
@@ -66,7 +69,7 @@ fn coins(amount: u64) -> String {
     format!("{amount} moneda{s}")
 }
 
-fn title(kind: WorkshopKind) -> &'static str {
+pub(crate) fn title(kind: WorkshopKind) -> &'static str {
     match kind {
         WorkshopKind::Mill => "Molino",
         WorkshopKind::Bakery => "Horno",
@@ -125,9 +128,45 @@ fn link(world: &World, campaign: &Campaign, town: usize, kind: WorkshopKind, out
         short => format!(" · faltan {}", -short),
     };
     say(out, &format!("{served}{left}."), LEFT, Tone::Muted);
+    if let Some(id) = shop.holding {
+        let whose = match campaign.holdings()[id].parts[0].owner {
+            Owner::Person(owner) => world.person(owner).name(owner),
+            _ => "El pueblo, que lo vende".into(),
+        };
+        out.push(Item::Row {
+            lead: "Dueño".into(),
+            text: whose,
+            action: Action::Deed(Deed::One(id)),
+            selected: false,
+        });
+    }
+    for line in run_by(world, campaign, shop) {
+        say(out, &line, LEFT, Tone::Muted);
+    }
     if let Some(why) = stopped(campaign, town, shop) {
         say(out, why, LEFT, Tone::Alarm);
     }
+}
+
+/// Who runs a workshop, how it shows and who learns there (option `bosses`).
+pub(crate) fn run_by(world: &World, campaign: &Campaign, shop: &Workshop) -> Vec<String> {
+    let mut lines = Vec::new();
+    if !campaign.bosses_enabled() {
+        return lines;
+    }
+    let name = |id: usize| world.person(id).name(id);
+    if let Some(boss) = shop.boss {
+        let how = match campaign.work_manner(boss) {
+            Style::Hard => "paga poco y pide mucho",
+            Style::Even => "paga y cobra lo de costumbre",
+            Style::Kind => "paga bien y pide poco",
+        };
+        lines.push(format!("Lo lleva {}: {how}.", name(boss)));
+    }
+    if let Some(id) = shop.apprentice {
+        lines.push(format!("Aprende el oficio {}.", name(id)));
+    }
+    lines
 }
 
 /// What holds a workshop back today.

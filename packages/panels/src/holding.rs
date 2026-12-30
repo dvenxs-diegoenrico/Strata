@@ -89,6 +89,7 @@ fn what(thing: &Holding) -> &'static str {
     match thing.kind {
         HoldingKind::Field => "Campo",
         HoldingKind::House => "Casa",
+        HoldingKind::Workshop(kind) => crate::goods::title(kind),
     }
 }
 
@@ -116,6 +117,7 @@ fn state(thing: &Holding) -> (&'static str, Tone) {
     let words = match thing.kind {
         HoldingKind::Field => ["Descansada", "Algo cansada", "Cansada", "Agotada"],
         HoldingKind::House => ["Bien cuidada", "Con goteras", "Pide arreglos", "Se cae"],
+        HoldingKind::Workshop(_) => ["En marcha"; 4],
     };
     let step = match thing.condition {
         850.. => 0,
@@ -152,6 +154,20 @@ fn who(world: &World, campaign: &Campaign, id: usize, out: &mut Vec<Item>) {
         if let Some(since) = first.min() {
             let long = years(campaign.day().saturating_sub(since));
             say(out, &format!("Llevan aquí {long}."), Tone::Muted);
+        }
+        return;
+    }
+    if let HoldingKind::Workshop(kind) = thing.kind {
+        let mut shops = campaign.workshops(thing.town).iter();
+        if let Some(shop) = shops.find(|shop| shop.kind == kind) {
+            let (text, tone) = match shop.workers.is_empty() {
+                true => ("Nadie: está parado.".into(), Tone::Muted),
+                false => (names(world, &shop.workers), Tone::Accent),
+            };
+            told(out, "Trabajan en él", &text, tone);
+            for line in crate::goods::run_by(world, campaign, shop) {
+                say(out, &line, Tone::Muted);
+            }
         }
         return;
     }
@@ -208,7 +224,7 @@ fn leaves(thing: &Holding, out: &mut Vec<Item>) {
             let text = "Nada: el pueblo no cobra por ella.";
             return told(out, "Deja al pueblo", text, Tone::Muted);
         }
-        (Owner::Town(_), HoldingKind::Field) => "Deja al pueblo",
+        (Owner::Town(_), HoldingKind::Field | HoldingKind::Workshop(_)) => "Deja al pueblo",
         (Owner::Person(_), _) => "Deja a su dueño",
     };
     let month = coins(thing.paid() / 12);
@@ -240,11 +256,11 @@ pub fn sheet(world: &World, id: usize) -> Option<Sheet> {
     sheet.subtitle = owners(world, thing);
     let left = &mut sheet.left;
     if thing.gone {
-        say(
-            left,
-            "Se vino abajo: ya no queda nada de ella.",
-            Tone::Muted,
-        );
+        let text = match thing.kind {
+            HoldingKind::Workshop(_) => "Cerró: ya no trabaja nadie aquí.",
+            _ => "Se vino abajo: ya no queda nada de ella.",
+        };
+        say(left, text, Tone::Muted);
     } else {
         who(world, campaign, id, left);
         leaves(thing, left);
@@ -331,7 +347,11 @@ fn orders(world: &World, campaign: &Campaign, id: usize, sheet: &mut Sheet) {
     sheet
         .buttons
         .push(("Vender".into(), Action::Deed(Deed::Sell(id))));
-    let step = STEPS[thing.kind as usize];
+    if matches!(thing.kind, HoldingKind::Workshop(_)) {
+        // Nobody rents a workshop: its owner runs it.
+        return;
+    }
+    let step = STEPS[thing.kind.place()];
     let [least, most] = strata_sim::campaign::rent_limits(thing.kind);
     if thing.rent_permille > least {
         let less = thing.rent_permille.saturating_sub(step).max(least);

@@ -18,6 +18,7 @@ mod fields;
 mod homes;
 mod landlords;
 mod rent;
+mod shops;
 #[cfg(test)]
 mod tests;
 mod trade;
@@ -39,6 +40,19 @@ const HISTORY: usize = 12;
 pub enum HoldingKind {
     Field,
     House,
+    /// A town's mill, oven or brewery (option `bosses`).
+    Workshop(WorkshopKind),
+}
+
+impl HoldingKind {
+    /// Its place in lists by kind: fields, houses and workshops.
+    pub fn place(self) -> usize {
+        match self {
+            Self::Field => 0,
+            Self::House => 1,
+            Self::Workshop(_) => 2,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -215,7 +229,7 @@ impl Holding {
             }],
             condition: match kind {
                 HoldingKind::Field => rules().fields.care.start,
-                HoldingKind::House => 1_000,
+                HoldingKind::House | HoldingKind::Workshop(_) => 1_000,
             },
             rent_permille: usual_rent(kind),
             rent: 0,
@@ -239,7 +253,7 @@ impl Holding {
 fn usual_rent(kind: HoldingKind) -> u16 {
     match kind {
         HoldingKind::Field => rules().owner_permille,
-        HoldingKind::House => 1_000,
+        HoldingKind::House | HoldingKind::Workshop(_) => 1_000,
     }
 }
 

@@ -23,7 +23,10 @@ pub use homes::{HomeTotals, Owned, Skill, Thing};
 pub use making::{Quote, Way};
 pub use neighbours::{GoodsTotals, Order};
 pub use view::{BreadWay, BreadWays, Raising};
-pub use workshops::{BeerTotals, Missing, ShopTotals, Workshop, WorkshopKind};
+pub(super) use workshops::ShopAsk;
+pub use workshops::{
+    Absence, BeerTotals, BossTotals, Missing, ShopMatter, ShopTotals, Style, Workshop, WorkshopKind,
+};
 
 /// How far a town has come in making things for others. Stable order.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]

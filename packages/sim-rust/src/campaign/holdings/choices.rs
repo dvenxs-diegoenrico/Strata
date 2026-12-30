@@ -151,6 +151,8 @@ impl Campaign {
             (HoldingKind::Field, false) => 1,
             (HoldingKind::Field, true) => 2,
             (HoldingKind::House, true) => 3,
+            (HoldingKind::Workshop(_), false) => 1,
+            (HoldingKind::Workshop(_), true) => 2,
         };
         theirs.sort_by_key(|&id| (rank(id), id));
         let rule = &rules().choices;
@@ -218,6 +220,11 @@ impl Campaign {
                 let mut members = self.homes[home].members.iter();
                 members.any(|&id| self.field_of(id) == Some(holding))
             }
+            HoldingKind::Workshop(kind) => {
+                let mut members = self.homes[home].members.iter();
+                self.homes[home].town == self.holdings.all[holding].town
+                    && members.any(|&id| self.workplace(id) == Some(kind))
+            }
         }
     }
 
@@ -251,8 +258,9 @@ impl Campaign {
                 // something to whoever lets it only while others live there.
                 let is_house = self.holdings.all[id].kind == HoldingKind::House;
                 let empty = is_house && !register.lived[id];
-                let livable = !is_house || empty || self.uses(home, id);
-                let use_it = lacks[self.holdings.all[id].kind as usize] && livable;
+                let is_shop = self.holdings.all[id].kind.place() == 2;
+                let livable = !(is_house || is_shop) || empty || self.uses(home, id);
+                let use_it = lacks[self.holdings.all[id].kind.place()] && livable;
                 let can = use_it && ask <= to_use || waited && !empty && ask <= to_let;
                 let seller = self.payee(self.holdings.all[id].parts[0].owner);
                 let related = seller.is_some_and(|home| kin.contains(&home));
@@ -267,7 +275,7 @@ impl Campaign {
                 self.change_hands(world, id, home, ask, None);
             }
         } else if !self.holdings.minded.contains_key(&home)
-            && lacks[HoldingKind::House as usize]
+            && lacks[HoldingKind::House.place()]
             && self.house_cost() <= to_use
         {
             let crews = self.free_crews(world, town);
@@ -284,12 +292,14 @@ impl Campaign {
             let mut all = register.of_home[home]
                 .iter()
                 .map(|&id| &self.holdings.all[id]);
-            all.any(|h| h.kind == kind && !h.gone && self.own_permille(home, h) > 0)
+            all.any(|h| h.kind.place() == kind && !h.gone && self.own_permille(home, h) > 0)
         };
+        let shop = |&id: &usize| self.workplace(id).is_some();
         let farms = |&id: &usize| self.standing_of(id).is_some();
         let lacks = [
-            self.homes[home].members.iter().any(farms) && !owns(HoldingKind::Field),
-            !owns(HoldingKind::House),
+            self.homes[home].members.iter().any(farms) && !owns(0),
+            !owns(1),
+            self.homes[home].members.iter().any(shop) && !owns(2),
         ];
         let (purse, bread) = (self.purse(home), self.bread_cost(home));
         // Whoever does not earn their bread will need the coin for it.

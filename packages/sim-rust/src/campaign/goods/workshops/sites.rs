@@ -79,7 +79,7 @@ impl Campaign {
     }
 
     /// What a workshop costs today: days of a crew and a month of its wages.
-    pub(in super::super) fn site_cost(&self, town: usize, kind: WorkshopKind) -> u64 {
+    pub(in super::super::super) fn site_cost(&self, town: usize, kind: WorkshopKind) -> u64 {
         let rule = rules().workshops.of(kind);
         let day = self.goods.homes.day_wage[town].max(1);
         day * u64::from(rule.gather_days + rule.build_days + DAYS_PER_MONTH)
@@ -295,6 +295,7 @@ impl Campaign {
         self.goods.shops.open[town].push(Workshop::new(kind, self.day, site.chest));
         self.goods.shops.open[town].sort_by_key(|shop| shop.kind);
         self.staff_shops(world, town);
+        self.name_bosses(world, town);
         self.price_shops(town);
         let shops = &self.goods.shops.open[town];
         let first = shops
@@ -315,7 +316,14 @@ impl Campaign {
                 &first.map_or_else(|| "quien sepa".to_owned(), name),
             );
         let cause = site.order.or(self.goods.places[town].event);
-        self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
+        let event = self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
+        if self.bosses_enabled() {
+            let holding = self.own_shop(town, kind, event);
+            let mut shops = self.goods.shops.open[town].iter_mut();
+            if let Some(shop) = shops.find(|shop| shop.kind == kind) {
+                shop.holding = Some(holding);
+            }
+        }
         world.log(text);
     }
 }

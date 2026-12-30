@@ -156,10 +156,11 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals and
-    // landlords, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14, 15, 16 and 17.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
+    // landlords and bosses, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14, 15, 16, 17 and 20.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 17
+    const FLAGS: u32 = 1 << 20
+        | 1 << 17
         | 1 << 16
         | 1 << 15
         | 1 << 14
@@ -179,7 +180,7 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 18 on nobody has asked for one.
+    // Nobody has taken bit 18.
     assert_eq!(
         replay::restore(&with_flags(FLAGS | 1 << 18)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
@@ -489,8 +490,13 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
-    // Nor deals and rents: these islands have no property.
-    let rare = [MomentKind::Leaving, MomentKind::Deal, MomentKind::Rent];
+    // Nor deals, rents and workshops: these islands have no property.
+    let rare = [
+        MomentKind::Leaving,
+        MomentKind::Deal,
+        MomentKind::Rent,
+        MomentKind::Shop,
+    ];
     for kind in MomentKind::ALL {
         let came = lived.iter().any(|asked| asked[kind as usize] > 0);
         assert!(came || rare.contains(&kind), "{kind:?} {lived:?}");

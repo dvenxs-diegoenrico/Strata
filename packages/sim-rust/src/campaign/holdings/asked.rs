@@ -108,7 +108,8 @@ pub(super) struct Asked {
 
 /// What somebody could spend on a thing, and what they lack.
 pub(super) struct Means {
-    pub lacks: [bool; 2],
+    /// By `HoldingKind::place`.
+    pub lacks: [bool; 3],
     pub to_use: u64,
     pub to_let: u64,
 }
@@ -332,7 +333,7 @@ impl Campaign {
         let means = self.means_to_buy(world, home, register);
         // Somebody lives in any house its owner has not put on sale: it is only for letting.
         let field = self.holdings.all[holding].kind == HoldingKind::Field;
-        if field && means.lacks[HoldingKind::Field as usize] {
+        if field && means.lacks[HoldingKind::Field.place()] {
             means.to_use.max(means.to_let)
         } else {
             means.to_let
@@ -552,10 +553,7 @@ impl Campaign {
         price: u64,
         line: &str,
     ) {
-        let what = match self.holdings.all[holding].kind {
-            HoldingKind::Field => &rules().prices.a_field,
-            HoldingKind::House => &rules().prices.a_house,
-        };
+        let what = Self::thing_words(self.holdings.all[holding].kind);
         let seller = self.landlord(holding);
         let Some(buyer) = self.head_of(world, buyer) else {
             return;

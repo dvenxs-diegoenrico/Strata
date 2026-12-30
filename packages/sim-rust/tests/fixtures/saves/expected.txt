@@ -61,3 +61,4 @@ game_decisions_1.save 35 689901202a1802dd
 game_lore.save 35 4d8c934e812eca64
 game_deals.save 35 19c41a767c7eb283
 game_landlords.save 35 3a48dc7ef8997ece
+game_bosses.save 35 8b7eae6f5c97af1c

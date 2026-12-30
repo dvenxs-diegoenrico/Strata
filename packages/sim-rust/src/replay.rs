@@ -154,6 +154,8 @@ const SEE_TAG: u8 = 229;
 const DELEGATE_VISIT_TAG: u8 = 230;
 /// The same for offers and rents, `person << 4 | place << 1 | on`: the place counts from `Deal`.
 const DELEGATE_DEAL_TAG: u8 = 231;
+/// The same for the workshop they run, `person << 4 | on`.
+const DELEGATE_SHOP_TAG: u8 = 232;
 const DEAL_KINDS: [crate::campaign::MomentKind; 2] = [
     crate::campaign::MomentKind::Deal,
     crate::campaign::MomentKind::Rent,
@@ -436,6 +438,10 @@ fn parts(world: &World) -> Parts {
                     if *kind == crate::campaign::MomentKind::Visit {
                         let order = (*person as u32) << 1 | u32::from(*on);
                         return (*tick, DELEGATE_VISIT_TAG, order);
+                    }
+                    if *kind == crate::campaign::MomentKind::Shop {
+                        let order = (*person as u32) << 4 | u32::from(*on);
+                        return (*tick, DELEGATE_SHOP_TAG, order);
                     }
                     if let Some(place) = DEAL_KINDS.iter().position(|known| known == kind) {
                         let order = (place as u32) << 1 | u32::from(*on);
@@ -758,6 +764,7 @@ struct Save<'a> {
     holdings: bool,
     deals: bool,
     landlords: bool,
+    bosses: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Lore; only layout 2 can record it.
@@ -937,6 +944,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         holdings: false,
         deals: false,
         landlords: false,
+        bosses: false,
         ties: false,
         lore: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -1003,6 +1011,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         holdings,
         deals,
         landlords,
+        bosses,
         ties,
         lore,
         revision,
@@ -1073,6 +1082,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || holdings && !(hands && building)
         || deals && !(holdings && choices)
         || landlords && !holdings
+        || bosses && !(goods && holdings)
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1162,6 +1172,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             holdings,
             deals,
             landlords,
+            bosses,
             ties,
             lore,
         };

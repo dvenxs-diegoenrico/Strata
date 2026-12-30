@@ -20,6 +20,7 @@ fn of_the_island(event: &Event) -> bool {
             | EventKind::Homemade
             | EventKind::Holding
             | EventKind::Talk
+            | EventKind::Work
     )
 }
 

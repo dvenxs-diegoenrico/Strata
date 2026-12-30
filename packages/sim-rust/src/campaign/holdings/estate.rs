@@ -33,7 +33,7 @@ impl Campaign {
     }
 
     /// Of some coins of a household, what is over the bread nobody takes from it for its holdings.
-    fn beyond_bread_in(&self, home: usize, coins: u64) -> u64 {
+    pub(super) fn beyond_bread_in(&self, home: usize, coins: u64) -> u64 {
         let keep = self.bread_cost(home) * rules().prices.buyer_bread_days;
         coins.saturating_sub(keep)
     }
@@ -111,6 +111,11 @@ impl Campaign {
                 left += if mine { part.permille } else { 0 };
                 !mine
             });
+            let learnt = if heirs.is_empty() && left > 0 {
+                self.shop_heir(world, id, dead, event)
+            } else {
+                None
+            };
             let mut give = |owner, permille| {
                 if permille > 0 {
                     self.holdings.all[id].parts.push(Part { owner, permille });
@@ -131,7 +136,7 @@ impl Campaign {
                 give(Owner::Person(child), share);
                 left -= share;
             }
-            give(Owner::Town(town), left);
+            give(learnt.map_or(Owner::Town(town), Owner::Person), left);
             self.holdings.offers.remove(&id);
             self.holdings.all[id].tell(event);
             self.gather_parts(id);
@@ -230,7 +235,7 @@ impl Campaign {
     pub(in super::super) fn riot_rents(&mut self, town: usize) {
         let custom = |kind| match kind {
             HoldingKind::Field => rules().owner_permille,
-            HoldingKind::House => 1_000,
+            HoldingKind::House | HoldingKind::Workshop(_) => 1_000,
         };
         let all = self.holdings.all.iter().enumerate();
         let mut hard: Vec<(bool, u32, usize)> = all
