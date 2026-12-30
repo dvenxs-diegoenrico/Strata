@@ -326,11 +326,18 @@ impl Campaign {
             mind.settle(|_| true);
         }
         // They have come to terms with whom they lost: with everybody, or with the very death they
-        // leave behind. Whoever only broke, or feels less, has not.
+        // leave behind. Whoever only broke, or feels less, has not. Of two deaths in one memory it is
+        // the one that is told, and the other as anything good would lift it: after its first year.
+        let (day, year) = (self.day, rules().mourning.lift_after);
         let left = |grief: &Grief| match crisis {
             Crisis::Acceptance => true,
             Crisis::SecondWind | Crisis::TurnToGod | Crisis::Reconciliation => {
-                carried.contains(&grief.event) && !still.contains(&grief.event)
+                let of = |deaths: &&[usize; 2]| deaths.contains(&grief.event);
+                let alone = |[one, other]: &[usize; 2]| one == other;
+                !still.iter().any(|deaths| of(&deaths))
+                    && carried.iter().find(of).is_some_and(|deaths| {
+                        alone(deaths) || grief.event == over.event || day >= grief.day + year
+                    })
             }
             Crisis::Collapse
             | Crisis::LossOfFaith
