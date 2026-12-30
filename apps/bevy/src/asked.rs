@@ -29,6 +29,8 @@ pub enum Ask {
     People {
         talked: bool,
     },
+    /// A hungry child: the page of how it fends for itself.
+    Fend,
     /// A seat of their trade to give, not one they are given.
     Seat,
     /// Someone at the door for comfort, or to argue.
@@ -73,6 +75,7 @@ impl Ask {
             "alzamiento" => Self::Kind(MomentKind::Rising),
             "gente" => Self::People { talked: false },
             "gente:charla" => Self::People { talked: true },
+            "sustento" => Self::Fend,
             "visita" => Self::Kind(MomentKind::Visit),
             "consuelo" => Self::Door { quarrel: false },
             "rival" => Self::Door { quarrel: true },
@@ -103,6 +106,9 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
     }
     if ask == Ask::Kind(MomentKind::FirstTrade) {
         return live_childhood(sim);
+    }
+    if ask == Ask::Fend {
+        return find_hungry_child(sim);
     }
     if let Ask::Need(matter) = ask {
         return find_need(sim, matter);
@@ -189,6 +195,30 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
 fn remembers(world: &World, id: usize) -> bool {
     let card = world.moment(id);
     card.is_some_and(|card| card.situation.contains("La última vez"))
+}
+
+/// Lives on until a child from ten on, old enough to live alone, has gone hungry, and follows it.
+fn find_hungry_child(sim: &mut Sim) -> bool {
+    while sim.world().month() < YEARS * 12 {
+        let world = sim.world();
+        let Some(campaign) = world.campaign() else {
+            return false;
+        };
+        let mut lives = (0..world.people().len()).filter(|&id| world.alive(id));
+        let found = lives.find(|&id| {
+            let age = world.person(id).age(world.month());
+            (10..15).contains(&age) && campaign.hard_months(id) > 0
+        });
+        if follow(sim, found) {
+            let id = found.expect("they are followed");
+            if sim.world().year_due(id) {
+                let _ = Command::Year(id, 0).run(sim.world_mut());
+            }
+            return true;
+        }
+        sim.skip_days(MONTH / 4);
+    }
+    false
 }
 
 /// Lives on until someone of the island has a card of need, and follows them.
@@ -581,6 +611,17 @@ mod tests {
         assert_eq!(sim.world().moment_kind(id), Some(MomentKind::Plea));
         assert!(remembers(sim.world(), id));
         assert_eq!(Ask::from_key("cronica"), None);
+    }
+
+    #[test]
+    fn a_capture_can_show_a_child_that_fends_for_itself() {
+        let mut sim = Sim::new(SEED);
+        assert!(live_until(&mut sim, Ask::from_key("sustento").unwrap()));
+        let world = sim.world();
+        let campaign = world.campaign().unwrap();
+        let id = campaign.followed().unwrap();
+        assert!(!world.waiting() && campaign.hard_months(id) > 0);
+        assert!(strata_panels::fend::button(world, id).is_some());
     }
 
     #[test]

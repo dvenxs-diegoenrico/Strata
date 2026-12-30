@@ -29,6 +29,8 @@ fn islands() -> &'static [World] {
                 posts: false,
                 holdings: false,
                 ties: false,
+                survival: false,
+                refuge: false,
                 land: false,
                 offices: false,
                 lore: false,

@@ -18,6 +18,8 @@ const CHOICES: CampaignOptions = CampaignOptions {
     hands: false,
     posts: false,
     ties: false,
+    survival: false,
+    refuge: false,
     era_steps: false,
     land: false,
     offices: false,

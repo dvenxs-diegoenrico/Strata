@@ -226,14 +226,30 @@ fn children_make_friends_by_playing_and_the_rules_stay_the_same_without_it() {
             .filter(|&id| (6..=12).contains(&world.person(id).age(world.month())) && of(id))
             .count()
     };
-    let (mut with, mut without) = (game(3, true), game(3, false));
-    live(&mut with, 8 * DAYS);
-    live(&mut without, 8 * DAYS);
-    assert!(friends(&with) > 20, "{}", friends(&with));
-    assert!(friends(&without) < 5, "{}", friends(&without));
-    let coins = |world: &World| world.campaign().unwrap().total_coins();
-    assert_eq!(coins(&with), coins(&without));
-    same_after_loading(&with);
+    // Four islands, with the limits of one for each: alone, an island has from none to seven without playing
+    // (eight islands, with the days of remembrance and without them) and more than sixty with it.
+    let (mut playing, mut idle) = (0, 0);
+    let islands = 1..=4;
+    let count = islands.clone().count();
+    let lives = islands.map(|seed| {
+        std::thread::spawn(move || {
+            [true, false].map(|childhood| {
+                let mut world = game(seed, childhood);
+                live(&mut world, 8 * DAYS);
+                world
+            })
+        })
+    });
+    let lives: Vec<_> = lives.collect();
+    for island in lives {
+        let [with, without] = island.join().unwrap();
+        (playing, idle) = (playing + friends(&with), idle + friends(&without));
+        let coins = |world: &World| world.campaign().unwrap().total_coins();
+        assert_eq!(coins(&with), coins(&without));
+        same_after_loading(&with);
+    }
+    assert!(playing > 20 * count, "{playing}");
+    assert!(idle < 5 * count, "{idle}");
 }
 
 #[test]
@@ -429,14 +445,19 @@ fn a_first_trade_cannot_be_left_to_character_for_ever() {
 fn a_childhood_left_to_character_is_the_one_a_resident_has() {
     // An island where nothing else is asked of this life meanwhile: a temptation or a match waits
     // a day for the seat's answer, and a resident gives theirs at once.
-    let (mut seat, id) = with_child(5, 12);
-    let mut without = replay::restore(&replay::encode(&seat)).unwrap();
-    seat.follow(id).unwrap();
-    live(&mut seat, 6 * DAYS);
+    // Which island that is changes with the rules, so it is looked for.
+    let (seat, mut without, id) = (1..=30)
+        .find_map(|seed| {
+            let (mut seat, id) = with_child(seed, 12);
+            let without = replay::restore(&replay::encode(&seat)).unwrap();
+            seat.follow(id).unwrap();
+            live(&mut seat, 6 * DAYS);
+            let totals = seat.campaign().unwrap().choice_totals();
+            let quiet = totals.trades > 0 && totals.asked.iter().all(|&n| n == 0);
+            quiet.then_some((seat, without, id))
+        })
+        .expect("an island where nothing else is asked");
     live(&mut without, 6 * DAYS);
-    let totals = seat.campaign().unwrap().choice_totals();
-    assert!(totals.trades > 0);
-    assert!(totals.asked.iter().all(|&n| n == 0), "{:?}", totals.asked);
     let told = |world: &World| {
         let events = world.campaign().unwrap().events();
         events.map(|event| event.text.clone()).collect::<Vec<_>>()

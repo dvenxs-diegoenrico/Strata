@@ -76,6 +76,8 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         hands: false,
         posts: false,
         ties: false,
+        survival: false,
+        refuge: false,
         era_steps: false,
         holdings: false,
         remembrance: false,
@@ -179,7 +181,7 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
     };
     // Only a levy worth a day's bread is asked about: whoever is richest once the island has
     // settled is asked again and again.
-    let (first, id) = (33..=36)
+    let (first, id) = (34..=37)
         .find_map(|seed| {
             let mut world = new_game(seed, options);
             live(&mut world, 4 * DAYS);

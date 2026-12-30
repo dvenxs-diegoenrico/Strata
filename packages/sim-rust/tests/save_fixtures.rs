@@ -207,6 +207,31 @@ fn childhood(seed: u32) -> Option<World> {
 
 /// Twelve years of someone who talks to whoever they can, picks whom to see often and in the end
 /// leaves the visits to character.
+/// Sixty years of the game as it starts, following a child who decides how to find food and to live
+/// alone, on an island with every kind of shelter and a town that keeps a house.
+fn fending(seed: u32) -> Option<World> {
+    use strata_sim::campaign::Fend;
+    let mut world =
+        World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    world.advance_day();
+    let id = world
+        .residents(0)
+        .find(|&id| world.person(id).age(world.month()) == 9)?;
+    world.follow(id).ok()?;
+    world.fend(id, Fend::Way(1)).ok()?;
+    world.fend(id, Fend::Alone).ok()?;
+    while world.month() < 60 * 12 {
+        world.advance_day();
+    }
+    let campaign = world.campaign()?;
+    let taken = campaign.refuge_totals();
+    let whole = campaign.survival_totals().grown > 0
+        && taken.family > 0
+        && taken.neighbours > 0
+        && taken.kept > 0;
+    whole.then_some(world)
+}
+
 fn ties(seed: u32) -> Option<World> {
     let options = CampaignOptions {
         choices: true,
@@ -384,7 +409,9 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
     let whole = young >= 3 && trade == 1 && grown >= 4;
     let kept = world.campaign()?.remembrance_totals();
     let remembers = !remembrance || kept.kept >= 20 && kept.ended >= 1;
-    (whole && remembers && (!deals || property[0] >= 2 && property[1] >= 1)).then_some(world)
+    // `game_deals` and `game_landlords` keep the offers and rents; the last is there for its days.
+    let asked = !deals || remembrance || property[0] >= 2 && property[1] >= 1;
+    (whole && remembers && asked).then_some(world)
 }
 
 /// Whether a save is already frozen. One searched for among many islands is not looked for again: it stays
@@ -597,6 +624,8 @@ fn write_save_fixtures() {
         let options = CampaignOptions {
             era_steps: true,
             ties: false,
+            survival: false,
+            refuge: false,
             holdings: false,
             posts: false,
             ..CampaignOptions::GAME
@@ -773,6 +802,12 @@ fn write_save_fixtures() {
             .find_map(|seed| whole_game(seed, rules))
             .expect("a life asked as a child and as an adult");
         worlds.push((name, replay::encode(&world)));
+    }
+    // Children who fend for themselves, and those somebody takes in.
+    if !frozen("game_refuge") {
+        let world = (1..=30).find_map(fending);
+        let world = world.expect("a life that decides, on an island that shelters");
+        worlds.push(("game_refuge", replay::encode(&world)));
     }
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {

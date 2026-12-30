@@ -157,6 +157,27 @@ fn story(world: &World) -> Vec<Event> {
     world.campaign().unwrap().events().cloned().collect()
 }
 
+/// The day, kind, town, people and words of an event.
+type Told = (u32, EventKind, Option<usize>, Vec<usize>, String);
+
+/// What happened, without the side the followed life took in a rising: the only thing that is told of
+/// whoever is followed and of nobody else. It moves the numbers of the events after it, left out too.
+fn shared_story(world: &World, id: usize) -> Vec<Told> {
+    let sides = [
+        "se une al alzamiento de",
+        "se pone del lado del gobierno en",
+        "se mantiene al margen del alzamiento de",
+    ];
+    let mut events = story(world);
+    events.retain(|e| {
+        !(e.actors == [id]
+            && e.kind == EventKind::Choice
+            && sides.iter().any(|s| e.text.contains(s)))
+    });
+    let parts = |e: Event| (e.day, e.kind, e.town, e.actors, e.text);
+    events.into_iter().map(parts).collect()
+}
+
 /// Ten years left to character are those of an island where nobody is followed.
 #[test]
 fn left_to_character_history_is_the_same_as_without_a_seat() {
@@ -183,7 +204,11 @@ fn left_to_character_history_is_the_same_as_without_a_seat() {
             alone.advance_day();
             seat.advance_day();
         }
-        assert_eq!(story(&alone), story(&seat), "seed {seed}");
+        assert_eq!(
+            shared_story(&alone, id),
+            shared_story(&seat, id),
+            "seed {seed}"
+        );
         let came = |world: &World| {
             let events = world.campaign().unwrap().events();
             events.filter(|event| event.kind == EventKind::Talk).count()

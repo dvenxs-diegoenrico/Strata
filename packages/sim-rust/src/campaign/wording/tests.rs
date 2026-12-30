@@ -9,6 +9,8 @@ fn followed(seed: u32) -> (World, usize) {
         holdings: false,
         posts: false,
         ties: false,
+        survival: false,
+        refuge: false,
         land: false,
         offices: false,
         lore: false,

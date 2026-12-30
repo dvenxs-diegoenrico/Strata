@@ -29,6 +29,8 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         land: false,
         offices: false,
         lore: false,
+        survival: false,
+        refuge: false,
         remembrance: false,
         ..CampaignOptions::GAME
     };
