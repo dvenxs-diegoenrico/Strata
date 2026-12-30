@@ -39,7 +39,8 @@ fn granaries_fill_and_serve_within_the_stock() {
     assert!(served > 0, "some ration sold or given in fifty years");
 }
 
-/// Over sixteen seeds fewer people die of hunger. Riots are left to the audit: on 100 seeds with
+/// Over thirty-two seeds fewer people die of hunger: not sixteen, which any new layer can tip (with remembrance the first
+/// sixteen say 102 %, and 48 say 88 %, as without it). Riots are left to the audit: on 100 seeds with
 /// hamlets the pósito lowers them by 5-7 a century on average, lower in 56-64 seeds of 100, too
 /// small against a typical swing of about 20 between seeds for a few seeds to show reliably (it
 /// reversed by chance on seeds 1-8); hunger deaths fall in 72-74 seeds of 100 (PROGRESS,
@@ -48,7 +49,7 @@ fn granaries_fill_and_serve_within_the_stock() {
 fn granaries_mean_fewer_hunger_deaths() {
     let hunger = |options: CampaignOptions| -> u32 {
         std::thread::scope(|scope| {
-            let jobs: Vec<_> = (1..=16)
+            let jobs: Vec<_> = (1..=32)
                 .map(|seed| {
                     scope.spawn(move || {
                         let deaths = run(seed, 70, options).campaign().unwrap().hunger_deaths();

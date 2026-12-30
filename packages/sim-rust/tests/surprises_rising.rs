@@ -8,7 +8,7 @@ const MONTH: u32 = 28;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
     // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties,
-    // the grain layers and the land and office careers joined it (PROGRESS.md, 2026-12-28).
+    // the grain layers, the land and office careers and remembrance joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
     provision: false,
@@ -23,6 +23,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     lore: false,
+    remembrance: false,
     // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
     // digest and island below is of the game without them.
     surprises: false,

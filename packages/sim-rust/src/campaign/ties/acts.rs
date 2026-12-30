@@ -193,6 +193,9 @@ impl Campaign {
             cause = cause.or(Some(event));
         }
         let opinions = act.opinions();
+        if opinions[0] > 0 {
+            self.kept_company(id, peer);
+        }
         if opinions != [0, 0] {
             self.befriend(world, id, peer, opinions, cause);
         }

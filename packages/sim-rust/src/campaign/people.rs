@@ -55,6 +55,8 @@ pub enum DeathCause {
     Illness,
     Childbirth,
     War,
+    /// Only with the inner life on (`psyche/worst.rs`).
+    Suicide,
 }
 
 impl DeathCause {
@@ -67,7 +69,16 @@ impl DeathCause {
             "enfermedad",
             "parto",
             "guerra",
+            "suicidio",
         ][self as usize]
+    }
+
+    /// How a page says it of somebody.
+    pub fn told(self) -> String {
+        match self {
+            Self::Suicide => "Se quitó la vida".to_owned(),
+            _ => format!("Falleció por {}", self.name()),
+        }
     }
 }
 
@@ -213,6 +224,7 @@ impl Campaign {
         let opinions = &mut self.lives[person].opinions;
         let moved = change_opinion(opinions, peer, change);
         self.psyche.keep_reasons(person, opinions);
+        self.psyche.note_crossing(person, peer, moved);
         moved
     }
 
@@ -410,6 +422,9 @@ impl Campaign {
                     Some(act) => self.after(world, id, peer, act, decision_cause),
                     None => {
                         let opinions = [verb.opinion, verb.opinion / 2];
+                        if verb.opinion > 0 {
+                            self.kept_company(id, peer);
+                        }
                         self.befriend(world, id, peer, opinions, decision_cause);
                     }
                 }
@@ -708,10 +723,12 @@ impl Campaign {
             Some(town),
             &[id],
             event,
-            format!("{} falleció por {}.", person.name(id), cause.name()),
+            self.death_told(&person.name(id), cause),
         );
+        self.mark_death(town, death, cause);
         self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
+        self.note_toll(world, id, cause, death);
         self.grieve(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);

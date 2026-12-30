@@ -185,6 +185,9 @@ fn left_to_character_history_is_the_same_as_without_a_seat() {
         let options = CampaignOptions {
             ties: true,
             choices: true,
+            // With it island 4 has a rising, and the side a followed life takes is told as nobody else's is
+            // (`tests/surprises_delegated.rs`).
+            remembrance: false,
             ..CampaignOptions::GAME
         };
         let mut alone = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

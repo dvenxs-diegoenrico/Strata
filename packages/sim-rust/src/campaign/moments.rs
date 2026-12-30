@@ -53,6 +53,16 @@ pub(super) use rising::Stance;
 pub use rules::SURPRISE_LEVEL;
 pub use stakes::{Answers, Stakes};
 pub(super) use theft::STEAL;
+
+/// What each answer is to whoever it is news for (`Campaign::psyche_tone`): done for the other one,
+/// a friend seen off, something dared, the other one let down, the truth told of them, and a
+/// wedding they would not have.
+const KINDNESS: i8 = 1;
+const GOODBYE: i8 = 2;
+const DARED: i8 = 3;
+pub(super) const FAILED: i8 = -3;
+const TOLD_ON: i8 = -4;
+const REJECTED: i8 = -5;
 pub use young::YoungTotals;
 
 /// Saved by position: add new kinds at the end.

@@ -242,6 +242,8 @@ impl Campaign {
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
         if noticed {
+            // Nothing was taken: a scare for that home, and not a robbery.
+            self.psyche_tone(crime, -1);
             let sentence = self.event_add(
                 EventKind::Justice,
                 Some(town),

@@ -62,12 +62,14 @@ pub mod sun;
 pub mod surface;
 pub mod telling;
 pub mod theme;
+pub mod today;
 pub mod touch;
 pub mod until;
 pub mod wardrobe;
 pub mod warnings;
 pub mod wild;
 pub mod wind;
+pub mod windows;
 pub mod woods;
 pub mod yard;
 
@@ -153,6 +155,7 @@ impl Plugin for StrataPlugin {
                             daypage::open_day.run_if(game::free_view),
                             deeds::open_deed.run_if(game::free_view),
                             daypage::follow_day,
+                            daypage::ride,
                         )
                             .chain(),
                         deeds::map_key

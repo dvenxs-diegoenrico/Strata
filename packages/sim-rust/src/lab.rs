@@ -445,6 +445,12 @@ pub const LAYERS: &[Layer] = &[
         ["childhood"]
     ),
     layer!(
+        "remembrance",
+        remembrance,
+        "Días de recuerdo: cada pueblo guarda el día de sus peores calamidades mientras quede quien las recuerde",
+        []
+    ),
+    layer!(
         "lore",
         lore,
         "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
@@ -518,6 +524,7 @@ impl CampaignOptions {
         holdings: false,
         deals: false,
         landlords: false,
+        remembrance: false,
         ties: false,
         survival: false,
         refuge: false,
@@ -581,6 +588,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        remembrance: true,
         posts: true,
         ties: true,
         survival: true,
@@ -683,7 +691,7 @@ pub struct Metrics {
     pub population: u64,
     pub births: u64,
     pub deaths: u64,
-    pub deaths_by_cause: [u64; 7],
+    pub deaths_by_cause: [u64; 8],
     pub gini_permille: u64,
     pub top10_percent: u64,
     pub median_wealth: u64,

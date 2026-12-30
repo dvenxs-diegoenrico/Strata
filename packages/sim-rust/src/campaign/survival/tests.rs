@@ -315,3 +315,10 @@ impl Campaign {
         self.survival.wits[id].skill = [skill; WAYS];
     }
 }
+
+impl Campaign {
+    /// Tells that `id` went out for food with nothing at home, as the third day of need does.
+    pub(in super::super) fn test_tells_need(&mut self, world: &World, id: usize) {
+        self.tell_seeking(world, id, 0);
+    }
+}

@@ -102,8 +102,8 @@ fn hands_bring_the_layers_they_need() {
 
 #[test]
 fn a_save_without_them_has_no_second_word() {
-    // Necessity, drive, era steps, temper, provision, ties and lore, part of the game, are flags of the second word: a save without that
-    // word is a game without them either.
+    // Necessity, drive, era steps, temper, provision, ties, lore and remembrance, part of the game, are flags of the second word: a save
+    // without that word is a game without them either.
     let plain = CampaignOptions {
         necessity: false,
         drive: false,
@@ -114,6 +114,7 @@ fn a_save_without_them_has_no_second_word() {
         temper: false,
         provision: false,
         lore: false,
+        remembrance: false,
         ..PLAIN
     };
     let mut world = start(42, plain);
@@ -128,8 +129,8 @@ fn a_save_without_them_has_no_second_word() {
     assert_eq!(bytes.len(), HEADER + 4 + 8);
     assert_eq!(
         word(&bytes, HEADER),
-        1 << 19 | 1 << 18 | 1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
-        "hands, and the game's necessity, drive, era steps, temper, provision, ties, lore, fending and shelter"
+        1 << 20 | 1 << 19 | 1 << 18 | 1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
+        "hands, and the game's necessity, drive, era steps, temper, provision, ties, lore, fending, shelter and remembrance"
     );
 }
 
@@ -143,7 +144,7 @@ fn a_second_word_that_makes_no_sense_is_refused() {
     };
     assert!(replay::restore(&with(2)).is_ok());
     // An unknown layer, nothing at all, and posts without the hands they run.
-    for value in [2 | 1 << 20, 0, 4] {
+    for value in [2 | 1 << 30, 0, 4] {
         assert!(replay::restore(&with(value)).is_err(), "{value}");
     }
 }

@@ -13,7 +13,7 @@ const OFF: CampaignOptions = CampaignOptions {
     provision: false,
     ..CampaignOptions::GAME
 };
-/// What a save holds of this layer alone: drive, ties, lore, hands, goods and the decisions, also in the game, have flags beside
+/// What a save holds of this layer alone: drive, ties, lore, hands, goods, remembrance and the decisions, also in the game, have flags beside
 /// its own.
 const ALONE: CampaignOptions = CampaignOptions {
     drive: false,
@@ -33,6 +33,7 @@ const ALONE: CampaignOptions = CampaignOptions {
     childhood: false,
     childhood_surprises: false,
     lore: false,
+    remembrance: false,
     ..ON
 };
 const NEITHER: CampaignOptions = CampaignOptions {
@@ -117,10 +118,11 @@ fn a_long_game_keeps_both_extra_words_in_order() {
 fn fewer_founders_starve_beside_bread_they_cannot_pay() {
     // The first 25 years, where a third of two centuries' hunger deaths fall. Without hands and goods, which
     // move them too: this looks at necessity alone.
-    // Over twelve islands, not four: some layer or other always tips a few (with the land and office careers it
-    // is 82 % over seeds 1-12, and 91 % over the first four).
+    // Over many islands, not four: some layer or other always tips a few (with the land and office careers it
+    // is 82 % over seeds 1-12, and 91 % over the first four). Twenty-four since remembrance: the first twelve then
+    // say 88.3 %, 24 say 81 % and 48 say 79 %.
     let (mut with, mut without) = (0, 0);
-    for seed in 1..=12 {
+    for seed in 1..=24 {
         let dead = |options: CampaignOptions| {
             let alone = CampaignOptions {
                 goods: false,

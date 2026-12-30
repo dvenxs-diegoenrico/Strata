@@ -297,6 +297,8 @@ pub struct Obligation {
 /// A debt that cannot be paid is renegotiated once, with a late fee, then written off.
 const LATE_FEE_PERCENT: u64 = 20;
 const EXTENSION_DAYS: u32 = 14;
+/// What the chronicle says of whoever keeps what they were lent.
+const NEVER_PAID: &str = " nunca pagó a ";
 
 fn standing_text(change: [i8; 2]) -> String {
     let parts: Vec<_> = change
@@ -819,7 +821,7 @@ impl Campaign {
             } else {
                 self.obligations.remove(&person);
                 outcome = Some((-debt.opinion_defaulted, debt.standing_defaulted));
-                format!("{name} nunca pagó a {creditor}: la deuda se dio por perdida.")
+                format!("{name}{NEVER_PAID}{creditor}: la deuda se dio por perdida.")
             };
             // A favour returned, or lost with a life, shames nobody.
             let blameless = outcome.is_none_or(|(opinion, _)| opinion > 0);
@@ -836,6 +838,10 @@ impl Campaign {
                 Some(debt.event),
                 format!("{text} Esto viene de la decisión del día {}.", origin + 1),
             );
+            if text.contains(NEVER_PAID) {
+                // Whoever trusted them was let down.
+                self.psyche_tone(event, moments::FAILED);
+            }
             if blameless {
                 self.blame_nobody(event);
             }

@@ -7,11 +7,14 @@ use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 use strata_panels::{day, Kind, View};
+use strata_sim::routine::{now, Now};
 
+use crate::camera::Orbit;
 use crate::deeds::Click;
 use crate::game::TourRoot;
 use crate::look::Aim;
 use crate::panels::{Panels, Paper, Press};
+use crate::people::living::Lived;
 use crate::people::{Errand, Folk, Plan};
 use crate::scenery::Point;
 use crate::sim::{Sim, SimClock};
@@ -126,6 +129,69 @@ pub fn follow_day(
             view.plan = plan;
         }
     }
+}
+
+/// How close the camera comes when it starts going with somebody.
+const RIDE_FAR: f32 = 4.0;
+
+/// Where to look to go with somebody: where they are drawn, or else the place their plan has
+/// them at, so that a door closing behind them does not lose them.
+pub fn whereabouts(lived: &Lived, id: usize, minute: f32) -> Option<Point> {
+    let drawn = lived
+        .plans(minute)
+        .find(|plan| plan.id == id)
+        .map(|plan| standing(&plan))
+        .filter(|at| at[0] != f32::MAX);
+    drawn.or_else(|| {
+        let stops = lived.plan.of(id)?;
+        let place = match now(stops, minute as u16)? {
+            Now::At(stop) => stop.place,
+            Now::Between { to, .. } => to.place,
+        };
+        lived.spots.at(place).map(|(at, _)| at)
+    })
+}
+
+/// Keeps the camera on whoever is being gone with, until the page is closed or they are let go.
+pub fn ride(
+    time: Res<Time>,
+    sim: Res<Sim>,
+    folk: Option<Res<Folk>>,
+    clock: Res<SimClock>,
+    panels: Res<Panels>,
+    mut cameras: Query<&mut Orbit>,
+    mut riding: Local<Option<usize>>,
+) {
+    let wanted = panels
+        .view
+        .as_ref()
+        .filter(|view| view.kind == Kind::Day && view.riding)
+        .and_then(|view| view.open);
+    let Some(id) = wanted else {
+        *riding = None;
+        return;
+    };
+    let at = sim.world().try_person(id).and_then(|person| {
+        let folk = folk.as_ref()?;
+        match folk.lived.get(&person.town) {
+            Some(lived) => whereabouts(lived, id, clock.hour * 60.0),
+            // Their town lives its day only once the eye is near: go there first.
+            None => *folk.places.hall.get(person.town)?,
+        }
+    });
+    let Some(at) = at else {
+        return;
+    };
+    for mut orbit in &mut cameras {
+        // Come close once; after that the distance is the player's.
+        if *riding != Some(id) {
+            orbit.distance = orbit.distance.min(RIDE_FAR);
+        }
+        let part = 1.0 - (-4.0 * time.delta_secs()).exp();
+        orbit.focus.x += (at[0] - orbit.focus.x) * part;
+        orbit.focus.z += (at[2] - orbit.focus.z) * part;
+    }
+    *riding = Some(id);
 }
 
 #[cfg(test)]

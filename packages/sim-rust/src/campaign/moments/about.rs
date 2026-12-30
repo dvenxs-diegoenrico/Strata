@@ -255,7 +255,13 @@ impl Campaign {
                 self.act_levy(world, moment.person, levy, option, chosen);
             }
             About::Plea { asker, amount, .. } => {
+                let purse = |all: &Self| all.homes[all.lives[asker].household].coins;
+                let (before, next) = (purse(self), self.events.len());
                 self.act_plea(world, moment.person, asker, amount, option);
+                // Whoever asked and got nothing knows who refused.
+                if purse(self) == before && self.events.len() > next {
+                    self.psyche_tone(self.events.len() - 1, -1);
+                }
             }
             About::Leaving(leaving) => self.act_leaving(world, leaving, option),
             About::Rising { town, event } => {
