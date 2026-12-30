@@ -227,7 +227,7 @@ pub fn pieces(terrain: &Terrain, climate: &Climate, roads: &Roads) -> Vec<Piece>
                 hash,
             ));
         }
-        match tile.biome {
+        match climate.biome(terrain, index) {
             1 if lot.is_multiple_of(3) => {
                 let mut crag = piece("wild_crag", aside(centre, hash, 0.08), hash as f32, hash);
                 crag.scale = 0.8 + (lot % 4) as f32 * 0.1;

@@ -30,6 +30,12 @@ pub fn facing() -> f32 {
     TO[0].atan2(-TO[1])
 }
 
+/// The same on the map, a little off the wind. It blows straight across the camera a game opens
+/// with, which would see every turbine edge on: a pole with no blades.
+pub fn shown_facing() -> f32 {
+    facing() - 35.0_f32.to_radians()
+}
+
 /// The turn that sends a plume of smoke with the wind. The kit's smoke leans off +x to the side
 /// (`disasters::plume`); each chimney's a little to its own side, or a town's would be a comb.
 pub fn plume(n: usize) -> f32 {
@@ -77,6 +83,15 @@ mod tests {
         assert!((c - TO[0]).abs() + (s - TO[1]).abs() < 2e-3);
         let (s, c) = facing().sin_cos();
         assert!((-s + TO[0]).abs() + (c + TO[1]).abs() < 2e-3);
+    }
+
+    #[test]
+    fn a_turbine_on_the_map_shows_its_blades_and_still_looks_into_the_wind() {
+        let (s, c) = shown_facing().sin_cos();
+        let front = [-s, c];
+        assert!(front[0] * TO[0] + front[1] * TO[1] < -0.75);
+        let eye = crate::camera::Orbit::new(bevy::math::Vec2::ONE).yaw;
+        assert!(front[0] * eye.sin() + front[1] * eye.cos() > 0.7);
     }
 
     /// The shaders cannot read this file: they say the same numbers.

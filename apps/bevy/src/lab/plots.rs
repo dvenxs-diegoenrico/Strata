@@ -159,7 +159,7 @@ fn plot(terrain: &Terrain, climate: &Climate, town: usize) -> Plot {
     farmed.sort_by_key(|&index| scatter(index));
     let farmed: Vec<Vec3> = farmed.into_iter().map(|i| point(terrain, i)).collect();
     let mut wild: Vec<usize> = (0..terrain.tiles.len())
-        .filter(|&index| !sea(index) && matches!(terrain.tiles[index].biome, 6 | 8))
+        .filter(|&index| !sea(index) && matches!(climate.biome(terrain, index), 6 | 8))
         .filter(|&index| near(&point(terrain, index)))
         .collect();
     wild.sort_by_key(|&index| scatter(index));

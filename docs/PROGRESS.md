@@ -105,6 +105,22 @@ contaba cada día de cada año.
 
 **Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
 
+
+## Vista: aerogeneradores que se ven, y nombres que no tapan el estado (2026-12-30, rama `claude/practical-lovelace-hmpmwu`)
+
+Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la simulación no cambia.
+
+- **Aerogenerador:** el viento cruza de lado la cámara con que se abre la partida y las aspas se veían de canto: un palo gris. Ahora es claro, con la torre y las aspas
+  más anchas, y en el mapa se aparta 35° del viento (`wind::shown_facing`).
+- **Volcán:** nadie construye en la casilla donde se abre (`scenery::building_tiles`): un aerogenerador salía de dentro del cráter.
+- **Nombres:** de cerca, el nombre de un pueblo caía sobre la línea de estado. Se queda justo debajo.
+- **Pueblos en el bosque:** la vista solo ponía casas en tierra abierta, así que un pueblo fundado en selva o bosque salía sin casas, talleres ni campos. La isla 42, la de las
+  pruebas, no tiene ninguno; con «Semilla al azar» pasa a menudo. Ahora, con menos de 30 casillas abiertas, el pueblo tala el bosque a cuatro casillas de su
+  ayuntamiento y allí construye y siembra (`Climate::hewn`, `Climate::biome`). Los demás pueblos no cambian. Una prueba mira 300 islas: todos tienen sitio para 42 casas o más.
+  Los campos caen al azar, así que alguno muy pequeño (unos 12 de 1500) sigue sin campo.
+- `--semilla N` hace la captura en otra isla.
+- Vistos y bien: las banderas de los ayuntamientos y el invierno del laboratorio. Sin probar en una tarjeta gráfica de verdad.
+
 ## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay
