@@ -287,7 +287,19 @@ impl Plan<'_> {
                     let help = Wish::new(stall, open, end.min(shut), Doing::Carry, why)
                         .carrying(Good::Grain)
                         .with(keeper);
-                    day.then(self.ground, help.least(30));
+                    if day.then(self.ground, help.least(30)).is_some() {
+                        // While the keeper is away from the stall (down at the landing for
+                        // fish) they mind it alone.
+                        for pair in self.hours(stall).windows(2) {
+                            let at = day.stops.len() - 1;
+                            let stop = day.stops[at];
+                            let from = pair[0].until.max(stop.from);
+                            let until = pair[1].from.min(stop.until);
+                            if let Some(alone) = day.cut(at, from, until) {
+                                day.stops[alone].with = None;
+                            }
+                        }
+                    }
                 } else {
                     let because = self.shut_because(stall);
                     let idle = Wish::new(Place::Plaza, frame.start, end, Doing::Loaf, because);
