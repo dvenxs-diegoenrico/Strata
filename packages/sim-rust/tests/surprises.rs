@@ -500,7 +500,7 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
-    // Nor deals, rents and customs: these islands have neither property nor customs.
+    // Nor deals and rents, as these islands have no property, nor customs: `customs/tests` asks about them.
     let rare = [
         MomentKind::Leaving,
         MomentKind::Deal,

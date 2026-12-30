@@ -8,6 +8,7 @@ const OWN: i8 = 100;
 /// Somebody who would begin a custom, which, and what told of the hunger behind it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in super::super) struct Begins {
+    pub town: usize,
     pub who: usize,
     pub kind: CustomKind,
     pub cause: usize,
@@ -80,13 +81,21 @@ impl Campaign {
     /// of that hunger.
     pub(super) fn who_begins(&self, world: &World, town: usize) -> Option<Begins> {
         let adults = world.residents(town);
-        let able = adults.filter(|&id| self.lives[id].traits[KINDNESS] >= rules().begins.kindness);
+        let able = adults.filter(|&id| {
+            self.lives[id].traits[KINDNESS] >= rules().begins.kindness
+                && !self.declined_lately(id, true)
+        });
         let begins = able.filter_map(|id| {
             let (cares, kind, cause) = self.would_lay(world, id, town)?;
             Some((cares, std::cmp::Reverse(id), kind, cause))
         });
         let (_, std::cmp::Reverse(who), kind, cause) = begins.max()?;
-        Some(Begins { who, kind, cause })
+        Some(Begins {
+            town,
+            who,
+            kind,
+            cause,
+        })
     }
 
     /// The table somebody would lay whatever their character, how much they care for who they saw go
@@ -106,15 +115,33 @@ impl Campaign {
         Some((cares, kind, cause))
     }
 
-    /// Grown up, keeping none yet, with bread to spare at home, and not after choosing not to.
+    /// Whether somebody asked of late did not begin one: by the player's choice alone, or by any.
+    pub(super) fn declined_lately(&self, id: usize, chosen: bool) -> bool {
+        self.customs.declined.is_some_and(|no| {
+            no.who == id && (no.chosen || !chosen) && self.day - no.day < rules().begins.asked_days
+        })
+    }
+
+    /// Whether a custom can still begin in this town as it was thought: the day may have moved whoever
+    /// would, or taken from the town the day it was for.
+    pub(super) fn still_begins(&self, world: &World, begins: Begins) -> bool {
+        let Begins {
+            town, who, kind, ..
+        } = begins;
+        let person = &world.people[who];
+        person.died.is_none()
+            && person.town == town
+            && self.has_room(town)
+            && self.customs(town).all(|custom| custom.kind != kind)
+            && (kind != CustomKind::TableOfTheDay || self.mourned_table(who, town).is_some())
+    }
+
+    /// Grown up, alive, keeping none yet and with bread to spare at home.
     pub(super) fn could_begin(&self, world: &World, id: usize) -> bool {
         let rule = &rules().begins;
         let home = self.lives[id].household;
-        world.people[id].age(self.day / DAYS_PER_MONTH) >= 16
-            && self
-                .customs
-                .declined
-                .is_none_or(|(who, day)| who != id || self.day - day >= rule.asked_days)
+        world.people[id].died.is_none()
+            && world.people[id].age(self.day / DAYS_PER_MONTH) >= 16
             && self.customs.kept.iter().all(|custom| custom.keeper != id)
             && self.purse(home) >= rule.spare_days * self.bread_cost(home)
             && self.homes[home]
@@ -183,8 +210,8 @@ impl Campaign {
         } else {
             let other = world.people[hungry].name(hungry);
             let died = self.events[cause].kind == EventKind::Death;
-            let what = ["pasar", "morir de"][usize::from(died)];
-            format!("Vio {what} hambre a {other}")
+            let what = ["pasó", "murió de"][usize::from(died)];
+            format!("No olvida que {other} {what} hambre")
         };
         let text = format!(
             "{name} empieza en {} una costumbre: {}. {saw}, y cada año pondrá pan para quien no tenga.",
@@ -207,6 +234,7 @@ impl Campaign {
             fed: 0,
             refused: Vec::new(),
             said: Vec::new(),
+            heir: None,
         });
         self.customs.began.insert(town, self.day);
         self.customs.totals.begun[kind as usize] += 1;

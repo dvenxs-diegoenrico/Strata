@@ -235,7 +235,13 @@ fn whoever_plays_is_asked_first_and_a_no_lets_the_other_begin_that_day() {
 /// Somebody who helps with nothing yet is followed, the evening before the table of another's.
 fn before_a_table(likes: i8) -> (Case, usize) {
     let mut case = Case::begun();
-    let (keeper, who) = (case.adults[0], case.adults[2]);
+    let keeper = case.adults[0];
+    // Whoever heads another home speaks for it.
+    let heads = |&id: &usize| {
+        let home = case.home(id);
+        home != case.home(keeper) && case.campaign().homes[home].members[0] == id
+    };
+    let who = case.adults[1..].iter().copied().find(heads).unwrap();
     case.edit(|campaign, world| {
         campaign.lives[who].opinions = vec![(keeper, likes)];
         let of_year = campaign.day_of_table(&campaign.customs.kept[0]).unwrap();
@@ -287,6 +293,66 @@ fn a_home_without_bread_to_spare_is_not_asked_to_help() {
     let (mut case, who) = before_a_table(60);
     let home = case.home(who);
     case.edit(|campaign, _| campaign.homes[home].coins = 0);
+    case.evening();
+    assert_eq!(case.asked(), None);
+}
+
+#[test]
+fn nobody_dead_keeps_a_town_from_beginning_customs() {
+    let (mut case, who) = Case::could(true);
+    let other = case.adults[2];
+    let dead = case.adults[1];
+    case.moved(other, dead);
+    case.leave(who);
+    case.begin(28);
+    assert_eq!((case.count(), case.custom().founder), (1, other));
+}
+
+#[test]
+fn whoever_says_yes_has_the_table_whatever_changes_overnight() {
+    let (mut case, next) = Case::heir();
+    let other = case.adults[3];
+    let home = case.home(other);
+    case.evening();
+    case.answer(Some(0));
+    case.edit(|campaign, _| {
+        campaign.customs.kept[0].homes.push((home, 9));
+        campaign.customs.kept[0].homes.sort_unstable();
+    });
+    case.next_day();
+    assert_eq!((case.custom().keeper, case.custom().heir), (next, None));
+}
+
+#[test]
+fn whoever_would_have_begun_one_and_has_moved_does_not_begin_it_elsewhere() {
+    let (mut case, who) = Case::could(false);
+    let (other, dead) = (case.adults[2], case.adults[1]);
+    case.moved(other, dead);
+    case.edit(|campaign, _| campaign.lives[who].traits[KINDNESS] = 0);
+    case.begin(28);
+    case.edit(|_, world| world.people[other].town = TOWN + 1);
+    case.answer(Some(1));
+    assert_eq!(case.campaign().customs.kept.len(), 0);
+}
+
+#[test]
+fn what_character_answers_does_not_bind_the_home() {
+    let (mut case, who) = before_a_table(0);
+    case.evening();
+    case.answer(None);
+    assert!(!helps(&case, who) && case.custom().said.is_empty());
+    let keeper = case.adults[0];
+    case.edit(|campaign, _| campaign.lives[who].opinions = vec![(keeper, 60)]);
+    assert!(helps(&case, who), "they think well of them now");
+}
+
+#[test]
+fn only_whoever_heads_a_home_offers_its_coins() {
+    let (mut case, who) = before_a_table(60);
+    let home = case.home(who);
+    // Somebody else heads it, and is not their partner.
+    let head = case.adults[4];
+    case.edit(|campaign, _| campaign.homes[home].members.insert(0, head));
     case.evening();
     assert_eq!(case.asked(), None);
 }

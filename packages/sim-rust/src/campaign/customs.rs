@@ -62,6 +62,8 @@ pub struct Custom {
     /// The homes that chose whether to help this keeper pay for it: only a followed life is asked, any
     /// other home helps who it thinks well of.
     pub said: Vec<(usize, bool)>,
+    /// The followed life that said it would go on with it.
+    pub heir: Option<usize>,
 }
 
 /// What an island's customs have come to, for reports.
@@ -75,6 +77,15 @@ pub struct CustomTotals {
     /// How many times somebody ate at one, and what it cost.
     pub fed: u32,
     pub coins: u64,
+}
+
+/// A card to begin a custom that ended in no.
+#[derive(Debug, Clone, Copy)]
+struct Declined {
+    who: usize,
+    day: u32,
+    /// The player said so, and not their character.
+    chosen: bool,
 }
 
 /// Somebody who went hungry or died of it, and what told of it.
@@ -96,8 +107,8 @@ pub(super) struct Customs {
     hungry: Vec<Seen>,
     /// The day each town began its last one.
     began: BTreeMap<usize, u32>,
-    /// The followed life that chose not to begin one, and when.
-    declined: Option<(usize, u32)>,
+    /// The followed life that did not begin one when asked.
+    declined: Option<Declined>,
     /// The tables laid today.
     today: Vec<Table>,
     /// The events of tables laid as every year, in ascending id: they are not news.

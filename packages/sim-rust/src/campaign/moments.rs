@@ -263,7 +263,7 @@ impl Campaign {
 
     /// The followed person, when they can speak for this home: 16 or older, and its first member
     /// or that member's partner living in it.
-    fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
+    pub(super) fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
         let id = self.followed.filter(|&id| self.has_seat(id))?;
         let first = *self.homes[home].members.first()?;
         let person = &world.people[id];

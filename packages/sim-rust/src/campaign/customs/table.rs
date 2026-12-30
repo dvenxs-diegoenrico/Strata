@@ -20,8 +20,11 @@ pub struct Table {
     pub handed_on: bool,
     /// Somebody was hungry and there was no bread, or nobody to pay for it.
     pub missed: bool,
-    /// Nobody goes on with it.
+    /// It is laid no more: nobody goes on with it, its day is kept no longer or there was no bread for
+    /// too many years.
     pub ends: bool,
+    /// The town does not keep any more the day it was laid on.
+    pub forgotten: bool,
 }
 
 impl Campaign {
@@ -68,19 +71,23 @@ impl Campaign {
         } else {
             self.next_keeper(world, &custom)
         };
+        let forgotten = self.day_of_table(&custom).is_none();
+        let ends = next.is_none() || forgotten;
         let mut table = Table {
-            handed_on: !stays && next.is_some(),
-            ends: next.is_none() || self.day_of_table(&custom).is_none(),
+            handed_on: !stays && !ends,
+            ends,
+            forgotten,
             missed: false,
             pays: Vec::new(),
             eats: Vec::new(),
             grain: 0,
             custom: custom.clone(),
         };
-        custom.keeper = next.unwrap_or(custom.keeper);
         if table.handed_on {
+            custom.keeper = next.unwrap_or(custom.keeper);
             custom.refused.clear();
             custom.said.clear();
+            custom.heir = None;
         }
         if !table.ends {
             let mut hungry: Vec<usize> = world.residents(town).collect();
@@ -185,7 +192,9 @@ impl Campaign {
         });
         let best = adults.max_by_key(|&(years, id)| {
             let thought = self.opinion_of(id, custom.keeper);
-            (years, thought, std::cmp::Reverse(id))
+            // Whoever said yes to it has it, whatever changes overnight.
+            let said_yes = custom.heir == Some(id);
+            (said_yes, years, thought, std::cmp::Reverse(id))
         });
         best.map(|(_, id)| id)
     }
@@ -217,7 +226,7 @@ impl Campaign {
         }
         let text = words(world, &before, &table);
         let cause = Some(before.last.unwrap_or(before.event));
-        let who: &[usize] = if table.ends && table.custom.missed == 0 {
+        let who: &[usize] = if table.ends && !table.missed {
             &[]
         } else {
             &[keeper]
@@ -278,11 +287,9 @@ fn words(world: &World, before: &Custom, table: &Table) -> String {
     let name = before.kind.name();
     let person = |id: usize| world.people[id].name(id);
     let (old, keeper) = (person(before.keeper), person(table.custom.keeper));
-    if table.ends && table.custom.missed == 0 {
-        let why = if world.people[before.keeper].died.is_none()
-            && world.people[before.keeper].town == before.town
-        {
-            "ya nadie recuerda el día en que se ponía".to_owned()
+    if table.ends && !table.missed {
+        let why = if table.forgotten {
+            "el pueblo ya no guarda el día en que se ponía".to_owned()
         } else {
             format!("la guardaba {old}, y nadie la toma")
         };

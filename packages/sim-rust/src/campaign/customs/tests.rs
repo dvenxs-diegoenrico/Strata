@@ -157,7 +157,7 @@ fn somebody_kind_who_saw_hunger_begins_one_and_the_chronicle_says_why() {
     case.moved(keeper, hungry);
     case.begin(56);
     assert!(
-        case.told().text.contains("Vio morir de hambre a "),
+        case.told().text.contains(" murió de hambre, y cada año"),
         "{}",
         case.told().text
     );
@@ -291,7 +291,7 @@ fn whoever_mourns_lays_it_on_the_day_the_town_remembers() {
     });
     assert_eq!(case.count(), 0);
     assert!(
-        case.told().text.contains("ya nadie recuerda"),
+        case.told().text.contains("ya no guarda el día"),
         "{}",
         case.told().text
     );
@@ -438,6 +438,19 @@ fn it_passes_to_the_home_with_most_years_and_ends_with_nobody() {
         "{}",
         case.told().text
     );
+}
+
+#[test]
+fn an_end_after_a_year_without_bread_is_told_as_an_end() {
+    let mut case = Case::begun();
+    let keeper = case.adults[0];
+    case.edit(|campaign, _| campaign.customs.kept[0].missed = 1);
+    case.leave(keeper);
+    case.edit(|campaign, _| campaign.customs.kept[0].homes.clear());
+    case.lay(1);
+    let told = case.told();
+    assert!(told.text.contains("nadie la toma") && told.actors.is_empty());
+    assert_eq!(case.count(), 0);
 }
 
 #[test]

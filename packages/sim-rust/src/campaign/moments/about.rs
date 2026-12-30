@@ -277,7 +277,7 @@ impl Campaign {
                 self.act_trade(world, moment.person, track, skill, chosen);
             }
             About::Property(ref ask) => self.act_ask(world, moment.person, ask, option, chosen),
-            About::Custom(ask) => self.act_custom(world, moment.person, ask, option),
+            About::Custom(ask) => self.act_custom(world, moment.person, ask, option, chosen),
             About::Young(what) => self.act_young(world, moment.person, what, option),
         }
     }
