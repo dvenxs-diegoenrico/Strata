@@ -28,15 +28,20 @@ fn an_alarm_frightens_nobody_and_the_strike_does() {
 /// The kinds that can be good or bad news say which where they happen, and only they do.
 #[test]
 fn the_emit_sites_tell_good_news_from_bad() {
-    // An island where everything below happens: few open a workshop in forty years.
-    let mut world = World::new_seeded_campaign(11, 1_100, Difficulty::Historical, ON);
+    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, ON);
     for _ in 0..40 * DAYS_PER_YEAR {
         world.advance_day();
     }
+    let dropped = world.campaign().unwrap().psyche.tones.is_empty();
+    assert!(dropped, "judged, and dropped");
+    // One island in twelve opens a workshop in forty years: here somebody does.
+    let somebody = neighbours(&world, 0, 1)[0];
+    with(&mut world, |campaign, world| {
+        campaign.test_opens_a_mill(world, somebody)
+    });
     let campaign = world.campaign().unwrap();
-    assert!(campaign.psyche.tones.is_empty(), "judged, and dropped");
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 14];
+    let mut seen = [0; 15];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -88,6 +93,10 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
             EventKind::Holding if says(&["heredan"]) => (Some(3), None),
             EventKind::Holding if says(&["perdona a", "da por perdida"]) => (Some(4), None),
+            EventKind::Holding if says(&["arreglan una deuda"]) => (Some(5), Some(14)),
+            // Only the followed life asks for time; everybody else is given it without a word.
+            EventKind::Holding if says(&[" da tiempo a "]) => (Some(6), None),
+            EventKind::Holding if says(&["no da más tiempo"]) => (Some(-4), None),
             EventKind::Holding if says(&["debe tres meses"]) => (Some(-1), None),
             EventKind::Holding if says(&["echa de casa"]) => (Some(-2), Some(13)),
             EventKind::Holding if says(&["no pagó la herencia"]) => (Some(-3), None),

@@ -7,9 +7,12 @@ const HOME: i8 = 1;
 const LAND: i8 = 2;
 pub(super) const LEFT: i8 = 3;
 pub(super) const FORGIVEN: i8 = 4;
+pub(super) const SETTLED: i8 = 5;
+pub(super) const TIME: i8 = 6;
 pub(super) const OWES: i8 = -1;
 pub(super) const PUT_OUT: i8 = -2;
 pub(super) const SEIZED: i8 = -3;
+pub(super) const NO_TIME: i8 = -4;
 
 /// Who is touched by a sale, looked up before it.
 pub(super) struct Sale {
@@ -94,6 +97,41 @@ impl Campaign {
     pub(in super::super) fn test_house(&mut self, world: &World, home: usize) {
         let town = self.homes[home].town;
         assert!(self.raise_house(world, home, town, 1));
+    }
+
+    /// An owner between the kind and the severe ends the very old debt of a home.
+    pub(in super::super) fn test_settles(&mut self, world: &World, home: usize, house: usize) {
+        self.landlords_turn_on();
+        let owner = self.landlord(house).unwrap();
+        let life = &mut self.lives[owner];
+        (life.values[0], life.values[6], life.traits[3]) = (48, 52, 52);
+        self.test_owes(home, house, 100);
+        assert!(self.end_old_debt(world, home, house));
+        assert_eq!(self.old_debts_ended(), [0, 1, 0]);
+    }
+
+    /// A tenant asks for time, and the owner gives it or not.
+    pub(in super::super) fn test_asks_time(
+        &mut self,
+        world: &World,
+        tenant: usize,
+        house: usize,
+        gives: bool,
+    ) {
+        let (owner, home) = (self.landlord(house).unwrap(), self.lives[tenant].household);
+        let life = &mut self.lives[owner];
+        (life.values[0], life.values[3], life.values[6]) = (if gives { 0 } else { 100 }, 0, 0);
+        let theirs = self.lives[owner].household;
+        self.homes[theirs].coins += 1_000_000;
+        self.test_owes(home, house, 2);
+        self.ask_for_time(world, tenant, house);
+    }
+
+    fn test_owes(&mut self, home: usize, house: usize, rents: u64) {
+        let rent = self.holdings.all[house].rent.max(1);
+        let mut owed = rent::Arrears::default();
+        (owed.coins, owed.house) = (rent * rents, house);
+        self.holdings.arrears.insert(home, owed);
     }
 
     pub(in super::super) fn test_rent(

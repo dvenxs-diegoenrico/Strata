@@ -5,7 +5,7 @@
 //! and those between them agree on a part. A debt lost hardens; having been put out or forgiven
 //! oneself softens. No dice. Switched on per game (`CampaignOptions::landlords`, needs `holdings`;
 //! bit 17 of the save's second flag word), so earlier saves replay as they did.
-use super::felt::FORGIVEN;
+use super::felt::{FORGIVEN, SETTLED};
 use super::*;
 
 /// The place of patience in `Life::traits` (`rules.rs`).
@@ -193,7 +193,7 @@ impl Campaign {
         self.holdings.landlords.ended[ending as usize] += 1;
         let (line, thanks, tone) = match ending {
             Ending::WritesOff => (&way.writes_off, way.thanks_all, Some(FORGIVEN)),
-            Ending::Settles => (&way.settles, way.thanks_part, None),
+            Ending::Settles => (&way.settles, way.thanks_part, Some(SETTLED)),
             Ending::PutsOut => (&way.puts_out, 0, None),
         };
         let line = line

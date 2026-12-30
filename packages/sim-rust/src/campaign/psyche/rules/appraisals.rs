@@ -203,8 +203,8 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
     for row in raw {
         let field = format!("appraisals.{}", row.kind);
         let kind = event_kind(&row.kind).ok_or(format!("{field}: no such kind of event"))?;
-        if !(-5..=4).contains(&row.tone) {
-            return Err(format!("{field}.tone: from -5 to 4"));
+        if !(-5..=6).contains(&row.tone) {
+            return Err(format!("{field}.tone: from -5 to 6"));
         }
         if entries.iter().any(|e| e.kind == kind && e.tone == row.tone) {
             return Err(format!("{field}: listed twice"));

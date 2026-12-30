@@ -319,4 +319,21 @@ impl Campaign {
         self.psyche_tone(opened, 1);
         world.log(text);
     }
+
+    /// Somebody opens a mill today, however little their town knows.
+    #[cfg(test)]
+    pub(in super::super::super) fn test_opens_a_mill(&mut self, world: &mut World, leader: usize) {
+        let site = Site {
+            town: world.people[leader].town,
+            kind: WorkshopKind::Mill,
+            chest: 0,
+            leader,
+            crew: Vec::new(),
+            days: 0,
+            day_pay: 1,
+            began: self.day,
+            order: None,
+        };
+        self.finish_site(world, site);
+    }
 }

@@ -146,6 +146,44 @@ fn an_eviction_marks_a_home_and_a_pardon_is_thanked() {
     assert!(marked.formative && marked.kind == EventKind::Holding);
 }
 
+/// An old debt that ends in part, and time given or refused: each is felt for what it is.
+#[test]
+fn a_debt_settled_in_part_and_time_to_pay_are_told_apart() {
+    let mut lines = Vec::new();
+    for asked in [None, Some(true), Some(false)] {
+        let mut world = island(1_100);
+        let (house, owner) = owned(&world, HoldingKind::House);
+        let tenant = another(&world, owner);
+        let home = campaign(&mut world).lives[tenant].household;
+        with(&mut world, |campaign, world| match asked {
+            None => campaign.test_settles(world, home, house),
+            Some(gives) => campaign.test_asks_time(world, tenant, house, gives),
+        });
+        day_ends(&mut world);
+        let (feeling, _, why) = last(&world, tenant).expect("felt");
+        let name = super::view::name(&world, owner);
+        lines.push((feeling, why.replace(&name, "{otro}")));
+    }
+    let expected = [
+        (
+            Feeling::Gratitude,
+            "hacia {otro}, por perdonarle parte del alquiler",
+        ),
+        (
+            Feeling::Gratitude,
+            "hacia {otro}, por darle tiempo para pagar el alquiler",
+        ),
+        (
+            Feeling::Anger,
+            "contra {otro}, por no darle más tiempo para pagar el alquiler",
+        ),
+    ];
+    assert_eq!(
+        lines,
+        expected.map(|(feeling, why)| (feeling, why.to_owned()))
+    );
+}
+
 /// What the dead leave is theirs to be thanked for.
 #[test]
 fn an_inheritance_is_thanked_to_who_left_it() {
