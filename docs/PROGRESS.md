@@ -38,6 +38,28 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 La ira no sube. La bajada es pequeña y son solo doce islas: no se afirma que la causen estas filas. Perder el puesto es raro (menos de uno por isla en 60 años).
 
 **Queda.** La casa de quien pierde el puesto en cama o de duelo no siente nada (el encargo solo lo pedía para el despido). Sin medir: un siglo, más islas y el tiempo de cálculo.
+## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+Todo lee el plan del día y la partida; no cambia la simulación ni los archivos del horario.
+
+- **Animales** (`habits.rs`): gaviotas sobre la orilla mientras alguien pesca, un gato junto al puesto que vende pescado y un perro con quien guarda el rebaño.
+- **La hora** (`kit/clocks.rs`, `timekeeper.rs`): estaca, reloj de sol, campana, sirena, reloj público, panel y columna; a las 6, 12 y 18 suenan campana, sirena o pitidos (desde la tercera era).
+- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca.
+- **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
+- **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
+
+## Las deudas que frenan un ascenso, y qué puede hacer quien no tiene pan (2026-12-30, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** las dos («build both»). Solo cambian lo que se lee: ninguna regla, ningún dado, ninguna partida guardada.
+
+- **Deudas.** Dejar de pagar baja la reputación en el pueblo y el tiempo no la devuelve. Por debajo de lo que pide un rango no se asciende, y la página solo decía el número. Ahora dice por qué:
+  «Reputación en el pueblo 0 (tiene -5): le pesa una deuda que no devolvió en el año 3» (`Campaign::next_gate`).
+- **Hambre.** La carta de hambre es solo desde los 16. Un niño ya podía recolectar, poner trampas, hacer recados o pedir (`survival`), pero nada lo decía. Cuando en casa no hay para pan, la página de su
+  vida dice qué sale a hacer, con qué probabilidad, y que se puede elegir en «Salir adelante» (`Campaign::must_fend`, `panels/src/fend.rs`). Vale para cualquier edad desde los 5. Es la misma
+  condición con la que la simulación manda salir a buscar: se separó en `goes_out` y las dos preguntan lo mismo.
+
+**Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
+que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
 
 ## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
 
