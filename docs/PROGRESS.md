@@ -180,8 +180,8 @@ el paso 3.
 - El paso 3 (pescado entre pueblos): solo diseño, espera al usuario. Hoy la pesca se reparte gratis en el embarcadero, como en las reglas.
 - No hay clic sobre una persona ni panel del día: es de la otra sesión. Lo que el panel dirá ya existe (`Stop::told`, `Because::told`).
 - La gente va en línea recta entre dos sitios, rodeando solo el ayuntamiento: puede cruzar la esquina de una casa. No hay calles.
-- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. No hay barcas, tumbas, biblioteca ni puestos propios
-  dibujados todavía (la biblioteca es la imprenta si el pueblo la tiene, o la piedra escrita de la plaza).
+- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. Cuando se escribió esto no había barcas, tumbas, biblioteca ni
+  puestos propios dibujados; desde `864ee4db` la biblioteca tiene su edificio (`building_library`) y la gente va a él (si no cupo en el pueblo, a la piedra escrita de la plaza).
 - A las velocidades rápidas la gente de los pueblos cercanos vive un día a la hora del cielo durante veinte segundos y luego pasa a otro: algunos cambian de sitio
   de golpe en ese momento. No se ha mirado en movimiento, solo en capturas.
 - Incendios, riadas, epidemias y erupciones no mueven todavía a nadie de su día (sí los entierros de después). La guerra entre pueblos tampoco.

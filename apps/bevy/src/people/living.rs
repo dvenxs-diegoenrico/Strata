@@ -94,7 +94,7 @@ const BUILDINGS: [(&str, &str); 9] = [
     ("bakery", "building_bakery"),
     ("brewery", "building_brewery"),
     ("bank", "works_bank"),
-    ("library", "works_press"),
+    ("library", "building_library"),
 ];
 
 impl Spots {
@@ -259,7 +259,7 @@ impl Spots {
             Place::Granary => self.building("granary").unwrap_or(by_hall(3.2)),
             Place::Library => self
                 .building("library")
-                // Before a press or a library is drawn: by the written stone of the plaza.
+                // Where the town found no room for its library: by the written stone of the plaza.
                 .unwrap_or((around(hall, edge - 0.06, 1.5), around(hall, edge, 1.5))),
             Place::School => self.building("school").unwrap_or(by_hall(2.6)),
             Place::Chapel => self.building("chapel").unwrap_or(by_hall(4.4)),
