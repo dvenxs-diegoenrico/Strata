@@ -17,7 +17,7 @@ const SLACK: f32 = 1.12;
 
 /// The detail to draw a thing in, 0 the finest: `sizes` is how many times its own size it is
 /// from the eye, `lines` where the detail changes and `had` the one it was drawn in.
-pub fn tier(lines: [f32; TIERS - 1], sizes: f32, had: Option<usize>) -> usize {
+pub fn tier<const N: usize>(lines: [f32; N], sizes: f32, had: Option<usize>) -> usize {
     let mut tier = 0;
     for (n, line) in lines.into_iter().enumerate() {
         let coarser = had.is_some_and(|had| had > n);
