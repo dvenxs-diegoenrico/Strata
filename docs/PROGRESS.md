@@ -66,10 +66,13 @@ mundo con su bandera, y cargada a medias sigue igual.
   siendo de todos. Si se quiere que siempre tenga dueño, haría falta contar también a quien sale al mar sin ser del oficio.
 - Una casa con una sola barca en un pueblo de mucha pesca se queda con toda: es rica mientras dure. El gravamen la cuenta como riqueza.
 - `Fish` no tiene entrada en `psyche.json`: un cambio de paso no se siente. No tiene personas, así que hoy no le haría nada a nadie.
-- El plan del día (`routine/goods.rs`) sigue contando el pescado como regalado: leer `fish_deals` y `fish_landings` es el trabajo siguiente de la vista.
+- **El día vivo ya lo enseña** (`routine/fishing.rs`, mismo día): las barcas son las que el juego nombra y cada una se queda con lo suyo; las casas compran en el
+  embarcadero mientras están las barcas; el tendero baja a por el pescado que compró su puesto, que queda cerrado entretanto (su ayudante lo guarda solo), y las casas
+  compran en el puesto solo cuando ha vuelto, con el pescado seguido hasta la barca (`TownDay::trace`). Se enseña una venta solo si los dos pueden estar; ninguna se
+  inventa (`fish_changes_hands_as_the_game_says`: en la isla 3, de 19 107 ventas se ven 14 929). Lo regalado al día siguiente no se enseña: el juego no guarda a quién.
 
 **Pendiente.** Que Diego decida si se enciende. El camino (un tendero lleva pescado a otro pueblo de la isla) y el barco (pescado salado con el grano de los mercaderes), que son
-las partes 3 y 4. Que el día vivo enseñe estas ventas.
+las partes 3 y 4.
 
 ## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
 
