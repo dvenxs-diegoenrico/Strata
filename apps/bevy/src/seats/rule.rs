@@ -6,8 +6,10 @@
 use strata_panels::text::date;
 use strata_sim::campaign::{Campaign, DwellingState, EventKind, WorkshopKind, GROUPS};
 use strata_sim::demo_world::TOWN_NAMES;
+use strata_sim::routine::town_day;
 
 use super::coffer;
+use super::library;
 use super::line::many;
 use super::pantry::{self, State};
 use super::set::Set;
@@ -49,12 +51,14 @@ pub enum Scene {
     Towns,
     Works,
     Learning,
+    /// Inside the library, at this hour.
+    Library,
     /// Nobody is left to rule.
     Empty,
 }
 
 impl Scene {
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 24] = [
         Self::Rising,
         Self::War,
         Self::Volcano,
@@ -77,6 +81,7 @@ impl Scene {
         Self::Towns,
         Self::Works,
         Self::Learning,
+        Self::Library,
         Self::Empty,
     ];
 
@@ -104,6 +109,7 @@ impl Scene {
             Self::Towns => "Los otros pueblos",
             Self::Works => "Las obras",
             Self::Learning => "El saber",
+            Self::Library => "La biblioteca",
             Self::Empty => "Sin nadie",
         }
     }
@@ -132,6 +138,7 @@ impl Scene {
             Self::Towns => "pueblos",
             Self::Works => "obras",
             Self::Learning => "saber",
+            Self::Library => "biblioteca",
             Self::Empty => "nadie",
         }
     }
@@ -193,6 +200,7 @@ pub fn reel(reign: &Reign) -> Vec<Scene> {
             Scene::Towns => !reign.neighbours().is_empty(),
             Scene::Works => !reign.works().is_empty(),
             Scene::Learning => !campaign.field_progress(town).is_empty(),
+            Scene::Library => crate::yard::has_library(&campaign.techniques(town)),
             Scene::Empty => false,
         })
         .collect()
@@ -217,6 +225,10 @@ pub fn set(reign: &Reign, scene: Scene) -> Set {
         Scene::Towns => hall::towns(reign),
         Scene::Works => stores::works(reign),
         Scene::Learning => stores::learning(reign),
+        Scene::Library => {
+            let day = town_day(reign.world, reign.town);
+            library::set(&reign.host, &day, reign.minute)
+        }
         Scene::Empty => alarms::empty(reign),
     }
 }
@@ -253,6 +265,10 @@ pub fn caption(reign: &Reign, scene: Scene) -> String {
     };
     let done = |done: bool, yes: &str, no: &str| if done { yes.to_owned() } else { no.to_owned() };
     match scene {
+        Scene::Library => {
+            let day = town_day(reign.world, town);
+            library::caption(reign.world, town, &day, reign.minute)
+        }
         Scene::Rising => {
             let rounds = campaign.rebellion(town).map_or(0, |rising| rising.rounds);
             let long = match rounds {

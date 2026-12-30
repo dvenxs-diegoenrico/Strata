@@ -35,6 +35,7 @@ pub mod company;
 pub mod farewell;
 pub mod furniture;
 pub mod ground;
+pub mod library;
 pub mod life;
 pub mod line;
 pub mod pantry;
@@ -120,6 +121,8 @@ pub struct Stage {
     set: Option<Set>,
     caption: String,
     season: Option<Season>,
+    /// The hour of the sky, by the minute.
+    minute: u16,
     /// A scene to show whatever the life is doing, for captures (`--escena`).
     pub only: Option<Act>,
     /// The stories of the panel and the day they were looked for: it is a long search.
@@ -429,8 +432,10 @@ fn direct(
     panels: Res<Panels>,
     pointed: Res<Pointed>,
     time: Res<Time<Real>>,
+    sky: Option<Res<crate::sky::SkyClock>>,
     mut library: ResMut<Library>,
 ) {
+    stage.minute = sky.map_or(600, |sky| (sky.hour.clamp(0.0, 23.99).floor() as u16) * 60);
     let isle = match stage.billed {
         Some(_) => cover.world(&sim),
         None => sim.world(),
@@ -624,13 +629,16 @@ fn direct_rule(stage: &mut Stage, isle: &Isle, town: usize, passed: f32, library
     let Act::Rule(scene) = on else {
         return;
     };
-    let key = Some((day, on, None));
+    // The library is another place each hour.
+    let hourly = (scene == rule::Scene::Library).then_some((stage.minute / 60) as u8);
+    let key = Some((day, on, hourly));
     if stage.seen == key {
         return;
     }
-    let Some(reign) = reign.or_else(|| Reign::of(isle, town)) else {
+    let Some(mut reign) = reign.or_else(|| Reign::of(isle, town)) else {
         return;
     };
+    reign.minute = stage.minute;
     let set = rule::set(&reign, scene);
     let caption = rule::caption(&reign, scene);
     put_on(stage, key, set, caption, reign.host.season, library);
