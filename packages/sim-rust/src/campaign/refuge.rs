@@ -359,7 +359,15 @@ impl Campaign {
         let mut actors = vec![keeper];
         actors.extend(group);
         let town = Some(self.homes[to].town);
-        self.event_add(EventKind::Refuge, town, &actors, cause, text);
+        let event = self.event_add(EventKind::Refuge, town, &actors, cause, text);
+        // Going to their own father or mother is a comfort, and nobody's favour.
+        let tone = match bond {
+            Bond::Parent => 4,
+            _ if willing => 1,
+            _ => -2,
+        };
+        self.psyche_tone(event, tone);
+        self.psyche_between(event, group.to_vec(), vec![keeper]);
     }
 
     /// The death that left them alone, if it is recent.
@@ -397,6 +405,10 @@ impl Campaign {
         };
         let town = Some(self.homes[home].town);
         let event = self.event_add(EventKind::Refuge, town, &group, cause, text);
+        self.psyche_tone(event, if chose { 3 } else { -1 });
+        if chose {
+            self.psyche_befell(event, vec![eldest]);
+        }
         self.refuge.told.insert(home, event);
     }
 }

@@ -37,6 +37,7 @@ mod property;
 mod repeats;
 mod robbed;
 mod scars;
+mod shelter;
 mod stress;
 mod tempers;
 mod tones;

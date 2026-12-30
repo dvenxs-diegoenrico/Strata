@@ -41,7 +41,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     });
     let campaign = world.campaign().unwrap();
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 15];
+    let mut seen = [0; 21];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -110,6 +110,17 @@ fn the_emit_sites_tell_good_news_from_bad() {
                 (Some(2), None)
             }
             EventKind::Choice if says(&["aceptó un reto", "plantó cara a"]) => (Some(3), None),
+            // Children alone, a home short of bread, and coming of age with nobody.
+            EventKind::Survival if says(&["Sin nadie mayor"]) => (Some(-1), Some(15)),
+            EventKind::Survival if says(&["no alcanza"]) => (Some(-2), Some(16)),
+            EventKind::Survival => (Some(1), None),
+            // Whom nobody could take in, whom the town sent, and who found a door, a parent or bread.
+            EventKind::Refuge if says(&["Nadie puede acoger"]) => (Some(-1), Some(17)),
+            EventKind::Refuge if says(&["El pueblo manda"]) => (Some(-2), None),
+            EventKind::Refuge if says(&["le queda de sus padres"]) => (Some(4), Some(18)),
+            EventKind::Refuge if says(&["abre su casa", "acoge en su casa"]) => (Some(1), Some(19)),
+            EventKind::Refuge if says(&["da de comer"]) => (Some(2), Some(20)),
+            EventKind::Refuge if says(&["prefiere salir adelante"]) => (Some(3), None),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
