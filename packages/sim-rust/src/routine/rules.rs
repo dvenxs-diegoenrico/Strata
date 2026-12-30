@@ -74,6 +74,8 @@ pub(super) struct Hours {
     pub chat: u16,
     /// The longest anybody comes early to a shut door.
     pub wait: u16,
+    /// What a walk takes of its usual time when whoever makes it is late, in percent.
+    pub hurry: u16,
     #[serde(rename = "lateWake")]
     pub late_wake: u16,
     pub nap: [u16; 2],
@@ -169,6 +171,7 @@ pub(super) fn rules() -> &'static Rules {
             assert!(pair[0] < pair[1] && pair[1] < DAY_MINUTES);
         }
         assert!(h.bakers < h.boats && h.landing + h.landed < h.midday[1]);
+        assert!((50..=100).contains(&h.hurry));
         assert!(h.shift[0] < h.shift[1] && h.shift[1] < h.shift[2]);
         assert!(h.shift[2] < DAY_MINUTES);
         let a = rules.ages;
