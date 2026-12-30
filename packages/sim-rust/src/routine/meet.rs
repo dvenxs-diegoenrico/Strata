@@ -80,7 +80,8 @@ impl Plan<'_> {
                 }
                 let walk = self.ground.minutes(own.place, there.place);
                 // Not for a moment only: there is a while before and after.
-                let from = (there.from + 1).max(own.from + walk + 10).max(meet.after);
+                // (And whoever is called on has had time to settle where they are.)
+                let from = (there.from + 20).max(own.from + walk + 10).max(meet.after);
                 let until = (there.until - 1).min(own.until.saturating_sub(walk + 10));
                 // Nobody calls on someone inside a place whose door is shut.
                 let shut =
@@ -150,6 +151,7 @@ impl Plan<'_> {
 
     pub fn gather(&mut self) {
         self.ceremonies();
+        self.nursing();
         self.rounds();
         self.lendings();
         self.comforts();
@@ -201,6 +203,42 @@ impl Plan<'_> {
                     carrying: None,
                 };
                 self.meet(friend, birth.mother, meet);
+            }
+        }
+    }
+
+    /// Whoever lies ill has one of their home at the bedside for a while, when one is in.
+    fn nursing(&mut self) {
+        let len = rules().hours.visit;
+        let ill: Vec<&Who> = self
+            .town
+            .who
+            .iter()
+            .filter(|who| who.ill.is_some())
+            .collect();
+        for patient in ill {
+            let Some(illness) = patient.ill else {
+                continue;
+            };
+            let nurses: Vec<usize> = self
+                .town
+                .members(patient.home)
+                .iter()
+                .filter_map(|&id| self.town.get(id))
+                .filter(|who| who.id != patient.id && who.age >= 10 && who.able())
+                .map(|who| who.id)
+                .collect();
+            let meet = Meet {
+                doing: (Doing::Nurse, Doing::Ail),
+                because: (Because::Tends(patient.id), Because::Ill(illness)),
+                len,
+                after: self.town.frame.start,
+                carrying: None,
+            };
+            for nurse in nurses {
+                if self.meet(nurse, patient.id, meet).is_some() {
+                    break;
+                }
             }
         }
     }
@@ -560,7 +598,8 @@ impl Plan<'_> {
                     if there.place != own.place || !receives(there) || there.with.is_some() {
                         continue;
                     }
-                    let from = own.from.max(there.from) + 2;
+                    // Once both have been there a while: time to notice each other and step over.
+                    let from = own.from.max(there.from) + 25;
                     let until = own.until.min(there.until).saturating_sub(2);
                     let shut = self.kept(own.place) && !self.open_for(own.place, from, from + chat);
                     if !shut && from + chat <= until {

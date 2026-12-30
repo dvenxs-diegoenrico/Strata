@@ -125,7 +125,8 @@ Today the catch is one number per town, eaten free the same day or lost, and nev
 - fishers of the sea hands each land a real share of the day's catch;
 - what their own town does not eat they sell to named stallholders, who sell it on; unsold fish spoils in two days;
 - a stallholder can carry fish by road to a town of the same island, or ship it with a cargo, and sell it there;
-- an option `fish_trade` (second flag word, the first bit free on main when it lands: 16 and 17 are claimed by two branches, so likely 18), its own stream, events, data file, conservation tests for fish and coin,
+- an option `fish_trade` (second flag word, the first bit free on main when it lands: 16 and 17 were taken on main on 2026-12-29 by `deals` and `landlords`, and 18 and
+  19 are claimed by the food-and-shelter branch, so likely 20), its own stream, events, data file, conservation tests for fish and coin,
   and a century measured with and without it on 24 islands. It follows the companies design: "salt fish" is its second wave, and roads are where its products travel.
 
 ## The experience

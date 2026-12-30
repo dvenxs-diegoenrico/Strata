@@ -48,6 +48,37 @@ Ninguna regla cambia: una partida con todos sus días planeados tiene el mismo r
 - Las bodas se celebran en la plaza: el cura sale de la capilla.
 - Campanas, turnos y trabajo de noche por era son nuevos; están en `data/people/routines.json`.
 
+**Visto.** Puerto, año 61, día 11 del mes 1 (`--captura … --vivir si --hora H --dias 20170 --pueblo 1`, con `STRATA_DIA=1`): Knut L2670 guarda la biblioteca
+(7:32 a 12:00 y 15:27 a 18:00). Sela L2689 y Lorn L2723, en su semana de estudio, llegan a las 11:07 y a las 10:24. A las 12:00 Knut sale a comer y cierra: los dos
+se quedan dentro. Knut camina hasta el puesto de Fenna L1428 (llega a las 13:05), compra, come en el banco de la plaza y vuelve a las 15:27. Ulf L1853 llega a
+las 15:08 y espera a la puerta hasta que abre. Fenna había sacado su grano del granero a las 6:02, de manos de Knut L1166. Lo del pescado traído de otro pueblo es
+el paso 3.
+
+**Medido**
+- Planear el día de un pueblo de 301 vecinos: 0,72 ms (`strata-day`, pasos redondos). Se hace una vez por día y pueblo cercano; a las velocidades rápidas un mismo
+  día se mira veinte segundos antes de tomar otro.
+- `medir 30 5` (un dibujo, doce por segundo): 2,59 ms sin el día vivo (`STRATA_UN_RECADO=1`) y 2,65 ms con él (+2 %); la gente, 2 632 vértices sin y 2 772 con.
+  Medido con los días parados; no hay medida con una tarjeta gráfica real.
+- **Las distancias no caben bien en el día.** Al paso de siempre (0,09 unidades por segundo) y con un día de tres minutos, una casilla es hora y media de camino.
+  En Puerto, año 61: de la plaza a la casa más cercana 47 minutos de juego, a la del medio 3 h 37 min, a la más lejana 5 h 8 min; la escuela y la capilla están a
+  más de cuatro horas y media de la plaza. De cada cien minutos despiertos, 35 son de camino. Con paso doble serían 23 y la casa del medio quedaría a 1 h 49 min;
+  con paso triple, 17 y 1 h 14 min (`living::STRIDE`, hoy 1). Decide el usuario: se dejó el paso que él dio.
+  Lo que sí se acercó, porque es elección de la vista: cada tierra se labra en el campo dibujado más cercano a la casa de quien la trabaja, y el grano se reparte junto
+  al ayuntamiento cuando el edificio del granero queda a más de una casilla.
+
+**No hecho, o no comprobado**
+- El paso 3 (pescado entre pueblos): solo diseño, espera al usuario. Hoy la pesca se reparte gratis en el embarcadero, como en las reglas.
+- No hay clic sobre una persona ni panel del día: es de la otra sesión. Lo que el panel dirá ya existe (`Stop::told`, `Because::told`).
+- La gente va en línea recta entre dos sitios, rodeando solo el ayuntamiento: puede cruzar la esquina de una casa. No hay calles.
+- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. No hay barcas, tumbas, biblioteca ni puestos propios
+  dibujados todavía (la biblioteca es la imprenta si el pueblo la tiene, o la piedra escrita de la plaza).
+- A las velocidades rápidas la gente de los pueblos cercanos vive un día a la hora del cielo durante veinte segundos y luego pasa a otro: algunos cambian de sitio
+  de golpe en ese momento. No se ha mirado en movimiento, solo en capturas.
+- Incendios, riadas, epidemias y erupciones no mueven todavía a nadie de su día (sí los entierros de después). La guerra entre pueblos tampoco.
+- Las cartas antiguas (`offer_card`), la despedida y el nacimiento siguen parando el reloj a medianoche, no por la mañana.
+- La guía del juego aún dice «1 a 4» para las velocidades (es de `packages/panels`).
+- Las revisiones automáticas del planificador (cinco revisores) no llegaron a terminar por un límite de uso; lo comprobado es lo que dicen las pruebas.
+
 **Pruebas nuevas.** `tests/routine.rs` (un año planeado a diario con el mismo resumen; dos islas durante dos años y una durante 110 sin ninguna falta; cosas que
 cambian de manos sin pasar de lo que el juego contó) y en el juego: las horas del planificador son las del cielo, una caminata dura lo que dice el reloj, un pueblo
 vive su día sobre su propio suelo sin que nadie salte, nadie cruza el ayuntamiento, y a quien se sigue se le ve con su casa y con quien trata.

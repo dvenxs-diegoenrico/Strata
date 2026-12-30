@@ -1889,6 +1889,8 @@ impl Folk {
 const LIVED_FROM: usize = 18;
 const LIVED_TOWNS: usize = 2;
 const LIVED_CLOSE: usize = 40;
+/// How long one day is watched at the faster speeds before a later one is taken, in seconds.
+const GLIMPSE: f32 = 20.0;
 /// The minute people are seen at where nothing keeps the hour.
 const NOON: f32 = 600.0;
 
@@ -1969,15 +1971,18 @@ pub fn show_people(
         .collect();
     folk.lived.retain(|town, _| near.contains(town));
     let living = clock.as_deref().is_some_and(|clock| clock.living());
+    let missing = near.iter().any(|town| !folk.lived.contains_key(town));
     let stale = near.iter().any(|town| {
         let lived = folk.lived.get(town);
         lived.is_none_or(|lived| lived.plan.day != campaign.day())
     });
-    // At the faster speeds days go by many a second: a new plan at most twice in one.
+    // At the faster speeds days go by many a second and each plan would last a blink: one day
+    // is held for a while and lived at the sky's hour, then a later one is taken. A glimpse.
     let due = living
+        || missing
         || folk
             .planned
-            .is_none_or(|(at, shown)| seconds - at >= 0.5 || seconds < at || shown != per_town);
+            .is_none_or(|(at, shown)| seconds - at >= GLIMPSE || seconds < at || shown != per_town);
     if stale && due {
         let yards = crate::yard::Yards::of(world);
         let land = (campaign.terrain(), &shown.climate, &shown.houses);
