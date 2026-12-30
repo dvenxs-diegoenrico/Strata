@@ -1,6 +1,7 @@
 //! Fish with an owner (`data/world/fish_trade.json`, option `fish_trade`) in whole islands: coin only
-//! changes hands, the books of the fish add up every day, a save plays back, and without the rule
-//! nothing changes. What a boat, a stall and a meal do is tested in `campaign/fish_trade`.
+//! changes hands, the books of the fish add up every day, a save plays back, off it leaves no
+//! trace and without the land ladders it does nothing. What a boat, a stall and a meal do is
+//! tested in `campaign/fish_trade`.
 use strata_sim::campaign::{Buyer, CampaignOptions, Difficulty, EventKind, FishPlace, FishStep};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
@@ -57,6 +58,9 @@ fn coin_only_changes_hands() {
 /// before. Returns the sales to homes at the landing and at the stalls, and those to the stalls.
 fn check_day(world: &World, kept: &mut [u32]) -> [usize; 3] {
     let campaign = world.campaign().unwrap();
+    // Homes move to another town, and people to another home, at the end of a month's last day,
+    // after the fish was sold: where they live is only asked on the other days.
+    let settled = !campaign.day().is_multiple_of(MONTH);
     let mut sales = [0; 3];
     for (town, kept) in kept.iter_mut().enumerate() {
         let book = campaign.fish_day(town);
@@ -75,20 +79,22 @@ fn check_day(world: &World, kept: &mut [u32]) -> [usize; 3] {
         let landed: u32 = campaign.fish_landings(town).iter().map(|boat| boat.1).sum();
         assert!(landed == book.caught || landed == 0);
         for &(boat, _) in campaign.fish_landings(town) {
-            assert_eq!(world.person(boat).town, town);
+            assert!(!settled || world.person(boat).town == town);
         }
         let price = campaign.fish_price(town);
         let wholesale = (price * 70 / 100).max(1);
         let (mut coins, mut bought) = (0, 0);
         for deal in campaign.fish_deals(town) {
             let home = |id: usize| campaign.life(id).unwrap().household;
-            assert_eq!(campaign.household(home(deal.seller)).unwrap().town, town);
+            let town_of = |home: usize| campaign.household(home).unwrap().town;
+            assert!(!settled || town_of(deal.seller_home) == town);
+            assert!(!settled || home(deal.seller) == deal.seller_home);
             assert!(deal.tenths > 0 && deal.coins > 0);
             coins += deal.coins;
             match (deal.buyer, deal.place) {
                 (Buyer::Home(buyer), place) => {
-                    assert_ne!(buyer, home(deal.seller));
-                    assert_eq!(campaign.household(buyer).unwrap().town, town);
+                    assert_ne!(buyer, deal.seller_home);
+                    assert!(!settled || town_of(buyer) == town);
                     assert_eq!(deal.coins, (u64::from(deal.tenths) * price).div_ceil(10));
                     bought += deal.tenths;
                     let stall = place != FishPlace::Landing;
@@ -96,7 +102,7 @@ fn check_day(world: &World, kept: &mut [u32]) -> [usize; 3] {
                     sales[usize::from(stall)] += 1;
                 }
                 (Buyer::Stall(keeper), place) => {
-                    assert_ne!(home(keeper), home(deal.seller));
+                    assert!(!settled || home(keeper) != deal.seller_home);
                     assert_eq!(place, FishPlace::Landing);
                     assert_eq!(deal.tenths % 10, 0);
                     assert_eq!(deal.coins, u64::from(deal.tenths / 10) * wholesale);
@@ -150,7 +156,9 @@ fn the_books_of_the_fish_add_up_every_day_in_every_town() {
         sales > 1_000 && boats > 1_000,
         "{sales} sales, {boats} boats"
     );
-    assert!(totals.own > 0 && totals.given > totals.shared && totals.spoiled > 0);
+    // Some of what was given is the shared catch of a day without boats, and some yesterday's.
+    assert!(totals.own > 0 && totals.shared > 0 && totals.spoiled > 0);
+    assert!(totals.given > totals.shared);
 }
 
 /// An island lived until its towns keep stalls: the traders buy at the landing and sell on the
@@ -158,6 +166,7 @@ fn the_books_of_the_fish_add_up_every_day_in_every_town() {
 #[test]
 fn a_town_that_learns_to_weigh_sells_its_fish_at_the_stalls() {
     let mut world = game(2, 0, ON);
+    let coins = world.campaign().unwrap().total_coins();
     let mut kept = vec![0; world.town_count()];
     let mut sales = [0; 3];
     let stalls = |world: &World| world.campaign().unwrap().fish_totals().opened;
@@ -173,37 +182,94 @@ fn a_town_that_learns_to_weigh_sells_its_fish_at_the_stalls() {
     }
     assert!(sales[1] >= 2_000 && sales[2] > 0, "{sales:?}");
     let campaign = world.campaign().unwrap();
+    // With the stalls buying and selling too, no coin was made or lost.
+    assert_eq!(campaign.total_coins(), coins);
     let totals = campaign.fish_totals();
     assert!(totals.at_stalls > 0 && totals.at_stalls <= totals.wholesale);
     assert!(totals.to_stalls > 0);
-    // Each change of step was told once, of its town and of nobody.
+    // Each change of step was told once, of its town and of nobody. A town's first is an
+    // opening, and then they take turns. The cause of an opening is news of that town's
+    // knowledge; a town that went back to the shore has such a cause when it lost the technique
+    // and none when it lost its last trader of the rank. The rule takes the town's latest news:
+    // which technique that news tells of is not asserted here.
     let told: Vec<_> = campaign
         .events()
         .filter(|event| event.kind == EventKind::Fish)
         .collect();
     assert_eq!(told.len() as u32, totals.opened + totals.closed);
-    assert!(told
-        .iter()
-        .all(|event| event.town.is_some() && event.actors.is_empty() && event.cause.is_none()));
+    let mut steps = vec![0_u32; world.town_count()];
+    let mut opened = 0;
+    for event in &told {
+        assert!(event.actors.is_empty());
+        let town = event.town.expect("a step is a town's");
+        let opening = steps[town].is_multiple_of(2);
+        steps[town] += 1;
+        opened += u32::from(opening);
+        let cause = event.cause.map(|cause| campaign.event(cause).unwrap());
+        assert!(cause.is_some() || !opening, "an opening has its cause");
+        if let Some(cause) = cause {
+            assert_eq!((cause.kind, cause.town), (EventKind::Discovery, event.town));
+            assert!(cause.id < event.id);
+        }
+    }
+    assert_eq!(opened, totals.opened);
+    assert!(opened > 0);
     let towns = 0..world.town_count();
     let at_stalls = towns.filter(|&town| campaign.fish_step(town) == FishStep::Stalls);
     assert_eq!(at_stalls.count() as u32, totals.opened - totals.closed);
 }
 
-/// Without boats or before the first sale an island with the rule lives as one without it; and a
-/// game with the rule off is the game.
+/// With the rule off nothing of it is kept or told, and with it on the island is another one.
+/// That an off game is byte for byte the game is held by the frozen saves
+/// (`tests/save_fixtures.rs`).
 #[test]
-fn without_the_rule_nothing_changes() {
-    let off = CampaignOptions {
-        fish_trade: false,
-        ..ON
-    };
-    assert_eq!(off, CampaignOptions::GAME);
-    let (plain, with) = (game(9, 2 * DAYS, off), game(9, 2 * DAYS, ON));
+fn off_it_leaves_no_trace_and_on_it_changes_the_island() {
+    const { assert!(!CampaignOptions::GAME.fish_trade) };
+    let plain = game(9, 2 * DAYS, CampaignOptions::GAME);
+    let with = game(9, 2 * DAYS, ON);
     let campaign = plain.campaign().unwrap();
     assert_eq!(campaign.fish_totals(), Default::default());
     assert!(campaign.events().all(|event| event.kind != EventKind::Fish));
     assert_ne!(replay::state_digest(&plain), replay::state_digest(&with));
+}
+
+/// The boats are of the fisher ladder, one of the land ladders: an island without them has
+/// nobody to own the catch, so the rule is not on there and the island lives as one that never
+/// asked for it, even after its towns learn what the stalls need.
+#[test]
+fn without_the_land_ladders_the_rule_does_nothing() {
+    // No land ladders, so no office ladders, which need them, nor the lore both give.
+    const BARE: CampaignOptions = CampaignOptions {
+        land: false,
+        offices: false,
+        lore: false,
+        ..CampaignOptions::GAME
+    };
+    const ASKED: CampaignOptions = CampaignOptions {
+        fish_trade: true,
+        ..BARE
+    };
+    const YEARS: u32 = 40;
+    let lived =
+        [BARE, ASKED].map(|options| std::thread::spawn(move || game(9, YEARS * DAYS, options)));
+    let [bare, asked] = lived.map(|island| island.join().unwrap());
+    let campaign = asked.campaign().unwrap();
+    assert!(!campaign.fish_trade_enabled());
+    let weighs = |town: usize| campaign.techniques(town).contains(&"trade.weights");
+    assert!(
+        (0..asked.town_count()).any(weighs),
+        "no town came to weigh: the stalls were never possible"
+    );
+    assert_eq!(campaign.fish_totals(), Default::default());
+    assert!(campaign.events().all(|event| event.kind != EventKind::Fish));
+    for town in 0..asked.town_count() {
+        assert_eq!(campaign.fish_step(town), FishStep::Shore);
+        assert_eq!(campaign.fish_day(town), Default::default());
+        assert!(campaign.fish_deals(town).is_empty() && campaign.fish_landings(town).is_empty());
+    }
+    assert_eq!(replay::state_digest(&asked), replay::state_digest(&bare));
+    // Its save does not say the rule is on, so it loads as the game it is.
+    assert_eq!(replay::encode(&asked), replay::encode(&bare));
 }
 
 #[test]

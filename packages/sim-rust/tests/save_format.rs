@@ -185,6 +185,45 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     assert!(replay::restore(&with_word(&bytes, VERSION, 3)).is_err());
 }
 
+/// Fish with an owner (bit 23 of the second flag word) needs the land ladders (bit 4 of the
+/// first): its boats are their fishers. A save that says it has the one without the others is no
+/// game this program writes.
+#[test]
+fn fish_with_an_owner_without_the_land_ladders_is_refused() {
+    const SECOND: usize = 56;
+    const LAND: u32 = 1 << 4;
+    const FISH: u32 = 1 << 23;
+    let bare = CampaignOptions {
+        land: false,
+        offices: false,
+        lore: false,
+        ..CampaignOptions::GAME
+    };
+    let bytes = replay::encode(&game(6, 30, bare));
+    assert!(replay::restore(&bytes).is_ok());
+    assert_eq!(word(&bytes, EXTRA) >> 31, 1, "a second word follows");
+    assert_eq!(word(&bytes, EXTRA) & LAND, 0);
+    assert_eq!(word(&bytes, SECOND) & FISH, 0);
+    let forged = with_word(&bytes, SECOND, word(&bytes, SECOND) | FISH);
+    assert_eq!(
+        replay::restore(&forged).err(),
+        Some("Archivo de partida inválido.")
+    );
+    // Asking for the rule in such a game does not write the flag: its save is the one above.
+    let asked = CampaignOptions {
+        fish_trade: true,
+        ..bare
+    };
+    assert_eq!(replay::encode(&game(6, 30, asked)), bytes);
+    // With the land ladders the same flag is a game that loads, with the rule on.
+    let whole = replay::encode(&game(6, 30, CampaignOptions::GAME));
+    assert_eq!(word(&whole, EXTRA) & LAND, LAND);
+    assert_eq!(word(&whole, SECOND) & FISH, 0);
+    let forged = with_word(&whole, SECOND, word(&whole, SECOND) | FISH);
+    let loaded = replay::restore(&forged).expect("fish with an owner and the land ladders");
+    assert!(loaded.campaign().unwrap().fish_trade_enabled());
+}
+
 #[test]
 fn older_saves_still_load_but_cannot_be_checked() {
     // A layout of its time cannot say that a game has drive, hands or goods, which move people from

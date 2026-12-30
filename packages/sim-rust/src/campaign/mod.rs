@@ -1816,7 +1816,20 @@ impl Campaign {
                 }
                 // Fish with an owner: the home's own, given away at the landing, or bought.
                 let owned = self.fish.on && {
-                    let served = self.fish.serve(&mut self.homes, index, need, price);
+                    // Never dearer than the bread this meal would be: in a dearth the pósito
+                    // sells at the just price to whoever cannot pay the market's.
+                    let reserve = if self.posito_on {
+                        self.posito[home.town].min(market.grain)
+                    } else {
+                        0
+                    };
+                    let buys = market.grain - reserve >= need && home.coins >= price;
+                    let dear = if reserve >= need && price > just && !buys {
+                        just
+                    } else {
+                        price
+                    };
+                    let served = self.fish.serve(&mut self.homes, index, need, (price, dear));
                     home = &mut self.homes[index];
                     served
                 };

@@ -160,6 +160,8 @@ pub enum FishPlace {
 pub struct FishDeal {
     /// A person: the boat (the first of its home, when a home has several) or the stallholder.
     pub seller: usize,
+    /// The home that was paid, as it stood that morning: homes can move before the day is over.
+    pub seller_home: usize,
     pub buyer: Buyer,
     pub tenths: u32,
     pub coins: u64,
@@ -204,6 +206,10 @@ pub(super) struct FishTrade {
     stalls: [Vec<Stall>; MAX_TOWNS],
     /// The smallest meal the landing could not serve today: nothing as large is looked for again.
     short: [u32; MAX_TOWNS],
+    /// The home that is eating now and what it has bought so far today of each seller and
+    /// place, in tenths and coins: fish is paid by the tenth, rounded up over the day's lot.
+    tab_of: Option<usize>,
+    tab: Vec<(usize, FishPlace, u32, u64)>,
     /// For the onlooker, never read by a rule: today's sales and what each boat landed.
     deals: [Vec<FishDeal>; MAX_TOWNS],
     landings: [Vec<(usize, u32)>; MAX_TOWNS],
@@ -249,6 +255,44 @@ impl Campaign {
 
     pub fn fish_totals(&self) -> FishTotals {
         self.fish.totals
+    }
+
+    /// All the layer holds from one day to the next, as numbers, for the digest of a save: each
+    /// town's step and the fish kept for tomorrow, what each stall sold, and the totals.
+    /// Nothing without the layer.
+    pub(crate) fn fish_told(&self) -> Vec<u32> {
+        if !self.fish.on {
+            return Vec::new();
+        }
+        let fish = &self.fish;
+        let mut out = Vec::new();
+        for town in 0..self.town_count {
+            out.extend([fish.step[town] as u32, fish.free[town]]);
+        }
+        for (&keeper, &sold) in &fish.sold {
+            out.extend([keeper as u32, sold]);
+        }
+        let FishTotals {
+            caught,
+            own,
+            bought,
+            given,
+            spoiled,
+            shared,
+            at_stalls,
+            wholesale,
+            to_boats,
+            to_stalls,
+            opened,
+            closed,
+        } = fish.totals;
+        for total in [
+            caught, own, bought, given, spoiled, shared, at_stalls, wholesale, to_boats, to_stalls,
+        ] {
+            out.extend([total as u32, (total >> 32) as u32]);
+        }
+        out.extend([opened, closed]);
+        out
     }
 
     /// Today's sales of fish in `town`, one per seller, buyer and place. No rule reads them.

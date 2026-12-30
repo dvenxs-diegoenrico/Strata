@@ -1101,6 +1101,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || deals && !(holdings && choices)
         || landlords && !holdings
         || bosses && !(goods && holdings)
+        || fish_trade && !land
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1291,6 +1292,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         }
         campaign.write_minds(&mut hasher);
         for told in campaign.what_is_remembered() {
+            hasher.u32(told);
+        }
+        for told in campaign.fish_told() {
             hasher.u32(told);
         }
     } else {

@@ -630,7 +630,8 @@ impl World {
             campaign.era_steps_on = options.era_steps && options.discoveries;
             campaign.ties.on = options.ties;
             campaign.remembrance.on = options.remembrance;
-            campaign.fish.on = options.fish_trade;
+            // The boats are of the fisher ladder: without the land ladders there are none.
+            campaign.fish.on = options.fish_trade && options.land;
             campaign.lore_on =
                 options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;

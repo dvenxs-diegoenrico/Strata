@@ -906,7 +906,8 @@ fn write_save_fixtures() {
     }
     let world = (1..=30).find_map(bosses).expect("a boss who is asked");
     worlds.push(("game_bosses", replay::encode(&world)));
-    // Fish with an owner, saved in year 46: every town sells its fish at the stalls by then.
+    // Fish with an owner, saved in year 46: four towns sell their fish at the stalls by then and one
+    // is back at the shore.
     if !frozen("game_fish_trade") {
         let world = (1..=30).find_map(fish_trade);
         let world = world.expect("an island that sells its fish at the stalls");

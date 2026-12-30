@@ -47,6 +47,8 @@ impl Campaign {
                 }
             }
         }
+        self.fish.tab_of = None;
+        self.fish.tab.clear();
         for town in 0..self.town_count {
             let price = self.fish_price_now(town);
             let fish = &mut self.fish;
@@ -60,8 +62,11 @@ impl Campaign {
             fish.deals[town].clear();
             fish.landings[town].clear();
             fish.short[town] = u32::MAX;
-            self.fish_step_today(world, town, traders[town], !keepers[town].is_empty());
-            if boats[town].is_empty() || catch[town] == 0 {
+            // A town takes up the stalls on a day its boats land fish for them to buy.
+            let lands = !boats[town].is_empty() && catch[town] > 0;
+            let working = lands && !keepers[town].is_empty();
+            self.fish_step_today(world, town, traders[town], working);
+            if !lands {
                 continue;
             }
             self.land_catch(town, &boats[town], std::mem::take(&mut catch[town]));
@@ -71,17 +76,18 @@ impl Campaign {
         }
     }
 
-    /// The step of a town today. It opens the day a trader of the rank works while the town holds
-    /// the techniques, and lasts while it holds them and has such a trader, at work or not: a
+    /// The step of a town today. It opens the day a trader of the rank works and its boats land
+    /// fish (`working`) while the town holds the techniques, and lasts while it holds them and has such a trader, at work or not: a
     /// week of rest sends the fish back to the landing, not the town back a step.
     fn fish_step_today(&mut self, world: &mut World, town: usize, traders: u32, working: bool) {
         let rule = rules();
         let before = self.fish.step[town];
-        let knows = traders > 0 && {
+        let held = {
             let held = self.techniques(town);
             let has = |id: &String| held.contains(&id.as_str());
             rule.stall_techniques.iter().all(has)
         };
+        let knows = traders > 0 && held;
         let now = match before {
             FishStep::Shore if knows && working => FishStep::Stalls,
             FishStep::Stalls if knows => FishStep::Stalls,
@@ -99,7 +105,14 @@ impl Campaign {
             &rule.closes
         };
         let text = text.replace("{town}", TOWN_NAMES[town]);
-        self.event_add(EventKind::Fish, Some(town), &[], None, text.clone());
+        // What the town came to know, or lost: the last news of its knowledge. A town that goes
+        // back to the shore still knowing how has lost its last trader of the rank: no one news
+        // tells of that.
+        let news = |e: &&Event| e.kind == EventKind::Discovery && e.town == Some(town);
+        let cause = (now == FishStep::Stalls || !held)
+            .then(|| self.events.iter().rev().find(news).map(|e| e.id))
+            .flatten();
+        self.event_add(EventKind::Fish, Some(town), &[], cause, text.clone());
         world.log(text);
     }
 
@@ -142,6 +155,11 @@ impl Campaign {
         if keepers.is_empty() {
             return;
         }
+        // What each stallholder's home keeps back: its bread of today.
+        let keep: Vec<u64> = keepers
+            .iter()
+            .map(|&(_, _, keeper)| self.bread_cost(self.lives[keeper].household))
+            .collect();
         let fish = &mut self.fish;
         let mut stalls: Vec<Stall> = keepers
             .iter()
@@ -169,7 +187,7 @@ impl Campaign {
                 let takes = |&at: &usize| {
                     room[at] > 0
                         && stalls[at].home != table.home
-                        && self.homes[stalls[at].home].coins >= wholesale
+                        && self.homes[stalls[at].home].coins >= wholesale + keep[at]
                 };
                 let Some(at) = (0..count).map(|k| (turn + k) % count).find(takes) else {
                     break;
@@ -191,6 +209,7 @@ impl Campaign {
                 fish.totals.to_boats += coins;
                 fish.deals[town].push(FishDeal {
                     seller: table.seller,
+                    seller_home: table.home,
                     buyer: Buyer::Stall(stall.keeper),
                     tenths: lots * rule.lot,
                     coins,
@@ -234,14 +253,15 @@ impl Campaign {
 
 impl FishTrade {
     /// A meal of `need` tenths for a member of `home`, when there is fish for it: the home's own
-    /// catch or stall, yesterday's given away to who cannot pay `bread`, or bought. `false` leaves
-    /// everything as it was.
+    /// catch or stall, yesterday's given away to who cannot pay `bread`, or bought, never for
+    /// more than `dear`, what this meal would cost them as bread. `false` leaves everything as
+    /// it was.
     pub(in super::super) fn serve(
         &mut self,
         homes: &mut [Household],
         home: usize,
         need: u32,
-        bread: u64,
+        (bread, dear): (u64, u64),
     ) -> bool {
         let town = homes[home].town;
         let (tables, stalls) = (&mut self.tables[town], &mut self.stalls[town]);
@@ -293,15 +313,16 @@ impl FishTrade {
             (None, Some(at)) => (tables[at].seller, tables[at].home, FishPlace::Landing),
             (None, None) => return false,
         };
-        // A home eats in one go, so its deals of today are the last of the list.
-        let deals = &mut self.deals[town];
-        let theirs = |deal: &&FishDeal| deal.buyer == Buyer::Home(home);
-        let same = |deal: &FishDeal| deal.seller == seller && deal.place == place;
-        let known = deals.iter().rev().take_while(theirs).position(same);
-        let known = known.map(|back| deals.len() - 1 - back);
-        let (had, paid) = known.map_or((0, 0), |at| (deals[at].tenths, deals[at].coins));
+        // What this home already took of this seller today: the rule's own tab.
+        if self.tab_of != Some(home) {
+            self.tab_of = Some(home);
+            self.tab.clear();
+        }
+        let same = |line: &(usize, FishPlace, u32, u64)| line.0 == seller && line.1 == place;
+        let line = self.tab.iter().position(same);
+        let (had, paid) = line.map_or((0, 0), |at| (self.tab[at].2, self.tab[at].3));
         let due = cost(had + need, self.price[town]) - paid;
-        if homes[home].coins < due {
+        if due > dear || homes[home].coins < due {
             return false;
         }
         transfer(homes, home, seller_home, due);
@@ -320,13 +341,26 @@ impl FishTrade {
         }
         book.bought += need;
         book.coins += due;
-        match known {
+        match line {
+            Some(at) => {
+                self.tab[at].2 += need;
+                self.tab[at].3 += due;
+            }
+            None => self.tab.push((seller, place, need, due)),
+        }
+        // For the onlooker only: a home eats in one go, so its sales are the last of the list.
+        let deals = &mut self.deals[town];
+        let theirs = |deal: &&FishDeal| deal.buyer == Buyer::Home(home);
+        let same = |deal: &FishDeal| deal.seller == seller && deal.place == place;
+        let known = deals.iter().rev().take_while(theirs).position(same);
+        match known.map(|back| deals.len() - 1 - back) {
             Some(at) => {
                 deals[at].tenths += need;
                 deals[at].coins += due;
             }
             None => deals.push(FishDeal {
                 seller,
+                seller_home,
                 buyer: Buyer::Home(home),
                 tenths: need,
                 coins: due,
