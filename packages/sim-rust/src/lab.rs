@@ -183,13 +183,13 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "land",
         land,
-        "Oficios de la tierra (labranza, pastoreo, pesca, bosque, minería) según el terreno; fuera de «all» hasta calibrarla",
+        "Oficios de la tierra (labranza, pastoreo, pesca, bosque, minería) según el terreno",
         ["careers"]
     ),
     layer!(
         "offices",
         offices,
-        "Oficios del Estado y de la Fuerza (guardia, recaudación, milicia...) con plazas por pueblo; fuera de «all» hasta calibrarla",
+        "Oficios del Estado y de la Fuerza (guardia, recaudación, milicia...) con plazas por pueblo",
         ["land"]
     ),
     layer!(
@@ -397,6 +397,18 @@ pub const LAYERS: &[Layer] = &[
         ["hands", "building", "ecology"]
     ),
     layer!(
+        "deals",
+        deals,
+        "Tratos: a quien sigues se le pregunta por las ofertas y los alquileres que se deben",
+        ["holdings", "choices"]
+    ),
+    layer!(
+        "landlords",
+        landlords,
+        "Deudas viejas: cada dueño acaba a su manera con un alquiler que se debe desde hace mucho",
+        ["holdings"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -419,6 +431,18 @@ pub const LAYERS: &[Layer] = &[
         childhood_surprises,
         "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
         ["childhood"]
+    ),
+    layer!(
+        "remembrance",
+        remembrance,
+        "Días de recuerdo: cada pueblo guarda el día de sus peores calamidades mientras quede quien las recuerde",
+        []
+    ),
+    layer!(
+        "lore",
+        lore,
+        "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
+        ["discoveries", "land"]
     ),
 ];
 
@@ -486,7 +510,11 @@ impl CampaignOptions {
         drive: false,
         era_steps: false,
         holdings: false,
+        deals: false,
+        landlords: false,
+        remembrance: false,
         ties: false,
+        lore: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -544,8 +572,14 @@ impl CampaignOptions {
         childhood: true,
         childhood_surprises: true,
         holdings: true,
+        deals: true,
+        landlords: true,
+        remembrance: true,
         posts: true,
         ties: true,
+        land: true,
+        offices: true,
+        lore: true,
         codes: true,
         ..Self::NONE
     };

@@ -5,6 +5,7 @@ use super::{line, Act, Stage, PANEL};
 use crate::game::Game;
 use crate::hud::UiFont;
 use crate::panels::Base;
+use crate::theme::{EDGE, GOLD, TEXT, VEIL};
 
 #[derive(Component)]
 pub struct CaptionRoot;
@@ -28,10 +29,6 @@ pub(super) fn caption(
     roots: Query<Entity, With<CaptionRoot>>,
     mut drawn: Local<Option<Written>>,
 ) {
-    const TEXT: Color = Color::srgb_u8(244, 235, 207);
-    const GOLD: Color = Color::srgb_u8(240, 190, 103);
-    const EDGE: Color = Color::srgb_u8(55, 72, 63);
-    const PAPER: Color = Color::srgba_u8(24, 36, 35, 225);
     let want = stage
         .on
         // The start menu has words of its own.
@@ -87,7 +84,7 @@ pub(super) fn caption(
             border: UiRect::left(px(3)),
             ..default()
         },
-        BackgroundColor(PAPER),
+        BackgroundColor(VEIL),
         BorderColor::all(GOLD),
         ChildOf(root),
         children![words(text, 18.0, TEXT)],
@@ -99,7 +96,7 @@ pub(super) fn caption(
         ..default()
     };
     let button = |title: &str, chosen: bool| {
-        let base = if chosen { EDGE } else { PAPER };
+        let base = if chosen { EDGE } else { VEIL };
         (
             Base(base),
             Node {

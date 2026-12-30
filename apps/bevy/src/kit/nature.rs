@@ -24,6 +24,11 @@ pub const MODELS: &[Model] = &[
         build: oak,
     },
     Model {
+        id: "nature_oak_bare",
+        nombre: "Roble en invierno",
+        build: bare_oak,
+    },
+    Model {
         id: "nature_palm",
         nombre: "Palmera",
         build: palm,
@@ -47,6 +52,11 @@ pub const MODELS: &[Model] = &[
         id: "nature_bush",
         nombre: "Arbusto",
         build: bush,
+    },
+    Model {
+        id: "nature_bush_bare",
+        nombre: "Arbusto en invierno",
+        build: bare_bush,
     },
     Model {
         id: "nature_scrub",
@@ -166,15 +176,19 @@ fn snow_pine(b: &mut Builder) {
     conifer(b, true);
 }
 
-/// A broadleaf tree: a stout trunk with two limbs and a canopy of four rounded crowns.
-fn oak(b: &mut Builder) {
-    let (bark, mid, light, dark) = (
-        b.color("wood_dark"),
-        b.color("leaf_mid"),
-        b.color("leaf_light"),
-        b.color("leaf_dark"),
-    );
-    // A thick trunk that leans a little, on roots that grip the ground, and three limbs.
+/// What a plant is in a winter: one that drops its leaves shows its branches, on the island, on
+/// the stage and on the table of the lab alike.
+pub fn wintered(id: &'static str) -> &'static str {
+    match id {
+        "nature_oak" => "nature_oak_bare",
+        "nature_bush" => "nature_bush_bare",
+        _ => id,
+    }
+}
+
+/// The trunk and the roots of the oak, the same all year.
+fn oak_foot(b: &mut Builder, bark: Color) {
+    // A thick trunk that leans a little, on roots that grip the ground.
     tube(
         b,
         &[
@@ -198,6 +212,69 @@ fn oak(b: &mut Builder) {
             bark,
         );
     }
+}
+
+/// The oak in winter: limbs that fork twice into a crown as wide and as tall as the one it had,
+/// a few leaves it never dropped and last year's nest.
+fn bare_oak(b: &mut Builder) {
+    let (bark, twig, dead, nest) = (
+        b.color("wood_dark"),
+        b.color("wood_mid"),
+        b.color("cloth_ochre_dark"),
+        b.color("thatch_dark"),
+    );
+    oak_foot(b, bark);
+    // Limbs go round the trunk by the golden angle, the low ones wide and the high ones steep.
+    const LIMBS: usize = 7;
+    for n in 0..LIMBS {
+        let up = n as f32 / (LIMBS - 1) as f32;
+        let a = 0.5 + n as f32 * 2.4;
+        let foot = [0.003, 0.076 + 0.036 * up, 0.0];
+        let (out, high) = (0.088 - 0.066 * up, 0.128 + 0.066 * up);
+        let fork = [
+            foot[0] + out * 0.52 * a.cos(),
+            foot[1] + (high - foot[1]) * 0.62,
+            out * 0.52 * a.sin(),
+        ];
+        tube(b, &[(foot, 0.0095), (fork, 0.0062)], 5, bark);
+        for (k, side) in [-0.62_f32, 0.05, 0.68].into_iter().enumerate() {
+            let turn = a + side;
+            let far = out * (1.0 - 0.12 * side.abs()) + 0.012;
+            let tip = [
+                far * turn.cos(),
+                high + [0.012, 0.03, 0.004][k],
+                far * turn.sin(),
+            ];
+            tube(b, &[(fork, 0.0052), (tip, 0.0026)], 4, bark);
+            // Twigs reach up and out from the end of each branch.
+            for bend in [-0.5_f32, 0.45] {
+                let end = [
+                    tip[0] + 0.03 * (turn + bend).cos(),
+                    tip[1] + 0.014 - 0.008 * bend,
+                    tip[2] + 0.03 * (turn + bend).sin(),
+                ];
+                b.beam(tip, end, 0.0034, twig);
+            }
+            if (n + k) % 4 == 1 {
+                let tones = greens(b, dead);
+                leafy(b, tip, [0.011, 0.008, 0.011], turn, tones);
+            }
+        }
+    }
+    let hold = [0.026, 0.142, 0.018];
+    ball(b, hold, [0.014, 0.008, 0.014], 0.3, [nest; 3]);
+}
+
+/// A broadleaf tree: a stout trunk with two limbs and a canopy of four rounded crowns.
+fn oak(b: &mut Builder) {
+    let (bark, mid, light, dark) = (
+        b.color("wood_dark"),
+        b.color("leaf_mid"),
+        b.color("leaf_light"),
+        b.color("leaf_dark"),
+    );
+    oak_foot(b, bark);
+    // Three limbs hold the crown.
     for (x, y, z) in [
         (-0.062, 0.128, 0.026),
         (0.066, 0.138, -0.018),
@@ -591,6 +668,29 @@ fn bush(b: &mut Builder) {
         (-0.05, 0.036, 0.034),
     ] {
         ball(b, [x, y, z], [0.0042, 0.0042, 0.0042], 0.0, [berry; 3]);
+    }
+}
+
+/// The bush in winter: a fan of twigs that still holds its berries.
+fn bare_bush(b: &mut Builder) {
+    let (twig, tip, berry) = (b.color("wood_dark"), b.color("wood_mid"), b.color("berry"));
+    for n in 0..11 {
+        let a = n as f32 * 2.4;
+        let out = 0.022 + 0.042 * ((n * 5 % 11) as f32 / 10.0);
+        let high = 0.07 - out * 0.5;
+        let half = [out * 0.45 * a.cos(), high * 0.6, out * 0.45 * a.sin()];
+        b.beam([0.2 * half[0], 0.0, 0.2 * half[2]], half, 0.0052, twig);
+        for side in [-0.5_f32, 0.4] {
+            let end = [
+                out * (a + side).cos(),
+                high + 0.008 * side,
+                out * (a + side).sin(),
+            ];
+            b.beam(half, end, 0.0034, tip);
+            if n % 2 == 0 && side > 0.0 {
+                ball(b, end, [0.0044, 0.0044, 0.0044], 0.0, [berry; 3]);
+            }
+        }
     }
 }
 

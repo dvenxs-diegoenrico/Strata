@@ -15,11 +15,10 @@
 //! of its trade is to be filled: a capture's `--panel` also takes `anio`, `momento` and one kind of
 //! moment, such as `ascenso`, `acusacion`, `gravamen`, `vecino`, `marcharse`, `alzamiento` or `visita`; `gente`
 //! shows whom that life knows, and `gente:charla` after a word with one of them.
-//! `--decisiones`, which used to turn that on, is still accepted and does nothing.
+//! `--decisiones` and `--carreras` (the trades of the land and the posts of a town), which used to turn on
+//! what every game now has, are still accepted and do nothing.
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
-//! `--carreras` starts games where people also follow the ladders of the land and of the posts of a
-//! town: shepherds, miners, judges, soldiers... (off by default).
 //! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
 //! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
@@ -188,9 +187,11 @@ fn main() -> AppExit {
         args.retain(|arg| arg != flag);
         args.len() < before
     };
-    // Every new game asks the followed life: old commands that ask for it still work.
+    // Every new game asks the followed life and has every trade: old commands that ask for them still
+    // work.
     given("--decisiones");
-    let (mind, careers) = (given("--mente"), given("--carreras"));
+    given("--carreras");
+    let mind = given("--mente");
     let capture = match capture_from_args(args) {
         Ok(Some(capture)) if capture.mind.is_some() && !mind => {
             eprintln!("Strata: --panel mente va con --mente");
@@ -219,7 +220,6 @@ fn main() -> AppExit {
         StrataPlugin {
             title: capture.is_none(),
             mind,
-            careers,
             ..default()
         },
         LookPlugin,
@@ -556,7 +556,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--mente] [--carreras] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
                 )
             }
         }
@@ -737,13 +737,16 @@ fn capture_frame(
                 Some(seats::Act::Life(seats::life::Scene::Sickbed))
             );
             let sick = abed.then(|| seats::life::abed(sim.world())).flatten();
+            let owing = (stage.only == Some(seats::Act::Life(seats::life::Scene::Accounts)))
+                .then(|| seats::life::with_accounts(sim.world()))
+                .flatten();
             let working = capture
                 .calling
                 .and_then(|track| seats::life::of_calling(sim.world(), track));
             if capture.calling.is_some() && working.is_none() {
                 eprintln!("nadie sigue ese oficio todavía: prueba con más --dias");
             }
-            if let Some(person) = sick.or(working).or_else(|| whose.of(sim.world())) {
+            if let Some(person) = sick.or(working).or(owing).or_else(|| whose.of(sim.world())) {
                 // A capture only shows the panel; a person who can't be followed shows it empty.
                 let _ = Command::Follow(person).run(sim.world_mut());
             }

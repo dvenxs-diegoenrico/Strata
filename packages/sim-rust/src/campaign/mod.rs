@@ -66,6 +66,7 @@ mod provision;
 mod psyche;
 mod rebellion;
 mod relocation;
+mod remembrance;
 mod rules;
 mod rumors;
 mod scene;
@@ -107,6 +108,7 @@ pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
 pub use husbandry::HusbandryTotals;
 pub use provision::{Policy, ProvisionTotals, TownDebt};
+pub use remembrance::{Calamity, DayPart, Held, Keeping, KeptDay, Remembering, RemembranceTotals};
 pub use ties::{Acquaintance, Act};
 pub use wounds::WoundTotals;
 pub use years::{LeaningOption, YearPage, NO_DAYS};
@@ -130,7 +132,9 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
-pub use holdings::{rent_limits, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing};
+pub use holdings::{
+    rent_limits, Ending, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing,
+};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -541,8 +545,10 @@ pub enum EventKind {
     /// A field or a house gets an owner, changes hands or is lost (`holdings.rs`).
     Holding,
     /// Something two people did that mattered to one of them (`ties.rs`). The place of each kind is
-    /// in the digest of a save: the next one goes after this.
+    /// in the digest of a save: the next one goes at the end.
     Talk,
+    /// A town keeps a day of its past (`remembrance.rs`).
+    Remembrance,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -767,10 +773,14 @@ pub struct Campaign {
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
     era_steps_on: bool,
+    /// Lore (`discoveries/lore.rs`): every trade teaches its town.
+    lore_on: bool,
     /// Who owns each field and house (`holdings.rs`).
     holdings: holdings::Holdings,
     /// Ties (`ties.rs`): whom people visit, and what the followed life does with whom it knows.
     ties: ties::Ties,
+    /// The days towns keep (`remembrance.rs`) and who holds them.
+    remembrance: remembrance::Remembrance,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -1004,8 +1014,10 @@ impl Campaign {
             necessity_on: false,
             drive_on: false,
             era_steps_on: false,
+            lore_on: false,
             holdings: holdings::Holdings::default(),
             ties: ties::Ties::default(),
+            remembrance: remembrance::Remembrance::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             surprise_level: 0,
@@ -1431,6 +1443,7 @@ impl Campaign {
             self.guardians(world, None);
             self.monthly_goods(world);
             self.monthly_careers(world);
+            self.close_spells(world);
             self.close_month(world);
             self.record_economy(world);
             for market in &mut self.markets {
@@ -1444,9 +1457,11 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.keep_days(world);
         self.watch_cradle(world);
         self.turn_year(world);
         self.daily_visits(world);
+        self.property_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

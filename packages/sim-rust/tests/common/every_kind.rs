@@ -17,7 +17,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         childhood: false,
         childhood_surprises: false,
         // The islands that meet every kind were found before hands, goods, era steps, the grain
-        // layers and childhood joined the game; `surprises_goods.rs` lives today's game.
+        // layers, childhood, the land and office careers and the days of remembrance joined the game; `surprises_goods.rs` lives today's game.
         temper: false,
         provision: false,
         goods: false,
@@ -26,11 +26,15 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         ties: true,
         era_steps: false,
         holdings: false,
+        land: false,
+        offices: false,
+        lore: false,
+        remembrance: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
     let (mut asked, mut answers) = ([0; KINDS], 0);
-    while world.month() < years * 12 && asked.contains(&0) {
+    while world.month() < years * 12 && !all_asked(&asked) {
         let followed = world.campaign().unwrap().followed();
         let someone = grown_up(&world).filter(|_| followed.is_none_or(|id| !world.alive(id)));
         let evening = (world.tick() / 24 + 1).is_multiple_of(MONTH);
@@ -54,6 +58,14 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         }
     }
     (world, asked)
+}
+
+/// Whether every kind came, but deals and rents, which need property: the tests of
+/// `campaign/holdings/asked` have theirs.
+pub fn all_asked(asked: &[u32; KINDS]) -> bool {
+    let property = [MomentKind::Deal, MomentKind::Rent];
+    let mut kinds = MomentKind::ALL.into_iter();
+    kinds.all(|kind| property.contains(&kind) || asked[kind as usize] > 0)
 }
 
 fn grown_up(world: &World) -> Option<usize> {

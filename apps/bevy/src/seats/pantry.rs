@@ -77,7 +77,7 @@ fn workers(seen: &Seen, kind: WorkshopKind, first: Option<usize>) -> Vec<usize> 
 }
 
 /// One grown person of each home of the town that `fits`, in an order that mixes them.
-fn callers(seen: &Seen, count: usize, fits: impl Fn(usize) -> bool) -> Vec<usize> {
+pub(super) fn callers(seen: &Seen, count: usize, fits: impl Fn(usize) -> bool) -> Vec<usize> {
     let mut homes = std::collections::BTreeSet::new();
     let mut ids: Vec<usize> = seen
         .world

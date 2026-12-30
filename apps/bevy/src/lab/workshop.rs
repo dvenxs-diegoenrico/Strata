@@ -79,7 +79,7 @@ fn tool(rule: &str) -> &'static str {
         "traits" => "tool_hammer",
         "careers" | "offices" => "building_workshop",
         "land" => "tool_hoe",
-        "discoveries" | "later_eras" | "era_steps" => "building_school",
+        "discoveries" | "later_eras" | "era_steps" | "lore" => "building_school",
         "letters" => "tool_ledger",
         "treasury" | "mint" | "indexation" => "prop_crate",
         "posito" => "building_granary",
@@ -106,6 +106,11 @@ fn tool(rule: &str) -> &'static str {
         "goods" => "building_bakery",
         // Whose it is: the fence at the edge of a field.
         "holdings" => "prop_fence",
+        // What a price is agreed over.
+        "deals" => "prop_bench",
+        "landlords" => "prop_bench",
+        // What the town lights for those it lost.
+        "remembrance" => "prop_stele",
         _ => RULE_BOOK,
     }
 }

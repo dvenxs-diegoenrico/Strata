@@ -27,7 +27,7 @@ fn it_is_in_the_game_and_needs_somebody_who_rules() {
 #[test]
 fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
     // Island 40 as it was found: a town there gives grain away, which few islands see, and with
-    // owners for the land or with the decisions its history is another.
+    // owners for the land, with the decisions or with the land and office careers its history is another.
     let plain = CampaignOptions {
         holdings: false,
         choices: false,
@@ -35,6 +35,9 @@ fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        land: false,
+        offices: false,
+        lore: false,
         ..CampaignOptions::GAME
     };
     let mut world = game(40, plain);
@@ -61,9 +64,17 @@ fn grain_and_coin_only_change_hands_and_the_save_replays_exactly() {
 
 #[test]
 fn grain_that_travels_saves_a_town_that_had_none() {
-    // On island 40 hundreds die beside an empty granary while other towns are full.
-    let starved = |options| {
-        let mut world = game(40, options);
+    // On island 40, without the land and office careers nor an end to old rent debts, hundreds die beside an empty granary while other
+    // towns are full.
+    let starved = |options: CampaignOptions| {
+        let plain = CampaignOptions {
+            land: false,
+            offices: false,
+            lore: false,
+            landlords: false,
+            ..options
+        };
+        let mut world = game(40, plain);
         for _ in 0..80 * YEAR {
             world.advance_day();
         }

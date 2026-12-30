@@ -30,7 +30,11 @@ pub const TERRACES: u32 = 12;
 pub const PLAIN: f32 = 0.0;
 /// Patterned ground where snow can settle in winter.
 pub const OPEN: f32 = 1.0;
-/// Patterned ground that never holds snow: water, sand, fields, plazas.
+/// Ploughed land: snow lies in its furrows and leaves the ridges bare.
+pub const TILLED: f32 = 1.25;
+/// Ground people walk all day, a plaza or the earth of a yard: snow is left only in patches.
+pub const TRODDEN: f32 = 1.4;
+/// Patterned ground that never holds snow: water, sand, roads, what has just burnt.
 pub const BARE: f32 = 2.0;
 /// Water (sea, shallows, rivers): like `BARE`, and the shader makes it glint.
 pub const WATER: f32 = 3.0;
@@ -234,7 +238,7 @@ fn paint_land(
             top: swatch(palette, "soil_light"),
             side: ground.side,
             sprite: BEACH,
-            kind: BARE,
+            kind: TRODDEN,
         };
     }
     if town.is_some() {
@@ -242,7 +246,7 @@ fn paint_land(
             top: palette.town.top(rise),
             side: palette.town.side,
             sprite: PLAZA,
-            kind: BARE,
+            kind: TRODDEN,
         };
     }
     if whole && tile.freshwater != Freshwater::None {
@@ -289,7 +293,7 @@ fn paint_land(
             top: swatch(palette, crop),
             side: ground.side,
             sprite: FIELD,
-            kind: BARE,
+            kind: if burnt { BARE } else { TILLED },
         };
     }
     let sprite = match tile.biome {
@@ -381,7 +385,9 @@ fn face(
 const STRAND: f32 = 0.05;
 const STEEP: f32 = 0.8;
 /// How deep the water is before it is drawn as deep water, and how shallow before it foams.
-const DROP_OFF: f32 = -0.13;
+const DROP_OFF: f32 = -0.14;
+/// How much the edge of deep water wanders, in depth.
+const SHELF: f32 = 0.05;
 const SURF: f32 = -0.012;
 
 /// The lie of the land: everything about the relief that only the terrain decides, worked out
@@ -611,6 +617,7 @@ impl<'a> Brush<'a> {
 
     /// The coats of the two triangles of a cell.
     pub fn cell(&self, i: usize, j: usize) -> [Coats; 2] {
+        use crate::ground::noise;
         let lay = self.lay;
         if i + 1 >= lay.across || j + 1 >= lay.rows {
             return [(None, None); 2];
@@ -657,9 +664,13 @@ impl<'a> Brush<'a> {
                 self.colored(owner, paint)
             });
             let sea = (lowest < 0.004).then(|| {
+                // The bed falls away in planes from tile to tile: its edge wanders like the rest.
+                let [x, _, z] = lay.point(corners[0].0, corners[0].1);
+                let wander =
+                    SHELF * (noise(x * 1.9, z * 1.9, 31) + 0.5 * noise(x * 5.3, z * 5.3, 32));
                 if middle > SURF {
                     water(self.foam, SHALLOW)
-                } else if middle > DROP_OFF {
+                } else if middle > DROP_OFF + wander {
                     water(self.palette.shallow_water, SHALLOW)
                 } else {
                     deep
@@ -986,8 +997,8 @@ mod tests {
         let mesh = build(&terrain, &palette);
         assert_eq!(mesh.uvs.len(), mesh.positions.len());
         assert_eq!(mesh.ground.len(), mesh.positions.len());
-        let kinds = [PLAIN, OPEN, BARE, WATER];
-        let mut seen = [0usize; 4];
+        let kinds = [PLAIN, OPEN, BARE, WATER, TILLED, TRODDEN];
+        let mut seen = [0usize; 6];
         for (ground, normal) in mesh.ground.iter().zip(&mesh.normals) {
             let kind = kinds
                 .iter()
@@ -1002,6 +1013,7 @@ mod tests {
         }
         assert!(seen[1] > 0, "some ground can hold snow");
         assert!(seen[3] > 0, "there is water");
+        assert!(seen[4] > 0, "snow lies in the furrows of the fields");
     }
 
     #[test]

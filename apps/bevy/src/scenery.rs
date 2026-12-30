@@ -1703,10 +1703,10 @@ pub fn foliage(season: Season) -> &'static [(&'static str, &'static str)] {
         ],
         Season::Summer => &[],
         Season::Harvest => &[
-            ("deep_forest", "cloth_madder_dark"),
-            ("leaf_dark", "terracotta"),
-            ("leaf_mid", "cloth_ochre"),
-            ("leaf_light", "pale_gold"),
+            ("deep_forest", "soil_mid"),
+            ("leaf_dark", "hair_auburn"),
+            ("leaf_mid", "cloth_ochre_dark"),
+            ("leaf_light", "cloth_ochre"),
         ],
         Season::Winter => &[
             ("deep_forest", "wood_dark"),
@@ -1714,6 +1714,26 @@ pub fn foliage(season: Season) -> &'static [(&'static str, &'static str)] {
             ("leaf_mid", "wood_mid"),
             ("leaf_light", "wood_light"),
         ],
+    }
+}
+
+/// What a garden or a bed of flowers looks like in winter: last summer's stalks and seed heads,
+/// dry vines on their poles and bare soil where the pumpkins were. Cabbages stand the cold.
+pub fn garden(season: Season) -> &'static [(&'static str, &'static str)] {
+    match season {
+        Season::Winter => &[
+            ("grass_dark", "thatch_dark"),
+            ("grass_mid", "wood_mid"),
+            ("grass_light", "thatch_dark"),
+            ("leaf_mid", "wood_mid"),
+            ("terracotta", "soil_light"),
+            ("cloth_berry", "wood_mid"),
+            ("cloth_ochre", "thatch_dark"),
+            ("bone", "thatch_mid"),
+            ("muted_blue", "wood_light"),
+            ("pale_gold", "wood_dark"),
+        ],
+        _ => &[],
     }
 }
 
@@ -1840,6 +1860,15 @@ pub(crate) fn coat(turns: bool, season: Season) -> &'static [(&'static str, &'st
         foliage(season)
     } else {
         &[]
+    }
+}
+
+/// The model a plant is drawn from in a season: what turns drops its leaves in winter.
+pub(crate) fn drawn_from(model: &'static str, turns: bool, season: Season) -> &'static str {
+    if turns && season == Season::Winter {
+        kit::nature::wintered(model)
+    } else {
+        model
     }
 }
 
@@ -1976,6 +2005,35 @@ mod tests {
             assert!(dot(facing, normal) > 0.0, "{a:?} {b:?} {c:?} {normal:?}");
         }
         assert!(mesh.positions.iter().flatten().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn what_drops_its_leaves_stands_bare_in_winter_and_no_smaller() {
+        let palette = Palette::load().unwrap();
+        let mut stock = Stock::new(&palette);
+        let leaves: Vec<[f32; 4]> = foliage(Season::Winter)
+            .iter()
+            .map(|(leaf, _)| palette.get(leaf).unwrap().linear())
+            .collect();
+        for id in ["nature_oak", "nature_bush"] {
+            assert_eq!(drawn_from(id, true, Season::Summer), id);
+            assert_eq!(drawn_from(id, false, Season::Winter), id);
+            let bare = drawn_from(id, true, Season::Winter);
+            assert_ne!(bare, id);
+            let (_, tall) = kit::bounds(stock.get(id, "", &[]));
+            let mesh = stock.get(bare, "", coat(true, Season::Winter));
+            assert!(!mesh.colors.iter().any(|color| leaves.contains(color)));
+            let (_, high) = kit::bounds(mesh);
+            for axis in 0..3 {
+                let part = high[axis] / tall[axis];
+                assert!((0.75..1.25).contains(&part), "{bare} axis {axis}: {part}");
+            }
+        }
+        // The pine keeps its needles all year.
+        assert_eq!(
+            drawn_from("nature_pine", false, Season::Winter),
+            "nature_pine"
+        );
     }
 
     #[test]

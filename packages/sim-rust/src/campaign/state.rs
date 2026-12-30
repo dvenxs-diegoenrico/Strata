@@ -200,9 +200,21 @@ pub struct CampaignOptions {
     /// Property (`data/world/holdings.json`): every field and house has an owner. Turns on `hands`,
     /// `building` and `ecology`.
     pub holdings: bool,
+    /// Offers and late rent (`data/people/deals.json`, needs `holdings` and `choices`): the followed
+    /// life is asked about them. Nobody else's days change.
+    pub deals: bool,
+    /// Days of remembrance (`data/world/remembrance.json`): a town keeps the day of its worst calamities
+    /// while somebody remembers them.
+    pub remembrance: bool,
+    /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
+    /// would go on waiting ends it as they are and as they have lived.
+    pub landlords: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
+    /// Lore (`data/world/lore.json`): the land and office trades teach their town too. Needs
+    /// discoveries and one of `land` or `offices`.
+    pub lore: bool,
 }
 
 impl CampaignOptions {
@@ -283,8 +295,14 @@ impl CampaignOptions {
         childhood: true,
         childhood_surprises: true,
         holdings: true,
+        deals: true,
+        landlords: true,
+        remembrance: true,
         posts: true,
         ties: true,
+        land: true,
+        offices: true,
+        lore: true,
         ..Self::NONE
     };
 }
@@ -590,6 +608,9 @@ impl World {
             campaign.drive_on = options.drive;
             campaign.era_steps_on = options.era_steps && options.discoveries;
             campaign.ties.on = options.ties;
+            campaign.remembrance.on = options.remembrance;
+            campaign.lore_on =
+                options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;
             if options.psyche {
                 campaign.psyche_turn_on();
@@ -621,6 +642,12 @@ impl World {
                 campaign.watch = Campaign::base_watch();
             }
             campaign.holdings.on = options.holdings;
+            if options.deals && options.holdings && options.choices {
+                campaign.deals_turn_on();
+            }
+            if options.landlords && options.holdings {
+                campaign.landlords_turn_on();
+            }
         }
         if options.holdings {
             if let Some(mut campaign) = world.campaign.take() {

@@ -10,17 +10,18 @@ pub const ROWS: usize = 7;
 
 /// Whether an event belongs in the island's chronicle. Illness, recovery, the debts a household
 /// could not pay, the ovens it makes and what people do for each other are too many for it: they are
-/// in each life's history.
-fn of_the_island(event: &Event) -> bool {
-    !matches!(
-        event.kind,
-        EventKind::Recovery
-            | EventKind::Illness
-            | EventKind::Default
-            | EventKind::Homemade
-            | EventKind::Holding
-            | EventKind::Talk
-    )
+/// in each life's history. A day of remembrance kept as every year is no news to anybody.
+fn of_the_island(campaign: &Campaign, event: &Event) -> bool {
+    !campaign.is_routine(event.id)
+        && !matches!(
+            event.kind,
+            EventKind::Recovery
+                | EventKind::Illness
+                | EventKind::Default
+                | EventKind::Homemade
+                | EventKind::Holding
+                | EventKind::Talk
+        )
 }
 
 /// Whether an event belongs on a person's page. Whoever is good at it builds ovens for many homes, and
@@ -33,7 +34,7 @@ fn of_their_own(event: &Event, id: usize) -> bool {
 fn of_a_life(campaign: &Campaign, id: usize) -> impl Iterator<Item = &Event> {
     let history = campaign.life(id).map_or(&[][..], |life| &life.history);
     let events = history.iter().rev().filter_map(|&id| campaign.event(id));
-    events.filter(move |event| of_their_own(event, id))
+    events.filter(move |event| of_their_own(event, id) && !campaign.is_routine(event.id))
 }
 
 /// How many records the chronicle holds in all, to count its pages.
@@ -42,13 +43,13 @@ pub fn total(campaign: &Campaign, personal: Option<usize>) -> usize {
         Some(id) => of_a_life(campaign, id).count(),
         None => campaign
             .events()
-            .filter(|event| of_the_island(event))
+            .filter(|event| of_the_island(campaign, event))
             .count(),
     }
 }
 
 /// One page of records, with one more than fits so the caller knows whether a next page exists.
-/// What `of_the_island` leaves out is in each life's history.
+/// What `of_the_island` leaves out is in each life's history, except what is no news to anybody.
 pub fn records(
     campaign: &Campaign,
     personal: Option<usize>,
@@ -64,7 +65,7 @@ pub fn records(
     campaign
         .events()
         .rev()
-        .filter(|event| of_the_island(event))
+        .filter(|event| of_the_island(campaign, event))
         .skip(page * rows)
         .take(rows + 1)
         .collect()

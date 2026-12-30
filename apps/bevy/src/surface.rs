@@ -98,11 +98,26 @@ pub fn airy([r, g, b, _]: [f32; 4]) -> [f32; 4] {
     [r, g, b, AIRY]
 }
 
+/// The color of a leaf that has turned: russet and gold, and still a leaf. By the color alone
+/// it would shine like roof tile or brass.
+pub fn leafy([r, g, b, _]: [f32; 4]) -> [f32; 4] {
+    [r, g, b, Finish::Leaf.alpha()]
+}
+
 /// The palette color under an `airy` one; any other is given back as it is.
 #[cfg(test)]
 pub(crate) fn inked(color: [f32; 4]) -> [f32; 4] {
     let [r, g, b, a] = color;
-    [r, g, b, if a == AIRY { 1.0 } else { a }]
+    [
+        r,
+        g,
+        b,
+        if a == AIRY || a == Finish::Leaf.alpha() {
+            1.0
+        } else {
+            a
+        },
+    ]
 }
 
 static FINISHES: LazyLock<HashMap<[u32; 3], f32>> = LazyLock::new(|| {
@@ -121,7 +136,8 @@ static FINISHES: LazyLock<HashMap<[u32; 3], f32>> = LazyLock::new(|| {
 
 /// A vertex color with its finish written in the alpha.
 pub fn finished([r, g, b, a]: [f32; 4]) -> [f32; 4] {
-    if a == AIRY {
+    // Said already by who painted it: smoke, or a leaf that has turned.
+    if a < 1.0 {
         return [r, g, b, a];
     }
     let alpha = FINISHES.get(&[r, g, b].map(f32::to_bits)).copied();

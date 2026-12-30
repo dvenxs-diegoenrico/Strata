@@ -49,11 +49,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   their own (a game day would flash). New effects in `toon.wesl` take light and shade color from it, never constants of their own.
   The fifteen land and office ladders are dressed by one table, `kit/callings.rs` (`dress(trade, era)`: hat, cloth, tool, extras), which
   `figures.rs` reads up close and `wardrobe.rs` far away; a new ladder needs a `Trade`, a row there and a place in `seats/life/callings.rs`
-  (tested) and a way of working in `kit/labors.rs` (`labor(trade, era)`: key poses of a loop, shared by scenes and map). `--carreras` starts a game with those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
+  (tested) and a way of working in `kit/labors.rs` (`labor(trade, era)`: key poses of a loop, shared by scenes and map). Every new game has those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
   Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
   settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
-  (props, actors, eye) read from the world; `life.rs` picks among 27 for the followed person. `--panel vida --escena KEY` previews one.
+  (props, actors, eye) read from the world; `life.rs` picks among 28 for the followed person. `--panel vida --escena KEY` previews one.
   `choice.rs` does it for what that person has to decide (a card open, or the page of the year): a scene for the situation and one per option,
   laid out from `World::concern`, which never says what the card does not; a new kind of moment needs a `Matter` there (`--panel tentacion --escena tentacion:1`).
   `line.rs` does the same for a family (panel Linaje, `--panel linaje --escena ladera`): a hill with a step per generation, its
@@ -61,12 +61,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   stores and crises, read through `Reign`. `Act` names a scene of any of them; `Set::names` hangs names under people.
   `pantry.rs` holds what a life and a town share of the `goods` rules (mill, oven, brewery, how a home gets its bread; `--panel talleres`, `--panel gobierno --escena horno`,
   `--panel vida --escena pan`): a shop is drawn open, shut, burnt or as far up as its site is. Its buildings are `kit/shops.rs`, one form per look.
+  `coffer.rs` does the same for loans and banks (`--panel gobierno --escena fiados|banco|corrida`, `--panel vida --escena cuentas`); its furniture is `furniture/coin.rs`.
   `tale.rs` does it for the stories (panel Historias, `--panel historias --escena libros`): one scene per pattern of the sifter, on the day it
   happened, with who lived then at the age they had (`Told`, `people::Kit::on`); a new pattern needs a line in `scenes!` (tested). `farewell.rs` does
   it for the closing page (`--panel fin --escena ultimo-dia|epocas|gente`). A scene never shows a motive nor an amount the events do not say.
   Disasters and war on the map: `blows.rs` reads what each house, field and wood suffered (never longer than the simulation says),
   `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
   `--hasta incendio|volcan|guerra|alzamiento|mudanza` makes a capture wait until it really happens.
+  `company.rs` does it for the followed life with one of its people (panel Gente, `--panel gente --escena trato:consolar`): one scene per deed of `ties`.
+  One wind (`wind.rs`): smoke, cloth, vanes, plants and what drifts take their way from it, never from their building's turn; the shaders repeat its numbers (tested). A building carries hanging banners, never a flag of its own.
+  One clock: shaders move by `beat()`, twelve drawings a second like the models, never by `globals.time` (tested). What drops its leaves takes its bare form in winter
+  (`scenery::drawn_from`, `nature::wintered`) on map, stage and lab; what is alive (`troupe::alive`) holds no snow; trodden ground (`relief::TRODDEN`) keeps patches.
+  One set of colors for words (`theme.rs`): no file that writes over the game makes up its own (tested). What turns with the season keeps its finish (`surface::leafy`).
   Between towns: `roads.rs` works out the roads (painted by `relief.rs`, a bridge at each crossing) and keeps plants off them; `journeys.rs`
   walks each household of a `Relocation` event along them. `scenery::grove` gathers the open land's wood into groves that `Climate::woods` thins.
   Start menu (`cover.rs`): beside the menu the island takes turns with a scene of each mode, drawn by `seats` and `lab`; `cover/cast.rs`
@@ -106,11 +112,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Gobierno panel shows a «Saber» section and the status line the era.
 - Land careers (`campaign/careers.rs` + `data/world/careers_land.json`): five land ladders after the four base ones, chosen
   with town terrain; farming/fishing skill raise food (`land_food`). Layout-2 extra flag bit 4, needs `careers`; career
-  choices use tag 204. Off in the game and out of `all`; without it careers behave exactly as before.
+  choices use tag 204. **On in the game and in `all`** since 2026-12-29, with `offices` and `lore`, by the user's decision; without it careers behave exactly as before.
 - Office careers (`campaign/offices.rs` + `data/world/careers_offices.json`): ten State and Force ladders after the land
   ones, seats capped per town and open only with the layer they serve; guards raise the watch, tax collectors the catch of
-  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. Off in the game and out of `all`. Measured 2026-12-29: with both on
-  no island reaches the electric era in a century (probably because `field_points` counts only craft, trade and faith); fix that before turning them on.
+  evaders. Layout-2 extra flag bit 5, needs `land`; career choices use tag 205. **On in the game and in `all`** since 2026-12-29. Without `lore`
+  no island reaches the electric era in a century: an experiment that turns `lore` off must turn both off too.
+- Lore (`campaign/discoveries/lore.rs`, `data/world/lore.json`, option `lore`, second flag word, bit 15, needs discoveries and `land` or `offices`): the skill of
+  the land and office ladders earns their town knowledge (`field_points`): farmers, herders and fishers agriculture; foresters, miners and
+  soldiers craft; sailors, collectors and diplomats trade; clerks, judges and politicians letters. No dice, no coin. **On in the game and in `all`** since
+  2026-12-29, by the user's decision (PROGRESS): a change to its rules or to `lore.json` needs its own flag or version.
 - `src/audit/` + `bin/strata-audit.rs` headless balance audit: multi-seed runs (`--parallel` gives the same bytes as
   sequential), `--verify-determinism`, endings classified from registry thresholds, dead/dominant flags (<2 % / >65 %),
   `audit_report.json`. Runs stop at year 200 (`MAX_YEARS`; 100 by default). With promoted towns it adds a census
@@ -381,11 +391,32 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   2026-12-29, by the user's decision with `posts` (PROGRESS: fewer protests, families last, some 90 more hunger deaths an island in a century): from then on
   a change to its rules or to `holdings.json` needs its own flag or version, or saved games replay differently. Laws, boats, wills and workshops as property are later parts of
   `docs/superpowers/specs/2026-12-27-property-design.md`.
+- Offers and rents (`campaign/holdings/asked.rs`, `campaign/moments/property.rs`, `data/people/deals.json`, option `deals`, second flag word, bit 16,
+  command tag 231, needs `holdings` and `choices`): the followed life is asked (`MomentKind::Deal`, `Rent`) when a tenant owes three months, when its own home
+  owes two, when somebody comes to buy and when something its home could pay for is on sale. Asks are put aside during the month and one is told in
+  `property_evening`. A deal comes at most once in two years a home; an answer about a tenant goes for all of them for a year; time given ends after
+  `timeDays`. Leaving rents to character does not hand over the sales. No dice, and with nobody followed a history is the same without it (tested). **On in
+  the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or to `deals.json` needs its own flag, level or version. Tests whose
+  game has no property use `Campaign::moment_kinds` for what can be left to character. Captures `--panel inquilinos|alquiler|comprador|en-venta`.
+- Old rent debts (`campaign/holdings/landlords.rs`, `data/world/landlords.json`, option `landlords`, second flag word, bit 17, needs `holdings`): an owner who
+  would go on waiting ends a very old debt their own way (`ending_by`): written off, settled for three rents, or the family put out. Severity is
+  `greed` (with what lending taught) plus what they have lived with rents (`lived_with_rents`) and what they think of the tenant; patience says how
+  many months they wait (`waits_for_rents`: 8, 12 or 24). The player's own tenants still wait for the player's answer. No dice, no coin moved. **On in the game and in `all`** since
+  2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `psyche` does not move it yet.
+- Days of remembrance (`campaign/remembrance.rs` + `remembrance/{rules,toll,day,view}.rs`, `data/world/remembrance.json`, option `remembrance`, second flag
+  word, bit 20, event `Remembrance`): the dead of a famine, epidemic, war, fire, eruption or flood (and the homes it wrecks) gather per town until it has
+  been quiet for two months; if they are enough, the town keeps that day every year, one per kind and three at most. The memory belongs to people, not to the town: each holds
+  up to four (`Held`), lived (never fades) or told once at home as a child (weaker than the teller's, and fading). With few left who lived it the day becomes a
+  feast; with few who hold it, it ends. Mourners think better of each other, all who come have company. `will_keep` works out the whole day without touching
+  anything and `keep_day` does exactly that, so whoever asks the evening before is told what will happen: keep it so. Read-only for others: `special_day`, `days_kept`,
+  `next_kept`, `will_keep`, `holds_of`, `who_remember`. A day kept as every year `is_routine` and the chronicle leaves it out. No dice, no coin. Page: «Memoria» in
+  Gobierno. `strata-report --remembrance` prints them. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or
+  data needs its own flag, level or version. Step 1 of 5 of `docs/superpowers/specs/2026-12-29-town-memory-design.md`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper` and 14 `ties`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords` and 20 `remembrance` (18 and 19 are spoken for by `survival` and `refuge`, on a branch). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

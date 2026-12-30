@@ -70,7 +70,22 @@ fn stocks_stay_between_their_refuge_and_their_full_size() {
 /// return. Every event walks back to the one before it.
 #[test]
 fn a_growing_town_overfishes_closes_its_grounds_and_sees_the_fish_return() {
-    let world = game(42, 100, ON);
+    // Without fishers by trade nor an end to old rent debts, as when this was written, and with them.
+    let plain = CampaignOptions {
+        land: false,
+        offices: false,
+        lore: false,
+        landlords: false,
+        ..ON
+    };
+    std::thread::scope(|scope| {
+        for options in [plain, ON] {
+            scope.spawn(move || the_sea_closes_and_recovers(&game(42, 100, options)));
+        }
+    });
+}
+
+fn the_sea_closes_and_recovers(world: &World) {
     let c = world.campaign().unwrap();
     let totals = c.ecology_totals();
     assert!(totals.closures >= 2, "{} closed seasons", totals.closures);
@@ -94,11 +109,14 @@ fn a_growing_town_overfishes_closes_its_grounds_and_sees_the_fish_return() {
         .iter()
         .all(|text| text.contains("veda") || text.contains("medio llenar")));
     assert!(returns.iter().any(|text| text.contains("veda")));
-    // The first half-century, with small towns, closes nothing.
-    assert!(events
-        .iter()
-        .filter(|e| e.text.contains("veda"))
-        .all(|e| e.day > 40 * DAYS));
+    if !c.land_enabled() {
+        // The first half-century, with small towns, closes nothing. With fishers by trade the first closed
+        // season may come some years sooner (year 27 here, 38 to 46 on the next three islands).
+        assert!(events
+            .iter()
+            .filter(|e| e.text.contains("veda"))
+            .all(|e| e.day > 40 * DAYS));
+    }
 }
 
 /// Woods are spent on firewood and timber and burn with the town; they thin as the island grows.

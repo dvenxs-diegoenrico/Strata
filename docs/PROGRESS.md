@@ -8,6 +8,199 @@ arreglos de su sesión.
 - **Nivel 2.** `game_ties.save` se congeló con la capa a prueba (nivel 1) y sus reglas ya no existen. El archivo no se toca: ahora se rechaza con su mensaje, y no se repite como otra historia. Lo mismo
   les pasa a las partidas guardadas con `--mente` antes de hoy. Al encender la capa se congela otra partida con charlas y visitas, que cubre lo que aquella cubría.
 
+## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
+
+**Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
+(opción `remembrance`, segunda palabra de banderas, bit 20). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
+- Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
+- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando.
+- Quienes perdieron a alguien por lo mismo se acercan unos a otros. Quien acude tiene compañía.
+- Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
+- La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
+- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
+
+**Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 873 | 2 856 | −17 ± 82 |
+| Muertes por hambre | 248 | 221 | −27 ± 64 |
+| Motines | 4,1 | 5,2 | +1,2 ± 2,1 |
+| Protestas | 24,6 | 28,0 | +3,4 ± 9,8 |
+| Guerras | 0,6 | 0,8 | +0,1 ± 0,8 |
+
+Ninguna diferencia es clara: da historia sin inclinar la isla. Por isla y siglo empiezan unos 20 días (sobre todo epidemias, hambres y erupciones), se pierden 7 y de 1 a 2 se vuelven fiesta.
+
+**Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
+contaba cada día de cada año.
+
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+
+## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay
+una regla para todos. Queda **encendida en el juego y en «all»** (opción `landlords`, segunda palabra de banderas, bit 17). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/holdings/landlords.rs`, `data/world/landlords.json`)
+- Antes, quien a los tres meses decidía esperar, esperaba siempre. Ahora la termina: **la da por perdida, llega a un arreglo** (quedan tres meses por pagar) **o echa a la familia**.
+- **Su carácter:** la codicia que ya usa el crédito (riqueza, justicia, amabilidad y lo que le ha enseñado prestar) dice cómo; su paciencia, cuándo: a los 8, 12 o 24 meses de alquiler.
+- **Lo que ha vivido:** perder una deuda endurece; cobrar una atrasada ablanda; y a quien le perdonaron o echaron de joven se le nota si llega a tener casas. Se va borrando con los años.
+- También cuenta lo que piensa de quien le debe: a un amigo le perdona más y a un rival menos.
+- La crónica lo cuenta con sus nombres y los meses que se debían. `strata-report --holdings` los suma. Sin dados.
+- A los inquilinos de quien se sigue los sigue decidiendo el jugador. Partida congelada nueva: `game_landlords.save`.
+
+**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Casas que deben más de un año | 22,6 | 5,2 | **−17,5 ± 3,2** |
+| La deuda mayor vista, en meses de alquiler | 201 | 23 | **−178 ± 26** |
+| Familias echadas | 381 | 486 | **+106 ± 46** |
+| Gente al final | 1 620 | 1 618 | −3 ± 66 |
+| Muertes que nombran el hambre | 165 | 157 | −7 ± 18 |
+
+Motines, sin diferencia clara. Por isla: 239 arreglos, 135 familias echadas y 36 deudas perdonadas. Con el primer número (echar desde 55 de severidad en vez de 60) casi la mitad de las deudas acababan en la calle.
+
+**Al juntarlo con los oficios de la tierra y los cargos** (`lore`, que llegó antes a `main` con el bit 15): `deals` pasa al bit 16 y `landlords` al 17, y sus dos partidas congeladas, que nunca
+llegaron a `main`, se rehicieron.
+- **El laboratorio perdía reglas:** las pasaba a sus talleres en 64 bits y ya hay más de 64, así que las últimas caían sobre las primeras. Ahora caben 128, y no compila si faltara sitio.
+- **Pruebas con islas elegidas,** cuya historia cambia con la regla: `provision`, `price_signal`, `ecology` (la isla sin oficios) y la pestaña «Mente» se quedan en las islas con las que se escribieron.
+- `indexation` no: comparaba los alzamientos de dos islas, muy pocos. Con la regla, en 12 islas bajan de 67 a 28; la prueba mira ahora cuatro islas seguidas.
+- `moments` contesta por orden sin mirar si se puede pagar; ahora comprueba que solo se niega por falta de dinero.
+
+**Por decidir:** nadie espera ya para siempre (los más pacientes, dos años de alquiler); si esta manera de ser debe guiar también otras cosas, como prestar o llevar un taller; y que la vida interior (`psyche`) la mueva cuando esté encendida.
+
+## Ofertas y alquileres, preguntados (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** la propiedad pasa desapercibida si nadie pregunta por ella; se construyen las cartas y quedan **encendidas en el juego y en «all»** (opción `deals`, segunda
+palabra de banderas, bit 16; orden 231). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/holdings/asked.rs`, `campaign/moments/property.rs`, `data/people/deals.json`)
+- Cuatro cartas para la casa de quien se sigue: **un inquilino debe tres meses** (esperar, perdonar, echar), **vuestra casa debe dos** (pagar, pedir tiempo, callar), **alguien viene a
+  comprar** (vender, pedir más, no vender) y **algo que podríais pagar está en venta** (comprar, ofrecer menos, dejarlo pasar).
+- La carta dice lo que se ve: lo que deja un campo o por cuánto se alquila la casa, si vive gente en ella, si está vacía, si la tierra está cansada o necesita obras. No dice cómo acabará.
+- Los demás hacen lo de siempre. Sin nadie a quien seguir, una isla de 15 años es la misma con la capa y sin ella; y quien lo deja todo a su carácter vive como si nadie mirara
+  (`tests/deals.rs`, cuatro islas). No tira dados.
+- Cuatro escenas en el escenario, una por carta: `--panel inquilinos|alquiler|comprador|en-venta`.
+- Partida congelada nueva: `game_deals.save`. Las anteriores no se tocan.
+
+**Corregido al jugarlo**
+- Eran demasiadas: hasta 61 alquileres en un año. Ahora lo que se dice a un inquilino vale un año para todos, y los tratos vienen como mucho uno cada dos años.
+- El tiempo que daba un dueño no se acababa nunca. Ahora dura medio año y después vuelve a juzgar.
+- Quien mira por su dinero no paga más del precio, y un regateo que falla deja la cosa en venta.
+- Una casa en ruinas a 20 monedas parecía un error porque la carta no decía que estaba vacía y necesitaba obras.
+
+**Cuánto se pregunta** (`strata-report --juego --live 2 --islands 2`, cuatro tandas de 8 vidas, semillas 1, 11, 21 y 31; antes de que el tiempo se acabara): tratos 0,23-0,36 al año y alquileres
+0,08-0,20. Con todo lo demás, 0,97-1,35 momentos al año (antes, 0,64 en una medida mayor) y 8 como mucho en un año. Son pocas vidas: sirve de orden de magnitud.
+
+**Por decidir**
+- *(Resuelto el mismo día: la entrada de arriba.)* **Las deudas de alquiler crecían sin fin**, y no por estas cartas: un vecino paciente espera siempre. En cuatro islas de 40 años sin nadie a quien seguir hay de 18 a 84 casas con deuda y las mayores
+  pasan de 20 000 monedas, unos 20 años de alquiler. Quien las debe no levanta cabeza. Quien compra la casa hereda la deuda. Está en `holdings` desde que se encendió; arreglarlo cambia
+  partidas y pide bandera propia.
+- `Holding` no tiene entrada en `psyche.json`: hace falta antes de encender `psyche`.
+- El pariente que lleva las cuentas cuando hay muchas cosas no está hecho.
+
+## Un solo mundo, segunda vuelta: el mismo invierno, el mismo reloj y el mismo mar (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El usuario pidió seguir hasta que todo vaya junto: modelos, mundo, animaciones y efectos. Otras diecisiete capturas, antes y después. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Los árboles en invierno**: el roble y el arbusto pierden la hoja y enseñan las ramas (`nature_oak_bare`, `nature_bush_bare`; con su nido y sus bayas) en el mapa, en las escenas y en el laboratorio.
+  Antes eran una copa parda maciza con nieve encima. En las escenas la palmera y el árbol de la selva ya no cambian de hoja, como en el mapa.
+- **La nieve en lo inclinado**: cuaja también en tejados empinados, torres y abetos, y resbala más cuanto más cuesta. Antes el salón de una escena no tenía nieve y las casas del mapa sí.
+- **La nieve en la plaza**: en el mapa nunca cuajaba y en la escena la tapaba entera. Ahora quedan manchas en las dos (`relief::TRODDEN`), también en la plaza de tierra.
+- **Los animales** no llevan nieve encima: `Troupe` tiene una segunda pintura para lo que está vivo.
+- **Un reloj**: agua, hierba, niebla y el temblor de la lumbre van a doce dibujos por segundo, como la gente y los árboles (`beat()` en `toon.wesl`); antes corrían lisos al lado de todo lo demás.
+- **El viento en los edificios**: la turbina mira al viento, y el salón y las escuelas llevan estandartes que cuelgan en vez de banderas que volaban hacia donde mirase la fachada.
+- **El mar**: el borde del agua profunda serpentea como la costa, en vez de ir en rectas de casilla a casilla.
+- **La línea de estado y la leyenda** llevan el mismo fondo que los nombres del mapa: sobre la nieve no se leían.
+
+**Mirado y dejado como está.** El suelo gris junto a Ribera es ceniza de una erupción que ocurrió; la tierra rojiza de los patios es el mismo color que la del mapa. Caminos y playas siguen sin nieve.
+
+**Pendiente.** Un alzamiento no se ha visto en captura: no ocurre en las cinco islas que prueba `--hasta alzamiento`. No se ha probado en una tarjeta gráfica real.
+
+## Un solo mundo: el mismo viento, la misma nieve y los mismos colores (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El usuario pidió que gráficos, animaciones, efectos y mundo vayan juntos. Se miraron dieciocho capturas de todo el juego y el código que las dibuja, y se
+corrigió donde dos partes se contradecían. Solo vista: ninguna regla cambia.
+
+**Construido**
+- **Un viento** (`wind.rs`: hacia dónde, a qué velocidad y con qué ráfagas). Antes las nubes, la niebla y las ráfagas de los árboles iban contra la hierba, y cada humo y cada bandera hacia donde
+  mirase su casa. Ahora lo siguen nubes, niebla, agua, hierba, árboles, humos, banderas, hojas y nieve en el aire, también en las escenas; las veletas miran de dónde viene. La misma ráfaga dobla el árbol
+  y la hierba de su pie. Los sombreadores no pueden leer ese archivo: repiten los números y una prueba los compara.
+- **El humo de una casa en llamas** es un modelo aparte (`disaster_pall`): las llamas siguen a la casa y el humo al viento.
+- **Los campos en invierno**: la nieve se queda en los surcos y deja los caballones al aire, en el mapa como en la escena; antes el mapa los pintaba pardos en medio de la nieve.
+- **La nieve** ya no cuaja en la gente, el fuego, el humo, el cristal ni el agua.
+- **Huertos y flores en invierno**: tallos secos y tierra desnuda en las escenas, en vez de flores abiertas sobre la nieve.
+- **El otoño**: rojizos y ocres apagados, del tono de la tierra que tienen debajo; una hoja que cambia de color sigue brillando como hoja y no como teja o latón.
+- **El agua cerca de la cámara**: destellos pequeños en vez de una mancha blanca.
+- **Los colores de lo escrito** (`theme.rs`): paneles, menús, rótulos, nombres del mapa y laboratorio toman los mismos; una prueba impide inventar otros en esos archivos.
+
+**Prueba cambiada a propósito.** La de los árboles pedía que el viento los empujara igual de fuerte a los dos lados. Ahora sopla hacia uno: se doblan del todo a favor y apenas vuelven atrás.
+
+**Ya coincidían**: la luz (toda sale del cielo), las doce poses por segundo y la tinta.
+
+**Lo que quedaba** (animales con nieve, turbina y banderas que giraban con su edificio) está hecho en la entrada de arriba.
+
+## Las personas de una vida, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Las visitas y amistades (`ties`) se elegían en un panel sin verse. Solo vista.
+
+**Construido.** `seats/company.rs`: `trato` enseña a quien se sigue con la persona elegida, y hay una escena por cada cosa que se puede hacer con ella (hablar, confiar, consolar, regalar, pedir, cortejar,
+pedir matrimonio, discutir, contar un rumor). Al pasar el ratón por una se ve antes de elegirla; hecha, se lee cómo acabó. Gestos nuevos en `kit/gestures.rs`: consolar, susurrar, suplicar, cortejar, pedir la mano y enfurruñarse.
+
+## Los fiados y el banco, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** El crédito y los bancos llevaban un día encendidos y solo se leían en el panel. Solo vista: ninguna regla cambia.
+
+**Construido**
+- Gobierno, tres escenas (`seats/coffer.rs`): `fiados` (cómo presta el pueblo: de palabra en el patio, con tarjas o con papeles firmados, tantas como casas deben), `banco` (la ventanilla,
+  la cola y la caja, tan llena como lo que guarda de lo que le confiaron) y `corrida` (la gente ante la puerta tapiada tras una quiebra). Un banco cerrado sin noticia reciente se ve tapiado y solo.
+- Vida, una escena (`cuentas`): la casa de quien se sigue con quien le debe, a quien debe o en la ventanilla donde ahorra.
+- Muebles nuevos con una forma por era (`furniture/coin.rs`): mesa de cuentas, tarjas, casillero, ventanilla, caja fuerte y fachada del banco.
+
+**Arreglado de paso.** Al cambiar de estación con una escena abierta, el cuarto se vaciaba y volvía a llenarse, porque todo se dibujaba otra vez. Ahora solo se rehace lo que
+cambia con el año (hojas y suelo), y lo que sigue en escena conserva su dibujo cuando cambia lo demás. También gasta menos memoria: un mueble tiene un dibujo y no cuatro.
+
+## Los oficios de la tierra y los cargos, encendidos: lo que enseñan (capa `lore`) (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
+
+**Por qué.** Con esos quince oficios ninguna isla llegaba a la era eléctrica en un siglo (entrada de abajo): el saber de los pueblos solo contaba artesanía, comercio y fe.
+El usuario pidió que enseñen también los nuevos, medir otra vez y encenderlos si las eras volvían. **Volvieron: `land`, `offices` y `lore` están en el juego y en `all`.**
+
+**Construido.** Capa `lore` (`campaign/discoveries/lore.rs`, `data/world/lore.json`; bit 15 de la segunda palabra; necesita `discoveries` y los oficios; sin dados ni monedas): la habilidad de
+labradores, pastores y pescadores suma a agricultura; la de bosque, minas y soldados, a artesanía; la de marinos, recaudadores y diplomáticos, a comercio; la de administración, judicatura
+y política, a letras. Desde ahora un cambio en sus reglas o en `lore.json` necesita su propia marca o versión.
+
+**Medido.** Los valores se ajustaron una sola vez con las semillas 1-24 y se comprobaron en 24 islas nuevas (semillas 25-48, 100 años; `docs/audit/lore_off_2026-12-29.txt` y `lore_on_2026-12-29.txt`):
+
+| | Sin los oficios | Con ellos y `lore` |
+|---|---|---|
+| Era agraria / industrial / eléctrica (año) | 15 / 47 / 69 | 14 / 38 / 75 |
+| Islas que llegan a la era eléctrica | todas | todas |
+| ... a internet / automatización / horizonte | 83 % / 17 % / 4 % | 96 % / 71 % / 42 % |
+| Muertes / de hambre (mediana) | 3 946 / 282 | 3 543 / 233 |
+| Población (mediana) | 2 897 | 2 919 |
+| Riqueza (mediana) | 1 492 | 1 137 |
+| Saben leer | 53 % | 94 % |
+| Motines / guerras (mediana) | 5 / 3 | 2 / 2 |
+| Islas que acaban en paz | 79 % | 79 % |
+
+**Lo que cambia de paso.** Las últimas eras llegan a más islas en un siglo, casi todos leen, la imprenta llega hacia el año 28 y la riqueza típica baja un cuarto. Hay más pescadores: el mar
+se cierra antes y más a menudo (67 vedas en vez de 53 en cuatro islas).
+
+**Las opciones del juego.** `--carreras` se acepta y no hace nada: apagaba los oficios si no se daba.
+
+**Pruebas movidas, sin tocar límites ni resultados congelados.** Las que piden una isla concreta la viven sin estas capas, con el motivo al lado: `economy` (las semillas 1-3), `land`, `offices`, `goods`,
+`credit`, `provision`, `story_lives`, `balance_revision`, las de sorpresas, `psyche_century`, `length` (con `lore` esa isla abre la automatización en el año 81, y una partida larga le pide menos), una de `year`, la de noticias del Laboratorio y las de `posts` y `wording`. Cuatro cambian de islas: `childhood` (semilla 6 a 5, su cabecera lo pide), `necessity`
+(de 4 a 12 islas: 82 % sobre un límite de 88), y `surprises_delegated` (6 a 5) y `surprises_levy` (1-2 a 2-3), porque en las antiguas la vida seguida llega a gobernar, y quien gobierna y es seguido
+nombra él mismo los cargos. Comprobado en 8 y 12 islas: la historia solo se separa donde pasa eso. `ecology` prueba ahora las dos partidas.
+En el juego, `era_crossing` pasa de la isla 2 a la 4 (la 2 pierde una era recién llegada; su cabecera pide buscar otra) y `headless` admite que una carta de enfermedad llegue el día del cumpleaños, tras la página.
+Partida congelada nueva: `game_lore.save`.
+
+**Pendiente.** Con estos oficios y `psyche` encendida, la ira es lo más fuerte en el 40,8 % de los años de adulto (semilla 42; límite, 40 %): hay que mirarlo antes de encender `psyche`.
+
 ## Todo en movimiento (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 
 **Por qué.** Quien trabajaba movía siempre la misma mano arriba y abajo, los edificios acabados estaban quietos y las escenas aparecían de golpe. Solo vista:
@@ -28,7 +221,7 @@ ninguna regla cambia.
 
 ### Medido: encender los oficios de la tierra y los cargos en las partidas normales
 
-El usuario pidió encenderlos tras medir. **Se quedan apagados** porque frenan la historia. 24 islas de 100 años (semillas 1-24), reglas del juego sin y con `land,offices`
+El usuario pidió encenderlos tras medir. **Se quedaron apagados** porque frenaban la historia (encendidos después con `lore`: entrada de arriba). 24 islas de 100 años (semillas 1-24), reglas del juego sin y con `land,offices`
 (`docs/audit/careers_off_2026-12-29.txt` y `careers_on_2026-12-29.txt`):
 
 | | Sin | Con |
@@ -229,7 +422,7 @@ ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (
   política, judicatura, milicia, marinería, guardia, mercenarios y espionaje. Una sola tabla los viste de cerca y de lejos. Dieciséis útiles nuevos (`kit/gear.rs`).
 - **En el mapa cada cual va a su sitio** (`people.rs`, `posted`): el rebaño a la hierba, la pesca a la orilla, la mina a la roca, la guardia dando la vuelta a la plaza.
 - **Una escena de trabajo por oficio** (`seats/life/callings.rs`), y sus cosas en el linaje, las historias y el cambio de oficio.
-- `--carreras` empieza una partida con esos oficios; `--sigue OFICIO` hace que una captura siga a alguien.
+- `--carreras` empezaba una partida con esos oficios (hoy todas los tienen); `--sigue OFICIO` hace que una captura siga a alguien.
 - **Menos memoria.** Los dibujos de lejos de cada atuendo se hacen la primera vez que alguien lo lleva, no todos al arrancar.
 
 **Arreglado.** Los enfermos de un brote se dibujaban sanos y la ficha decía «Salud estable».
@@ -238,7 +431,7 @@ ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (
 
 **Decisiones.** En el juicio no se dice quién tiene razón, y de quien espía solo se ve que escucha.
 
-**Preguntas abiertas.** `land` y `offices` siguen apagadas en las partidas normales: estos atuendos solo se ven con `--carreras` hasta que el usuario decida
+**Resuelto el 2026-12-29** (encendidas: primera entrada). `land` y `offices` seguían apagadas en las partidas normales: estos atuendos solo se veían con `--carreras` hasta que el usuario decidiera
 encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el catálogo.
 
 ## Propiedad, parte 1: campos y casas con dueño (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)

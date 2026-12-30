@@ -57,11 +57,13 @@ pub mod streets;
 pub mod sun;
 pub mod surface;
 pub mod telling;
+pub mod theme;
 pub mod touch;
 pub mod until;
 pub mod wardrobe;
 pub mod warnings;
 pub mod wild;
+pub mod wind;
 pub mod woods;
 pub mod yard;
 
@@ -84,8 +86,6 @@ pub struct StrataPlugin {
     pub title: bool,
     /// New games have an inner life for everyone (`--mente`).
     pub mind: bool,
-    /// New games open the ladders of the land and of the posts of a town (`--carreras`).
-    pub careers: bool,
 }
 
 impl Default for StrataPlugin {
@@ -94,7 +94,6 @@ impl Default for StrataPlugin {
             seed: SEED,
             title: false,
             mind: false,
-            careers: false,
         }
     }
 }
@@ -105,13 +104,7 @@ impl Plugin for StrataPlugin {
         let atlas = Atlas::load().expect("the packed pixel art in assets/packed is valid");
         let folk = people::Folk::new(people::Drawings::load(&atlas, &palette));
         let mut game = game::Game::new(self.seed, self.title);
-        let sim = Sim::with(
-            self.seed,
-            sim::Extras {
-                mind: self.mind,
-                careers: self.careers,
-            },
-        );
+        let sim = Sim::with(self.seed, sim::Extras { mind: self.mind });
         let campaign = sim.world().campaign();
         game.title.births = campaign.is_some_and(|campaign| campaign.childhood_enabled());
         app.add_plugins((sun::SunPlugin, warnings::WarningsPlugin))
@@ -431,8 +424,10 @@ fn build_world(
         ground,
         water,
     );
-    commands.insert_resource(Matte(matte.clone()));
-    people::spawn_crowd(commands, meshes, MeshMaterial3d(matte), palette);
+    commands.insert_resource(Matte(matte));
+    // Snow lies on roofs and boughs, never on whoever walks about.
+    let folk = materials.add(toon(Vec4::ONE).without_snow());
+    people::spawn_crowd(commands, meshes, MeshMaterial3d(folk), palette);
     commands.insert_resource(shown);
     commands.insert_resource(Built(sim.generation()));
     // Open sea beyond the map, just under the sea tiles.

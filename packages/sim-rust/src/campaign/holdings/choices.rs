@@ -1,5 +1,7 @@
 //! What residents do with what they own, once a quarter and by need and temper, without dice.
+use super::asked::Means;
 use super::*;
+use crate::campaign::moments::MomentKind;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -114,6 +116,7 @@ impl Campaign {
         self.holdings
             .minded
             .retain(|_, since| day < *since + DAYS_PER_YEAR);
+        self.forget_answers();
         if month.is_multiple_of(12) {
             self.yearly_rents();
             for wanted in &mut self.holdings.wanted {
@@ -122,7 +125,10 @@ impl Campaign {
         }
         let register = self.register();
         for home in self.active_homes.clone() {
-            let theirs = home as u32 % 3 == month % 3 && !self.holdings.minded.contains_key(&home);
+            // Whoever sees to their own things is still asked, if they are asked at all.
+            let theirs = home as u32 % 3 == month % 3
+                && (!self.holdings.minded.contains_key(&home)
+                    || self.asks_home(world, home, MomentKind::Deal));
             if theirs && self.grown_head(world, home).is_some() {
                 self.look_at_property(world, home, &register);
             }
@@ -130,7 +136,7 @@ impl Campaign {
         self.count_worth();
     }
 
-    fn look_at_property(&mut self, world: &World, home: usize, register: &Register) {
+    pub(super) fn look_at_property(&mut self, world: &World, home: usize, register: &Register) {
         let own = |id: &usize| {
             let holding = &self.holdings.all[*id];
             let decides = self.payee(holding.parts[0].owner) == Some(home);
@@ -152,7 +158,8 @@ impl Campaign {
         let need = self.purse(home) < bread * rule.need_days
             && self.income(home) < bread * u64::from(DAYS_PER_MONTH);
         let empty = |id: usize| rank(id) == 0 && !register.lived[id];
-        let selling: Vec<usize> = if need {
+        let minded = self.holdings.minded.contains_key(&home);
+        let mut selling: Vec<usize> = if need {
             // One thing at a time.
             theirs.iter().copied().take(1).collect()
         } else if self.old_and_alone(world, home) {
@@ -160,6 +167,7 @@ impl Campaign {
         } else {
             theirs.iter().copied().filter(|&id| empty(id)).collect()
         };
+        selling.retain(|&id| !minded && !self.is_kept(id));
         let town = self.homes[home].town;
         for &id in &theirs {
             if !selling.contains(&id) {
@@ -172,6 +180,7 @@ impl Campaign {
         if !need {
             self.buy_something(world, home, register);
         }
+        self.approach(world, home, &theirs, register);
     }
 
     fn old_and_alone(&self, world: &World, home: usize) -> bool {
@@ -217,6 +226,60 @@ impl Campaign {
     fn buy_something(&mut self, world: &World, home: usize, register: &Register) {
         let rule = &rules().choices;
         let town = self.homes[home].town;
+        let Means {
+            lacks,
+            to_use,
+            to_let,
+        } = self.means_to_buy(world, home, register);
+        let looks = to_let > 0 || lacks.contains(&true) && to_use > 0;
+        if !looks {
+            return;
+        }
+        let kin: BTreeSet<usize> = self.kin_homes(world, home).collect();
+        // Whoever is asked is not shown another thing for a while.
+        let rested = self.is_rested(home) || !self.asks_home(world, home, MomentKind::Deal);
+        let offered = self.holdings.offers.keys().chain(&register.public);
+        let best = self
+            .asked_of(town, offered.copied())
+            .into_iter()
+            .filter(|&(id, _)| self.own_permille(home, &self.holdings.all[id]) == 0)
+            .filter(|&(id, _)| rested && !self.is_spoken_for(id))
+            .filter_map(|(id, ask)| {
+                let since = self.holdings.offers.get(&id);
+                let waited = since.is_none_or(|&day| self.day >= day + rule.first_refusal_days);
+                // A house is a home if it is empty or already theirs to live in, and gives
+                // something to whoever lets it only while others live there.
+                let is_house = self.holdings.all[id].kind == HoldingKind::House;
+                let empty = is_house && !register.lived[id];
+                let livable = !is_house || empty || self.uses(home, id);
+                let use_it = lacks[self.holdings.all[id].kind as usize] && livable;
+                let can = use_it && ask <= to_use || waited && !empty && ask <= to_let;
+                let seller = self.payee(self.holdings.all[id].parts[0].owner);
+                let related = seller.is_some_and(|home| kin.contains(&home));
+                let gives = self.customary(id) * 1_000 / ask;
+                let choice = (use_it, self.uses(home, id), gives, related);
+                let most = if use_it { to_use.max(to_let) } else { to_let };
+                can.then_some((choice, std::cmp::Reverse(id), ask, most))
+            })
+            .max();
+        if let Some((_, std::cmp::Reverse(id), ask, most)) = best {
+            if !self.ask_about_sale(world, id, home, ask, most) {
+                self.change_hands(world, id, home, ask, None);
+            }
+        } else if !self.holdings.minded.contains_key(&home)
+            && lacks[HoldingKind::House as usize]
+            && self.house_cost() <= to_use
+        {
+            let crews = self.free_crews(world, town);
+            self.raise_house(world, home, town, crews);
+        }
+        // Counted after: nobody makes a thing dearer for themselves by wanting it.
+        self.holdings.wanted[town][0] += 1;
+    }
+
+    /// What a household could spend on a thing to use or to let.
+    pub(super) fn means_to_buy(&self, world: &World, home: usize, register: &Register) -> Means {
+        let rule = &rules().choices;
         let owns = |kind| {
             let mut all = register.of_home[home]
                 .iter()
@@ -238,41 +301,11 @@ impl Campaign {
         };
         let to_use = purse.saturating_sub(bread * days);
         let to_let = purse.saturating_sub(self.kept_back(world, home, register));
-        let looks = to_let > 0 || lacks.contains(&true) && to_use > 0;
-        if !looks {
-            return;
+        Means {
+            lacks,
+            to_use,
+            to_let,
         }
-        let kin: BTreeSet<usize> = self.kin_homes(world, home).collect();
-        let offered = self.holdings.offers.keys().chain(&register.public);
-        let best = self
-            .asked_of(town, offered.copied())
-            .into_iter()
-            .filter(|&(id, _)| self.own_permille(home, &self.holdings.all[id]) == 0)
-            .filter_map(|(id, ask)| {
-                let since = self.holdings.offers.get(&id);
-                let waited = since.is_none_or(|&day| self.day >= day + rule.first_refusal_days);
-                // A house is a home if it is empty or already theirs to live in, and gives
-                // something to whoever lets it only while others live there.
-                let is_house = self.holdings.all[id].kind == HoldingKind::House;
-                let empty = is_house && !register.lived[id];
-                let livable = !is_house || empty || self.uses(home, id);
-                let use_it = lacks[self.holdings.all[id].kind as usize] && livable;
-                let can = use_it && ask <= to_use || waited && !empty && ask <= to_let;
-                let seller = self.payee(self.holdings.all[id].parts[0].owner);
-                let related = seller.is_some_and(|home| kin.contains(&home));
-                let gives = self.customary(id) * 1_000 / ask;
-                let choice = (use_it, self.uses(home, id), gives, related);
-                can.then_some((choice, std::cmp::Reverse(id), ask))
-            })
-            .max();
-        if let Some((_, std::cmp::Reverse(id), ask)) = best {
-            self.change_hands(world, id, home, ask, None);
-        } else if lacks[HoldingKind::House as usize] && self.house_cost() <= to_use {
-            let crews = self.free_crews(world, town);
-            self.raise_house(world, home, town, crews);
-        }
-        // Counted after: nobody makes a thing dearer for themselves by wanting it.
-        self.holdings.wanted[town][0] += 1;
     }
 
     /// Once a year, owners who care for wealth ask a little more of a field while somebody would

@@ -1,0 +1,73 @@
+# What a town remembers: design
+
+Status: approved by Diego on 2026-12-29 ("Yes, I approve the town memory design"), with each step going into normal games and to main once its
+checks pass. The five ideas came from the graphics session. Fits `2026-12-28-psyche-6-town-mind-design.md` (its parts 15 and 16 will read what
+is built here).
+
+## Intent
+
+A town has a past that its people carry. Something happens, somebody remembers it, children hear it at home, it changes on the way, and when
+nobody holds it any more it is gone. Five things grow from that one memory, in five steps:
+
+| Step | What the player sees |
+|---|---|
+| 1. Remembrance days | A town marks the day of a famine, epidemic, war, fire, flood or eruption every year. Who lost somebody feels it most. As they die it becomes a feast or fades. |
+| 2. Customs | A real person starts one (the first catch shared, the last loaves given away). Others join if they think well of whoever keeps it. The food is real. |
+| 3. Local fame | Children hear of the best baker, the bravest guard, the worst ruler. The story drifts with each telling and can be compared with what happened. |
+| 4. Between towns | A war or help in a famine leaves a grudge or thanks that parents hand on; it weighs on pacts, wars and grain sales. |
+| 5. Breaking with a custom | The young who never lived it may want to stop. Somebody leads each side, friendships suffer, and the followed life picks a side. |
+
+## Rules for every step
+
+1. **A memory belongs to people.** The town's is counted from its residents, never kept as a truth that nobody holds.
+2. **Living and told are different.** What a person lived stays in `psyche` when it is on. Here is kept what they hold of a town's past: whether
+   they lived it, who told them, how strong it is. Bounded per person.
+3. **Only what the teller could know.** An unseen thief is never named to a child.
+4. **Weaker each time it is handed on**, taken more or less by the child's birth temper. No dice.
+5. **Opinions move only through `move_opinion`.** `Mind`, `remember` and `psyche_day` are not touched. All five work with `psyche` off.
+6. **Paid by events** (a calamity ending, the day itself, a birth), never every week over everybody.
+7. **A town keeps few memories**, so that a special day stays special.
+8. Each step is its own layer with its own flag, off means the same bytes, and is switched on when measured. No coin or grain appears or vanishes.
+
+## Step 1 in detail: remembrance days
+
+**What is remembered.** Deaths are gathered per town and kind while they keep coming: hunger, epidemic, war (between towns or a rising),
+fire, eruption, flood. A flood rarely kills, so homes wrecked count too. When a kind has been quiet for two months its spell closes. It leaves a day if its
+dead reach both a floor and a share of the town. The day is that of the worst week, so that it is the day people would name.
+
+**One day per kind and town, three at most.** A worse calamity of the same kind takes the day; a lesser one only renews what is held. With
+three kept, a new one enters only by weighing more than the lightest.
+
+**Who holds it.** Everybody of five or more in town when it closed lived it: strongly if they lost a partner, parent, child, sibling or
+housemate; less if not. On the day, each child of 5 to 15 who has never heard it hears it from whoever holds it most firmly at home, and keeps who told them.
+What was lived does not fade; what was told fades a little each year, and once let go it is not told again. Whoever moves away keeps it, but no longer counts for the town.
+
+**What happens on the day.** Those who hold it firmly gather. It feeds their need for company, and those who lost somebody to the same thing
+grow a little closer, up to a limit (as at a funeral). One event a year per day kept, led by whoever holds it most firmly.
+
+**How it ends.** When those who lived it are few, but enough of the town still holds it, it turns into a feast: everybody comes, it is lighter,
+and the telling says so. When too few hold it, nobody comes and it is over; the chronicle says who was the last to remember.
+
+**What the player sees.** «Memoria» on the town page: the next day kept, why, what it has become, how many remember and how many of them
+lived it. The chronicle tells the first one, the turn into a feast and the end; every tenth in between.
+
+**What others can ask** (read-only, for the "live the day" planner): `special_day(town)`, how today's was kept: who came and in what
+part (mourns, attends, hears it for the first time), who told it, and whether it turned into a feast or was the last; `days_kept(town)`,
+`next_kept(town)`; and `will_keep(world, day)`, the same answer ahead of time.
+
+## Measured before it goes on
+
+Twelve islands or more for a century: days begun, turned into feasts and ended; how many each town keeps; how many people hold one; hunger
+deaths, riots and wars with and without it, which should not move beyond the spread between islands; time per century, at most +2 %.
+
+It fails if every town keeps the same days, if none ever ends, or if a player never meets one in a life.
+
+## Approaches
+
+- **One memory, five things that grow from it (chosen).** They touch: a feast can be quarrelled over as a custom is.
+- Five separate features: quicker each, but customs and quarrels would ignore each other.
+- Wait for the town-mind piece: one piece less to fit together later, but much later.
+
+## Left to the builder
+
+Numbers live in `data/world/*.json`. Steps 2 to 5 get their own detailed part here before each is planned.

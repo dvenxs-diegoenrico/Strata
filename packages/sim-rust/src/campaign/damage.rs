@@ -172,7 +172,7 @@ impl Campaign {
         d.homes_missing += destroyed;
         self.damage_totals.fields_hit += 1;
         self.damage_totals.homes_destroyed += destroyed;
-        self.event_add(
+        let told = self.event_add(
             kind,
             Some(town),
             &[],
@@ -186,6 +186,7 @@ impl Campaign {
                 days
             ),
         );
+        self.note_wrecked(town, destroyed, cause.unwrap_or(told));
         (destroyed, fields)
     }
 

@@ -7,8 +7,8 @@ const YEAR: u32 = 336;
 const MONTH: u32 = 28;
 const CHOICES: CampaignOptions = CampaignOptions {
     choices: true,
-    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties and
-    // the grain layers joined it (PROGRESS.md, 2026-12-28).
+    // These islands and digests are of the game before credit, drive, hands, goods, era steps, ties,
+    // the grain layers and the land and office careers joined it (PROGRESS.md, 2026-12-28).
     credit: false,
     temper: false,
     provision: false,
@@ -18,6 +18,9 @@ const CHOICES: CampaignOptions = CampaignOptions {
     posts: false,
     ties: false,
     era_steps: false,
+    land: false,
+    offices: false,
+    lore: false,
     // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
     // digest and island below is of the game without them.
     surprises: false,
@@ -71,7 +74,7 @@ fn first_rising(seed: u32) -> (World, World, usize) {
 fn seat(eve: &World, id: usize) -> Option<World> {
     let mut seat = eve.clone();
     seat.follow(id).ok()?;
-    for kind in MomentKind::ALL {
+    for kind in seat.campaign().unwrap().moment_kinds() {
         if kind != MomentKind::Rising {
             seat.delegate(id, kind, true).unwrap();
         }
