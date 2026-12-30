@@ -193,7 +193,7 @@ impl Campaign {
                 })
                 .collect(),
             mourning: mind.grief_in_course(until).map(|grief| grief.line(until)),
-            alone: mind.alone_since.is_some(),
+            alone: self.is_alone(world, person),
             pull: mind.torn().filter(|_| grown),
             memories: self.recollections(world, person, &memories),
         })

@@ -258,6 +258,8 @@ pub struct Mind {
     griefs: Vec<mourning::Grief>,
     /// Since when they can bear no more and have nobody (`worst.rs`).
     alone_since: Option<u32>,
+    /// Who has been with them since then.
+    company: Vec<worst::Company>,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
@@ -281,6 +283,7 @@ impl Mind {
             memories: Memories::default(),
             griefs: Vec::new(),
             alone_since: None,
+            company: Vec::new(),
             reasons: Vec::new(),
             told: 0,
             habits: appraise::Habits::default(),

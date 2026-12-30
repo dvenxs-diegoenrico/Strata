@@ -412,6 +412,9 @@ impl Campaign {
                     Some(act) => self.after(world, id, peer, act, decision_cause),
                     None => {
                         let opinions = [verb.opinion, verb.opinion / 2];
+                        if verb.opinion > 0 {
+                            self.kept_company(id, peer);
+                        }
                         self.befriend(world, id, peer, opinions, decision_cause);
                     }
                 }

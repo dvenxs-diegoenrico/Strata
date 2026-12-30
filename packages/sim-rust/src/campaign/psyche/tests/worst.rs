@@ -6,7 +6,7 @@ use super::*;
 use crate::campaign::ties::Act;
 
 /// An adult with everything against them and nobody left, but for what `spare` takes away.
-fn at_the_edge(world: &mut World) -> (usize, usize) {
+pub(super) fn at_the_edge(world: &mut World) -> (usize, usize) {
     let (person, _, death) = long_mourning(world);
     let rule = &rules().mourning.worst;
     let told = tell(world, EventKind::Feeling, 0, &[person]);
@@ -30,8 +30,8 @@ fn at_the_edge(world: &mut World) -> (usize, usize) {
 }
 
 /// The weeks that follow, always at their breaking point. Says how many until they are gone.
-fn weeks(world: &mut World, person: usize) -> Option<u32> {
-    for count in 0..12 {
+pub(super) fn weeks(world: &mut World, person: usize) -> Option<u32> {
+    for count in 0..20 {
         carry(world, person, 1_000);
         // Their feelings stay as they were.
         with(world, |campaign, world| {
@@ -143,7 +143,7 @@ fn their_page_says_it_weeks_before() {
         }
         campaign(&mut world).day += DAYS_PER_WEEK;
     }
-    assert!(before >= 4, "{before}");
+    assert!(before >= 12, "{before}");
 }
 
 /// Somebody dear in town is enough, whoever it is: it is told, both keep it, and it begins to lift.
@@ -217,7 +217,7 @@ fn a_player_who_reads_the_warning_can_save_them() {
         campaign(&mut world).lives[neighbour].opinions = vec![(person, 32)];
         world.follow(person).unwrap();
         world.begin_year(person).unwrap();
-        for _ in 0..12 {
+        for _ in 0..20 {
             carry(&mut world, person, 1_000);
             with(&mut world, |campaign, world| {
                 campaign.worst_days(world, person);

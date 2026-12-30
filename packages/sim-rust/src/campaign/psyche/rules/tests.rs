@@ -223,7 +223,22 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "\"drains\": 100",
             "mourning.extremes.drains",
         ),
-        ("\"warnDays\": 28", "\"warnDays\": 7", "mourning.worst"),
+        ("\"warnDays\": 84", "\"warnDays\": 77", "mourning.worst"),
+        (
+            "\"visits\": 4, \"withinDays\": 28",
+            "\"visits\": 1, \"withinDays\": 28",
+            "mourning.worst.company",
+        ),
+        (
+            "\"visits\": 4, \"withinDays\": 28",
+            "\"visits\": 7, \"withinDays\": 28",
+            "mourning.worst.company",
+        ),
+        (
+            "\"visits\": 4, \"withinDays\": 28",
+            "\"visits\": 4, \"withinDays\": 6",
+            "mourning.worst.company",
+        ),
         (
             "\"toil\": \"no para",
             "\"work\": \"no para",

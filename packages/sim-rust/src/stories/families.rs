@@ -137,17 +137,19 @@ fn dark_family(world: &World, campaign: &Campaign, wedding: &Event, out: &mut Ve
         history(campaign, id).find(|e| e.kind == EventKind::Death && e.actors[0] == id)
     });
     let events = timeline(deaths.map(|e| e.id).collect());
-    // What killed most of them.
+    // What killed most of them. Of whoever took their own life a story says that they died, and
+    // neither names it nor counts them apart.
     let causes: Vec<_> = (lost.iter())
         .filter_map(|&(_, id)| campaign.life(id)?.death)
+        .filter(|&cause| cause != DeathCause::Suicide)
         .collect();
     let toll = |cause: DeathCause| causes.iter().filter(|&&other| other == cause).count();
     // Of two that killed as many, the one that struck first.
     let worst = causes.iter().rev().max_by_key(|&&cause| toll(cause));
     let blame = match worst {
-        Some(&cause) if toll(cause) == count => format!("todos por {}", cause.name()),
-        Some(&cause) => format!("{} por {}", toll(cause), cause.name()),
-        None => return,
+        Some(&cause) if toll(cause) == count => format!(", todos por {}", cause.name()),
+        Some(&cause) => format!(", {} por {}", toll(cause), cause.name()),
+        None => String::new(),
     };
     let left = gone.len() == 2 + campaign.life(a).map_or(0, |life| life.children.len());
     out.push(Story {
@@ -158,7 +160,7 @@ fn dark_family(world: &World, campaign: &Campaign, wedding: &Event, out: &mut Ve
         day: lost[count - 1].0,
         drama: 60 + 8 * (count as u32).min(6),
         summary: format!(
-            "En {} murieron {count} de la familia, {}{}.",
+            "En {} murieron {count} de la familia{}{}.",
             match (lost[count - 1].0 - lost[0].0) / DAYS_PER_MONTH {
                 0 => "menos de un mes".to_owned(),
                 1 => "poco más de un mes".to_owned(),

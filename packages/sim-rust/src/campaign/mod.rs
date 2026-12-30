@@ -1407,6 +1407,7 @@ impl Campaign {
             self.weekly_beer(world);
         }
         self.health(world);
+        self.psyche_partings(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_credit(world);
@@ -1456,7 +1457,6 @@ impl Campaign {
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);
-        self.psyche_partings(world);
         self.psyche_day(world);
     }
 

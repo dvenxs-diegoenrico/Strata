@@ -7,6 +7,7 @@ use super::super::{Disposition, Feeling};
 use super::appraisals::{event_kind, feeling};
 use super::strain::{tilts, Tilts};
 use super::{by_key, disposition};
+use crate::calendar::DAYS_PER_WEEK;
 use crate::campaign::{DeathCause, EventKind};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -93,8 +94,16 @@ struct RawWorst {
     stays_from: u32,
     good_from: i8,
     load: u32,
+    company: RawCompany,
     stayed: String,
     text: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RawCompany {
+    visits: u32,
+    within_days: u32,
 }
 
 #[derive(Debug)]
@@ -199,8 +208,12 @@ pub(in super::super) struct Worst {
     pub(in super::super) warn_days: u32,
     /// The age from which somebody can stay with them.
     pub(in super::super) stays_from: u32,
-    /// What family under another roof has to think of them to be near.
+    /// Whoever thinks less of them than this does not stay, whatever they are to them.
     pub(in super::super) good_from: i8,
+    /// In how many weeks somebody has to have been with them to be enough, and the most days there
+    /// can be from one time to the next.
+    pub(in super::super) visits: u32,
+    pub(in super::super) visits_within: u32,
     /// The percent left of what they carried when somebody stays.
     pub(in super::super) load: u32,
     pub(in super::super) stayed: String,
@@ -303,8 +316,17 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
     if !worst.text.contains("{nombre}") {
         return Err("mourning.worst.text: says nobody's name".into());
     }
-    if worst.from_age < 18 || worst.warn_days < 14 || worst.load > 100 {
-        return Err("mourning.worst: only adults, weeks beforehand, and a load up to 100".into());
+    if worst.from_age < 18 || worst.warn_days < 84 || worst.load > 100 {
+        return Err(
+            "mourning.worst: only adults, twelve weeks beforehand, and a load up to 100".into(),
+        );
+    }
+    let company = &worst.company;
+    if company.visits < 2 || company.visits * DAYS_PER_WEEK > worst.warn_days / 2 {
+        return Err("mourning.worst.company: more than once, and in half of those weeks".into());
+    }
+    if company.within_days < DAYS_PER_WEEK {
+        return Err("mourning.worst.company: a week at least from one time to the next".into());
     }
     let courses = [(Course::HoldsUp, "holdsUp"), (Course::Recovers, "recovers")];
     Ok(Mourning {
@@ -336,6 +358,8 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
             after: worst.after_days,
             collapses: worst.collapses,
             warn_days: worst.warn_days,
+            visits: worst.company.visits,
+            visits_within: worst.company.within_days,
             stays_from: worst.stays_from,
             good_from: worst.good_from,
             load: worst.load,
