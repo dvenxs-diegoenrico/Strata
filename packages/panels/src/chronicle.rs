@@ -21,6 +21,7 @@ fn of_the_island(campaign: &Campaign, event: &Event) -> bool {
                 | EventKind::Homemade
                 | EventKind::Holding
                 | EventKind::Talk
+                | EventKind::Work
                 | EventKind::Survival
         )
         && !(event.kind == EventKind::Refuge && !event.actors.is_empty())

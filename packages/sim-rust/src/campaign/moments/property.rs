@@ -154,6 +154,7 @@ impl Campaign {
                 };
                 (says, &rule.worn)
             }
+            HoldingKind::Workshop(_) => (Self::shop_state(), &rule.worn),
         };
         let flaw = if worn { flaw } else { "" };
         let text = says.replace("{gives}", &coins(self.month_of(holding)));
@@ -198,13 +199,19 @@ impl Campaign {
                 let thing = &self.holdings()[holding];
                 let mine = price * u64::from(self.household_part(person, holding)) / 1_000;
                 let what = match (thing.kind, ask) {
-                    (HoldingKind::Field, Ask::Buy { .. }) => &rule.field,
-                    (HoldingKind::House, Ask::Buy { .. }) => &rule.house,
-                    (HoldingKind::Field, _) if self.in_use(person, holding) => &rule.own_field,
-                    (HoldingKind::Field, _) => &rule.let_field,
-                    (HoldingKind::House, _) => &rule.let_house,
+                    (HoldingKind::Workshop(kind), Ask::Buy { .. }) => {
+                        format!("{} de {}", Self::shop_words(kind), TOWN_NAMES[thing.town])
+                    }
+                    (HoldingKind::Workshop(kind), _) => Self::own_shop_words(kind).to_string(),
+                    (HoldingKind::Field, Ask::Buy { .. }) => rule.field.clone(),
+                    (HoldingKind::House, Ask::Buy { .. }) => rule.house.clone(),
+                    (HoldingKind::Field, _) if self.in_use(person, holding) => {
+                        rule.own_field.clone()
+                    }
+                    (HoldingKind::Field, _) => rule.let_field.clone(),
+                    (HoldingKind::House, _) => rule.let_house.clone(),
                 };
-                words.push(("{what}", what.clone()));
+                words.push(("{what}", what));
                 words.push(("{price}", coins(price)));
                 words.push(("{mine}", coins(mine)));
                 words.push(("{state}", self.state_of(holding)));

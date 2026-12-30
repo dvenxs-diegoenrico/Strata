@@ -38,6 +38,72 @@ El final más raro subía de 4 a 7 en las 16 primeras islas; en 32 islas nuevas 
 
 **Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
 
+## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
+
+**Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,
+faster is good so we can see what they do». Solo vista y plan del día: ninguna regla cambia.
+
+**Construido**
+- A la velocidad «Vivir el día» la gente anda al **doble** del paso de siempre (`living::STRIDE` = 2): una casilla son 44 minutos de juego en vez de 89.
+- **Quien llega tarde corre**: el plan le deja hacer el camino en dos tercios del tiempo (`hurry` en `routines.json`, 67 %), y en el mapa se le ve correr
+  (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
+- Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
+
+**Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
+`routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
+
+**Pendiente.** El paso 3 (pescado), con la indicación del usuario: «this develops later on in the game, with businesses, shipping, etc. right now they can fish it
+themselves, buy from a fisherman, steal, etc.».
+## Talleres de las familias, cada cual con su manera de llevarlos (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
+
+**Decisión de Diego:** los talleres se llevan según la manera de ser de quien manda, que sale de su carácter y de lo que ha vivido, y las familias pueden comprarlos. Solo talleres: para otra
+cosa se pregunta antes. Queda **encendida en el juego y en «all»** (opción `bosses`, segunda palabra de banderas, bit 22; orden 233). Las partidas guardadas conservan sus reglas.
+Diseño: `docs/superpowers/specs/2026-12-29-bosses-design.md`.
+
+**Construido** (`campaign/goods/workshops/bosses/`, `campaign/holdings/shops.rs`, `data/world/bosses.json`, `data/people/shop_cards.json`)
+- El pueblo abre el molino, el horno o la cervecería y lo pone en venta. Una familia puede **comprarlo, llevarlo, venderlo y dejarlo en herencia**. El del pueblo lo lleva quien mejor conoce el oficio.
+- **Tres maneras:** dura, corriente y amable. Deciden sueldo y precio, a quién se contrata, qué pasa con quien enferma o está de duelo y qué se hace en un mal mes.
+- **Quien trabaja lo recuerda:** se va si lo tratan mal, no acepta un puesto de quien tiene mala fama y, si un día manda, lo hace marcado por lo que vivió. Cerrar o perder gente cambia también a quien manda.
+- **Aprendices** con maestro; pueden heredar el taller o abrir otro enfrente. Si quien manda enferma o muere, sigue quien más confianza tiene.
+- **Cuatro cartas** para quien se sigue: cómo llevarlo, alguien falta, un mal mes y un sitio libre. Cada una con su escena: `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Los paneles dicen de quién es, quién lo lleva, cómo y quién aprende. Sin dados. Quien lo deja todo a su carácter vive como si nadie mirara (`tests/bosses.rs`). Partida congelada: `game_bosses.save`.
+
+**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 1 808 | 1 785 | −24 ± 61 |
+| Muertes que nombran el hambre | 141 | 143 | +2 ± 7 |
+| Motines y protestas | 15,7 | 14,2 | −1,5 ± 2,5 |
+| Meses malos de taller | 28 | 24 | −4 ± 5 |
+| Meses de taller abierto | 1 379 | 1 402 | +23 ± 92 |
+
+Ninguna diferencia es clara: la regla cambia de quién son los talleres y cómo se vive en ellos, no cómo le va a la isla. Más de la mitad del tiempo (745 meses de 1 402) son de una familia: 222 meses con
+manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guarda el sitio a 1,7 y se sustituye a 0,5. Nadie heredó por ser aprendiz en estas islas.
+
+**Lo que encontraron las pruebas y una revisión aparte,** arreglado antes de llegar a `main`
+- Una partida guardada con propiedad y sin esta regla se repetía distinta: quien trabajaba en un taller contaba como si quisiera comprarlo.
+- Al dar un sitio libre, la misma persona podía quedarse con dos. Quien lleva el taller de otra familia podía poner dinero de esa familia. Un mal mes se perdía si, al preguntar, algo había cambiado.
+- Quien había muerto seguía decidiendo hasta fin de mes sobre quien faltaba, y se decidía también sobre quien ya no trabajaba allí.
+- Los textos dicen «del» y «al», también los de los cargos. `game_bosses.save` se rehizo: nunca llegó a `main`.
+- `survival` y `refuge` llegaron antes a `main` con la orden 232: esta pasa a la 233, y su partida congelada se rehízo otra vez. Lo medido arriba es de antes de juntarlas.
+- La propiedad (`holdings`, ya en `main`) se cerraba de golpe al crear 7 de cada 3 000 islas del mapa antiguo, el fijo de algunos experimentos, donde solo caben cuatro pueblos. En el mapa del juego no pasa en ninguna
+  de 3 000. Ahora el quinto pueblo tiene casas y no tiene tierra.
+- `remembrance` llegó antes con el bit 20: esta regla pasa al 22 (el 21 está anunciado para las costumbres de los pueblos) y su partida congelada se rehízo.
+- `divergence`: la prueba de que los pueblos se distinguen en gente pide ahora **41 islas de 48** y no 44, **con el acuerdo de Diego («Bajar a 41»)**, solo esa prueba. Con talleres daba 43. En 182 islas la pasan 168 sin
+  talleres y 167 con ellos (92 %): 48 islas dan 44 de media, así que el límite fallaba por azar. A cambio, una bajada pequeña podría no notarse. Medido antes de juntar los días de recuerdo.
+- `indexation`: la prueba de que hay menos alzamientos si las cantidades siguen a la moneda mira ahora **12 islas y no 4**, con el acuerdo de Diego; sigue pidiendo lo mismo. Con talleres,
+  las islas 1 a 4 daban 15 sin la regla y 20 con ella. En 24 islas de cien años: 125 y 71 sin talleres, 142 y 74 con ellos, así que la regla cumple y los talleres no cambian los
+  alzamientos de forma clara. Cuatro islas cualesquiera dicen lo contrario una vez de cada doce, con talleres o sin ellos. En las doce: 81 y 50 con talleres.
+- `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
+
+**Sabido**
+- Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
+  un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
+- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
+
+**Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
+
 ## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
 
 **Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
@@ -77,6 +143,7 @@ y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
 contaba cada día de cada año.
 
 **Por decidir:** nada. Con la vida interior (`psyche`) encendida, ese día se siente (tarea 8i, arriba).
+
 
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
@@ -266,8 +333,8 @@ el paso 3.
 - El paso 3 (pescado entre pueblos): solo diseño, espera al usuario. Hoy la pesca se reparte gratis en el embarcadero, como en las reglas.
 - No hay clic sobre una persona ni panel del día: es de la otra sesión. Lo que el panel dirá ya existe (`Stop::told`, `Because::told`).
 - La gente va en línea recta entre dos sitios, rodeando solo el ayuntamiento: puede cruzar la esquina de una casa. No hay calles.
-- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. No hay barcas, tumbas, biblioteca ni puestos propios
-  dibujados todavía (la biblioteca es la imprenta si el pueblo la tiene, o la piedra escrita de la plaza).
+- Quien está «dentro» de un edificio se dibuja a su puerta; quien está en la mar o duerme no se dibuja. Cuando se escribió esto no había barcas, tumbas, biblioteca ni
+  puestos propios dibujados; desde `864ee4db` la biblioteca tiene su edificio (`building_library`) y la gente va a él (si no cupo en el pueblo, a la piedra escrita de la plaza).
 - A las velocidades rápidas la gente de los pueblos cercanos vive un día a la hora del cielo durante veinte segundos y luego pasa a otro: algunos cambian de sitio
   de golpe en ese momento. No se ha mirado en movimiento, solo en capturas.
 - Incendios, riadas, epidemias y erupciones no mueven todavía a nadie de su día (sí los entierros de después). La guerra entre pueblos tampoco.

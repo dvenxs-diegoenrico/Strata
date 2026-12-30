@@ -65,7 +65,8 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                 fault(format!("in two places at minute {}", b.from));
                 continue;
             }
-            let walk = ground.minutes(a.place, b.place);
+            // (Whoever is late hurries: a walk can be made in less, never in less than that.)
+            let walk = super::build::hurried(ground.minutes(a.place, b.place));
             if b.from - a.until < walk {
                 fault(format!(
                     "{} minutes to walk {walk} at minute {}",

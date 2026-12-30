@@ -32,11 +32,11 @@ impl Campaign {
             .max();
         let name = world.people[person].name(person);
         let actors: Vec<usize> = std::iter::once(person).chain(ruler).collect();
-        let text = format!(
+        let text = contracted(&format!(
             "{name} queda al frente de {} en {}.",
             post.name(),
             TOWN_NAMES[town]
-        );
+        ));
         let event = self.event_add(EventKind::Politics, Some(town), &actors, None, text);
         self.psyche_tone(event, 1);
         self.posts[town][post as usize] = Some(Holder {
@@ -91,12 +91,12 @@ impl Campaign {
         };
         self.settle(town, holder);
         let ruler = self.seat(town).map(|seat| seat.ruler);
-        let text = format!(
+        let text = contracted(&format!(
             "{} deja de estar al frente de {} en {}: se le retira el cargo.",
             world.people[holder.person].name(holder.person),
             post.name(),
             TOWN_NAMES[town]
-        );
+        ));
         let actors: Vec<usize> = std::iter::once(holder.person).chain(ruler).collect();
         let cause = Some(holder.event);
         let told = self.event_add(EventKind::Politics, Some(town), &actors, cause, text);
@@ -167,12 +167,12 @@ impl Campaign {
                 .map(|one| one.event)
         };
         let cause = own.or_else(charter).unwrap_or(holder.event);
-        let text = format!(
+        let text = contracted(&format!(
             "Nadie está al frente de {} en {}: {} deja el cargo {why}.",
             post.name(),
             TOWN_NAMES[town],
             world.people[person].name(person)
-        );
+        ));
         self.event_add(
             EventKind::Politics,
             Some(town),
