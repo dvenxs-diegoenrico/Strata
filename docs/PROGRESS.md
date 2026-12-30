@@ -128,7 +128,9 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
-- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
+- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia: perder el puesto, que lo guarden, irse por no aguantar a quien manda,
+  empezar y terminar de aprender un oficio, comprar el primer taller, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio y no se siente. Poner dinero de casa para los sueldos y hacerse cargo de un
+  taller se cuentan, pero no se sienten. Los tonos llegan ahora a 7 y las clases de suceso que se juzgan a 40.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
