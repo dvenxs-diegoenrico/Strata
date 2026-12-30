@@ -325,7 +325,7 @@ impl<'a> Town<'a> {
 }
 
 /// Which hamlet a home lives in, 0 for the town: the place of the house that roofs it.
-fn hamlet_of(campaign: &Campaign, home: usize, depth: u8) -> u8 {
+pub(super) fn hamlet_of(campaign: &Campaign, home: usize, depth: u8) -> u8 {
     if !campaign.holdings_enabled() {
         return 0;
     }

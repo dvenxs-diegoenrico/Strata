@@ -433,6 +433,14 @@ pub fn day_of(world: &World, person: usize) -> Vec<Stop> {
         .unwrap_or_default()
 }
 
+/// Which hamlet of its town a household lives in, counted from 1, or 0 for the town itself:
+/// where the house that roofs it stands. The view asks, to give the home its door.
+pub fn hamlet_of(world: &World, household: usize) -> u8 {
+    world
+        .campaign()
+        .map_or(0, |campaign| facts::hamlet_of(campaign, household, 0))
+}
+
 /// The day of a whole town, with walks of round length ([`Paces`]).
 pub fn town_day(world: &World, town: usize) -> TownDay {
     town_day_on(world, town, &Paces)
