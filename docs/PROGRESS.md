@@ -1,5 +1,45 @@
 # STRATA — progress log
 
+## Los pueblos recuerdan: costumbres (2026-12-30, memoria de los pueblos, paso 2 de 5)
+
+**Encendido en el juego y en «all»** (opción `customs`, segunda palabra de banderas, bit 21), como aprobó Diego para cada paso del diseño. Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/customs/`, `data/world/customs.json`, `data/people/tables.json`)
+- Alguien que vio pasar hambre a los suyos, o a quien aprecia, y tiene pan de sobra, empieza **una mesa que se pone cada año** para quien no tenga: la de la primera pesca, la de los últimos panes o la del recuerdo, el día que el pueblo guarda.
+- El pan se compra de verdad en el granero, con las monedas de la casa de quien la pone y de las que lo aprecian. Ninguna da de lo que necesita: solo lo que le sobra de un mes de pan, y seis días como mucho.
+- Quien come piensa mejor de quien la pone. Al faltar esa persona, la toma la casa que más años ha pagado; sin nadie, o tras tres años sin poder ponerla, se acaba.
+- **A la vida seguida se le pregunta** (`MomentKind::Custom`): si empieza una, si su casa ayuda a pagar la de otro (una vez por cada persona que la ponga) y si sigue con una que se ha quedado sin dueño. El coste va en días de pan y en monedas.
+- «Memoria», en la página del pueblo, cuenta cada costumbre. `strata-report --customs`. Capturas `--panel mesa|mesa-ajena|mesa-heredada`. Partida congelada nueva: `game_customs.save`. Sin dados.
+
+**Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %; antes de unir los talleres de las familias)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 879 | 2 907 | +28 ± 62 |
+| Muertes por hambre | 48 | 44 | −4 ± 15 |
+| Motines | 3,5 | 3,7 | +0,2 ± 1,4 |
+| Protestas | 18,1 | 21,2 | +3,1 ± 8,1 |
+| Guerras | 0,2 | 0,3 | 0,0 ± 0,2 |
+
+Nada de eso cambia con claridad: es una regla para que los pueblos sean distintos, no para acabar con el hambre. Por isla y siglo empiezan 12 (8 del recuerdo, 3 de la pesca, 0,5 de los panes), se ponen 460 mesas, cambian de mano 24 veces y se
+acaban 7. Al cabo del siglo 33 de los 120 pueblos no tienen ninguna y los demás se reparten seis combinaciones. Paga quien puede: la quinta parte más rica pone el 44 % de las monedas y la más pobre el 0,1 %. En casa de
+quien la pone se pasa hambre un mes después menos que en el pueblo (1,4 % frente a 8,8 %). No tarda más.
+
+**Corregido antes de encenderlo:** a la vida seguida no se le preguntaba nunca (0 de 22 vidas seguidas desde que nacen hasta los 40), porque los pueblos llenan pronto su sitio para costumbres. Ahora se le pregunta antes
+que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 14 de 20 vidas, de una a cinco veces. Una revisión encontró además que el fin de una costumbre tras un año sin pan se contaba como si la pusiera un muerto, que una vida seguida ya muerta frenaba las de su pueblo, y que un «sí» podía acabar en otra persona de un día para otro. Todo tiene su prueba.
+
+**Por decidir:** nada. El siguiente paso es la fama de la gente del pueblo, contada a los niños.
+
+## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+Todo lee el plan del día y la partida; no cambia la simulación ni los archivos del horario.
+
+- **Animales** (`habits.rs`): gaviotas sobre la orilla mientras alguien pesca, un gato junto al puesto que vende pescado y un perro con quien guarda el rebaño.
+- **La hora** (`kit/clocks.rs`, `timekeeper.rs`): estaca, reloj de sol, campana, sirena, reloj público, panel y columna; a las 6, 12 y 18 suenan campana, sirena o pitidos (desde la tercera era).
+- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca.
+- **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
+- **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
+
 ## Las deudas que frenan un ascenso, y qué puede hacer quien no tiene pan (2026-12-30, rama `claude/eager-bell-i2dk8m`)
 
 **Decisión de Diego:** las dos («build both»). Solo cambian lo que se lee: ninguna regla, ningún dado, ninguna partida guardada.
@@ -12,6 +52,49 @@
 
 **Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
 que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
+
+## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.
+
+**Construido.** El día que un pueblo guarda por una calamidad (`remembrance`) lo vive cada cual según lo que fue para él, por lo que dice el propio día (`psyche/anniversary.rs`, filas `Remembrance` de `data/people/psyche.json`):
+
+| Día | Quién | Siente |
+|---|---|---|
+| Guardado | perdió a alguien | duelo 40 (un tercio que por un padre, menos que por un amigo), menos cada año que se guarda ese día (40, 32, 24, 16 y ahí se queda), y 30 menos de soledad |
+| | lo vivió sin perder a nadie | gratitud 15, que se gasta igual (15, 12, 9, 6) |
+| | un niño que lo oye por primera vez | miedo 15, siempre entero (la cuarta parte que quien vive el golpe) |
+| | solo lo sabe de oídas | nada: no es suyo |
+| Fiesta | perdió a alguien | soledad 20, siempre entera |
+| | los demás | alegría 20, siempre entera |
+| La última vez | lo vivió | soledad 40, siempre entera |
+
+- **Se siente y no se recuerda** (`weigh` 0): lo que la gente lleva consigo es la calamidad. Por eso el día no empieza, ahonda ni levanta un duelo, no es un golpe por el que romperse, no culpa a nadie y no quita el sitio a ningún recuerdo.
+- **La ficha lo dice** mientras quede algo de aquel día: «por quienes perdió, al recordar el hambre del año 12». Quien lleva un duelo largo sigue de duelo por quien perdió. También en «Últimamente le pesaba».
+- **Se gasta el día, no la costumbre** (`wears` en la fila). La primera versión lo contaba con la costumbre de toda una vida, común a todos esos días: la última vez, quien perdió a alguien sentía 16 y quien no perdió a nadie 40; la
+  fiesta que llegaba tras años de duelo se quedaba en 8, y el primer aniversario de otra calamidad en 16. Ahora cuenta las veces que ese pueblo ha guardado ese día. `Held` no dice cuándo se perdió a alguien, así que quien pierde a
+  los suyos en una calamidad menor de la misma clase, que se suma a un día viejo, lo empieza ya gastado.
+- **Las palabras valen en cualquier fecha**, también en la ficha de quien ha muerto: ninguna está en presente.
+
+**Corregido de la revisión anterior:** dejar atrás un recuerdo compartido por dos muertes solo levanta el duelo de la que se cuenta (el de la otra, si ya pasó un año); el tope de un extremo es lo que se llegó a sentir, y no la
+suma de dos pérdidas separadas; «sin nadie mayor» en vez de «sin personas mayores».
+
+**Medido** (`GAME` con `psyche`, las mismas islas antes, `385b3d2e`, y después, con todo lo de arriba; el ± es el error típico de la diferencia)
+
+| | antes | después |
+|---|---|---|
+| Ira, % de años de adulto (24 islas, 60 años) | 30,36 | 29,97 (−0,38 ± 0,41); ninguna isla pasa de 40 |
+| Lo sobrelleva / se recupera / largo (48 islas, 100 años) | 66,13 / 24,53 / 9,35 % | 65,78 / 24,75 / 9,46 % (largo: +0,11 ± 0,09) |
+| Extremos (48 islas) | 4,19 % | 4,23 % (+0,04 ± 0,05) |
+| Vidas que se rompen (48 islas) | 2,01 % | 2,07 % (+0,06 ± 0,06) |
+| Amor: recuerdos / motivos de cambio (37 islas) | 21,0 / 40,4 % | 21,1 / 40,5 % |
+| Adultos con duelo muy marcado (37 islas) | 23,7 % | 25,0 % (+1,2 ± 0,3): el día se nota, que es lo que se busca |
+| El final más raro (48 islas, unos 100 000 adultos muertos) | 10 | 14 |
+| Tiempo de un siglo (2 islas, 3 veces; medido antes de contar por el día, sin repetir) | 64,9 s | 61,9 s |
+
+El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera.
+
+**Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
 
 ## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
 
@@ -75,7 +158,9 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
-- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
+- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia: perder el puesto, que lo guarden, irse por no aguantar a quien manda,
+  empezar y terminar de aprender un oficio, comprar el primer taller, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio y no se siente. Poner dinero de casa para los sueldos y hacerse cargo de un
+  taller se cuentan, pero no se sienten. Los tonos llegan ahora a 7 y las clases de suceso que se juzgan a 40.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
@@ -117,7 +202,7 @@ y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
 **Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
 contaba cada día de cada año.
 
-**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida, ese día se siente (tarea 8i, arriba).
 
 
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)

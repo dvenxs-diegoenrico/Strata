@@ -1,0 +1,12 @@
+{
+  "note": "Costumbres (capa customs, bit 21 de la segunda palabra de banderas). Una mesa que se pone cada año con pan comprado de verdad. begins: la empieza un adulto que en los últimos seenDays días vio pasar hambre a alguien de su casa o a quien aprecia en caresFrom o más (para la de los últimos panes, morir de ella), de amabilidad kindness o más (0-100) y con spareDays días de pan de su casa; entre dos costumbres de un pueblo pasan restDays y no tiene más de most. A la vida seguida se le pregunta aunque no llegue a kindness, y si dice que no, no se le vuelve a preguntar en askedDays. joins: ponen la mesa la casa de quien la guarda y aquellas donde alguien adulto lo aprecia en likes o más; cada una da lo que tenga por encima de keepDays días de su pan, sin pasar de shareDays. table: come quien tenga hunger o más de hambre, primero quien más; cada uno recibe portions raciones a precio del día y piensa bond puntos mejor de quien la guarda, sin pasar de bondTo; la crónica cuenta la primera, los cambios y una de cada toldEvery. ends: tras missed años seguidos sin poder ponerla se acaba. kinds: ofYear es el día del año (0-335); la mesa del recuerdo cae en el día que el pueblo guarda. Sin dados; las monedas pasan de las casas al mercado y el grano sale del granero.",
+  "begins": { "seenDays": 336, "caresFrom": 40, "kindness": 65, "spareDays": 60, "restDays": 1680, "most": 2, "askedDays": 672 },
+  "joins": { "likes": 15, "keepDays": 30, "shareDays": 6 },
+  "table": { "hunger": 5, "portions": 4, "bond": 6, "bondTo": 50, "toldEvery": 10 },
+  "ends": { "missed": 3 },
+  "kinds": [
+    { "name": "la mesa de la primera pesca", "ofYear": 60 },
+    { "name": "la mesa de los últimos panes", "ofYear": 88 },
+    { "name": "la mesa del recuerdo", "ofYear": 0 }
+  ]
+}

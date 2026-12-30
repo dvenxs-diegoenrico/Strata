@@ -1,12 +1,36 @@
 //! How used people are to each kind of event.
 use super::reach::Role;
-use super::rules::{Entry, MOST_KINDS, USED};
+use super::rules::{Entry, Wears, MOST_KINDS, USED};
 use super::*;
 
 impl Mind {
-    /// One more of a kind of event in a role; says how many that makes.
+    /// One more of a kind of event in a role; says how many that makes. What nobody gets used to is
+    /// always the first.
     pub(super) fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
-        self.habits.once_more(slot(entry, role))
+        match entry.wears {
+            Wears::Kind(kind) => self.habits.once_more(slot(kind, role)),
+            Wears::Day | Wears::Never => 1,
+        }
+    }
+}
+
+impl Campaign {
+    /// How many times it came before, for how much of a blow is left.
+    pub(super) fn times_before(
+        &self,
+        person: usize,
+        entry: &Entry,
+        role: Role,
+        event: usize,
+    ) -> u32 {
+        match entry.wears {
+            Wears::Kind(kind) => self.psyche.minds[person]
+                .habits
+                .times(slot(kind, role))
+                .into(),
+            Wears::Day => self.psyche.days.get(&event).map_or(0, |day| day.before),
+            Wears::Never => 0,
+        }
     }
 }
 
@@ -45,6 +69,6 @@ impl Habits {
     }
 }
 
-pub(super) fn slot(entry: &Entry, role: Role) -> usize {
-    role as usize * MOST_KINDS + entry.habit
+fn slot(kind: usize, role: Role) -> usize {
+    role as usize * MOST_KINDS + kind
 }

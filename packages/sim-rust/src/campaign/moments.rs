@@ -14,6 +14,8 @@
 //!
 //! Option `bosses` adds `Shop` (`data/people/shop_cards.json`), which throws none.
 //!
+//! Option `customs` adds `Custom` (`data/people/tables.json`), without dice either.
+//!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
 //! that option; a promotion throws none); what only a card needs (whose house it was that nobody
 //! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
@@ -27,6 +29,7 @@ mod accusation;
 mod asking;
 mod card;
 mod concern;
+mod custom;
 pub(super) use card::coins as amount;
 mod leaving;
 mod levy;
@@ -50,7 +53,7 @@ use self::card::Face;
 use self::leaving::Leaving;
 use self::rules::rules;
 
-pub use concern::Concern;
+pub use concern::{Concern, TableCard};
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
 pub use rules::SURPRISE_LEVEL;
@@ -89,6 +92,8 @@ pub enum MomentKind {
     Rent,
     /// What whoever runs a workshop has to decide (option `bosses`).
     Shop,
+    /// A table to begin, or to take on (option `customs`).
+    Custom,
     /// From here on, those of childhood (option `childhood_surprises`): a parent falls ill.
     SickParent,
     /// A parent thinks they did what a sibling did.
@@ -104,7 +109,7 @@ pub enum MomentKind {
 
 impl MomentKind {
     /// Every kind of a grown life that can be left to character, by position.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Temptation,
         Self::Match,
         Self::Promotion,
@@ -117,6 +122,7 @@ impl MomentKind {
         Self::Deal,
         Self::Rent,
         Self::Shop,
+        Self::Custom,
     ];
 
     /// Those that only come to children, by position after [`Self::ALL`].
@@ -130,25 +136,6 @@ impl MomentKind {
 
     /// How many kinds can be left to character.
     pub const COUNT: usize = Self::ALL.len() + Self::YOUNG.len();
-
-    /// Whether a game has this kind, with or without option `surprises`. Promotions and
-    /// visits can be left to character even where nobody will ask about them: saves made so must load.
-    fn in_a_game(self, game: &Campaign) -> bool {
-        if matches!(self, Self::Deal | Self::Rent) {
-            return game.deals_enabled();
-        }
-        if self == Self::Shop {
-            return game.bosses_enabled();
-        }
-        if Self::YOUNG.contains(&self) {
-            return game.childhood_surprises_enabled();
-        }
-        game.surprises_on
-            || matches!(
-                self,
-                Self::Temptation | Self::Match | Self::Promotion | Self::Visit
-            )
-    }
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -264,8 +251,22 @@ impl Campaign {
     /// The kinds of a grown life that this game asks about.
     pub fn moment_kinds(&self) -> Vec<MomentKind> {
         let mut kinds = MomentKind::ALL.to_vec();
-        kinds.retain(|kind| kind.in_a_game(self));
+        kinds.retain(|&kind| self.has_kind(kind));
         kinds
+    }
+
+    /// Whether this game has a kind. Promotions and visits can be left to character even where
+    /// nobody will ask about them: saves made so must load.
+    fn has_kind(&self, kind: MomentKind) -> bool {
+        use MomentKind::{Custom, Deal, Match, Promotion, Rent, Shop, Temptation, Visit};
+        match kind {
+            Temptation | Match | Promotion | Visit => true,
+            Deal | Rent => self.deals_enabled(),
+            Shop => self.bosses_enabled(),
+            Custom => self.customs_enabled(),
+            kind if MomentKind::YOUNG.contains(&kind) => self.childhood_surprises_enabled(),
+            _ => self.surprises_on,
+        }
     }
 
     /// Whether the player leaves this kind of moment to character.
@@ -279,7 +280,7 @@ impl Campaign {
 
     /// The followed person, when they can speak for this home: 16 or older, and its first member
     /// or that member's partner living in it.
-    fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
+    pub(super) fn seat_in(&self, world: &World, home: usize) -> Option<usize> {
         let id = self.followed.filter(|&id| self.has_seat(id))?;
         let first = *self.homes[home].members.first()?;
         let person = &world.people[id];
@@ -434,7 +435,7 @@ impl Campaign {
         if kind == MomentKind::FirstTrade {
             return Err("Eso solo se elige una vez.");
         }
-        if !kind.in_a_game(self) {
+        if !self.has_kind(kind) {
             return Err("Esta partida no tiene esa decisión.");
         }
         if self.delegated(kind) == on {

@@ -296,6 +296,7 @@ fn a_plan_never_moves_the_luck_of_others() {
         // With it somebody here shares home and day with the planned life, and spends the coin it
         // did not: that is no luck, but it is not what they would have done.
         remembrance: false,
+        customs: false,
         ..CampaignOptions::GAME
     };
     let mut settled = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);

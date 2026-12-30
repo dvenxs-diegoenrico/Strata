@@ -2,7 +2,7 @@
 //! each thing they could do. The card says what an option costs and what it risks, and so does the
 //! line under the scene; nobody knows how it would end, so no scene shows it: they are seen taking
 //! the coins, not whether anyone saw them. Who is there is who the card is about (`Concern`).
-use strata_sim::campaign::{Card, Concern, ShopMatter};
+use strata_sim::campaign::{Card, Concern, ShopMatter, TableCard};
 use strata_sim::demo_world::World;
 
 use super::life::Seen;
@@ -14,6 +14,7 @@ mod deals;
 mod door;
 mod need;
 mod shop;
+mod tables;
 mod town;
 mod trades;
 mod visit;
@@ -52,10 +53,13 @@ pub enum Matter {
     ShopAbsence,
     ShopLean,
     ShopHire,
+    Table,
+    Helper,
+    Heir,
 }
 
 impl Matter {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 31] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -84,6 +88,9 @@ impl Matter {
         Self::ShopAbsence,
         Self::ShopLean,
         Self::ShopHire,
+        Self::Table,
+        Self::Helper,
+        Self::Heir,
     ];
 
     pub fn of(concern: &Concern) -> Self {
@@ -117,6 +124,11 @@ impl Matter {
                 ShopMatter::Absence => Self::ShopAbsence,
                 ShopMatter::Lean => Self::ShopLean,
                 ShopMatter::Hire => Self::ShopHire,
+            },
+            Concern::Custom { table, .. } => match table {
+                TableCard::Begin => Self::Table,
+                TableCard::Join => Self::Helper,
+                TableCard::Take => Self::Heir,
             },
         }
     }
@@ -318,6 +330,18 @@ impl Matter {
                     "A quien más lo necesita",
                 ],
             ),
+            Self::Table => (
+                "mesa",
+                &["Una mesa cada año", "Empezar la costumbre", "No empezarla"],
+            ),
+            Self::Helper => (
+                "mesa-ajena",
+                &["La mesa de otro", "Ayudar a pagarla", "No poner nada"],
+            ),
+            Self::Heir => (
+                "mesa-heredada",
+                &["Una mesa sin dueño", "Seguir con ella", "Dejarla a otros"],
+            ),
         }
     }
 
@@ -430,6 +454,11 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
             (ShopMatter::Absence, Some(id)) => shop::absence(seen, kind, id, option),
             (ShopMatter::Hire, _) => shop::hire(seen, kind, picks.unwrap_or_default(), option),
             (_, other) => shop::lean(seen, kind, other, option),
+        },
+        Concern::Custom { other, table } => match table {
+            TableCard::Begin => tables::begin(seen, other, option),
+            TableCard::Join => tables::join(seen, other, option),
+            TableCard::Take => tables::take(seen, option),
         },
     }
 }

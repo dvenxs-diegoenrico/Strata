@@ -7,6 +7,8 @@ use strata_sim::replay;
 const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     remembrance: true,
+    // What towns do every year has tests of its own (`customs.rs`).
+    customs: false,
     ..CampaignOptions::GAME
 };
 const OFF: CampaignOptions = CampaignOptions {

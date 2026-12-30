@@ -15,6 +15,7 @@ const ON: CampaignOptions = CampaignOptions {
     landlords: false,
     remembrance: false,
     bosses: false,
+    customs: false,
     ..CampaignOptions::GAME
 };
 /// Letters that fit a line of the sheet at the side (`life.rs` wraps at them), and a word in the

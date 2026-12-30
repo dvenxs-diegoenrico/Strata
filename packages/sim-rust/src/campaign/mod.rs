@@ -21,6 +21,7 @@ mod climate;
 mod codes;
 mod council;
 mod credit;
+mod customs;
 mod damage;
 mod diet;
 mod diplomacy;
@@ -98,6 +99,7 @@ pub use childhood::Expecting;
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Manner, Purpose, TownCredit};
+pub use customs::{Custom, CustomKind, CustomTotals, Table};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
@@ -148,7 +150,7 @@ pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
 pub use moments::{
-    Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
+    Answers, ChoiceTotals, Concern, MomentKind, Stakes, TableCard, YoungTotals, SURPRISE_LEVEL,
 };
 pub use onlooker::{Left, PlaySeen, TaleSeen, WeekSeen};
 pub(crate) use people::MADE_FRIENDS;
@@ -574,6 +576,8 @@ pub enum EventKind {
     /// What happened between somebody and whoever runs the workshop they work or learn in: news for
     /// them, not for the island (`goods/workshops/bosses.rs`).
     Work,
+    /// A table laid every year for whoever is hungry (`customs.rs`).
+    Custom,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -808,6 +812,8 @@ pub struct Campaign {
     ties: ties::Ties,
     /// The days towns keep (`remembrance.rs`) and who holds them.
     remembrance: remembrance::Remembrance,
+    /// The tables towns lay every year (`customs.rs`).
+    customs: customs::Customs,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -1050,6 +1056,7 @@ impl Campaign {
             holdings: holdings::Holdings::default(),
             ties: ties::Ties::default(),
             remembrance: remembrance::Remembrance::default(),
+            customs: customs::Customs::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             surprise_level: 0,
@@ -1481,6 +1488,7 @@ impl Campaign {
             self.monthly_goods(world);
             self.monthly_careers(world);
             self.close_spells(world);
+            self.begin_customs(world);
             self.close_month(world);
             self.record_economy(world);
             for market in &mut self.markets {
@@ -1494,11 +1502,13 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        self.lay_tables(world);
         self.keep_days(world);
         self.watch_cradle(world);
         self.turn_year(world);
         self.daily_visits(world);
         self.property_evening(world);
+        self.customs_evening(world);
         self.shop_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
@@ -1982,6 +1992,7 @@ impl Campaign {
                 format!("{} pasó hambre: {reason}.", world.people[id].name(id)),
             );
             self.lives[id].hunger_cause = Some(event);
+            self.note_hungry(id, event);
         }
     }
 

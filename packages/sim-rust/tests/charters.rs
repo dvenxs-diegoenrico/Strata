@@ -17,6 +17,7 @@ const ON: CampaignOptions = CampaignOptions {
     survival: false,
     refuge: false,
     remembrance: false,
+    customs: false,
     ..CampaignOptions::GAME
 };
 

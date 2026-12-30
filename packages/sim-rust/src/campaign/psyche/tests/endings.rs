@@ -1,6 +1,8 @@
 //! How a story of collapses ends, and that it has ended: the same burdens never break them again.
+use super::super::crises::Over;
 use super::breaks::{breaks, burden, mourner};
 use super::crises::crisis;
+use super::mourning::long_mourning;
 use super::stress::{carry, week};
 use super::*;
 
@@ -169,4 +171,45 @@ fn a_fresh_loss_is_not_the_same_burden() {
     let fresh = burden(&mut world, person, EventKind::Death, &[], grief);
     let (kind, cause, _) = breaks(&mut world, person);
     assert_eq!((kind, cause), (Crisis::Collapse, fresh));
+}
+
+/// Two brothers dead years apart can be one memory. Whoever leaves it behind over the first has not
+/// done with the second, dead two months ago; with one dead a year or more they have.
+#[test]
+fn a_memory_of_two_deaths_is_left_behind_for_the_one_that_is_told() {
+    let year = DAYS_PER_YEAR;
+    let recent = 2 * DAYS_PER_MONTH;
+    for (since, told_last, long) in [
+        (recent, false, [false, true]),
+        (recent, true, [false, false]),
+        (year - 1, false, [false, true]),
+        (year, false, [false, false]),
+    ] {
+        for crisis in [Crisis::SecondWind, Crisis::TurnToGod] {
+            let mut world = island(1_100);
+            let (person, _, first) = long_mourning(&mut world);
+            campaign(&mut world).day += 6 * year;
+            let last = tell(&mut world, EventKind::Death, 0, &[person]);
+            let campaign_ = campaign(&mut world);
+            let day = campaign_.day - since;
+            let mind_ = &mut campaign_.psyche.minds[person];
+            let latest = &mut mind_.memories[0].latest;
+            (latest.event, latest.day) = (last, day);
+            let mut second = mind_.griefs[0];
+            (second.event, second.day) = (last, day);
+            mind_.griefs.push(second);
+            let over = Over {
+                memory: Some(0),
+                event: if told_last { last } else { first },
+                other: None,
+                mourned: None,
+            };
+            with(&mut world, |campaign, world| {
+                campaign.go_through(world, person, crisis, &over)
+            });
+            let griefs = mind(&world, person).griefs.iter();
+            let still: Vec<bool> = griefs.map(|grief| grief.is_long()).collect();
+            assert_eq!(still, long, "{crisis:?} {since} {told_last}");
+        }
+    }
 }
