@@ -122,7 +122,7 @@ pub(in super::super) struct Blow {
     pub(in super::super) amount: u8,
     /// Empty when the person looks for nobody: the feeling is the one listed.
     pub(in super::super) blame: Vec<Candidate>,
-    /// What the memory weighs, in percent of the feeling.
+    /// What the memory weighs, in percent of the feeling: at 0 it is felt and never remembered.
     pub(in super::super) weigh: u32,
     /// A memory of its own among those of its kind.
     pub(in super::super) apart: bool,
@@ -261,7 +261,10 @@ fn effect(field: &str, raw: RawEffect) -> Result<Effect, String> {
             feel: feeling(field, &feel)?,
             amount: amount(field, raw.amount)?,
             blame: candidates(&format!("{field}.blame"), &raw.blame)?,
-            weigh: percent(&format!("{field}.weigh"), raw.weigh)?,
+            weigh: match raw.weigh {
+                0 => 0,
+                weigh => percent(&format!("{field}.weigh"), weigh)?,
+            },
             apart: raw.apart,
             for_life: raw.for_life,
             betrays: raw.betrays,

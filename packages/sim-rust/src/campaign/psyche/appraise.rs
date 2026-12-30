@@ -3,7 +3,7 @@
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
 use super::character::{Lesson, Turn};
 use super::habits::slot;
-use super::reach::{Reached, Role};
+use super::reach::{Neighbourhood, Reached, Role};
 use super::rules::{rules, Blow, Candidate, Entry, Tuning};
 use super::ties::Tie;
 use super::*;
@@ -83,41 +83,51 @@ impl Campaign {
         let around = self.neighbourhood(world, today.clone());
         let mut turns = Vec::new();
         for event in today {
-            let Some(entry) = self.entry(event) else {
-                continue;
-            };
-            for reached in self.reached(world, entry, event, &around) {
-                let Some(effect) = &entry.reach[reached.role as usize] else {
-                    continue;
-                };
-                if reached.role == Role::Town {
-                    self.reopen_wounds(reached.person, event);
-                }
-                if let Some((feeling, amount)) = effect.ease {
-                    self.psyche.minds[reached.person].ease(feeling, amount);
-                }
-                if let Some(blow) = &effect.blow {
-                    let amount = self.amount(entry, event, &reached, blow);
-                    if amount == 0 {
-                        // Most of a town's news: one more of the kind, and nothing to feel.
-                        self.psyche.minds[reached.person].grow_used(entry, reached.role);
-                        continue;
-                    }
-                    let judgement = self.judge_news(world, entry, event, &reached, blow, amount);
-                    self.live_through(world, entry, reached.role, &judgement, &mut turns);
-                }
+            self.hear(world, event, &around, &mut turns);
+            if self.turn_to_who_hears(event) {
+                self.hear(world, event, &around, &mut turns);
             }
         }
         self.psyche.tones.clear();
         self.psyche.unnamed.clear();
         self.psyche.before.clear();
         self.psyche.rulers.clear();
+        self.psyche.days.clear();
         for turn in turns {
             self.tell_turn(world, &turn);
         }
         // What has just been told is nobody's news: it has no entry in the data.
         self.psyche.seen = self.events.len();
         self.fade_memories(&around.turn);
+    }
+
+    /// Everyone an event reaches judges it.
+    fn hear(&mut self, world: &World, event: usize, around: &Neighbourhood, turns: &mut Vec<Turn>) {
+        let Some(entry) = self.entry(event) else {
+            return;
+        };
+        for reached in self.reached(world, entry, event, around) {
+            let Some(effect) = &entry.reach[reached.role as usize] else {
+                continue;
+            };
+            if reached.role == Role::Town {
+                self.reopen_wounds(reached.person, event);
+            }
+            if let Some((feeling, amount)) = effect.ease {
+                self.psyche.minds[reached.person].ease(feeling, amount);
+            }
+            if let Some(blow) = &effect.blow {
+                let amount = self.amount(entry, event, &reached, blow);
+                if amount == 0 {
+                    // Most of a town's news: one more of the kind, and nothing to feel.
+                    self.psyche.minds[reached.person].grow_used(entry, reached.role);
+                    continue;
+                }
+                let judgement = self.judge_news(world, entry, event, &reached, blow, amount);
+                self.live_through(world, entry, reached.role, &judgement, turns);
+                self.note_day(reached.role, &judgement);
+            }
+        }
     }
 
     /// Everything a judgement leaves in whoever made it, and the marked changes it ends in.

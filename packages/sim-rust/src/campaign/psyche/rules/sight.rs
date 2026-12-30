@@ -381,6 +381,15 @@ impl About {
         }
         let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
+        // A day of remembrance says what it is for, in one form or the other.
+        for (tone, words) in self.tones.iter().filter(|_| kind == EventKind::Remembrance) {
+            if ![&words.own, &words.other]
+                .iter()
+                .all(|said| said.contains("calamidad}"))
+            {
+                return Err(format!("{field}.tones.{tone}: {{calamidad}} missing"));
+            }
+        }
         for (tone, words) in &self.tones {
             // Whoever a falling-out is with is named as the one it is against.
             has(&format!("{field}.tones.{tone}.other"), &words.other, other)?;
