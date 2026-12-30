@@ -1,5 +1,18 @@
 # STRATA — progress log
 
+## Las deudas que frenan un ascenso, y qué puede hacer quien no tiene pan (2026-12-30, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** las dos («build both»). Solo cambian lo que se lee: ninguna regla, ningún dado, ninguna partida guardada.
+
+- **Deudas.** Dejar de pagar baja la reputación en el pueblo y el tiempo no la devuelve. Por debajo de lo que pide un rango no se asciende, y la página solo decía el número. Ahora dice por qué:
+  «Reputación en el pueblo 0 (tiene -5): le pesa una deuda que no devolvió en el año 3» (`Campaign::next_gate`).
+- **Hambre.** La carta de hambre es solo desde los 16. Un niño ya podía recolectar, poner trampas, hacer recados o pedir (`survival`), pero nada lo decía. Cuando en casa no hay para pan, la página de su
+  vida dice qué sale a hacer, con qué probabilidad, y que se puede elegir en «Salir adelante» (`Campaign::must_fend`, `panels/src/fend.rs`). Vale para cualquier edad desde los 5. Es la misma
+  condición con la que la simulación manda salir a buscar: se separó en `goes_out` y las dos preguntan lo mismo.
+
+**Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
+que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
+
 ## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
 
 **Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,
