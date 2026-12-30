@@ -154,6 +154,8 @@ fn follow_plan(
 pub(crate) struct Front {
     pub door: Doorway,
     pub windows: Vec<Doorway>,
+    /// Its glass gone dark (`windows::dark_panes`), for a night when nobody is in.
+    pub panes: ReliefMesh,
     /// How far the building reaches from its middle, x and z.
     pub half: [f32; 2],
 }
@@ -185,7 +187,13 @@ pub(crate) fn front_of(palette: &Palette, model: &str) -> Option<Front> {
             height: 0.075,
             z: high[2],
         });
+    let mut drawn = b.mesh.clone();
+    for point in &mut drawn.positions {
+        point[0] -= cx;
+        point[2] -= cz;
+    }
     Some(Front {
+        panes: crate::windows::dark_panes(palette, &drawn),
         door: moved(door),
         windows: b.windows.into_iter().map(moved).collect(),
         half: [(high[0] - low[0]) / 2.0, (high[2] - low[2]) / 2.0],
@@ -340,6 +348,15 @@ pub(crate) fn dressing(
         ajar(&mut b, front_.door, look, dusk);
     } else {
         shut(&mut b, front_, look);
+        // Nobody in: no light behind the glass at night, and dull glass by day.
+        let from = b.mesh.positions.len() as u32;
+        let panes = &front_.panes;
+        b.mesh.positions.extend_from_slice(&panes.positions);
+        b.mesh.normals.extend_from_slice(&panes.normals);
+        b.mesh.colors.extend_from_slice(&panes.colors);
+        b.mesh
+            .indices
+            .extend(panes.indices.iter().map(|i| from + i));
     }
     b.mesh
 }
