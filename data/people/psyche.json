@@ -366,15 +366,17 @@
       }
     },
     {
-      "kind": "Refuge", "tone": 3, "thanks": true,
+      "kind": "Refuge", "tone": 3,
       "reach": {
-        "subject": { "feel": "hope", "amount": 50 }
+        "subject": { "feel": "hope", "amount": 50, "blame": [] },
+        "household": { "feel": "fear", "amount": 50, "blame": [] }
       }
     },
     {
       "kind": "Refuge", "tone": 4, "subject": "each", "thanks": true,
       "reach": {
-        "subject": { "feel": "hope", "amount": 50 }
+        "subject": { "feel": "hope", "amount": 50 },
+        "other": { "feel": "gratitude", "amount": 90, "weigh": 120, "blame": ["person"] }
       }
     },
     {
@@ -810,7 +812,7 @@
       "Survival": {
         "own": "por haber salido adelante sin nadie", "other": "por {nombre}, que salió adelante sin nadie",
         "tones": {
-          "-1": { "own": "por tener que buscarse la vida", "other": "por {nombre}, que se busca la vida" },
+          "-1": { "own": "por tener que buscarse la vida", "other": "por los días en que {nombre} tuvo que buscarse la vida" },
           "-2": { "own": "por no tener para pan en casa", "other": "por no tener para pan en casa" }
         }
       },
@@ -821,8 +823,14 @@
           "-1": { "own": "porque nadie le abrió su casa", "other": "porque nadie les abrió su casa" },
           "-2": { "own": "por tener que vivir en casa ajena", "other": "por la gente que les mandaron a casa" },
           "2": { "own": "por el pan de la casa de acogida", "other": "por el pan de la casa de acogida" },
-          "3": { "own": "por vivir por su cuenta", "other": "por {nombre}, que prefiere vivir por su cuenta" },
-          "4": { "own": "por vivir con quien le queda de sus padres", "other": "por vivir con quien les queda de sus padres" }
+          "3": {
+            "own": "por vivir por su cuenta", "other": "por los días en que {nombre} prefirió vivir por su cuenta",
+            "wronged": "por quedarse en casa sin personas mayores"
+          },
+          "4": {
+            "own": "por irse a vivir con quien le quedaba de sus padres", "other": "por irse a vivir con quien les quedaba de sus padres",
+            "wronged": "por abrirle su casa"
+          }
         }
       },
       "Holding": {

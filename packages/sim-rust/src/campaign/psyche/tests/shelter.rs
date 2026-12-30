@@ -149,7 +149,7 @@ fn going_to_the_parent_they_have_left_is_a_comfort_and_no_favour() {
         assert_eq!(feels(&case.world, child, Feeling::Hope), 50);
         assert_eq!(
             case.about(child),
-            "por vivir con quien le queda de sus padres"
+            "por irse a vivir con quien le quedaba de sus padres"
         );
     }
 }
@@ -193,6 +193,10 @@ fn children_alone_are_all_afraid_and_angry_with_nobody() {
     assert_eq!(feels(&case.world, other, Feeling::Fear), 50);
     assert_eq!(case.angry(eldest) + case.angry(other), 0);
     assert_eq!(case.about(eldest), "por tener que buscarse la vida");
+    // Years later, or once she is dead, it is still true.
+    let eldest = name(&case.world, eldest);
+    let said = format!("por los días en que {eldest} tuvo que buscarse la vida");
+    assert_eq!(case.about(other), said);
 }
 
 /// Whoever is told of may be a child sent out for bread: earning it is not theirs to be blamed for.
@@ -260,4 +264,57 @@ fn the_page_says_to_each_what_it_was_to_them() {
         let about = short.about(person);
         assert!(about.contains("por no tener para pan en casa"), "{about}");
     }
+}
+
+/// The brother who is not hers comes along: it is no parent of his who takes him in.
+#[test]
+fn only_her_own_go_to_their_mother_and_the_others_are_taken_in() {
+    let mut case = case(&[8, 6]);
+    let (own, other, keeper) = (case.left[0], case.left[1], case.keeper);
+    case.world.people[own].parents = Some([keeper; 2]);
+    let text = case.month();
+    let of = |id: usize| name(&case.world, id);
+    assert!(
+        text.contains(&format!(" a casa de {}, ", of(keeper))),
+        "{text}"
+    );
+    assert_eq!(feels(&case.world, own, Feeling::Hope), 50);
+    assert_eq!(feels(&case.world, own, Feeling::Gratitude), 0);
+    assert_eq!(feels(&case.world, other, Feeling::Hope), 0);
+    assert_eq!(feels(&case.world, other, Feeling::Gratitude), 90);
+    assert_eq!(
+        mind(&case.world, other).memories[0].blame,
+        Blame::Person(keeper)
+    );
+    let said = view(&case.world, other).feelings[0].about.clone();
+    assert!(said.ends_with("por abrirle su casa"), "{said}");
+    assert_eq!(
+        case.about(own),
+        "por irse a vivir con quien le quedaba de sus padres"
+    );
+}
+
+/// The eldest wants nobody's house. Whoever is six is afraid: there is nobody big at home.
+#[test]
+fn the_little_ones_are_afraid_when_the_eldest_wants_no_shelter() {
+    let mut case = case(&[14, 6]);
+    let (eldest, little) = (case.left[0], case.left[1]);
+    let life = &mut campaign(&mut case.world).lives[eldest];
+    (life.values[4], life.genes, life.hunger) = (90, [230; 7], 0);
+    life.condition = None;
+    with(&mut case.world, |campaign, world| {
+        campaign.survival_day(world)
+    });
+    campaign(&mut case.world).survival_teach(eldest, 900);
+    let text = case.month();
+    assert!(text.contains(" prefiere salir adelante"), "{text}");
+    assert_eq!(feels(&case.world, eldest, Feeling::Hope), 50);
+    assert_eq!(feels(&case.world, eldest, Feeling::Fear), 0);
+    assert_eq!(feels(&case.world, little, Feeling::Hope), 0);
+    assert_eq!(feels(&case.world, little, Feeling::Fear), 50);
+    assert_eq!(case.angry(little), 0);
+    assert_eq!(
+        case.about(little),
+        "por quedarse en casa sin personas mayores"
+    );
 }

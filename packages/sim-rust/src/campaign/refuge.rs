@@ -367,7 +367,16 @@ impl Campaign {
             _ => -2,
         };
         self.psyche_tone(event, tone);
-        self.psyche_between(event, group.to_vec(), vec![keeper]);
+        // Only that parent's own go to theirs: whoever comes along is taken in.
+        let own = |id: &usize| {
+            let mut parents = world.people[*id].parents.into_iter().flatten();
+            bond != Bond::Parent || parents.any(|parent| self.homes[to].members.contains(&parent))
+        };
+        let (own, mut others): (Vec<usize>, Vec<usize>) = group.iter().partition(|id| own(id));
+        if bond != Bond::Parent {
+            others.push(keeper);
+        }
+        self.psyche_between(event, own, others);
     }
 
     /// The death that left them alone, if it is recent.

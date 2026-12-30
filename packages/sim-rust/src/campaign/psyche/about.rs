@@ -64,11 +64,15 @@ impl Campaign {
         let own = event.actors.contains(&person);
         let guilty = memory.latest.blame == Blame::Myself;
         let foiled = about.foiled.as_ref().filter(|_| self.was_foiled(event));
-        let wronged = memory.latest.role == Role::Other;
-        if let Some(words) = about.wronged.as_ref().filter(|_| wronged) {
+        let role = memory.latest.role;
+        let toned = about.tones.get(&memory.latest.tone);
+        let beside = toned.and_then(|toned| toned.wronged.as_ref());
+        if let Some(words) = beside.filter(|_| own && role != Role::Subject) {
             return words.clone();
         }
-        let toned = about.tones.get(&memory.latest.tone);
+        if let Some(words) = about.wronged.as_ref().filter(|_| role == Role::Other) {
+            return words.clone();
+        }
         let words = match (foiled, &about.fault, toned, &about.fact, &about.other) {
             (Some(foiled), ..) if guilty => &foiled.fault,
             (Some(foiled), ..) => &foiled.own,

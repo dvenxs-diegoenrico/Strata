@@ -74,6 +74,9 @@ pub(in super::super) struct About {
 pub(in super::super) struct Toned {
     pub(in super::super) own: String,
     pub(in super::super) other: String,
+    /// For whoever is in the event and it befell somebody else: the brother who stays with whoever
+    /// wants to live alone.
+    pub(in super::super) wronged: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -381,6 +384,9 @@ impl About {
         for (tone, words) in &self.tones {
             // Whoever a falling-out is with is named as the one it is against.
             has(&format!("{field}.tones.{tone}.other"), &words.other, other)?;
+            if let Some(words) = &words.wronged {
+                not_empty(&format!("{field}.tones.{tone}.wronged"), words)?;
+            }
         }
         for (name, words, gaps) in [
             ("own", Some(&self.own), own),
