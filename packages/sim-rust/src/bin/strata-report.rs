@@ -888,6 +888,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.remembrance_enabled() {
             print_days_kept(&world, campaign);
         }
+        if campaign.fish_trade_enabled() {
+            print_fish(&world, campaign);
+        }
         if campaign.goods_enabled() {
             println!("Del campo a la mesa:");
             for line in goods.lines(&world) {
@@ -1160,6 +1163,49 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         file.write_all(&replay::encode(&world))?;
     }
     Ok(())
+}
+
+/// Whose the fish was: where the island's catch went, and how each town sells it and since when.
+fn print_fish(world: &World, campaign: &strata_sim::campaign::Campaign) {
+    use strata_sim::campaign::FishStep;
+    let totals = campaign.fish_totals();
+    println!(
+        "Pescado con dueño (raciones): {} pescadas · {} comidas en casa de quien las sacó o las vende · {} compradas ({} en puestos) · {} regaladas ({} donde no había barcas) · {} perdidas",
+        totals.caught / 10,
+        totals.own / 10,
+        totals.bought / 10,
+        totals.at_stalls / 10,
+        totals.given / 10,
+        totals.shared / 10,
+        totals.spoiled / 10
+    );
+    println!(
+        "  monedas: {} a las casas de las barcas ({} raciones se las compraron los puestos) · {} a las de los tenderos",
+        totals.to_boats,
+        totals.wholesale / 10,
+        totals.to_stalls
+    );
+    for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
+        let told = campaign
+            .events()
+            .filter(|event| event.kind == EventKind::Fish && event.town == Some(town));
+        let years: Vec<String> = told
+            .map(|event| format!("año {}", event.day / 336 + 1))
+            .collect();
+        println!(
+            "  {name} · {} · la ración a {} · cambió de paso: {}",
+            match campaign.fish_step(town) {
+                FishStep::Shore => "en la orilla",
+                FishStep::Stalls => "en los puestos",
+            },
+            campaign.fish_price(town),
+            if years.is_empty() {
+                "nunca".to_owned()
+            } else {
+                years.join(", ")
+            }
+        );
+    }
 }
 
 /// The days each town keeps and who still remembers them.

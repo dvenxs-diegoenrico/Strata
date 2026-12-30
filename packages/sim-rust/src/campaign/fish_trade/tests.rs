@@ -1,0 +1,481 @@
+//! What needs a table, a stall or a town's knowledge set by hand.
+use super::*;
+
+const TOWN: usize = 0;
+const BREAD: u64 = 20;
+const PRICE: u64 = 16;
+
+fn home(coins: u64) -> Household {
+    Household {
+        town: TOWN,
+        coins,
+        members: Vec::new(),
+    }
+}
+
+/// A landing where home 0 is a boat's (person 100) with `own` for itself and `offer` for sale.
+fn landing(own: u32, offer: u32) -> FishTrade {
+    let mut fish = FishTrade {
+        on: true,
+        ..FishTrade::default()
+    };
+    fish.price[TOWN] = PRICE;
+    fish.short[TOWN] = u32::MAX;
+    fish.tables[TOWN].push(Table {
+        home: 0,
+        seller: 100,
+        own,
+        offer,
+    });
+    fish
+}
+
+fn stall(keeper: usize, home: usize, stock: u32) -> Stall {
+    Stall {
+        keeper,
+        home,
+        stock,
+        sold: 0,
+    }
+}
+
+#[test]
+fn a_boat_eats_its_own_for_nothing_before_anything_else() {
+    let mut fish = landing(10, 30);
+    fish.free[TOWN] = 50;
+    let mut homes = vec![home(0), home(500)];
+    assert!(fish.serve(&mut homes, 0, 10, BREAD));
+    assert_eq!(
+        fish.tables[TOWN][0],
+        Table {
+            own: 0,
+            ..fish.tables[TOWN][0]
+        }
+    );
+    assert_eq!((fish.tables[TOWN][0].offer, fish.free[TOWN]), (30, 50));
+    assert_eq!(fish.book[TOWN].own, 10);
+    assert_eq!([homes[0].coins, homes[1].coins], [0, 500]);
+    assert!(fish.deals[TOWN].is_empty());
+}
+
+#[test]
+fn a_sale_moves_its_price_from_the_buyer_to_the_boat_and_nothing_else() {
+    let mut fish = landing(0, 30);
+    let mut homes = vec![home(7), home(500), home(40)];
+    // Three meals of one home: a child's, an adult's and an elder's.
+    for need in [3, 10, 8] {
+        assert!(fish.serve(&mut homes, 1, need, BREAD));
+    }
+    // 21 tenths at 16 a ration of ten: 33.6, and the buyer pays the fraction.
+    assert_eq!(
+        [homes[0].coins, homes[1].coins, homes[2].coins],
+        [7 + 34, 500 - 34, 40]
+    );
+    assert_eq!(
+        fish.deals[TOWN],
+        [FishDeal {
+            seller: 100,
+            buyer: Buyer::Home(1),
+            tenths: 21,
+            coins: 34,
+            place: FishPlace::Landing,
+        }]
+    );
+    assert_eq!(fish.tables[TOWN][0].offer, 9);
+    let book = fish.book[TOWN];
+    assert_eq!(
+        (book.bought, book.coins, book.own, book.given),
+        (21, 34, 0, 0)
+    );
+    assert_eq!(fish.totals.to_boats, 34);
+    // Another home is another deal.
+    assert!(fish.serve(&mut homes, 2, 6, BREAD));
+    assert_eq!(fish.deals[TOWN].len(), 2);
+    assert_eq!(fish.deals[TOWN][1].coins, cost(6, PRICE));
+    assert_eq!(homes.iter().map(|home| home.coins).sum::<u64>(), 547);
+}
+
+#[test]
+fn a_home_without_the_coins_never_buys() {
+    let mut fish = landing(0, 30);
+    let mut homes = vec![home(0), home(0), home(15)];
+    let before = (fish.clone().tables, homes.clone());
+    // A ration costs 16: none for who has nothing, and none for who has 15.
+    assert!(!fish.serve(&mut homes, 1, 10, BREAD));
+    assert!(!fish.serve(&mut homes, 2, 10, BREAD));
+    assert_eq!((fish.tables.clone(), homes.clone()), before);
+    assert!(fish.deals[TOWN].is_empty() && fish.book[TOWN] == FishDay::default());
+    // A child's meal costs less, and that they can pay.
+    assert!(fish.serve(&mut homes, 2, 3, BREAD));
+    assert_eq!([homes[0].coins, homes[2].coins], [5, 10]);
+}
+
+#[test]
+fn yesterdays_fish_is_given_only_to_who_cannot_pay_their_bread() {
+    let mut fish = landing(0, 0);
+    fish.free[TOWN] = 25;
+    let mut homes = vec![home(0), home(BREAD - 1), home(BREAD)];
+    assert!(fish.serve(&mut homes, 1, 10, BREAD));
+    // Whoever has the price of bread is not given it, and there is none on sale.
+    assert!(!fish.serve(&mut homes, 2, 10, BREAD));
+    assert!(fish.serve(&mut homes, 1, 10, BREAD));
+    // What is left is less than a meal.
+    assert!(!fish.serve(&mut homes, 1, 10, BREAD));
+    assert_eq!((fish.free[TOWN], fish.book[TOWN].given), (5, 20));
+    assert_eq!(homes[1].coins, BREAD - 1);
+    assert!(fish.deals[TOWN].is_empty());
+}
+
+#[test]
+fn nobody_buys_from_their_own_home() {
+    // A boat's home whose own table is short does not pay itself for what it offers.
+    let mut fish = landing(5, 30);
+    let mut homes = vec![home(500), home(500)];
+    assert!(!fish.serve(&mut homes, 0, 10, BREAD));
+    assert_eq!(homes[0].coins, 500);
+    // And its neighbour still can: the landing is not shut for the day.
+    assert!(fish.serve(&mut homes, 1, 10, BREAD));
+    // A stallholder's home eats from its stall for nothing.
+    fish.stalls[TOWN].push(stall(200, 1, 20));
+    assert!(fish.serve(&mut homes, 1, 10, BREAD));
+    assert_eq!(fish.stalls[TOWN][0], stall(200, 1, 10));
+    assert_eq!(fish.book[TOWN].own, 10);
+    assert_eq!(homes[1].coins, 500 - PRICE);
+}
+
+#[test]
+fn homes_buy_at_the_stalls_first_and_then_at_the_landing() {
+    let mut fish = landing(0, 30);
+    fish.stalls[TOWN] = vec![stall(200, 2, 10), stall(300, 3, 10)];
+    let mut homes = vec![home(0), home(500), home(0), home(0)];
+    for _ in 0..3 {
+        assert!(fish.serve(&mut homes, 1, 10, BREAD));
+    }
+    let places: Vec<_> = fish.deals[TOWN]
+        .iter()
+        .map(|deal| (deal.seller, deal.place))
+        .collect();
+    assert_eq!(
+        places,
+        [
+            (200, FishPlace::Stall(200)),
+            (300, FishPlace::Stall(300)),
+            (100, FishPlace::Landing)
+        ]
+    );
+    assert_eq!([homes[0].coins, homes[2].coins, homes[3].coins], [PRICE; 3]);
+    assert_eq!((fish.stalls[TOWN][0].sold, fish.totals.at_stalls), (10, 20));
+    assert_eq!(
+        (fish.totals.to_stalls, fish.totals.to_boats),
+        (2 * PRICE, PRICE)
+    );
+}
+
+#[test]
+fn a_meal_too_large_for_the_landing_does_not_shut_it_to_a_smaller_one() {
+    let mut fish = landing(0, 8);
+    let mut homes = vec![home(0), home(500)];
+    assert!(!fish.serve(&mut homes, 1, 10, BREAD));
+    assert!(!fish.serve(&mut homes, 1, 9, BREAD));
+    assert!(fish.serve(&mut homes, 1, 6, BREAD));
+    assert!(!fish.serve(&mut homes, 1, 3, BREAD));
+    assert_eq!(fish.tables[TOWN][0].offer, 2);
+}
+
+fn game(seed: u32) -> World {
+    let options = CampaignOptions {
+        fish_trade: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    // A day lived, so everybody has the ration of their age; nothing kept from it.
+    world.advance_day();
+    world.campaign.as_mut().unwrap().fish.free = [0; MAX_TOWNS];
+    world
+}
+
+fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &mut World) -> T) -> T {
+    let mut campaign = world.campaign.take().unwrap();
+    let result = act(&mut campaign, world);
+    world.campaign = Some(campaign);
+    result
+}
+
+/// Gives or takes a technique, without the event a discovery would tell.
+fn know(campaign: &mut Campaign, town: usize, on: bool) {
+    let ids = discoveries::technique_ids();
+    for id in &rules().stall_techniques {
+        let index = ids.iter().position(|known| known == id).unwrap();
+        campaign.discovery.as_mut().unwrap().held[index][town] = on.then_some(0);
+    }
+}
+
+/// Grown residents of `town`, each of another home: `count` of them.
+fn grown(campaign: &Campaign, world: &World, town: usize, count: usize) -> Vec<usize> {
+    let mut homes = Vec::new();
+    let mut found = Vec::new();
+    for &id in &world.living {
+        let home = campaign.lives[id].household;
+        let fits = world.people[id].town == town
+            && (20..50).contains(&world.people[id].age(world.month))
+            && campaign.homes[home].town == town
+            && !homes.contains(&home);
+        if fits && found.len() < count {
+            homes.push(home);
+            found.push(id);
+        }
+    }
+    assert_eq!(found.len(), count);
+    found
+}
+
+/// Puts `id` on a ladder at work and in good health; nobody else of the town stays on it.
+fn hire(campaign: &mut Campaign, world: &World, ids: &[usize], ladder: &str, rank: u8, skill: u16) {
+    let track = careers::track_by_id(ladder).unwrap() as u8;
+    let town = world.people[ids[0]].town;
+    let others = |&id: &usize, job: &mut Job| job.track != track || world.people[id].town != town;
+    campaign.jobs.retain(others);
+    for &id in ids {
+        let job = Job {
+            track,
+            rank,
+            skill,
+            since: 0,
+        };
+        campaign.jobs.insert(id, job);
+        campaign.lives[id].activity = Activity::Work;
+        campaign.lives[id].condition = None;
+    }
+}
+
+fn morning(campaign: &mut Campaign, world: &mut World, town: usize, caught: u32) -> u32 {
+    let mut catch = [0; MAX_TOWNS];
+    catch[town] = caught;
+    campaign.fish_morning(world, &mut catch);
+    catch[town]
+}
+
+#[test]
+fn the_catch_goes_to_the_boats_by_skill_and_each_home_keeps_what_it_eats() {
+    let mut world = game(3);
+    with(&mut world, |campaign, world| {
+        let ids = grown(campaign, world, TOWN, 3);
+        hire(campaign, world, &ids, "fisher", 1, 0);
+        campaign.jobs.get_mut(&ids[2]).unwrap().skill = 500;
+        // 3 500 parts: two boats of 1 000 and one of 1 500.
+        // What does not divide is the first boat's.
+        assert_eq!(morning(campaign, world, TOWN, 1_003), 0);
+        let landed = campaign.fish_landings(TOWN).to_vec();
+        assert_eq!(landed, [(ids[0], 288), (ids[1], 286), (ids[2], 429)]);
+        let tables = campaign.fish.tables[TOWN].clone();
+        assert!(tables.windows(2).all(|pair| pair[0].home < pair[1].home));
+        assert_eq!(tables.iter().map(|t| t.own + t.offer).sum::<u32>(), 1_003);
+        for table in &tables {
+            let members = &campaign.homes[table.home].members;
+            let eaten: u32 = members.iter().map(|&id| campaign.rations[id]).sum();
+            assert!(eaten > 0 && table.own == eaten.min(table.own + table.offer));
+            assert!(members.contains(&table.seller));
+        }
+        assert_eq!(campaign.fish_day(TOWN).caught, 1_003);
+        // Somebody ill lands nothing, and neither does who is not working this week.
+        campaign.lives[ids[0]].condition = Some(Condition::Wound);
+        campaign.lives[ids[1]].activity = Activity::Rest;
+        morning(campaign, world, TOWN, 1_003);
+        assert_eq!(campaign.fish_landings(TOWN), [(ids[2], 1_003)]);
+    });
+}
+
+#[test]
+fn a_town_with_no_boats_shares_its_catch_as_ever() {
+    let mut world = game(3);
+    with(&mut world, |campaign, world| {
+        let fisher = careers::track_by_id("fisher").unwrap() as u8;
+        campaign.jobs.retain(|_, job| job.track != fisher);
+        assert_eq!(morning(campaign, world, TOWN, 700), 700);
+        assert!(campaign.fish.tables[TOWN].is_empty() && campaign.fish_landings(TOWN).is_empty());
+        // What is eaten of it is given, and the rest is lost that evening.
+        campaign.fish.shared(TOWN, 10);
+        let mut left = [0; MAX_TOWNS];
+        left[TOWN] = 690;
+        campaign.fish_evening(&left);
+        let book = campaign.fish_day(TOWN);
+        assert_eq!(
+            (book.caught, book.given, book.spoiled, book.kept),
+            (700, 10, 690, 0)
+        );
+    });
+}
+
+#[test]
+fn the_stalls_open_with_the_technique_and_a_working_trader_and_can_be_lost() {
+    let mut world = game(3);
+    with(&mut world, |campaign, world| {
+        let ids = grown(campaign, world, TOWN, 2);
+        hire(campaign, world, &ids[..1], "fisher", 1, 0);
+        hire(campaign, world, &ids[1..], "trade", rules().stall_rank, 0);
+        let told = |campaign: &Campaign| {
+            let events = campaign.events.iter();
+            events.filter(|event| event.kind == EventKind::Fish).count()
+        };
+        let step = |campaign: &mut Campaign, world: &mut World| {
+            morning(campaign, world, TOWN, 400);
+            campaign.fish_step(TOWN)
+        };
+        // A trader without the technique sells nothing.
+        know(campaign, TOWN, false);
+        assert_eq!(step(campaign, world), FishStep::Shore);
+        // Nor does the technique without a trader of the rank.
+        know(campaign, TOWN, true);
+        campaign.jobs.get_mut(&ids[1]).unwrap().rank = rules().stall_rank - 1;
+        assert_eq!(step(campaign, world), FishStep::Shore);
+        // Nor with one who is not at work this week.
+        campaign.jobs.get_mut(&ids[1]).unwrap().rank = rules().stall_rank;
+        campaign.lives[ids[1]].activity = Activity::Rest;
+        assert_eq!(step(campaign, world), FishStep::Shore);
+        assert_eq!(told(campaign), 0);
+        campaign.lives[ids[1]].activity = Activity::Work;
+        assert_eq!(step(campaign, world), FishStep::Stalls);
+        let event = campaign.events.last().unwrap().clone();
+        assert_eq!(
+            (event.kind, event.town, event.cause),
+            (EventKind::Fish, Some(TOWN), None)
+        );
+        assert!(event.actors.is_empty() && event.text.contains(TOWN_NAMES[TOWN]));
+        assert_eq!(campaign.fish.stalls[TOWN].len(), 1);
+        // A week of rest sends the fish back to the landing, not the town back a step.
+        campaign.lives[ids[1]].activity = Activity::Rest;
+        assert_eq!(step(campaign, world), FishStep::Stalls);
+        assert!(campaign.fish.stalls[TOWN].is_empty());
+        assert_eq!(told(campaign), 1);
+        // Losing the technique does, and so does losing the last trader.
+        know(campaign, TOWN, false);
+        assert_eq!(step(campaign, world), FishStep::Shore);
+        assert_eq!(told(campaign), 2);
+        campaign.lives[ids[1]].activity = Activity::Work;
+        know(campaign, TOWN, true);
+        assert_eq!(step(campaign, world), FishStep::Stalls);
+        campaign.jobs.remove(&ids[1]);
+        assert_eq!(step(campaign, world), FishStep::Shore);
+        assert_eq!(told(campaign), 4);
+        let totals = campaign.fish_totals();
+        assert_eq!((totals.opened, totals.closed), (2, 2));
+        // The other towns never moved.
+        assert!((1..campaign.town_count).all(|town| campaign.fish_step(town) == FishStep::Shore));
+    });
+}
+
+#[test]
+fn stalls_buy_in_turn_what_their_home_can_pay_and_no_more_than_they_sold() {
+    let mut world = game(3);
+    with(&mut world, |campaign, world| {
+        let ids = grown(campaign, world, TOWN, 4);
+        let homes: Vec<usize> = ids.iter().map(|&id| campaign.lives[id].household).collect();
+        let mut apart = homes.clone();
+        apart.sort_unstable();
+        apart.dedup();
+        assert_eq!(apart.len(), 4, "four homes");
+        hire(campaign, world, &ids[..1], "fisher", 1, 0);
+        hire(campaign, world, &ids[1..], "trade", rules().stall_rank, 0);
+        // The first stall is the highest rank's, then the most skilled's.
+        campaign.jobs.get_mut(&ids[3]).unwrap().rank = rules().stall_rank + 1;
+        campaign.jobs.get_mut(&ids[2]).unwrap().skill = 9;
+        know(campaign, TOWN, true);
+        let price = campaign.fish_price_now(TOWN);
+        let wholesale = Campaign::wholesale_price(price);
+        assert_eq!(wholesale, price * rules().wholesale_percent / 100);
+        assert!(wholesale >= 1 && wholesale < price);
+        // One can pay two lots and a half, one nothing; the last sold thirty lots yesterday.
+        let coins = [1_000, 0, wholesale * 5 / 2, 1_000_000];
+        for (&home, coins) in homes.iter().zip(coins) {
+            campaign.homes[home].coins = coins;
+        }
+        campaign.fish.sold.insert(ids[3], 300);
+        let catch = 20_000;
+        morning(campaign, world, TOWN, catch);
+        let eaten: u32 = campaign.homes[homes[0]]
+            .members
+            .iter()
+            .map(|&id| campaign.rations[id])
+            .sum();
+        let stock = |campaign: &Campaign, keeper: usize| {
+            let stalls = &campaign.fish.stalls[TOWN];
+            stalls
+                .iter()
+                .find(|stall| stall.keeper == keeper)
+                .unwrap()
+                .stock
+        };
+        let cap = 300 * rules().cap_percent as u32 / 100 + rules().cap_floor as u32 * 10;
+        assert_eq!(
+            [
+                stock(campaign, ids[1]),
+                stock(campaign, ids[2]),
+                stock(campaign, ids[3])
+            ],
+            [0, 20, cap]
+        );
+        let bought = (20 + cap) / 10;
+        let paid = u64::from(bought) * wholesale;
+        assert_eq!(campaign.homes[homes[0]].coins, 1_000 + paid);
+        assert_eq!(
+            campaign.homes[homes[2]].coins,
+            wholesale * 5 / 2 - 2 * wholesale
+        );
+        assert_eq!(
+            campaign.homes[homes[3]].coins,
+            1_000_000 - u64::from(cap / 10) * wholesale
+        );
+        assert_eq!(campaign.homes[homes[1]].coins, 0);
+        let table = campaign.fish.tables[TOWN][0];
+        assert_eq!((table.own, table.offer), (eaten, catch - eaten - 20 - cap));
+        let deals = campaign.fish_deals(TOWN);
+        assert_eq!(deals.len(), 2);
+        for deal in deals {
+            assert_eq!((deal.seller, deal.place), (ids[0], FishPlace::Landing));
+            assert_eq!(deal.coins, u64::from(deal.tenths / 10) * wholesale);
+            assert!(deal.tenths % 10 == 0 && matches!(deal.buyer, Buyer::Stall(_)));
+        }
+        assert_eq!(campaign.fish_day(TOWN).coins, paid);
+        // The stalls are in the order of their keepers, which is the order homes buy in.
+        let keepers: Vec<usize> = campaign.fish.stalls[TOWN]
+            .iter()
+            .map(|stall| stall.keeper)
+            .collect();
+        assert!(keepers.windows(2).all(|pair| pair[0] < pair[1]));
+        // In the evening what nobody bought is kept for tomorrow's giving, and what a stall sold
+        // today is what it may buy tomorrow.
+        campaign.fish.stalls[TOWN]
+            .iter_mut()
+            .for_each(|stall| stall.sold = 7);
+        campaign.fish_evening(&[0; MAX_TOWNS]);
+        let book = campaign.fish_day(TOWN);
+        assert_eq!((book.kept, book.spoiled), (catch, 0));
+        assert_eq!(campaign.fish.free[TOWN], catch);
+        assert_eq!(campaign.fish.sold.get(&ids[3]), Some(&7));
+        // The next evening, with nothing eaten, all of it is lost.
+        morning(campaign, world, TOWN, 0);
+        campaign.fish_evening(&[0; MAX_TOWNS]);
+        let book = campaign.fish_day(TOWN);
+        assert_eq!(
+            (book.kept, book.spoiled, campaign.fish.free[TOWN]),
+            (0, catch, 0)
+        );
+    });
+}
+
+#[test]
+fn without_the_layer_nothing_is_kept() {
+    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    for _ in 0..40 {
+        world.advance_day();
+    }
+    let campaign = world.campaign.as_ref().unwrap();
+    assert!(!campaign.fish_trade_enabled());
+    assert_eq!(campaign.fish_totals(), FishTotals::default());
+    for town in 0..campaign.town_count {
+        assert_eq!(campaign.fish_day(town), FishDay::default());
+        assert!(campaign.fish_deals(town).is_empty() && campaign.fish_landings(town).is_empty());
+        assert_eq!(campaign.fish_step(town), FishStep::Shore);
+        assert!(campaign.fish_price(town) >= 1);
+    }
+}
