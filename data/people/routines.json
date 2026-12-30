@@ -35,6 +35,7 @@
     "chat": 15,
     "wait": 45,
     "hurry": 67,
+    "lunchAway": 180,
     "lateWake": 60,
     "nap": [780, 870],
     "childBed": 90,

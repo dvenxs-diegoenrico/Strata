@@ -76,6 +76,10 @@ pub(super) struct Hours {
     pub wait: u16,
     /// What a walk takes of its usual time when whoever makes it is late, in percent.
     pub hurry: u16,
+    /// The longest a keeper is away from their door for the midday meal: when neither home nor
+    /// the plaza is nearer than that, there and back, they eat at their post and it stays open.
+    #[serde(rename = "lunchAway")]
+    pub lunch_away: u16,
     #[serde(rename = "lateWake")]
     pub late_wake: u16,
     pub nap: [u16; 2],

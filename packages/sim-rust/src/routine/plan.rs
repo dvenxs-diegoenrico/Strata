@@ -185,7 +185,8 @@ impl<'a> Plan<'a> {
         };
         let mut hours: Vec<Opening> = Vec::new();
         for stop in &day.stops {
-            if stop.place != place || !opens(stop.doing) {
+            // (Whoever eats at their own post is still there to open the door.)
+            if stop.place != place || !(opens(stop.doing) || stop.doing == Doing::Eat) {
                 continue;
             }
             match hours.last_mut() {

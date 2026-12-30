@@ -11,6 +11,10 @@ faster is good so we can see what they do». Solo vista y plan del día: ninguna
   (`living::RUSH` = 1,5). Antes salía antes de hora; ahora primero corre, y solo sale antes si ni corriendo llega.
 - Quien estudia va al **edificio de la biblioteca** que dibujó la otra sesión (`building_library`), no a la imprenta.
 
+- **Quien guarda un sitio lejos de su casa y de la plaza come en su puesto** (`lunchAway`, 180 minutos de ida y vuelta como mucho): en un pueblo extendido la
+  bibliotecaria tardaba dos horas y media en ir a comer y la biblioteca no volvía a abrir hasta las 18:35. Ahora sigue abierta y nadie se queda encerrado allí;
+  donde la plaza queda cerca, todo sigue como antes (sale, cierra, y quien esté dentro se queda dentro).
+
 **Prueba cambiada a propósito.** `a_walk_is_as_long_as_the_clock_says` fijaba 88,9 minutos por unidad; ahora fija 44,4 y que la carrera del mapa es la prisa del plan.
 `routine::faults` admite caminatas hechas con prisa (dos tercios del tiempo), nunca menos.
 

@@ -23,6 +23,13 @@ impl Plan<'_> {
                 day.then(plan.ground, eat.least(10));
                 return day.after(plan.ground, place);
             }
+            if plan.walk(place, Place::Bench) * 2 + rule.call + 30 > rule.lunch_away {
+                // Home and the plaza are both too far for a meal: they eat at their post, as
+                // the stallholders do, and nobody finds the door shut.
+                let eat = Wish::new(place, from, from + 30, Doing::Eat, Because::Meal);
+                day.then(plan.ground, eat.least(10));
+                return from + 30;
+            }
             let stall = plan
                 .keepers
                 .stalls
