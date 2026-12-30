@@ -68,6 +68,7 @@ pub mod wardrobe;
 pub mod warnings;
 pub mod wild;
 pub mod wind;
+pub mod windows;
 pub mod woods;
 pub mod yard;
 
