@@ -29,14 +29,14 @@ fn broken(world: &mut World, sides: &[(Disposition, u8)], blame: Blame) -> (usiz
     (person, worst)
 }
 
-pub(super) fn crisis(world: &World, person: usize) -> Option<(Crisis, &Event)> {
+fn crisis(world: &World, person: usize) -> Option<(Crisis, &Event)> {
     let campaign = world.campaign().unwrap();
     let (crisis, event) = mind(world, person).crisis?;
     Some((crisis, &campaign.events[event]))
 }
 
 #[test]
-fn the_devout_doubter_loses_faith_and_most_collapse() {
+fn the_devout_doubter_loses_faith_and_the_proud_swears() {
     use Disposition::*;
     // [disposition, before, after]
     type Left = [(Disposition, u8)];
@@ -57,29 +57,29 @@ fn the_devout_doubter_loses_faith_and_most_collapse() {
         ),
         (
             Crisis::SecondWind,
-            &[(Resilience, 140), (Discipline, 200)],
+            &[(Resilience, 170), (Discipline, 200)],
             Blame::God,
-            &[(Resilience, 155), (Courage, 138)],
+            &[(Resilience, 185), (Courage, 138)],
             "salió más fuerte.",
         ),
         (
             Crisis::Collapse,
-            &[(Resilience, 139), (Discipline, 200)],
+            &[(Resilience, 169), (Discipline, 200)],
             Blame::God,
-            &[(SelfEsteem, 113), (Resilience, 139)],
+            &[(SelfEsteem, 113), (Resilience, 169)],
             "se vino abajo.",
         ),
         (
             // Devout enough to turn to God, but they bury themselves in work.
             Crisis::Collapse,
             &[
-                (Devotion, 139),
-                (Discipline, 140),
+                (Devotion, 110),
+                (Discipline, 111),
                 (Belonging, 200),
-                (Pride, 139),
+                (Pride, 149),
             ],
             Blame::God,
-            &[(SelfEsteem, 113), (Devotion, 139)],
+            &[(SelfEsteem, 113), (Devotion, 110)],
             "se vino abajo.",
         ),
     ];
@@ -102,6 +102,45 @@ fn the_devout_doubter_loses_faith_and_most_collapse() {
         // 992 when they broke; whoever comes out stronger leaves it all behind.
         let stress = if kind == Crisis::SecondWind { 0 } else { 496 };
         assert_eq!(mind(&world, person).stress, stress);
+    }
+}
+
+#[test]
+fn the_proud_swear_to_whoever_they_blame() {
+    use Disposition::*;
+    for (pride, alive, before, expected) in [
+        (150, true, None, Crisis::Vow),
+        (150, true, Some(100), Crisis::Vow),
+        (149, true, None, Crisis::Collapse),
+        (150, false, None, Crisis::Collapse),
+    ] {
+        let mut world = island(1_100);
+        let foe = neighbours(&world, 0, 2)[1];
+        let sides = [(Pride, pride), (Discipline, 200)];
+        let (person, worst) = broken(&mut world, &sides, Blame::Person(foe));
+        campaign(&mut world).lives[person].opinions =
+            before.map(|now| (foe, now)).into_iter().collect();
+        if !alive {
+            world.people[foe].died = Some(0);
+        }
+        week(&mut world, person);
+        let (kind, event) = crisis(&world, person).expect("a crisis");
+        assert_eq!(kind, expected, "{pride} {alive}");
+        assert_eq!(event.cause, Some(worst));
+        let grudge = mind(&world, person)
+            .memories
+            .iter()
+            .find(|memory| memory.event == worst)
+            .unwrap();
+        assert_eq!(grudge.formative, kind == Crisis::Vow);
+        if kind == Crisis::Vow {
+            let [name, other] = [person, foe].map(|id| world.people[id].name(id));
+            assert_eq!(event.text, format!("{name} juró no perdonar a {other}."));
+            assert_eq!(&*event.actors, &[person, foe][..]);
+            let campaign = world.campaign().unwrap();
+            assert_eq!(campaign.opinion(person, foe), Some(-100));
+            assert_eq!(campaign.opinion_reason(person, foe), Some(worst));
+        }
     }
 }
 
@@ -194,7 +233,7 @@ fn temperament_is_never_written() {
     };
     let before = temperaments(&world);
     let people = world.living.clone();
-    let mut kinds = [0; Crisis::ALL.len()];
+    let mut kinds = [0; 5];
     for (i, &person) in people.iter().enumerate() {
         // Everyone lives through something of each kind, and everyone breaks.
         for entry in &rules::rules().appraisals {

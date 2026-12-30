@@ -226,15 +226,30 @@ fn children_make_friends_by_playing_and_the_rules_stay_the_same_without_it() {
             .filter(|&id| (6..=12).contains(&world.person(id).age(world.month())) && of(id))
             .count()
     };
-    // Island 9: with days of remembrance beside shelter, six children of island 3 are friends without it.
-    let (mut with, mut without) = (game(9, true), game(9, false));
-    live(&mut with, 8 * DAYS);
-    live(&mut without, 8 * DAYS);
-    assert!(friends(&with) > 20, "{}", friends(&with));
-    assert!(friends(&without) < 5, "{}", friends(&without));
-    let coins = |world: &World| world.campaign().unwrap().total_coins();
-    assert_eq!(coins(&with), coins(&without));
-    same_after_loading(&with);
+    // Four islands, with the limits of one for each: alone, an island has from none to seven without playing
+    // (eight islands, with the days of remembrance and without them) and more than sixty with it.
+    let (mut playing, mut idle) = (0, 0);
+    let islands = 1..=4;
+    let count = islands.clone().count();
+    let lives = islands.map(|seed| {
+        std::thread::spawn(move || {
+            [true, false].map(|childhood| {
+                let mut world = game(seed, childhood);
+                live(&mut world, 8 * DAYS);
+                world
+            })
+        })
+    });
+    let lives: Vec<_> = lives.collect();
+    for island in lives {
+        let [with, without] = island.join().unwrap();
+        (playing, idle) = (playing + friends(&with), idle + friends(&without));
+        let coins = |world: &World| world.campaign().unwrap().total_coins();
+        assert_eq!(coins(&with), coins(&without));
+        same_after_loading(&with);
+    }
+    assert!(playing > 20 * count, "{playing}");
+    assert!(idle < 5 * count, "{idle}");
 }
 
 #[test]

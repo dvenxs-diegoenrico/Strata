@@ -150,10 +150,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | REFUGE
     | REMEMBRANCE;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
-/// level and still replay the games of this one. Level 1 was the layer on trial, before new games had
-/// it: its rules are gone, and a save made with `--mente` then is refused instead of replayed into
-/// another history.
-pub const PSYCHE_LEVEL: u32 = 2;
+/// level and still replay the games of this one.
+pub const PSYCHE_LEVEL: u32 = 1;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS

@@ -25,6 +25,8 @@ pub struct Reign<'a> {
     pub groups: [Vec<usize>; 3],
     /// How the island builds and what season it is.
     pub host: Seen<'a>,
+    /// The minute of the day, by the sky: for the scenes that follow the hours.
+    pub minute: u16,
 }
 
 impl<'a> Reign<'a> {
@@ -52,6 +54,7 @@ impl<'a> Reign<'a> {
             groups,
             host: Seen::of(world, living.first().copied().unwrap_or(seat.ruler))?,
             living,
+            minute: 600,
         })
     }
 

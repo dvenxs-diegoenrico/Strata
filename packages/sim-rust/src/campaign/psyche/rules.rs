@@ -10,12 +10,9 @@ mod appraisals;
 mod memories;
 mod sight;
 mod strain;
-mod weights;
-pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
-pub(super) use memories::Bend;
+pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
 pub(super) use sight::{About, Lines, Sight};
-pub(super) use strain::{Breaking, Level, Tilts};
-pub(super) use weights::{Mark, Weighing};
+pub(super) use strain::{Level, Tilts};
 
 const GENES: usize = 7;
 /// Weights are percents. The limit keeps every sum far from overflowing.
@@ -239,29 +236,7 @@ mod tests {
                 "\"ease\": { \"feel\": \"sorrow\"",
                 "appraisals.Funeral.reach.subject.ease",
             ),
-            (
-                "\"rank6\": {",
-                "\"rank7\": {",
-                "appraisals.Career.reach.subject.marks.rank7: no such mark",
-            ),
-            (
-                "\"betrayal\": { \"feel\": 175",
-                "\"betrayal\": { \"feel\": 1750",
-                "appraisal.betrayal.feel",
-            ),
-            (
-                "; {nombre} era {lazo}",
-                "; {nombre}",
-                "view.lines.betrayed: {lazo} missing",
-            ),
-            ("\"sibling\": [", "\"cousin\": [", "view.ties.sibling"),
             ("\"most\": 12", "\"most\": 0", "memory.most"),
-            ("\"step\": 20", "\"step\": 2", "appraisal.step"),
-            (
-                "\"hardenedAfter\": 3",
-                "\"hardenedAfter\": 16",
-                "bends.hardenedAfter",
-            ),
             (
                 "\"woundPercent\": 50",
                 "\"woundPercent\": 150",
@@ -319,29 +294,6 @@ mod tests {
                 "\"newLife\": {",
                 "crises.kinds.secondWind",
             ),
-            (
-                "{nombre} hizo las paces con {otro}.",
-                "{nombre} hizo las paces.",
-                "crises.kinds.reconciliation.text",
-            ),
-            (
-                "\"secondWind\", \"collapse\"]",
-                "\"collapse\", \"secondWind\"]",
-                "crises.order: must end in collapse",
-            ),
-            (
-                "\"order\": [\"lossOfFaith\", ",
-                "\"order\": [",
-                "crises: lossOfFaith must be listed once",
-            ),
-            (
-                "[\"hardening\", \"acceptance\"]",
-                "[\"forgetting\", \"acceptance\"]",
-                "crises.endings",
-            ),
-            ("\"pride\": [0, 100]", "\"pride\": [100, 0]", "any.pride"),
-            ("\"peace\": 20", "\"peace\": 0", "crises.peace"),
-            ("\"grief\": \"el duelo\", ", "", "view.weighs.grief"),
             ("\"load\": [300, 500]", "\"load\": [500, 300]", "view.load"),
             ("[0, \"leve\"]", "[1, \"leve\"]", "view.strengths"),
             (

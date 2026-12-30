@@ -157,7 +157,7 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
-    // landlords, fending and shelter, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 19.
+    // landlords, fending, shelter and remembrance, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 20.
     const AT: usize = 56;
     const FLAGS: u32 = 1 << 20
         | 1 << 19
@@ -402,12 +402,12 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         ties: false,
         survival: false,
         refuge: false,
-        remembrance: false,
         era_steps: false,
         holdings: false,
         land: false,
         offices: false,
         lore: false,
+        remembrance: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);

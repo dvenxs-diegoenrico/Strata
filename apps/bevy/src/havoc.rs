@@ -637,7 +637,8 @@ fn show_havoc(
     };
     kept.burning.draw(&mut stage, &Havoc, pose);
 
-    let hours = clock.map_or(0.0, |clock| clock.remainder.clamp(0.0, 1.0));
+    // (The same part of the day the travellers on the roads go by.)
+    let hours = crate::journeys::moment(0, clock.as_deref());
     let now = campaign.day() as f32 + hours;
     follow(kept, world, campaign, &shown, now);
     let mut stands = Vec::new();

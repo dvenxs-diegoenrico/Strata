@@ -213,7 +213,6 @@ impl Campaign {
         let opinions = &mut self.lives[person].opinions;
         let moved = change_opinion(opinions, peer, change);
         self.psyche.keep_reasons(person, opinions);
-        self.psyche.note_crossing(person, peer, moved);
         moved
     }
 
@@ -328,6 +327,16 @@ impl Campaign {
                 // What it gave was felt the day of the visit.
                 _ => !paid,
             };
+            self.onlooker.saw_week(
+                id,
+                WeekSeen {
+                    day: self.day,
+                    with: target,
+                    act,
+                    at_work,
+                    coins: if effect_applied { cost } else { 0 },
+                },
+            );
             let resident = &mut self.lives[id];
             let before = resident.needs;
             if effect_applied {
@@ -690,6 +699,7 @@ impl Campaign {
         life.condition = None;
         self.pending.remove(&id);
         self.strained.remove(&id);
+        self.onlooker_left(id, town);
         self.drop_job_on_death(id);
         self.leave_field(id);
         self.end_childhood(id);

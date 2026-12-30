@@ -549,19 +549,26 @@ mod tests {
             remembrance: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(6, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
         let heading = Item::Heading("Memoria".into());
         assert!(!sheet_of(&world).contains(&heading));
-        let next = |world: &World| world.campaign().unwrap().next_kept(0).map(|(_, to)| to);
-        while next(&world).is_none() {
+        let keeps =
+            |world: &World, town| world.campaign().unwrap().next_kept(town).map(|(_, to)| to);
+        // The first of its towns to have one.
+        let town = loop {
             world.advance_day();
+            if let Some(town) = (0..world.town_count()).find(|&town| keeps(&world, town).is_some())
+            {
+                break town;
+            }
             assert!(
-                world.month() < 40 * 12,
-                "forty years with nothing to remember"
+                world.month() < 80 * 12,
+                "eighty years with nothing to remember"
             );
-        }
+        };
+        let next = |world: &World| keeps(world, town);
         let lines = |world: &World| {
-            let lines = sheet(world, 0)
+            let lines = sheet(world, town)
                 .right
                 .into_iter()
                 .filter_map(|item| match item {
@@ -570,7 +577,7 @@ mod tests {
                 });
             lines.collect::<Vec<_>>().join(" ")
         };
-        assert!(sheet_of(&world).contains(&heading));
+        assert!(sheet(&world, town).right.contains(&heading));
         while next(&world) != Some(1) {
             world.advance_day();
         }

@@ -29,9 +29,14 @@ use std::collections::BTreeMap;
 pub const WATERMILL: &str = "agriculture.watermill";
 pub const SCHOOLS: &str = "letters.schools";
 pub const CHARTS: &str = "trade.charts";
+/// A town has a library while it holds any of these (`data/world/letters.json`): an archive, or
+/// paper or printing to fill shelves with. The same rule as the living day's plan
+/// (`docs/superpowers/specs/2026-12-29-living-day-design.md`): keep the two alike.
+pub const LIBRARY: [&str; 3] = ["letters.archive", "letters.paper", "letters.printing"];
 
 /// Working buildings with something that moves, redrawn at every step of the loop.
-pub const MOVING: [&str; 13] = [
+pub const MOVING: [&str; 14] = [
+    "building_library",
     "building_bakery",
     "building_brewery",
     "building_mill",
@@ -67,6 +72,12 @@ pub const WORKS: [(&str, &str); 14] = [
     ("letters.synthesis", "works_observatory"),
 ];
 
+/// Whether a town with these techniques has a library: the one place to change when the living
+/// day gives the rule as a function of its own.
+pub fn has_library(held: &[&str]) -> bool {
+    LIBRARY.iter().any(|kept| held.contains(kept))
+}
+
 /// From this rank up a person is a master of their trade, and the trade has a building.
 pub const MASTER: u8 = 3;
 /// Days of grain a town must have put by before it raises a granary.
@@ -91,6 +102,8 @@ pub struct Yard {
     pub mill: bool,
     /// The town holds the schools technique.
     pub school: bool,
+    /// The town keeps books (`LIBRARY`).
+    pub library: bool,
     /// The town holds navigation charts: a lighthouse on its coast, if it has one.
     pub lighthouse: bool,
     /// Which buildings of `WORKS` the town's techniques have raised, a bit each.
@@ -100,6 +113,9 @@ pub struct Yard {
     pub brewery: bool,
     /// Its mill, its oven or its brewery has nobody at work: no sail turns and nothing smokes.
     pub still: [bool; 3],
+    /// Buildings whose keeper is away today, a bit each of `openings::KEPT`: nothing smokes in
+    /// them and no sail turns.
+    pub shut: u16,
     /// How far up its mill, its oven and its brewery are (`stages::PARTS` when they stand), where
     /// the simulation raises them day by day.
     pub raised: Option<[u8; 3]>,
@@ -118,11 +134,13 @@ impl Yard {
         sacks: MAX_SACKS,
         mill: true,
         school: true,
+        library: true,
         lighthouse: true,
         works: (1 << WORKS.len()) - 1,
         bakery: true,
         brewery: true,
         still: [false; 3],
+        shut: 0,
         raised: None,
     };
 
@@ -137,6 +155,7 @@ impl Yard {
             (self.watchtower, "building_watchtower"),
             (self.mill, "building_mill"),
             (self.school, "building_school"),
+            (self.library, "building_library"),
             (self.bakery, "building_bakery"),
             (self.brewery, "building_brewery"),
         ]
@@ -153,7 +172,11 @@ impl Yard {
 
     /// Whether a building that works somebody's days has nobody in it today.
     fn is_still(self, id: &str) -> bool {
-        (0..3).any(|kind| SHOPS[kind] == id && self.still[kind])
+        let shut = crate::openings::KEPT
+            .iter()
+            .position(|kept| *kept == id)
+            .is_some_and(|bit| self.shut & (1 << bit) != 0);
+        shut || (0..3).any(|kind| SHOPS[kind] == id && self.still[kind])
     }
 
     /// How far up a workshop is by the simulation's own account of its building site.
@@ -350,6 +373,7 @@ impl Yards {
                 yard.still = WorkshopKind::ALL.map(|kind| !campaign.shop_works(town, kind));
             }
             yard.school = held.contains(&SCHOOLS);
+            yard.library = has_library(&held);
             yard.lighthouse = held.contains(&CHARTS);
             yard.works = works_of(&held);
             if let Some(month) = month {
@@ -461,6 +485,21 @@ struct Ground {
     /// The footings, which follow the slope under each building and so are each their own: one
     /// mesh for each town and a last one for the works outside.
     footings: [ReliefMesh; MAX_TOWNS + 1],
+    /// Where each town's working buildings stand.
+    spots: Vec<Spot>,
+}
+
+/// A town's building where it is drawn: which, in what form, and how it stands.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub town: usize,
+    /// The model of the agrarian era, which names the building whatever its look.
+    pub building: &'static str,
+    pub model: &'static str,
+    pub look: u8,
+    pub at: Point,
+    pub yaw: f32,
+    pub scale: f32,
 }
 
 /// Every working building, pile of sacks and work site, set down where it goes.
@@ -495,15 +534,18 @@ fn laid(
         found(earthwork, terrain, &point, span, at, yaw, 1.0, earth);
         earthwork.normals.pop();
         earthwork.colors.pop();
+        let at = earthwork.positions.pop().unwrap_or(at);
         out.stands.push(Stand {
             form,
-            at: earthwork.positions.pop().unwrap_or(at),
+            at,
             yaw,
             scale: 1.0,
             beat: 0,
         });
+        (at, yaw)
     };
     let mut sacks = Vec::new();
+    let mut spots = Vec::new();
     for town in 0..MAX_TOWNS.min(terrain.towns.len()) {
         if !climate.settled[town] {
             continue;
@@ -526,7 +568,16 @@ fn laid(
             // A town's work is housed as its era builds.
             let drawn = kit::forms::in_look(id, look);
             let life = yards.life_of(town, id);
-            raise(town, Form::new(drawn, Coat::Grown, life, moves), tile);
+            let (at, yaw) = raise(town, Form::new(drawn, Coat::Grown, life, moves), tile);
+            spots.push(Spot {
+                town,
+                building: id,
+                model: drawn,
+                look,
+                at,
+                yaw,
+                scale: 1.0,
+            });
             if id == "building_granary" {
                 let at = scenery::tile_point(terrain, tile);
                 for pile in 0..yard.sacks {
@@ -559,7 +610,19 @@ fn laid(
         raise(MAX_TOWNS, works, site.tile);
     }
     out.stands.extend(sacks);
+    out.spots = spots;
     out
+}
+
+/// Where every town's working buildings stand, as they are drawn.
+pub fn spots(
+    terrain: &Terrain,
+    palette: &Palette,
+    climate: &Climate,
+    houses: &Houses,
+    yards: &Yards,
+) -> Vec<Spot> {
+    laid(terrain, palette, climate, houses, yards).spots
 }
 
 /// Every working building, pile of sacks and work site as one mesh.
@@ -608,6 +671,8 @@ pub struct YardPlugin;
 impl Plugin for YardPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Preview>()
+            .add_plugins(crate::openings::OpeningsPlugin)
+            .add_plugins(crate::market::MarketPlugin)
             .add_systems(Update, show_yards);
     }
 }
@@ -623,7 +688,13 @@ struct Kept {
     earth: Cast,
 }
 
-fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: Local<Kept>) {
+fn show_yards(
+    mut stage: Stage,
+    sim: Res<Sim>,
+    preview: Res<Preview>,
+    doors: Res<crate::openings::Doors>,
+    mut kept: Local<Kept>,
+) {
     let world = sim.world();
     let (Some(campaign), Some(paints)) = (world.campaign(), stage.paints.as_ref()) else {
         return;
@@ -633,7 +704,7 @@ fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: 
     kept.troupe.work(&mut stage);
     let step = motion::step_at(crate::people::stepped(stage.time.elapsed_secs()));
     let moment = (sim.generation(), campaign.day(), step);
-    if kept.moment.replace(moment) == Some(moment) {
+    if kept.moment.replace(moment) == Some(moment) && !doors.is_changed() {
         return;
     }
     let mut yards = Yards::of(world);
@@ -642,6 +713,9 @@ fn show_yards(mut stage: Stage, sim: Res<Sim>, preview: Res<Preview>, mut kept: 
     }
     kept.seen
         .note(&mut yards, campaign.day(), &Eras::of(campaign));
+    for (town, yard) in yards.towns.iter_mut().enumerate() {
+        yard.shut = doors.shut(town);
+    }
     let (houses, climate) = (Houses::of(world), Climate::of(world));
     let key = (yards, sim.generation(), houses, climate.settled);
     if kept.key.as_ref() != Some(&key) {
@@ -707,7 +781,7 @@ mod tests {
     #[test]
     fn yards_name_models_that_exist_and_a_site_is_a_building_site_until_its_day() {
         assert!(Yard::default().models().is_empty());
-        assert_eq!(Yard::FULL.models().len(), 9 + WORKS.len());
+        assert_eq!(Yard::FULL.models().len(), 10 + WORKS.len());
         assert!(find("building_lighthouse").is_some());
         // The techniques the yard reads are ones the simulation has.
         for id in [WATERMILL, SCHOOLS, CHARTS] {
@@ -1068,6 +1142,32 @@ mod tests {
         let palette = Palette::load().unwrap();
         let oven = kit::find("building_bakery").unwrap();
         assert!(motion::moves(oven, &palette), "its oven smokes");
+    }
+
+    /// Books are kept once a town has an archive, paper or printing, and only while it does.
+    #[test]
+    fn a_town_has_a_library_while_it_keeps_books() {
+        for kept in LIBRARY {
+            assert!(
+                strata_sim::campaign::technique_ids().contains(&kept),
+                "{kept}"
+            );
+        }
+        let mut world = crate::sim::Sim::new(42);
+        assert!(Yards::of(world.world()).towns.iter().all(|y| !y.library));
+        world.skip_days(40 * 336);
+        let now = Yards::of(world.world());
+        let campaign = world.world().campaign().unwrap();
+        let mut some = false;
+        for town in 0..world.world().town_count() {
+            let held = LIBRARY
+                .iter()
+                .any(|kept| campaign.techniques(town).contains(kept));
+            assert_eq!(now.towns[town].library, held, "town {town}");
+            assert_eq!(now.towns[town].models().contains(&"building_library"), held);
+            some |= held;
+        }
+        assert!(some, "no town has books after forty years");
     }
 
     #[test]
