@@ -1,10 +1,75 @@
 {
-  "note": "Timings of the living day (packages/sim-rust/src/routine). Minutes of the day, 0 to 1440. Only read: nothing here changes a game.",
+  "note": "Timings of the living day (packages/sim-rust/src/routine). Minutes of the day, 0 to 1440, unless a name says otherwise. Only read: nothing here changes a game. sun: sunrise and sunset by month, the sky's own (apps/bevy/src/sky.rs; a test of the game compares them). frames: the working day by era (0 to 6). With bySun the four hours are counted from sunrise (wake, start) and sunset (end, bed); otherwise they are minutes of the clock.",
+  "sun": {
+    "rise": [343, 314, 298, 298, 314, 343, 377, 406, 422, 422, 406, 377],
+    "set": [1097, 1126, 1142, 1142, 1126, 1097, 1063, 1034, 1018, 1018, 1034, 1063]
+  },
+  "frames": [
+    { "bySun": true, "wake": -30, "start": 30, "end": -60, "bed": 150 },
+    { "bySun": true, "wake": -30, "start": 30, "end": -60, "bed": 180 },
+    { "bySun": false, "wake": 330, "start": 420, "end": 1080, "bed": 1320 },
+    { "bySun": false, "wake": 360, "start": 480, "end": 1020, "bed": 1350 },
+    { "bySun": false, "wake": 390, "start": 510, "end": 1020, "bed": 1380 },
+    { "bySun": false, "wake": 420, "start": 540, "end": 990, "bed": 1380 },
+    { "bySun": false, "wake": 420, "start": 570, "end": 960, "bed": 1380 }
+  ],
   "hours": {
-    "wake": 360,
-    "out": 420,
-    "back": 1080,
-    "bed": 1260,
-    "walk": 40
-  }
+    "latestBed": 1320,
+    "darkBed": 240,
+    "meal": 30,
+    "supper": 40,
+    "midday": [720, 780],
+    "hallMidday": [780, 840],
+    "bakers": 180,
+    "bakery": [0, 660],
+    "boats": 240,
+    "boatsBeforeDawn": 100,
+    "landing": 630,
+    "landed": 60,
+    "school": [510, 750],
+    "service": 40,
+    "granaryEarly": 60,
+    "stock": 30,
+    "visit": 50,
+    "call": 20,
+    "chat": 15,
+    "wait": 45,
+    "lateWake": 60,
+    "nap": [780, 870],
+    "childBed": 90,
+    "smallBed": 150,
+    "burial": [960, 1020],
+    "gathering": [600, 660],
+    "calling": [900, 960],
+    "crowd": [600, 960],
+    "healer": 25,
+    "shift": [360, 840, 1320]
+  },
+  "ages": { "small": 3, "child": 5, "youth": 13, "grown": 16, "elder": 65 },
+  "limits": {
+    "stallPer": 60,
+    "stallMax": 6,
+    "gapDays": 7,
+    "mournDays": 3,
+    "friend": 50,
+    "rival": -50,
+    "callers": 4,
+    "guests": 8,
+    "patients": 6,
+    "crowdPermille": 80,
+    "crowdMax": 24,
+    "levyDoors": 8,
+    "fetchAge": 8
+  },
+  "walks": {
+    "plaza": 8,
+    "homePlaza": 35,
+    "homeHome": 30,
+    "shop": 45,
+    "land": 110,
+    "sea": 20,
+    "hamlet": 240,
+    "away": 600
+  },
+  "lockIn": ["library", "bank", "hall"]
 }

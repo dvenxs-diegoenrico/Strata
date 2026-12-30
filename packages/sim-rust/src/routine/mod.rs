@@ -24,7 +24,22 @@
 use crate::campaign::{Activity, Area, Condition, Post, WorkshopKind};
 use crate::demo_world::World;
 
+mod build;
+mod check;
+mod days;
+mod events;
+mod facts;
+mod goods;
+mod ground;
+mod keepers;
+mod meet;
+mod plan;
 mod rules;
+mod words;
+
+pub use check::faults;
+pub use ground::{Ground, Paces};
+pub use words::clock;
 
 /// Minutes in a day: a stop runs from 0 up to this.
 pub const DAY_MINUTES: u16 = 1_440;
@@ -199,6 +214,8 @@ pub enum Shut {
     Nobody,
     /// The town has forbidden or closed it.
     Closed,
+    /// Its keeper does not work this week, and nobody else can mind it.
+    Resting,
 }
 
 /// Why someone is where they are. Every variant names something the world holds: the click panel
@@ -403,85 +420,33 @@ pub fn now(stops: &[Stop], minute: u16) -> Option<Now<'_>> {
     }
 }
 
-/// The day of one living resident, as the world stands this morning. Empty for the dead, for
-/// someone who never lived and for a world without a campaign.
+/// The day of one living resident. Empty for the dead, for someone who never lived and for a
+/// world without a campaign. A day leans on the days of others (a keeper's hours, a friend's
+/// evening), so this plans the whole town: to read several people, call [`town_day`] once.
 pub fn day_of(world: &World, person: usize) -> Vec<Stop> {
-    let Some(campaign) = world.campaign() else {
+    let Some(resident) = world.try_person(person).filter(|p| p.died.is_none()) else {
         return Vec::new();
     };
-    let Some(life) = campaign.life(person).filter(|_| alive(world, person)) else {
-        return Vec::new();
-    };
-    let hours = rules::rules().hours;
-    let home = Place::Home(life.household);
-    let stop = |from, until, place, doing, because| Stop {
-        from,
-        until,
-        place,
-        doing,
-        with: None,
-        carrying: None,
-        because,
-    };
-    let (place, doing) = match life.activity {
-        Activity::Work | Activity::Thrift => (Place::Field(0), Doing::Farm),
-        Activity::Rest => (home, Doing::Rest),
-        Activity::Loaf => (Place::Bench, Doing::Loaf),
-        Activity::Socialize | Activity::Help => (Place::Plaza, Doing::Talk),
-        Activity::Spend => (Place::Plaza, Doing::Buy),
-        Activity::Pray => (Place::Plaza, Doing::Pray),
-        Activity::Study | Activity::Learn => (home, Doing::Learn),
-        Activity::Quarrel => (Place::Plaza, Doing::Quarrel),
-        Activity::Play => (Place::Plaza, Doing::Play),
-        Activity::Chore => (Place::Well, Doing::Fetch),
-    };
-    let week = Because::Week(life.activity);
-    let mut stops = vec![
-        stop(0, hours.wake, home, Doing::Sleep, Because::Night),
-        stop(hours.wake, hours.out, home, Doing::Eat, Because::Meal),
-    ];
-    if place == home {
-        stops.push(stop(hours.out, hours.back, home, doing, week));
-    } else {
-        // The walk there and the walk back are the gaps on either side.
-        stops.push(stop(
-            hours.out + hours.walk,
-            hours.back - hours.walk,
-            place,
-            doing,
-            week,
-        ));
-    }
-    stops.push(stop(hours.back, hours.bed, home, Doing::Eat, Because::Meal));
-    stops.push(stop(
-        hours.bed,
-        DAY_MINUTES,
-        home,
-        Doing::Sleep,
-        Because::Night,
-    ));
-    stops
+    town_day(world, resident.town)
+        .of(person)
+        .map(<[Stop]>::to_vec)
+        .unwrap_or_default()
 }
 
-/// The day of a whole town: everyone who lives there, ascending by id.
+/// The day of a whole town, with walks of round length ([`Paces`]).
 pub fn town_day(world: &World, town: usize) -> TownDay {
+    town_day_on(world, town, &Paces)
+}
+
+/// The day of a whole town on ground somebody measured: everyone who lives there, ascending by
+/// id, as the world stands after the day the campaign has just lived.
+pub fn town_day_on(world: &World, town: usize, ground: &dyn Ground) -> TownDay {
     let Some(campaign) = world.campaign() else {
         return TownDay::default();
     };
-    TownDay {
-        town,
-        day: campaign.day(),
-        people: world
-            .residents(town)
-            .map(|id| (id, day_of(world, id)))
-            .filter(|(_, stops)| !stops.is_empty())
-            .collect(),
-        ..TownDay::default()
+    if town >= world.town_count() {
+        return TownDay::default();
     }
-}
-
-fn alive(world: &World, person: usize) -> bool {
-    world
-        .try_person(person)
-        .is_some_and(|person| person.died.is_none())
+    let facts = facts::Town::of(world, campaign, town);
+    plan::Plan::of(&facts, ground).build()
 }

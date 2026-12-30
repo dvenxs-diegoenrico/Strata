@@ -2,26 +2,145 @@
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+use super::DAY_MINUTES;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Rules {
     #[allow(dead_code)]
     note: String,
+    pub sun: Sun,
+    pub frames: Vec<FrameRule>,
     pub hours: Hours,
+    pub ages: Ages,
+    pub limits: Limits,
+    pub walks: Walks,
+    #[serde(rename = "lockIn")]
+    pub lock_in: Vec<String>,
 }
 
-/// Minutes of the day.
+/// Sunrise and sunset by month.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Sun {
+    pub rise: [u16; 12],
+    pub set: [u16; 12],
+}
+
+/// The working day of an era.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+pub(super) struct FrameRule {
+    #[serde(rename = "bySun")]
+    pub by_sun: bool,
+    pub wake: i32,
+    pub start: i32,
+    pub end: i32,
+    pub bed: i32,
+}
+
 #[derive(Deserialize, Clone, Copy)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Hours {
-    pub wake: u16,
-    /// Leaving home after the morning meal.
-    pub out: u16,
-    /// Back home for the evening meal.
-    pub back: u16,
-    pub bed: u16,
-    /// A walk inside the town.
-    pub walk: u16,
+    /// The latest bed of a town without electric light, and how long after dark at most.
+    #[serde(rename = "latestBed")]
+    pub latest_bed: u16,
+    #[serde(rename = "darkBed")]
+    pub dark_bed: u16,
+    /// Length of the morning meal and of supper.
+    pub meal: u16,
+    pub supper: u16,
+    pub midday: [u16; 2],
+    #[serde(rename = "hallMidday")]
+    pub hall_midday: [u16; 2],
+    /// When the bakers light the oven, and from when until when bread is handed over the counter
+    /// (the first is counted from waking).
+    pub bakers: u16,
+    pub bakery: [u16; 2],
+    /// When the boats leave, never earlier than this long before sunrise.
+    pub boats: u16,
+    #[serde(rename = "boatsBeforeDawn")]
+    pub boats_before_dawn: u16,
+    pub landing: u16,
+    pub landed: u16,
+    pub school: [u16; 2],
+    pub service: u16,
+    /// How long before the working day the granary opens, and how long a stallholder takes there.
+    #[serde(rename = "granaryEarly")]
+    pub granary_early: u16,
+    pub stock: u16,
+    pub visit: u16,
+    pub call: u16,
+    pub chat: u16,
+    /// The longest anybody comes early to a shut door.
+    pub wait: u16,
+    #[serde(rename = "lateWake")]
+    pub late_wake: u16,
+    pub nap: [u16; 2],
+    /// How much earlier than the grown a child and a small child go to bed.
+    #[serde(rename = "childBed")]
+    pub child_bed: u16,
+    #[serde(rename = "smallBed")]
+    pub small_bed: u16,
+    pub burial: [u16; 2],
+    pub gathering: [u16; 2],
+    pub calling: [u16; 2],
+    pub crowd: [u16; 2],
+    pub healer: u16,
+    /// Where the shifts of a town with engines change: morning, afternoon, night.
+    pub shift: [u16; 3],
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Ages {
+    pub small: u32,
+    pub child: u32,
+    pub youth: u32,
+    pub grown: u32,
+    pub elder: u32,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Limits {
+    #[serde(rename = "stallPer")]
+    pub stall_per: usize,
+    #[serde(rename = "stallMax")]
+    pub stall_max: usize,
+    #[serde(rename = "gapDays")]
+    pub gap_days: u32,
+    #[serde(rename = "mournDays")]
+    pub mourn_days: u32,
+    pub friend: i8,
+    pub rival: i8,
+    pub callers: usize,
+    pub guests: usize,
+    pub patients: usize,
+    #[serde(rename = "crowdPermille")]
+    pub crowd_permille: usize,
+    #[serde(rename = "crowdMax")]
+    pub crowd_max: usize,
+    #[serde(rename = "levyDoors")]
+    pub levy_doors: usize,
+    #[serde(rename = "fetchAge")]
+    pub fetch_age: u32,
+}
+
+/// Walks when nobody measured the ground (`Paces`), in minutes.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Walks {
+    pub plaza: u16,
+    #[serde(rename = "homePlaza")]
+    pub home_plaza: u16,
+    #[serde(rename = "homeHome")]
+    pub home_home: u16,
+    pub shop: u16,
+    pub land: u16,
+    pub sea: u16,
+    pub hamlet: u16,
+    pub away: u16,
 }
 
 pub(super) fn rules() -> &'static Rules {
@@ -30,9 +149,31 @@ pub(super) fn rules() -> &'static Rules {
         let rules: Rules =
             serde_json::from_str(include_str!("../../../../data/people/routines.json"))
                 .expect("Strata routines data");
+        assert_eq!(rules.frames.len(), 7, "one working day for each era");
+        for month in 0..12 {
+            assert!(rules.sun.rise[month] + 480 < rules.sun.set[month]);
+            assert!(rules.sun.set[month] + 120 < DAY_MINUTES);
+        }
         let h = rules.hours;
-        assert!(h.wake < h.out && h.out + 2 * h.walk < h.back && h.back < h.bed);
-        assert!(h.bed < super::DAY_MINUTES);
+        for pair in [
+            h.midday,
+            h.hall_midday,
+            h.bakery,
+            h.school,
+            h.nap,
+            h.burial,
+            h.gathering,
+            h.calling,
+            h.crowd,
+        ] {
+            assert!(pair[0] < pair[1] && pair[1] < DAY_MINUTES);
+        }
+        assert!(h.bakers < h.boats && h.landing + h.landed < h.midday[1]);
+        assert!(h.shift[0] < h.shift[1] && h.shift[1] < h.shift[2]);
+        assert!(h.shift[2] < DAY_MINUTES);
+        let a = rules.ages;
+        assert!(a.small < a.child && a.child < a.youth && a.youth <= a.grown && a.grown < a.elder);
+        assert!(rules.limits.rival < 0 && rules.limits.friend > 0);
         rules
     })
 }
