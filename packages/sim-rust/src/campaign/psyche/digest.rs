@@ -108,8 +108,20 @@ impl Psyche {
             hash.u32(death as u32).u32(ruler as u32);
         }
         hash.u32(days.len() as u32);
-        for (&event, Remembered { kind, year, hears }) in days {
-            hash.u32(event as u32).u32(*kind as u32).u32(*year);
+        for (
+            &event,
+            Remembered {
+                kind,
+                year,
+                before,
+                hears,
+            },
+        ) in days
+        {
+            hash.u32(event as u32)
+                .u32(*kind as u32)
+                .u32(*year)
+                .u32(*before);
             all(hash, hears);
         }
         hash.u32(partings.len() as u32);

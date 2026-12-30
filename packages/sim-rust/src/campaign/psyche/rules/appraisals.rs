@@ -44,6 +44,8 @@ pub(super) struct RawEntry {
     /// Nobody gets used to it with other news of the kind, but only with more of the same.
     #[serde(default)]
     counted_apart: bool,
+    /// What it wears off with, when it is not with how often somebody has lived the kind.
+    wears: Option<String>,
     #[serde(default)]
     if_cause: BTreeMap<String, Vec<String>>,
     reach: BTreeMap<String, RawEffect>,
@@ -140,6 +142,18 @@ pub(in super::super) struct Effect {
     pub(in super::super) ease: Option<(Feeling, u8)>,
 }
 
+/// What takes from a blow that comes again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in super::super) enum Wears {
+    /// How often they have lived its kind, by its place among those of the data: people get used to
+    /// kinds, not to tones.
+    Kind(usize),
+    /// How many times the town had kept that very day (`anniversary.rs`).
+    Day,
+    /// Nothing: it is always whole.
+    Never,
+}
+
 /// One kind of event, for one tone.
 #[derive(Debug)]
 pub(in super::super) struct Entry {
@@ -154,8 +168,7 @@ pub(in super::super) struct Entry {
     pub(in super::super) if_cause: Vec<(EventKind, Vec<Candidate>)>,
     /// By `Role`.
     pub(in super::super) reach: [Option<Effect>; Role::ALL.len()],
-    /// The place of its kind among those of the data: people get used to kinds, not to tones.
-    pub(in super::super) habit: usize,
+    pub(in super::super) wears: Wears,
 }
 
 impl Entry {
@@ -233,11 +246,31 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
                 .ok_or(format!("{field}: no such role"))?;
             reach[role as usize] = Some(effect(&field, raw)?);
         }
-        let counted = (kind, row.counted_apart.then_some(row.tone));
-        let habit = kinds.iter().position(|k| *k == counted).unwrap_or_else(|| {
-            kinds.push(counted);
-            kinds.len() - 1
-        });
+        let wears = match row.wears.as_deref() {
+            None => {
+                let counted = (kind, row.counted_apart.then_some(row.tone));
+                let place = kinds.iter().position(|k| *k == counted);
+                Wears::Kind(place.unwrap_or_else(|| {
+                    kinds.push(counted);
+                    kinds.len() - 1
+                }))
+            }
+            // Only a day that is kept has a count of its own.
+            Some("day") if kind == EventKind::Remembrance => Wears::Day,
+            Some("never") => Wears::Never,
+            Some(_) => {
+                return Err(format!(
+                    "{field}.wears: never, or day for a day that is kept"
+                ))
+            }
+        };
+        let blows = || reach.iter().flatten().filter_map(|to| to.blow.as_ref());
+        let uncounted = !matches!(wears, Wears::Kind(_));
+        if uncounted && (row.counted_apart || blows().any(|blow| blow.weigh > 0)) {
+            return Err(format!(
+                "{field}.wears: what is remembered is counted by its kind"
+            ));
+        }
         entries.push(Entry {
             kind,
             tone: row.tone,
@@ -246,7 +279,7 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
             last_answers: row.last_answers,
             if_cause,
             reach,
-            habit,
+            wears,
         });
     }
     if kinds.len() > MOST_KINDS {

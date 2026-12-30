@@ -25,7 +25,13 @@ fn full() -> (World, usize) {
     psyche.partings.push((person, death));
     let hears = vec![other];
     let (kind, year) = (Calamity::Hunger, 2);
-    let day = Remembered { kind, year, hears };
+    let before = 1;
+    let day = Remembered {
+        kind,
+        year,
+        before,
+        hears,
+    };
     psyche.days.insert(death, day);
     let mind = &mut psyche.minds[person];
     mind.stirred = Some(Stirred {
@@ -72,6 +78,7 @@ const CHANGES: &[(&str, Alter)] = &[
     ("days", |c, _| c.psyche.days.clear()),
     ("days.kind", |c, _| remembered(c).kind = Calamity::War),
     ("days.year", |c, _| remembered(c).year += 1),
+    ("days.before", |c, _| remembered(c).before += 1),
     ("days.hears", |c, _| remembered(c).hears.clear()),
     ("unnamed", |c, _| {
         c.psyche.unnamed.values_mut().next().unwrap().1.clear()
