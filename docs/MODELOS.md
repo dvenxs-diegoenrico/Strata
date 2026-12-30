@@ -35,8 +35,9 @@ y la tinta. Viven en `apps/bevy/src/kit/`.
 | Bibliotecas | `bibliotecas` | 7 (una por era) | `books.rs` |
 | Puestos de mercado | `puestos` | 32 (cuatro estados en las siete eras, y cada género) | `stalls.rs` |
 | Lo que se lleva | `cargas` | 30 (diez cosas, a mano, en papel y en caja) | `carry.rs` |
+| Con qué se sabe la hora | `relojes` | 7 (uno por era) | `clocks.rs` |
 
-Total: 613 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
+Total: 620 modelos. Los renders están en [`docs/modelos/`](modelos/): una lámina por grupo, la fila a escala real
 (`escala.png`), nueve bucles animados (`.gif`, entre ellos `oficios_en_marcha.gif`, cuatro oficios trabajando en las siete eras, `costa_en_primavera.gif`, `pueblo_vivo.gif`, un pueblo en invierno con sus chimeneas, y
 `costa_viva.gif`, un pueblo costero con sus gaviotas) y los signos de crisis puestos en la isla (`crisis_en_la_isla.png`).
 

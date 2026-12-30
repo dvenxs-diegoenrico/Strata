@@ -1,5 +1,15 @@
 # STRATA — progress log
 
+## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+Todo lee el plan del día y la partida; no cambia la simulación ni los archivos del horario.
+
+- **Animales** (`habits.rs`): gaviotas sobre la orilla mientras alguien pesca, un gato junto al puesto que vende pescado y un perro con quien guarda el rebaño.
+- **La hora** (`kit/clocks.rs`, `timekeeper.rs`): estaca, reloj de sol, campana, sirena, reloj público, panel y columna; a las 6, 12 y 18 suenan campana, sirena o pitidos (desde la tercera era).
+- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca.
+- **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
+- **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
+
 ## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
 
 **Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,

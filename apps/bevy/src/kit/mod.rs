@@ -14,6 +14,7 @@ pub mod books;
 pub mod buildings;
 pub(crate) mod callings;
 pub mod carry;
+pub mod clocks;
 pub mod disasters;
 pub mod eras;
 pub mod figures;
@@ -92,10 +93,11 @@ pub enum Group {
     Stalls,
     /// What people carry in their hands.
     Carried,
+    Clocks,
 }
 
 impl Group {
-    pub const ALL: [Group; 29] = [
+    pub const ALL: [Group; 30] = [
         Group::Figures,
         Group::Nature,
         Group::Buildings,
@@ -125,6 +127,7 @@ impl Group {
         Group::Libraries,
         Group::Stalls,
         Group::Carried,
+        Group::Clocks,
     ];
 
     /// The name used on the command line and in file names.
@@ -159,6 +162,7 @@ impl Group {
             Group::Libraries => "bibliotecas",
             Group::Stalls => "puestos",
             Group::Carried => "cargas",
+            Group::Clocks => "relojes",
         }
     }
 
@@ -197,6 +201,7 @@ impl Group {
             Group::Libraries => books::MODELS,
             Group::Stalls => stalls::MODELS,
             Group::Carried => carry::MODELS,
+            Group::Clocks => clocks::MODELS,
         }
     }
 }
@@ -270,6 +275,8 @@ impl Group {
             Group::Stalls => (0.5, 4.0),
             // From a sack of flour to a slate of books: all of it goes in one hand.
             Group::Carried => (0.25, 1.0),
+            // From a stake in the ground to a bell under its roof.
+            Group::Clocks => (0.8, 6.0),
         }
     }
 }
