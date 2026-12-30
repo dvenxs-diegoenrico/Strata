@@ -351,12 +351,16 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   Each collapse leaves a mark (`crises.mark`): a lower breaking point, a lighter blow is enough and, from the second on, everything weighs more (`heavier`). No ending gives it back: only calm does, sooner with
   somebody dear at home and more slowly to whoever hardened. A `Feeling` event is told through `tell_inner`, which marks what it is (`InnerNews`): never tell one with `event_add`, nor know a crisis by its text.
   Grief takes a course (`psyche/mourning.rs`, `mourning` in the data; who holds up, who recovers, who mourns for years) from a sum of who they were born, whom they lost and
-  whom they have left; a birth at home, a wedding, a friend, coming to terms, company or years lift a long one, and the cause is kept (`Grief::lifted`). A long one eases down to `settlesAt` and stays there for years: by itself it breaks nobody. After a year a few go to an
-  extreme (`extremes.rs`: blame, toil, shutting themselves away). The rarest end (`worst.rs`, `DeathCause::Suicide`) needs everything at once, never under 18, warns on the page weeks before and is prevented by
-  anybody dear in town. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
+  whom they have left; a birth at home, a wedding, a friend, coming to terms, company or years lift a long one, and the cause is kept (`Grief::lifted`). Of the crises only coming to terms lifts one, or leaving that very death behind; years
+  do from the third on (`fadedYears`), never a funeral. A long one eases down to `settlesAt` and stays there for years: by itself it breaks nobody. After a year a few go to an
+  extreme (`extremes.rs`: blame, toil, shutting themselves away), decided at the end of their week and whose end is always told. Each grief keeps whom they blamed and who ruled the day of the death (`Grief::{blame,ruler}`,
+  `Psyche::rulers`): nobody who came to rule later is guilty of it. The rarest end (`worst.rs`, `DeathCause::Suicide`) needs everything at once, never under 18, comes with the other deaths of the day (`psyche_partings`, right after `health`), is
+  warned of on the page twelve weeks before (`warnDays`) and prevented by close family in town that does not think ill of them, by a friend, or by whoever keeps them company from then on (`Mind::company`: a talk, comfort or a gift
+  in `visits` different weeks, by a resident or by a player's orders). A family's story neither names nor counts it. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
   mentioned. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.
   `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
-  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. It never writes `traits` or
+  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only inside `Memories::change`
+  (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
   what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
@@ -364,8 +368,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
   Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
-  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -5 to 4 (2: a seat in
-  the government; -2: passed over, or a side taken against you; `psyche/tests/tones.rs` is the closed list; what a child decides is told in `moments/young/acts.rs`: 1 a kindness, 2 a goodbye, 3 a dare, -3 somebody let down). A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
+  `betrayal` weighs a wrong by somebody dear (`psyche/ties.rs`: partner, parent, child, sibling, friend as they stood before that day). Tones run from -5 to 6 (2: a seat in
+  the government; -2: passed over, or a side taken against you; `psyche/tests/tones.rs` is the closed list; what a child decides is told in `moments/young/acts.rs`: 1 a kindness, 2 a goodbye, 3 a dare, -3 somebody let down). A `Crime` of tone -1 is a theft the guards stopped: a scare, and nobody was robbed. A betrayal needs a name the person knows, and an accuser of the real thief betrays nobody. Never
   lower a weight to make room: raise the others (`psyche/tests/{weight,loves,betrayal,deeds}.rs`; `weight.rs` pins illness, hunger and death). A row of `bends` with `first`
   acts only for the first of a kind someone remembers, or their first child. A love does not do the same to everybody: `temper` and `leans` choose the row by what they were **born**
   with (never by what they are now, or the island would tip), so births, weddings, hard-time friendships and a partner's rise or fall bend a lot, both ways, and the mean stays put. To give

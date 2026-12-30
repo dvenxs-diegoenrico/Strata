@@ -194,6 +194,13 @@ A master can be respected and feared without affection; a brother loved and envi
   admire most, who need not be a parent. This is how ways of thinking pass along and drift between towns.
 - **Loss.** Grief is proportional to the bond. Loneliness rises with few or broken bonds. Long grief with loneliness
   becomes melancholy: less effort and more illness (a multiplier on the existing risk, no new dice).
+  *As built (tasks 8g and 8h):* each loss takes a course from who they were born, whom they lost and whom they have
+  left. Most hold up, some recover, one in ten carries it for years. Of what they go through only coming to terms ends
+  a long one, or leaving that death behind; so do a birth or a wedding at home, a new friend, company, and years, from
+  the third on. A few come to an extreme (blame, toil, shutting themselves away), and it is told how each ends. The
+  rarest end asks for all of it at once and is only for adults: their page says it twelve weeks before, and family in
+  town, a friend or whoever keeps coming in those weeks prevents it. It has an upper limit (0.2 % of the deaths of
+  adults) and no lower one.
 
 ### 7. Life stages
 
