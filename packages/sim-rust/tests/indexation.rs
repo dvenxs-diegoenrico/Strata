@@ -108,16 +108,18 @@ fn chartered_towns_rise_up_less_when_amounts_follow_the_coin() {
         ..chartered
     };
     let risings = |options| -> u32 {
-        [3, 42]
-            .into_iter()
-            .map(|seed| {
-                game(seed, 100, options)
-                    .campaign()
-                    .unwrap()
-                    .rebellion_totals()
-                    .risings
-            })
-            .sum()
+        // Four islands: a couple may have so few risings that nothing can be told apart.
+        let island = |seed| {
+            let world = game(seed, 100, options);
+            world.campaign().unwrap().rebellion_totals().risings
+        };
+        std::thread::scope(|scope| {
+            let lived = [1, 2, 3, 4].map(|seed| scope.spawn(move || island(seed)));
+            lived
+                .into_iter()
+                .map(|risings| risings.join().unwrap())
+                .sum()
+        })
     };
     let (before, after) = (risings(chartered), risings(indexed));
     assert!(

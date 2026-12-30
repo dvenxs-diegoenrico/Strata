@@ -91,7 +91,7 @@ fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
         while none.tick() < seat.tick() {
             none.advance_day();
         }
-        for kind in MomentKind::ALL {
+        for kind in seat.campaign().unwrap().moment_kinds() {
             seat.delegate(id, kind, true).unwrap();
         }
         for _ in 0..10 * YEAR {

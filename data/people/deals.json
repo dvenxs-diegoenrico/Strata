@@ -1,0 +1,64 @@
+{
+  "note": "Offers and late rent (campaign/moments/property.rs, campaign/holdings/asked.rs, option deals): what the household of the followed life is asked about its fields and houses. Residents do at once what character says, as they always did; only who holds a seat is asked. morePermille and lessPermille are what whoever haggles asks and offers for the price; whoever cares for wealth above carefulFrom never pays over the price; whoever sells takes less when they are in need or have waited patientDays for a buyer. A thing whose owner said no is not put on sale by character for keepDays; a home is shown something on sale, or somebody comes to it with an offer nobody asked for, once every dealDays; what an owner answers about a tenant goes for all who owe them during rentDays, and a tenant is asked about what they owe once in the same time. A field in a state below wornBelow is tired and a house in need of repairs. Time an owner gives lasts timeDays, and then they judge again. askOpinion is what an owner thinks less of whoever asks for time. Amounts bring their own noun.",
+  "morePermille": 1200,
+  "lessPermille": 850,
+  "carefulFrom": 60,
+  "patientDays": 56,
+  "keepDays": 336,
+  "dealDays": 672,
+  "rentDays": 336,
+  "timeDays": 168,
+  "askOpinion": -5,
+  "field": "un campo",
+  "house": "una casa",
+  "ownField": "el campo que trabajáis",
+  "letField": "un campo vuestro",
+  "letHouse": "una casa vuestra",
+  "town": "El pueblo",
+  "wornBelow": 500,
+  "land": "Deja al dueño {gives} al mes",
+  "tired": ", aunque la tierra está cansada",
+  "let": "Se alquila por {gives} al mes",
+  "home": "Hoy vive gente en ella",
+  "empty": "Está vacía",
+  "worn": " y necesita obras",
+  "late": {
+    "situation": "La familia de {other} debe {owed} de alquiler a la de {name}, y lleva {months} meses sin ponerse al día. Lo que se diga hoy valdrá un año para todos sus inquilinos.",
+    "options": [
+      { "label": "Esperar", "value": "order", "cost": "Nada hoy, y la deuda sigue creciendo", "gut": { "trait": 4, "text": "Un mal año lo tiene cualquiera." } },
+      { "label": "Perdonar la deuda", "value": "fairness", "cost": "Se pierden {owed}", "gut": { "trait": 3, "text": "Con lo que tienen no van a pagar nunca." } },
+      { "label": "Echarles de casa", "value": "wealth", "cost": "Os guardarán rencor", "gut": { "trait": 2, "text": "Una casa no se sostiene con promesas." } }
+    ]
+  },
+  "owing": {
+    "situation": "La familia de {name} debe {owed} de alquiler a {other}, y lleva {months} meses sin ponerse al día. Si llega a los tres, {other} decidirá si seguís en la casa.",
+    "noCoin": "En casa no alcanza el dinero.",
+    "paid": "La familia de {tenant} paga a {owner} el alquiler que debía.",
+    "time": "{owner} da tiempo a la familia de {tenant} para pagar el alquiler.",
+    "noTime": "{owner} no da más tiempo a la familia de {tenant} para pagar el alquiler.",
+    "options": [
+      { "label": "Pagarlo todo", "value": "order", "cost": "−{owed}; queda pan para {days}", "gut": { "trait": 1, "text": "Lo que se debe, se paga." } },
+      { "label": "Pedir tiempo", "value": "loyalty", "cost": "Os mirará peor, y puede decir que no", "gut": { "trait": 3, "text": "Hablando se arreglan muchas cosas." } },
+      { "label": "No decir nada", "value": "pleasure", "cost": "Nada hoy", "gut": { "trait": 4, "text": "Ya se verá el mes que viene." } }
+    ]
+  },
+  "sell": {
+    "situation": "{other} quiere comprar {what} a la familia de {name} y ofrece {price}. {state}",
+    "left": "{buyer} no quiere pagar {coins} por {what} de {seller} y se va.",
+    "options": [
+      { "label": "Vender", "value": "wealth", "cost": "+{mine} para la casa", "gut": { "trait": 0, "text": "Con ese dinero se pueden hacer otras cosas." } },
+      { "label": "Pedir más", "value": "status", "cost": "Pides {asked}, y puede irse", "gut": { "trait": 2, "text": "Quien viene a la puerta es que lo quiere." } },
+      { "label": "No vender", "value": "loyalty", "cost": "Nada, y sigue siendo vuestro", "gut": { "trait": 4, "text": "Lo que es de casa se queda en casa." } }
+    ]
+  },
+  "buy": {
+    "situation": "{other} vende {what} por {price}, y la familia de {name} podría pagarlo. {state}",
+    "noHaggling": "El pueblo no regatea.",
+    "left": "{seller} no quiere vender {what} a {buyer} por {coins}.",
+    "options": [
+      { "label": "Comprar", "value": "wealth", "cost": "−{price}; queda pan para {days}", "gut": { "trait": 1, "text": "Lo que se compra hoy lo heredan los hijos." } },
+      { "label": "Ofrecer menos", "value": "status", "cost": "Ofreces {asked}, y puede decir que no", "gut": { "trait": 2, "text": "Todo el mundo pide más de lo que espera." } },
+      { "label": "Dejarlo pasar", "value": "order", "cost": "Nada, y puede comprarlo otro", "gut": { "trait": 4, "text": "El dinero en casa no se lo lleva una mala cosecha." } }
+    ]
+  }
+}

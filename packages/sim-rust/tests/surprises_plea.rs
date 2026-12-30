@@ -255,7 +255,7 @@ fn an_answer_does_what_the_resident_did() {
         for (asked, option) in told {
             let mut seat = eve.clone();
             seat.follow(asked).unwrap();
-            for kind in MomentKind::ALL {
+            for kind in seat.campaign().unwrap().moment_kinds() {
                 if kind != MomentKind::Plea {
                     seat.delegate(asked, kind, true).unwrap();
                 }
