@@ -211,6 +211,12 @@ impl Orders {
                 let person = world.campaign().and_then(|campaign| campaign.followed());
                 world.talk(person.ok_or("Orden desconocida.")?, target >> 4, act)?;
             }
+            FEND_TAG => {
+                let choice = crate::campaign::Fend::ALL.get(target);
+                let choice = *choice.ok_or("Orden desconocida.")?;
+                let person = world.campaign().and_then(|campaign| campaign.followed());
+                world.fend(person.ok_or("Orden desconocida.")?, choice)?;
+            }
             SEE_TAG => {
                 let person = world.campaign().and_then(|campaign| campaign.followed());
                 world.see(

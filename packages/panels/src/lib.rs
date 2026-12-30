@@ -10,6 +10,7 @@ pub mod command;
 pub mod cradle;
 pub mod decrees;
 pub mod ending;
+pub mod fend;
 pub mod goods;
 pub mod government;
 pub mod guide;
@@ -303,13 +304,18 @@ impl View {
                 self.page = 0;
             }
             Action::Card => self.draft.card = !self.draft.card,
+            Action::Fend => {
+                self.draft.fend = !self.draft.fend;
+                (self.draft.people, self.draft.year) = (false, false);
+            }
             Action::People => {
+                self.draft.fend = false;
                 self.draft.people = !self.draft.people;
                 self.draft.year = false;
             }
             Action::Person(id) => self.draft.person = Some(id),
             Action::Year => {
-                self.draft.people = false;
+                (self.draft.people, self.draft.fend) = (false, false);
                 self.draft.year = !self.draft.year;
                 self.draft.leanings = None;
             }

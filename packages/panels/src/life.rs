@@ -133,6 +133,8 @@ pub struct Draft {
     /// The page of its people is on show, and whom it looks at.
     pub people: bool,
     pub person: Option<usize>,
+    /// The page of how it finds food in need is on show.
+    pub fend: bool,
     /// The page of the year is on show instead of the life.
     pub year: bool,
     /// The homes that expect a child are on show instead of the life.
@@ -178,6 +180,10 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
     let people = crate::people::button(world, id);
     if draft.people && people.is_some() {
         return crate::people::sheet(world, id, draft.person);
+    }
+    let fend = crate::fend::button(world, id);
+    if draft.fend && fend.is_some() {
+        return crate::fend::sheet(world, id);
     }
     let year = world.year_page(id);
     if let Some(page) = year.as_ref().filter(|_| draft.year) {
@@ -350,6 +356,7 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
             .buttons
             .push(("Propiedad".into(), Action::Show(crate::Kind::Holding)));
     }
+    sheet.buttons.extend(fend);
     sheet.buttons.extend(crate::moment::taken_back(world, id));
     sheet.buttons.extend(crate::cradle::button(world));
     crate::mind::beside(campaign, sheet)

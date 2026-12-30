@@ -91,7 +91,7 @@ fn the_days_go_down_after_a_talk() {
         .iter()
         .any(|(_, a)| *a == Action::Run(command)));
     assert!(view.run(&mut world, command));
-    assert!(says(&view.sheet(&world), "★"));
+    assert!(says(&view.sheet(&world), "(primero)"));
 }
 
 #[test]

@@ -742,6 +742,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.wounds_enabled() {
             println!("Heridos en desastres · {}", campaign.wound_totals().wounded);
         }
+        if campaign.survival_enabled() {
+            let t = campaign.survival_totals();
+            println!(
+                "Buscarse la vida · {} días de salir a por comida, {} con suerte · {} raciones del monte y del mar · {} monedas de recados y {} de limosna · {} menores sin nadie contados, {} llegaron a los 16",
+                t.days, t.good_days, t.wild, t.earned, t.given, t.alone, t.grown
+            );
+        }
+        if campaign.refuge_enabled() {
+            let t = campaign.refuge_totals();
+            println!(
+                "Acogida · {} personas con su padre o su madre, {} con familia, {} con vecinos, {} por orden del pueblo · {} hogares prefirieron seguir solos y {} no tuvieron a nadie · las casas de acogida pagaron {} monedas a {} hogares",
+                t.parents, t.family, t.neighbours, t.sent, t.proud, t.alone, t.paid, t.kept
+            );
+        }
         if campaign.credit_enabled() {
             let t = campaign.credit_totals();
             let (claims, debts) = campaign.credit_books();

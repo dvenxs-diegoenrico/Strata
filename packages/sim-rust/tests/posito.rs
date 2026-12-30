@@ -59,7 +59,15 @@ fn granaries_mean_fewer_hunger_deaths() {
             jobs.into_iter().map(|job| job.join().unwrap()).sum()
         })
     };
-    let (with, without) = (hunger(CampaignOptions::GAME), hunger(WITHOUT));
+    // Since people fend for themselves and are taken in (2026-12-29), so few starve that the pósito
+    // no longer changes how many (50 seeds, 70 years: 50 an island with it, 54 without, within luck;
+    // riots still fall from 9 to 5). What it does alone is measured on the game without those two.
+    let alone = |options| CampaignOptions {
+        survival: false,
+        refuge: false,
+        ..options
+    };
+    let (with, without) = (hunger(alone(CampaignOptions::GAME)), hunger(alone(WITHOUT)));
     assert!(
         with < without,
         "hunger deaths {with} with granaries, {without} without"

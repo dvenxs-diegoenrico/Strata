@@ -152,6 +152,8 @@ const TALK_TAG: u8 = 228;
 const SEE_TAG: u8 = 229;
 /// `person << 1 | on`: visits, whose kind does not fit in the tags above.
 const DELEGATE_VISIT_TAG: u8 = 230;
+/// How the followed life finds food and what it does if left alone: the place in `Fend::ALL`.
+const FEND_TAG: u8 = 232;
 /// The same for offers and rents, `person << 4 | place << 1 | on`: the place counts from `Deal`.
 const DELEGATE_DEAL_TAG: u8 = 231;
 const DEAL_KINDS: [crate::campaign::MomentKind; 2] = [
@@ -454,6 +456,7 @@ fn parts(world: &World) -> Parts {
                     let order = (*kind as u32) << 1 | u32::from(*on);
                     (*tick, tag, (*person as u32) << shift | order)
                 }
+                Input::Fend { tick, choice, .. } => (*tick, FEND_TAG, choice.place()),
                 Input::Talk {
                     tick, peer, act, ..
                 } => (*tick, TALK_TAG, (*peer as u32) << 4 | *act as u32),
@@ -760,6 +763,9 @@ struct Save<'a> {
     landlords: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
+    /// Fending for oneself and shelter; only layout 2 can record them.
+    survival: bool,
+    refuge: bool,
     /// Lore; only layout 2 can record it.
     lore: bool,
     revision: u8,
@@ -938,6 +944,8 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         deals: false,
         landlords: false,
         ties: false,
+        survival: false,
+        refuge: false,
         lore: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
@@ -1004,6 +1012,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         deals,
         landlords,
         ties,
+        survival,
+        refuge,
         lore,
         revision,
         surprise_level,
@@ -1163,6 +1173,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             deals,
             landlords,
             ties,
+            survival,
+            refuge,
             lore,
         };
         let map_rules = match version {

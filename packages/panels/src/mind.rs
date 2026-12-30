@@ -42,7 +42,10 @@ pub fn page(world: &World, person: usize, open: Option<usize>, mut life: Sheet) 
     // What waits for an answer and the way to the chronicle stay at hand; the rest is of the life.
     life.buttons.retain(|(_, action)| {
         let chronicle = Action::Show(Kind::Chronicle);
-        matches!(action, Action::Card | Action::Year | Action::People) || *action == chronicle
+        matches!(
+            action,
+            Action::Card | Action::Year | Action::People | Action::Fend
+        ) || *action == chronicle
     });
     life
 }
