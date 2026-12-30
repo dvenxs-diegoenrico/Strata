@@ -13,5 +13,9 @@
   "open": "Su día ›",
   "no_chain": "Hasta esta hora no ha pasado nada por sus manos.",
   "whole": "Su día",
+  "ride": "Acompañar",
+  "stop_riding": "Dejar de acompañar",
+  "camera": "Cámara",
+  "today": "Hoy en {town}, {good}: {hands}",
   "gone": "Ya no vive: no hay día que contar."
 }

@@ -105,6 +105,11 @@ pub fn owing(seen: &Seen, owner: usize, option: Option<usize>) -> Set {
 /// Where the thing they speak of is seen behind them.
 fn before<'a, 'w>(seen: &'a Seen<'w>, holding: usize) -> Board<'a, 'w> {
     match seen.campaign.holdings()[holding].kind {
+        HoldingKind::Workshop(kind) => {
+            let mut board = Board::outdoors(seen, Ground::Yard);
+            super::shop::stand(&mut board, kind, [0.0, 0.0, -0.18]);
+            board
+        }
         HoldingKind::Field => {
             let mut board = Board::outdoors(seen, Ground::Field);
             let fence = form(seen, "prop_fence");

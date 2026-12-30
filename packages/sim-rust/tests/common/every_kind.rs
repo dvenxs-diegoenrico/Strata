@@ -63,10 +63,15 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
     (world, asked)
 }
 
-/// Whether every kind came, but deals and rents, which need property, and customs: the tests of
-/// `campaign/holdings/asked` and `campaign/customs` have theirs.
+/// Whether every kind came, but deals, rents and workshops, which need property, and customs: the tests
+/// of `campaign/holdings/asked`, `tests/bosses.rs` and `campaign/customs` have theirs.
 pub fn all_asked(asked: &[u32; KINDS]) -> bool {
-    let elsewhere = [MomentKind::Deal, MomentKind::Rent, MomentKind::Custom];
+    let elsewhere = [
+        MomentKind::Deal,
+        MomentKind::Rent,
+        MomentKind::Shop,
+        MomentKind::Custom,
+    ];
     let mut kinds = MomentKind::ALL.into_iter();
     kinds.all(|kind| elsewhere.contains(&kind) || asked[kind as usize] > 0)
 }

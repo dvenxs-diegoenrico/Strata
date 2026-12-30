@@ -113,8 +113,8 @@ fn entry(said: Told) -> Item {
     }
 }
 
-/// An event as the chronicle tells it, with what caused it, as far as this person knows; `None`
-/// when it is not for them to read.
+/// An event as the chronicle tells it but for its noughts, with what caused it and, of a crisis, what weighed on them
+/// then, as far as this person knows; `None` when it is not for them to read.
 fn happened(world: &World, person: usize, event: usize) -> Option<Vec<Item>> {
     let campaign = world.campaign()?;
     let known = |event: usize| campaign.event(campaign.known(person, event)?);
@@ -124,11 +124,21 @@ fn happened(world: &World, person: usize, event: usize) -> Option<Vec<Item>> {
         note: String::new(),
         action,
     };
-    let mut out = vec![Item::Heading(date(event.day)), told(&event.text, None)];
+    let mut out = vec![
+        Item::Heading(date(event.day)),
+        told(&Campaign::reworded(event), None),
+    ];
     if let Some(cause) = event.cause.and_then(known) {
         out.push(Item::Gap);
         out.push(Item::Heading(format!("Causa · {}", date(cause.day))));
-        out.push(told(&cause.text, Some(Action::Open(cause.id))));
+        out.push(told(
+            &Campaign::reworded(cause),
+            Some(Action::Open(cause.id)),
+        ));
+    }
+    if let Some(weighed) = campaign.weighed_lately(world, person, event.id) {
+        out.push(Item::Gap);
+        out.push(told(&weighed, None));
     }
     Some(out)
 }

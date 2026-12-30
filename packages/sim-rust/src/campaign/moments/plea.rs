@@ -200,7 +200,8 @@ impl Campaign {
                 thinks = rule.give_opinion;
                 self.shift_standing(person, rule.give_standing);
                 let text = format!("{name}{GAVE}{} a {other}{NO_BREAD}.", coins(amount));
-                self.told(world, &who, cause, text);
+                let event = self.told(world, &who, cause, text);
+                self.psyche_tone(event, KINDNESS);
             }
             LEND => {
                 let terms = cards::neighbour_loan();

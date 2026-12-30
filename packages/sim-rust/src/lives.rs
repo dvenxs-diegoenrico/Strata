@@ -28,6 +28,7 @@ const KIND_NAMES: [&str; KINDS] = [
     "visita",
     "trato",
     "alquiler",
+    "taller",
     "costumbre",
 ];
 

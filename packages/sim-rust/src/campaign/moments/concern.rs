@@ -87,6 +87,14 @@ pub enum Concern {
         holding: usize,
         sells: bool,
     },
+    /// The workshop they run: what there is to decide, and about whom.
+    Shop {
+        kind: WorkshopKind,
+        matter: ShopMatter,
+        other: Option<usize>,
+        /// For a free place: who knows most, costs least and needs it most.
+        picks: Option<[usize; 3]>,
+    },
     /// A table to begin after what happened to this person, to help them pay for or to take on from them.
     Custom {
         other: usize,
@@ -160,6 +168,12 @@ impl Campaign {
             } => Concern::Trade { taken, home, other },
             About::Visit { visitor, quarrel } => Concern::Visit { visitor, quarrel },
             About::Property(ref ask) => self.property_concern(world, ask)?,
+            About::Shop(ref ask) => Concern::Shop {
+                kind: ask.kind,
+                matter: ask.matter,
+                other: ask.other,
+                picks: (ask.matter == ShopMatter::Hire).then_some(ask.picks),
+            },
             About::Custom(ask) => self.custom_concern(ask)?,
             // Whether a dare or a fight would end in a wound is not on the card.
             About::Young(what) => what.concern(),

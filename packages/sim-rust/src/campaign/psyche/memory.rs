@@ -7,9 +7,11 @@ use super::*;
 /// Why a person thinks what they do of another: what moved their opinion the most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Reason {
-    peer: usize,
-    event: usize,
-    change: u8,
+    pub(super) peer: usize,
+    pub(super) event: usize,
+    pub(super) change: u8,
+    /// Whether it was for the worse.
+    pub(super) ill: bool,
 }
 
 impl Psyche {
@@ -22,9 +24,14 @@ impl Psyche {
         opinions: &mut [(usize, i8)],
         warm: bool,
     ) {
-        let mind = self.minds.get(person).filter(|mind| mind.names > 0);
+        let mind = self
+            .minds
+            .get(person)
+            .filter(|mind| mind.memories.name_someone());
         for (peer, opinion) in opinions {
-            let about = |memory: &Memory| memory.blame == Blame::Person(*peer);
+            let about = |memory: &Memory| {
+                memory.blame == Blame::Person(*peer) || memory.sworn == Some(*peer)
+            };
             let wears = warm || *opinion < 0;
             if wears && !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
                 *opinion -= opinion.signum();
@@ -66,89 +73,138 @@ impl Campaign {
     pub(super) fn reopen_wounds(&mut self, person: usize, event: usize) {
         let mind = &mut self.psyche.minds[person];
         let struck = &self.events[event];
-        if mind.wounds & bit(struck.kind) == 0 {
+        if !mind.memories.is_wounded_by(struck.kind) {
             return;
         }
         let tuning = &rules().memory;
-        for memory in &mut mind.memories {
-            if memory.weight >= tuning.wound_from
-                && memory.kind == struck.kind
-                && memory.day < struck.day
-                && memory.reopened != Some(self.day)
-            {
-                memory.reopened = Some(self.day);
-                let back = u32::from(memory.weight) * tuning.wound_percent / 100;
-                let felt = &mut mind.feelings[memory.feeling as usize];
-                *felt = (*felt).max(back as u8);
+        let (day, feelings) = (self.day, &mut mind.feelings);
+        mind.memories.change(|memories| {
+            for memory in memories {
+                if memory.is_wound(tuning.wound_from)
+                    && memory.kind == struck.kind
+                    && memory.day < struck.day
+                    && memory.reopened != Some(day)
+                {
+                    memory.reopened = Some(day);
+                    let back = u32::from(memory.weight) * tuning.wound_percent / 100;
+                    let felt = &mut feelings[memory.feeling as usize];
+                    *felt = (*felt).max(back as u8);
+                }
             }
-        }
+        });
     }
 
-    /// Keeps a judgement strong enough to be remembered, and says how heavy the memory is when it
-    /// is a new one. Another of the same kind and feeling renews the memory there is, unless one of
-    /// them is laid at someone's door and the other is not, or at someone else's. It keeps the event
-    /// it began with, and the latest that was theirs to feel (`own`), not a stranger's.
+    /// Keeps a judgement strong enough to be remembered, and says what it weighs in them and whether
+    /// it only renewed what they remembered. One that finds no room leaves its mark all the same the
+    /// first of the `times` they live it, and from then on what a renewed memory would. Another of
+    /// the same kind and feeling renews the memory there is, unless one of them is laid at someone's
+    /// door and the other is not, or at someone else's, or stands apart: that is only renewed by
+    /// what they were the same in. It keeps the event it began with, and the latest that was theirs
+    /// to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
+        world: &World,
         judgement: &Appraised,
-        own: bool,
+        (role, then, first): (Role, Then, bool),
+        (own, times): (bool, u8),
         age: impl Fn() -> u32,
-    ) -> Option<u8> {
+    ) -> Option<(u32, bool)> {
         let tuning = &rules().memory;
-        let more = u32::from(judgement.amount) * tuning.again_percent / 100;
-        if more == 0 && judgement.amount < tuning.keep_from {
+        let weight = judgement.weight;
+        let more = u32::from(weight) * tuning.again_percent / 100;
+        if more == 0 && weight < tuning.keep_from {
             // Most of a town's news: too little to renew a memory or to be one.
             return None;
         }
-        let mind = &mut self.psyche.minds[judgement.person];
-        let memories = &mut mind.memories;
+        // What marks a child is for life; and at any age, what the data says is.
+        let for_life = |weight: u8, age: &dyn Fn() -> u32| {
+            judgement.for_life.is_some_and(|from| weight >= from)
+                || (weight >= tuning.formative_from && age() < tuning.formative_before)
+        };
         let Event { kind, day, .. } = self.events[judgement.event];
+        let ruler = self.ruled_at(world, judgement.person, judgement.event);
         let latest = Latest {
             event: judgement.event,
             day,
             blame: judgement.blame,
+            ruler: ruler.filter(|_| judgement.blame == Blame::Ruler),
             amount: judgement.amount,
+            role,
+            tone: self
+                .psyche
+                .tones
+                .get(&judgement.event)
+                .copied()
+                .unwrap_or(0),
         };
-        if let Some(memory) = memories.iter_mut().find(|memory| {
+        let mind = &mut self.psyche.minds[judgement.person];
+        let same = mind.memories.iter().position(|memory| {
             memory.kind == kind
                 && memory.feeling == judgement.feeling
+                && memory.apart == judgement.apart
+                && (memory.apart == 0 || memory.role == role)
                 && named(memory.blame) == named(judgement.blame)
-        }) {
-            memory.weight = memory.weight.saturating_add(more as u8);
-            if own {
-                memory.latest = latest;
-            }
-            memory.formative |=
-                age() < tuning.formative_before && memory.weight >= tuning.formative_from;
-            mind.tally();
-            return None;
+                // What they have sworn over a death is of that death alone.
+                && (memory.sworn.is_none() || memory.sworn == named(judgement.blame))
+        });
+        if let Some(same) = same {
+            mind.memories.change(|memories| {
+                let memory = &mut memories[same];
+                // What they had come to terms with comes back as heavy as this, and only if this is
+                // enough to be remembered by itself.
+                let back = memory.settled && own && weight >= tuning.keep_from;
+                memory.weight = if back {
+                    weight
+                } else {
+                    memory.weight.saturating_add(more as u8)
+                };
+                memory.dear = memory.dear.or(judgement.dear);
+                if own {
+                    memory.latest = latest;
+                    memory.settled &= !back;
+                }
+                memory.formative |= for_life(memory.weight, &age);
+                make_room(memories);
+            });
+            return Some((more, true));
         }
-        let weight = judgement.amount;
         if weight < tuning.keep_from {
             return None;
         }
-        if memories.len() >= tuning.most {
-            let faint = (0..memories.len())
-                .filter(|&i| !memories[i].formative)
-                .min_by_key(|&i| memories[i].weight)?;
-            if memories[faint].weight >= weight {
-                return None;
-            }
-            memories.remove(faint);
+        let faint = faintest(&mind.memories);
+        if mind.memories.len() >= tuning.most
+            && faint.is_none_or(|i| mind.memories[i].weight >= weight)
+        {
+            return Some(if times > 1 {
+                (more, true)
+            } else {
+                (weight.into(), false)
+            });
         }
-        memories.push(Memory {
+        let memory = Memory {
             event: judgement.event,
             day,
             feeling: judgement.feeling,
             weight,
             blame: judgement.blame,
-            formative: age() < tuning.formative_before && weight >= tuning.formative_from,
+            formative: for_life(weight, &age),
+            young: age() < tuning.formative_before,
+            role,
+            dear: judgement.dear,
+            apart: judgement.apart,
             kind,
+            settled: false,
+            sworn: None,
             reopened: None,
             latest,
+            then,
+            first,
+        };
+        mind.memories.change(|memories| {
+            add(memories, memory);
+            make_room(memories);
         });
-        mind.tally();
-        Some(weight)
+        Some((weight.into(), false))
     }
 
     /// Whoever is blamed or thanked by name is thought the worse or the better of.
@@ -167,77 +223,121 @@ impl Campaign {
             -(change as i8)
         };
         self.move_opinion(judgement.person, peer, signed);
-        self.give_reason(judgement.person, peer, judgement.event, change);
-    }
-
-    /// `event` moved what a person thinks of `peer` by `change`: the reason for it, unless
-    /// something moved it more.
-    pub(in super::super) fn give_reason(
-        &mut self,
-        person: usize,
-        peer: usize,
-        event: usize,
-        change: u8,
-    ) {
-        let reasons = &mut self.psyche.minds[person].reasons;
-        let reason = Reason {
-            peer,
-            event,
-            change,
-        };
-        match reasons.iter_mut().find(|known| known.peer == peer) {
-            Some(known) if known.change < change => *known = reason,
-            Some(_) => {}
-            None => reasons.push(reason),
-        }
-    }
-
-    /// The worst opinion there can be, for this and nothing else.
-    pub(super) fn never_forgive(&mut self, person: usize, peer: usize, event: usize) {
-        // From the best opinion, one step only gets half the way.
-        self.move_opinion(person, peer, -100);
-        self.move_opinion(person, peer, -100);
-        self.give_reason(person, peer, event, u8::MAX);
+        self.give_reason(judgement.person, peer, judgement.event, signed);
     }
 }
 
 impl Mind {
+    /// Whether nothing they remember is of the kind and the feeling of what they have just judged,
+    /// or it stands out among them (`Mark`).
+    pub(super) fn is_first(&self, kind: EventKind, judgement: &Appraised) -> bool {
+        let same = |memory: &Memory| memory.kind == kind && memory.feeling == judgement.feeling;
+        (1..u8::MAX).contains(&judgement.apart) || !self.memories.iter().any(same)
+    }
+
+    /// Someone they still mourn, whose death had been pushed out, comes back to be laid at
+    /// somebody's door: in the place of the faintest, and as light as a memory can be.
+    pub(super) fn bring_back(&mut self, grief: &super::mourning::Grief, blame: Blame) -> usize {
+        let tuning = &rules().memory;
+        let memory = Memory {
+            event: grief.event,
+            day: grief.day,
+            feeling: Feeling::Anger,
+            weight: tuning.keep_from,
+            blame,
+            formative: false,
+            young: false,
+            role: grief.role,
+            dear: None,
+            apart: 0,
+            kind: EventKind::Death,
+            settled: false,
+            sworn: None,
+            reopened: None,
+            latest: Latest {
+                event: grief.event,
+                day: grief.day,
+                blame,
+                ruler: None,
+                amount: tuning.keep_from,
+                role: grief.role,
+                tone: 0,
+            },
+            then: Then::default(),
+            first: false,
+        };
+        self.memories.change(|memories| add(memories, memory));
+        self.memories.len() - 1
+    }
+
     /// A week goes by. Counted from the day of each memory, so its weekly turns fall one in each
     /// week it has lasted.
     fn fade(&mut self, day: u32) {
         let every = rules().memory.fade_weeks;
-        self.memories.retain_mut(|memory| {
-            let weeks = (day - memory.day) / DAYS_PER_WEEK;
-            if !memory.formative && weeks > 0 && weeks.is_multiple_of(every) {
-                memory.weight = memory.weight.saturating_sub(1);
-            }
-            memory.weight > 0
+        self.memories.change(|memories| {
+            memories.retain_mut(|memory| {
+                let weeks = (day - memory.day) / DAYS_PER_WEEK;
+                if !memory.formative && weeks > 0 && weeks.is_multiple_of(every) {
+                    memory.weight = memory.weight.saturating_sub(1);
+                }
+                memory.weight > 0
+            });
         });
-        self.tally();
-    }
-
-    /// Notes anew what `wounds` and `names` say of the memories. After every change to them.
-    pub(super) fn tally(&mut self) {
-        let from = rules().memory.wound_from;
-        let (mut wounds, mut names) = (0, 0);
-        for memory in &self.memories {
-            if memory.weight >= from {
-                wounds |= bit(memory.kind);
-            }
-            names += u8::from(named(memory.blame).is_some());
-        }
-        (self.wounds, self.names) = (wounds, names);
     }
 }
 
-/// The place of a kind of event in `Mind::wounds`. Past the last place there is, every one of them:
+/// The faintest of those that are not for life.
+fn faintest(memories: &[Memory]) -> Option<usize> {
+    let fading = (0..memories.len()).filter(|&i| !memories[i].formative);
+    fading.min_by_key(|&i| memories[i].weight)
+}
+
+/// One more, in the place of the faintest when there are as many as there can be. Whoever calls has
+/// seen that there is a place.
+fn add(memories: &mut Vec<Memory>, memory: Memory) {
+    if memories.len() >= rules().memory.most {
+        memories.remove(faintest(memories).expect("there is room for it"));
+    }
+    memories.push(memory);
+}
+
+/// Only so many memories are for life, or a long one would have no place for what comes next: past
+/// that the lightest is a memory like any other again. Not what marked them as a child, nor what
+/// they have sworn, or they could swear it twice.
+fn make_room(memories: &mut [Memory]) {
+    let lasting = |memory: &&mut Memory| memory.formative;
+    while memories.iter_mut().filter(lasting).count() > rules().memory.most_for_life {
+        let grown = memories.iter_mut().filter(lasting);
+        let Some(lightest) = grown
+            .filter(|memory| !memory.young && memory.sworn.is_none())
+            .min_by_key(|memory| memory.weight)
+        else {
+            return;
+        };
+        lightest.formative = false;
+    }
+}
+
+impl Memory {
+    /// Whether it is of those that hurt (`stress.burdens`).
+    pub(super) fn is_burden(&self) -> bool {
+        rules().stress.burdens.contains(&self.feeling)
+    }
+
+    /// Whether it hurts again when the same happens in their town.
+    pub(super) fn is_wound(&self, from: u8) -> bool {
+        self.weight >= from && !self.settled
+    }
+}
+
+/// The place of a kind of event in `Memories::wounds`. Past the last place there is, every one of them:
 /// whoever carries a wound of such a kind is asked about all, and nobody is passed over by mistake.
 pub(super) fn bit(kind: EventKind) -> u128 {
     1_u128.checked_shl(kind as u32).unwrap_or(u128::MAX)
 }
 
 /// The person someone holds answerable, if it is one.
-fn named(blame: Blame) -> Option<usize> {
+pub(super) fn named(blame: Blame) -> Option<usize> {
     match blame {
         Blame::Person(peer) => Some(peer),
         _ => None,

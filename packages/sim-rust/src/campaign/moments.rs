@@ -12,6 +12,8 @@
 //!
 //! Option `deals` adds `Deal` and `Rent` (`data/people/deals.json`), which throw none.
 //!
+//! Option `bosses` adds `Shop` (`data/people/shop_cards.json`), which throws none.
+//!
 //! Option `customs` adds `Custom` (`data/people/tables.json`), without dice either.
 //!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
@@ -37,6 +39,7 @@ mod promotion;
 mod property;
 mod rising;
 mod rules;
+mod shop;
 mod stakes;
 #[cfg(test)]
 mod tests;
@@ -56,6 +59,16 @@ pub(super) use rising::Stance;
 pub use rules::SURPRISE_LEVEL;
 pub use stakes::{Answers, Stakes};
 pub(super) use theft::STEAL;
+
+/// What each answer is to whoever it is news for (`Campaign::psyche_tone`): done for the other one,
+/// a friend seen off, something dared, the other one let down, the truth told of them, and a
+/// wedding they would not have.
+const KINDNESS: i8 = 1;
+const GOODBYE: i8 = 2;
+const DARED: i8 = 3;
+pub(super) const FAILED: i8 = -3;
+const TOLD_ON: i8 = -4;
+const REJECTED: i8 = -5;
 pub use young::YoungTotals;
 
 /// Saved by position: add new kinds at the end.
@@ -77,6 +90,8 @@ pub enum MomentKind {
     Deal,
     /// Rent they are owed, or owe (option `deals`).
     Rent,
+    /// What whoever runs a workshop has to decide (option `bosses`).
+    Shop,
     /// A table to begin, or to take on (option `customs`).
     Custom,
     /// From here on, those of childhood (option `childhood_surprises`): a parent falls ill.
@@ -94,7 +109,7 @@ pub enum MomentKind {
 
 impl MomentKind {
     /// Every kind of a grown life that can be left to character, by position.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Temptation,
         Self::Match,
         Self::Promotion,
@@ -106,6 +121,7 @@ impl MomentKind {
         Self::Visit,
         Self::Deal,
         Self::Rent,
+        Self::Shop,
         Self::Custom,
     ];
 
@@ -242,10 +258,11 @@ impl Campaign {
     /// Whether this game has a kind. Promotions and visits can be left to character even where
     /// nobody will ask about them: saves made so must load.
     fn has_kind(&self, kind: MomentKind) -> bool {
-        use MomentKind::{Custom, Deal, Match, Promotion, Rent, Temptation, Visit};
+        use MomentKind::{Custom, Deal, Match, Promotion, Rent, Shop, Temptation, Visit};
         match kind {
             Temptation | Match | Promotion | Visit => true,
             Deal | Rent => self.deals_enabled(),
+            Shop => self.bosses_enabled(),
             Custom => self.customs_enabled(),
             kind if MomentKind::YOUNG.contains(&kind) => self.childhood_surprises_enabled(),
             _ => self.surprises_on,
@@ -273,7 +290,7 @@ impl Campaign {
     }
 
     /// Whether the player is asked about this: the followed life, and not left to character.
-    fn is_asked(&self, person: usize, kind: MomentKind) -> bool {
+    pub(super) fn is_asked(&self, person: usize, kind: MomentKind) -> bool {
         self.has_seat(person) && !self.delegated(kind)
     }
 

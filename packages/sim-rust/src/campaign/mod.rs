@@ -134,8 +134,9 @@ pub use fire::{FireTotals, FireWatch};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
-    BeerTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals, Missing, Order, Owned,
-    Quote, Raising, ShopTotals, Skill, Thing, Way, Workshop, WorkshopKind,
+    Absence, BeerTotals, BossTotals, BreadWay, BreadWays, GoodsStep, GoodsTotals, HomeTotals,
+    Missing, Order, Owned, Quote, Raising, ShopMatter, ShopTotals, Skill, Style, Thing, Way,
+    Workshop, WorkshopKind,
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
@@ -157,8 +158,8 @@ pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
 pub use posts::{Holder, Post, PostCandidate, PostTotals};
 pub use psyche::{
-    Blame, Coping, Crisis, Disposition, Feeling, FeelingLine, Load, Memory, MemoryLine, Mind,
-    MindPart, MindView, Told,
+    Again, Blame, Coping, Crisis, Disposition, Extreme, Feeling, FeelingLine, InnerNews, Load,
+    Memory, MemoryLine, Mind, MindPart, MindView, MourningLine, MourningTotals, Told,
 };
 pub use rebellion::{Rebellion, RebellionTotals};
 pub use relocation::Relocation;
@@ -478,6 +479,11 @@ pub(crate) enum Input {
     },
 }
 
+/// «de el» and «a el» as they are said, for texts made of pieces.
+pub fn contracted(text: &str) -> String {
+    text.replace(" de el ", " del ").replace(" a el ", " al ")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 pub enum EventKind {
     Decree,
@@ -567,6 +573,9 @@ pub enum EventKind {
     Refuge,
     /// A town keeps a day of its past (`remembrance.rs`).
     Remembrance,
+    /// What happened between somebody and whoever runs the workshop they work or learn in: news for
+    /// them, not for the island (`goods/workshops/bosses.rs`).
+    Work,
     /// A table laid every year for whoever is hungry (`customs.rs`).
     Custom,
 }
@@ -1447,6 +1456,7 @@ impl Campaign {
             self.weekly_beer(world);
         }
         self.health(world);
+        self.psyche_partings(world);
         world.month = self.day / DAYS_PER_MONTH;
         if self.day.is_multiple_of(DAYS_PER_MONTH) {
             self.monthly_credit(world);
@@ -1499,6 +1509,7 @@ impl Campaign {
         self.daily_visits(world);
         self.property_evening(world);
         self.customs_evening(world);
+        self.shop_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

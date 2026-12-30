@@ -71,6 +71,7 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Deuda vieja de alquiler (`landlords`) | cada dueño la acaba según su **codicia** (que también enseña el crédito), su paciencia, lo que piensa del inquilino y lo que ha vivido: perdonarla, arreglarla o echar → **opinión**, **techo**; perder una deuda endurece al dueño, y a quien fue perdonado o echado lo ablanda cuando tenga casas |
 | Muertos o casas perdidas en una calamidad (`remembrance`) | si son bastantes, el pueblo **guarda ese día** cada año: compañía para quien acude, mejor **opinión** entre quienes perdieron a alguien por lo mismo; los niños lo oyen en casa y el **recuerdo** pasa a otra generación, más flojo |
 | Mueren quienes vivieron una calamidad (`remembrance`) | el día se vuelve **fiesta**, con compañía para todo el pueblo; si casi nadie lo recuerda, se pierde |
+| Quien lleva un taller (`bosses`) | su manera, que sale de su carácter y de lo que vivió trabajando, mueve **sueldos**, **precio** del pan, la harina y la cerveza, **quién trabaja** y la **opinión** de los suyos; quien es tratado mal se va o no vuelve, y lo recuerda si un día manda; cerrar o perder gente cambia a quien manda; lo que sobra es **moneda** de la familia (cuenta como **riqueza** para el gravamen) y un mal mes la gasta |
 | Alguien con pan de sobra ve pasar hambre a los suyos (`customs`) | empieza **una mesa cada año**: monedas de las casas que lo aprecian al **mercado**, grano del **granero** a quien más hambre tiene, y mejor **opinión** de quien la pone |
 | Muere o se muda quien pone una mesa (`customs`) | la toma la casa que más años ha pagado, o la costumbre **se acaba** |
 | Motín (`holdings`) | los alquileres más duros del pueblo vuelven a la **costumbre**, y los de quien echó a alguien ese año |
@@ -123,6 +124,8 @@ hasta que se pregunta: *¿qué más toca esto?* Estado a la capa «secuelas» (v
 | Lo que le pasa a una persona, a su casa, a los suyos o a su pueblo (`psyche`) | **sentimientos y recuerdos**, que con los años cambian el **carácter** |
 | Lo que alguien siente (`psyche`) | la **semana** que elige: el miedo ahorra y no va al mercado, la culpa y la gratitud ayudan, el duelo descansa y reza, la rabia pelea → **menos protestas y motines** (el ahorro y la ayuda son la mayor parte conocida; por qué camino, solo se sabe en parte) y menos gente con hambre |
 | A quién culpa o agradece (`psyche`) | su **opinión** de esa persona, que no se enfría mientras lo recuerda → amistades que duran más y vuelven a contarse menos |
+| Boda, hijo, muerte de la pareja, ascenso, cargo o taller propio (`psyche`) | recuerdos que **no se borran** y pesan más que los demás al cambiar el **carácter** (confianza, apego, amor propio, disciplina) |
+| Agravio de alguien querido cuyo nombre se conoce: acusación falsa, impago, ascenso o cargo dado a otro, bando contrario (`psyche`) | **traición**: más rabia y más peso, menos **confianza** para siempre, y la ficha dice qué era esa persona |
 | Demasiada carga (`psyche`) | **crisis**: semanas sin trabajar, más fe o menos, o no perdonar nunca a alguien |
 | Impago o caída de un banco (`credit` + `psyche`) | **vergüenza** de quien debía y de su casa, algo de **rabia** en sus acreedores, **miedo** en quien tenía ahorros |
 

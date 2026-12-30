@@ -2,6 +2,7 @@
 //! who owes rent, the rent it owes, an offer for something it owns and something it could buy.
 //! Everybody else does at once what character says. A month of property puts these aside, and the
 //! evening shows them (`moments/property.rs`), so holding a seat changes nothing until an answer.
+use super::felt::{NO_TIME, TIME};
 use super::*;
 use crate::campaign::moments::MomentKind;
 
@@ -108,7 +109,8 @@ pub(super) struct Asked {
 
 /// What somebody could spend on a thing, and what they lack.
 pub(super) struct Means {
-    pub lacks: [bool; 2],
+    /// By `HoldingKind::place`.
+    pub lacks: [bool; 3],
     pub to_use: u64,
     pub to_let: u64,
 }
@@ -332,7 +334,7 @@ impl Campaign {
         let means = self.means_to_buy(world, home, register);
         // Somebody lives in any house its owner has not put on sale: it is only for letting.
         let field = self.holdings.all[holding].kind == HoldingKind::Field;
-        if field && means.lacks[HoldingKind::Field as usize] {
+        if field && means.lacks[HoldingKind::Field.place()] {
             means.to_use.max(means.to_let)
         } else {
             means.to_let
@@ -521,7 +523,7 @@ impl Campaign {
     }
 
     /// The owner says now what they would have said when the wait was over, and keeps to it.
-    fn ask_for_time(&mut self, world: &World, person: usize, house: usize) {
+    pub(super) fn ask_for_time(&mut self, world: &World, person: usize, house: usize) {
         let home = self.home_of(person);
         let Some(owner) = self.landlord(house) else {
             return;
@@ -536,10 +538,10 @@ impl Campaign {
                 self.answered(home, Mercy::Wait);
                 let until = self.day + haggling().time_days;
                 self.holdings.asked.time.insert(home, until);
-                self.tell_rent(world, home, house, &lines.time, None);
+                self.tell_rent(world, home, house, &lines.time, None, Some(TIME));
             }
             Mercy::PutOut => {
-                self.tell_rent(world, home, house, &lines.no_time, None);
+                self.tell_rent(world, home, house, &lines.no_time, None, Some(NO_TIME));
             }
         }
     }
@@ -552,10 +554,7 @@ impl Campaign {
         price: u64,
         line: &str,
     ) {
-        let what = match self.holdings.all[holding].kind {
-            HoldingKind::Field => &rules().prices.a_field,
-            HoldingKind::House => &rules().prices.a_house,
-        };
+        let what = Self::thing_words(self.holdings.all[holding].kind);
         let seller = self.landlord(holding);
         let Some(buyer) = self.head_of(world, buyer) else {
             return;

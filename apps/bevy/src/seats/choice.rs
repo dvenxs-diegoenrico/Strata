@@ -2,7 +2,7 @@
 //! each thing they could do. The card says what an option costs and what it risks, and so does the
 //! line under the scene; nobody knows how it would end, so no scene shows it: they are seen taking
 //! the coins, not whether anyone saw them. Who is there is who the card is about (`Concern`).
-use strata_sim::campaign::{Card, Concern, TableCard};
+use strata_sim::campaign::{Card, Concern, ShopMatter, TableCard};
 use strata_sim::demo_world::World;
 
 use super::life::Seen;
@@ -13,6 +13,7 @@ pub(in crate::seats) mod board;
 mod deals;
 mod door;
 mod need;
+mod shop;
 mod tables;
 mod town;
 mod trades;
@@ -48,13 +49,17 @@ pub enum Matter {
     OwedRent,
     Bid,
     Bargain,
+    ShopManner,
+    ShopAbsence,
+    ShopLean,
+    ShopHire,
     Table,
     Helper,
     Heir,
 }
 
 impl Matter {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 31] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -79,6 +84,10 @@ impl Matter {
         Self::OwedRent,
         Self::Bid,
         Self::Bargain,
+        Self::ShopManner,
+        Self::ShopAbsence,
+        Self::ShopLean,
+        Self::ShopHire,
         Self::Table,
         Self::Helper,
         Self::Heir,
@@ -110,6 +119,12 @@ impl Matter {
             Concern::Rent { .. } => Self::OwedRent,
             Concern::Deal { sells: true, .. } => Self::Bid,
             Concern::Deal { .. } => Self::Bargain,
+            Concern::Shop { matter, .. } => match matter {
+                ShopMatter::Manner => Self::ShopManner,
+                ShopMatter::Absence => Self::ShopAbsence,
+                ShopMatter::Lean => Self::ShopLean,
+                ShopMatter::Hire => Self::ShopHire,
+            },
             Concern::Custom { table, .. } => match table {
                 TableCard::Begin => Self::Table,
                 TableCard::Join => Self::Helper,
@@ -279,6 +294,42 @@ impl Matter {
                 "en-venta",
                 &["En venta", "Comprar", "Ofrecer menos", "Dejarlo pasar"],
             ),
+            Self::ShopManner => (
+                "taller-manera",
+                &[
+                    "Cómo se lleva el taller",
+                    "Pagar bien y vender barato",
+                    "Lo de costumbre",
+                    "Pagar poco y vender caro",
+                ],
+            ),
+            Self::ShopAbsence => (
+                "taller-falta",
+                &[
+                    "Quien falta",
+                    "Guardarle el sitio y pagarle",
+                    "Guardarle el sitio",
+                    "Buscar a otra persona",
+                ],
+            ),
+            Self::ShopLean => (
+                "taller-mal-mes",
+                &[
+                    "Un mal mes",
+                    "Ponerlo de casa",
+                    "Esperar a que mejore",
+                    "Despedir a alguien",
+                ],
+            ),
+            Self::ShopHire => (
+                "taller-puesto",
+                &[
+                    "Un sitio libre",
+                    "A quien más sabe",
+                    "A quien menos cobra",
+                    "A quien más lo necesita",
+                ],
+            ),
             Self::Table => (
                 "mesa",
                 &["Una mesa cada año", "Empezar la costumbre", "No empezarla"],
@@ -393,6 +444,17 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
             sells: true,
         } => deals::bid(seen, other, holding, option),
         Concern::Deal { other, holding, .. } => deals::bargain(seen, other, holding, option),
+        Concern::Shop {
+            kind,
+            matter,
+            other,
+            picks,
+        } => match (matter, other) {
+            (ShopMatter::Manner, _) => shop::manner(seen, kind, option),
+            (ShopMatter::Absence, Some(id)) => shop::absence(seen, kind, id, option),
+            (ShopMatter::Hire, _) => shop::hire(seen, kind, picks.unwrap_or_default(), option),
+            (_, other) => shop::lean(seen, kind, other, option),
+        },
         Concern::Custom { other, table } => match table {
             TableCard::Begin => tables::begin(seen, other, option),
             TableCard::Join => tables::join(seen, other, option),

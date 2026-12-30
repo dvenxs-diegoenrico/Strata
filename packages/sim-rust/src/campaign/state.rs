@@ -212,6 +212,9 @@ pub struct CampaignOptions {
     /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
     /// would go on waiting ends it as they are and as they have lived.
     pub landlords: bool,
+    /// Bosses (`data/world/bosses.json`, needs `goods` and `holdings`): families can own a workshop, and
+    /// each boss runs theirs as they are and as they have lived.
+    pub bosses: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
@@ -307,6 +310,7 @@ impl CampaignOptions {
         deals: true,
         landlords: true,
         remembrance: true,
+        bosses: true,
         customs: true,
         posts: true,
         ties: true,
@@ -666,6 +670,9 @@ impl World {
             }
             if options.landlords && options.holdings {
                 campaign.landlords_turn_on();
+            }
+            if options.bosses && options.holdings && options.goods {
+                campaign.bosses_turn_on();
             }
         }
         if options.holdings {

@@ -156,6 +156,8 @@ const DELEGATE_VISIT_TAG: u8 = 230;
 const FEND_TAG: u8 = 232;
 /// The same for offers, rents and customs, `person << 4 | place << 1 | on`: the place counts from `Deal`.
 const DELEGATE_DEAL_TAG: u8 = 231;
+/// The same for the workshop they run, `person << 4 | on`.
+const DELEGATE_SHOP_TAG: u8 = 233;
 const DEAL_KINDS: [crate::campaign::MomentKind; 3] = [
     crate::campaign::MomentKind::Deal,
     crate::campaign::MomentKind::Rent,
@@ -439,6 +441,10 @@ fn parts(world: &World) -> Parts {
                     if *kind == crate::campaign::MomentKind::Visit {
                         let order = (*person as u32) << 1 | u32::from(*on);
                         return (*tick, DELEGATE_VISIT_TAG, order);
+                    }
+                    if *kind == crate::campaign::MomentKind::Shop {
+                        let order = (*person as u32) << 4 | u32::from(*on);
+                        return (*tick, DELEGATE_SHOP_TAG, order);
                     }
                     if let Some(place) = DEAL_KINDS.iter().position(|known| known == kind) {
                         let order = (place as u32) << 1 | u32::from(*on);
@@ -764,6 +770,7 @@ struct Save<'a> {
     landlords: bool,
     /// Days of remembrance; only layout 2 can record it.
     remembrance: bool,
+    bosses: bool,
     /// Customs; only layout 2 can record it.
     customs: bool,
     /// Ties; only layout 2 can record it.
@@ -949,6 +956,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         deals: false,
         landlords: false,
         remembrance: false,
+        bosses: false,
         customs: false,
         ties: false,
         survival: false,
@@ -1019,6 +1027,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         deals,
         landlords,
         remembrance,
+        bosses,
         customs,
         ties,
         survival,
@@ -1092,6 +1101,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || holdings && !(hands && building)
         || deals && !(holdings && choices)
         || landlords && !holdings
+        || bosses && !(goods && holdings)
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1182,6 +1192,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             deals,
             landlords,
             remembrance,
+            bosses,
             customs,
             ties,
             survival,
@@ -1230,7 +1241,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
 
 /// Summary of the world a save reaches: date, people, money and the shape of the chronicle (day,
 /// kind, town, actors and cause of every event; not its wording, so rewording a text does not count
-/// as another history). A load that replays into another digest produced another history.
+/// as another history). With the inner life on, every mind and what people think of each other
+/// too (`campaign/psyche/digest.rs`). A load that replays into another digest produced another history.
 pub fn state_digest(world: &World) -> [u32; 2] {
     let mut hasher = Hasher::default();
     hasher
@@ -1278,6 +1290,7 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         for told in campaign.roofs_and_debts() {
             hasher.u32(told);
         }
+        campaign.write_minds(&mut hasher);
         for told in campaign.what_is_remembered() {
             hasher.u32(told);
         }

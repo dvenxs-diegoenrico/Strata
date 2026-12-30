@@ -7,12 +7,19 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 mod appraisals;
+mod crises;
 mod memories;
+mod mourning;
 mod sight;
 mod strain;
-pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS};
+mod weights;
+mod worst;
+pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
+pub(super) use crises::Breaking;
+pub(super) use memories::Bend;
 pub(super) use sight::{About, Lines, Sight};
 pub(super) use strain::{Level, Tilts};
+pub(super) use weights::{Mark, Weighing};
 
 const GENES: usize = 7;
 /// Weights are percents. The limit keeps every sum far from overflowing.
@@ -24,6 +31,7 @@ struct Raw {
     #[serde(default)]
     note: String,
     names: RawNames,
+    own_home: String,
     character: RawCharacter,
     appraisal: appraisals::RawTuning,
     appraisals: Vec<appraisals::RawEntry>,
@@ -31,7 +39,8 @@ struct Raw {
     bends: memories::RawBends,
     marked: memories::RawMarked,
     stress: strain::RawStress,
-    crises: strain::RawCrises,
+    crises: crises::RawCrises,
+    mourning: mourning::RawMourning,
     view: sight::RawSight,
 }
 
@@ -61,6 +70,8 @@ pub(super) enum Source {
 pub(super) struct Rules {
     pub(super) disposition_names: [String; 12],
     pub(super) feeling_names: [String; 10],
+    /// How the chronicle tells that a family begins a house of its own.
+    pub(super) own_home: String,
     /// By disposition: its sources and their weights in percent.
     pub(super) birth: [Vec<(Source, i32)>; 12],
     /// (age in years, percent), ascending from age 0.
@@ -71,7 +82,8 @@ pub(super) struct Rules {
     pub(super) bends: memories::Bends,
     pub(super) marked: memories::Marked,
     pub(super) stress: strain::Strain,
-    pub(super) crises: strain::Crises,
+    pub(super) crises: crises::Crises,
+    pub(super) mourning: mourning::Mourning,
     pub(super) view: sight::Sight,
 }
 
@@ -107,6 +119,9 @@ fn parse(text: &str) -> Result<Rules, String> {
         return Err("character.plasticity: ages must rise from 0, percents stay under 1000".into());
     }
     let appraisals = appraisals::entries(raw.appraisals)?;
+    if !raw.own_home.contains("{nombre}") || !raw.own_home.contains("{pueblo}") {
+        return Err("ownHome: {nombre} and {pueblo} are missing".into());
+    }
     Ok(Rules {
         disposition_names: by_key("names.dispositions", &dispositions, raw.names.dispositions)?,
         feeling_names: by_key(
@@ -114,6 +129,7 @@ fn parse(text: &str) -> Result<Rules, String> {
             &Feeling::ALL.map(Feeling::key),
             raw.names.feelings,
         )?,
+        own_home: raw.own_home,
         birth: sources,
         plasticity,
         appraisal: appraisals::tuning(&raw.appraisal)?,
@@ -123,7 +139,8 @@ fn parse(text: &str) -> Result<Rules, String> {
         bends: memories::bends(raw.bends)?,
         marked: memories::marked(raw.marked)?,
         stress: strain::strain(raw.stress)?,
-        crises: strain::crises(raw.crises)?,
+        crises: crises::crises(raw.crises)?,
+        mourning: mourning::mourning(raw.mourning)?,
     })
 }
 
@@ -163,205 +180,4 @@ fn source(name: &str) -> Option<Source> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const TEXT: &str = include_str!("../../../../../data/people/psyche.json");
-
-    #[test]
-    fn a_source_is_a_place_in_a_life() {
-        assert_eq!(source("trait:riskAppetite"), Some(Source::Trait(5)));
-        assert_eq!(source("value:faith"), Some(Source::Value(3)));
-        assert_eq!(source("gene:2"), Some(Source::Gene(2)));
-        for wrong in ["faith", "trait:faith", "value:", "gene:7", "gene:x"] {
-            assert_eq!(source(wrong), None, "{wrong}");
-        }
-    }
-
-    #[test]
-    fn a_bad_file_is_refused_by_the_name_of_its_field() {
-        assert!(parse(TEXT).is_ok());
-        for (from, to, field) in [
-            ("value:faith\": 180", "value:fe\": 180", "devotion.value:fe"),
-            (
-                "\"value:faith\": 180",
-                "\"value:faith\": 1800",
-                "devotion.value:faith",
-            ),
-            (
-                "\"devotion\": {",
-                "\"piety\": {",
-                "character.birth.devotion",
-            ),
-            ("\"envy\": ", "\"spite\": ", "names.feelings.envy"),
-            ("[0, 200]", "[1, 200]", "character.plasticity"),
-            ("[12, 130]", "[6, 130]", "character.plasticity"),
-            ("\"plasticity\"", "\"plastic\"", "plastic"),
-            ("\"floor\": 40", "\"floor\": 140", "appraisal.floor"),
-            ("\"rival\": -50", "\"rival\": 50", "appraisal.rival"),
-            (
-                "\"kind\": \"Birth\"",
-                "\"kind\": \"Born\"",
-                "appraisals.Born",
-            ),
-            (
-                "\"kind\": \"Fire\"",
-                "\"kind\": \"Flood\"",
-                "Flood: listed twice",
-            ),
-            (
-                "\"kind\": \"Rumor\", \"subject\": \"last\"",
-                "\"kind\": \"Rumor\", \"subject\": \"second\"",
-                "appraisals.Rumor.subject",
-            ),
-            ("\"War\": [", "\"Wars\": [", "appraisals.Death.ifCause.Wars"),
-            ("\"group\"]", "\"rich\"]", "appraisals.Death.ifCause.War"),
-            (
-                "\"rival\": { \"feel\": \"envy\", \"amount\": 20",
-                "\"foe\": { \"feel\": \"envy\", \"amount\": 20",
-                "appraisals.Marriage.reach.foe",
-            ),
-            (
-                "\"feel\": \"envy\", \"amount\": 20",
-                "\"feel\": \"spite\", \"amount\": 20",
-                "appraisals.Marriage.reach.rival",
-            ),
-            (
-                "\"amount\": 160",
-                "\"amount\": 260",
-                "appraisals.Death.reach.household.amount",
-            ),
-            (
-                "\"ease\": { \"feel\": \"grief\"",
-                "\"ease\": { \"feel\": \"sorrow\"",
-                "appraisals.Funeral.reach.subject.ease",
-            ),
-            ("\"most\": 12", "\"most\": 0", "memory.most"),
-            (
-                "\"woundPercent\": 50",
-                "\"woundPercent\": 150",
-                "memory.woundPercent",
-            ),
-            (
-                "\"feel\": [\"guilt\"]",
-                "\"feel\": [\"regret\"]",
-                "bends.rows[",
-            ),
-            (
-                "\"kind\": \"Hunger\", \"before\"",
-                "\"kind\": \"Thirst\", \"before\"",
-                "no such kind of event as Thirst",
-            ),
-            ("\"share\": 50", "\"share\": 150", "proud.share"),
-            (
-                "\"more\": [\"más ambicioso\"",
-                "\"most\": [\"más ambicioso\"",
-                "most",
-            ),
-            (
-                "\"ambition\": { \"more\"",
-                "\"drive\": { \"more\"",
-                "marked.words.ambition",
-            ),
-            ("\"grief\": 3,", "\"grief\": 0,", "stress.fadePerWeek.grief"),
-            ("\"tiltPer\": 64", "\"tiltPer\": 0", "stress.tiltPer"),
-            ("\"copeFrom\": 300", "\"copeFrom\": 3000", "stress.copeFrom"),
-            ("\"fromAge\": 13, ", "", "missing field `fromAge`"),
-            ("\"base\": 500", "\"base\": 5000", "crises.base"),
-            (
-                "\"envy\": { \"work\": 3",
-                "\"envy\": { \"toil\": 3",
-                "stress.tilts.envy.toil",
-            ),
-            (
-                "\"pull\": { \"devotion\": 100 }",
-                "\"pull\": { \"piety\": 100 }",
-                "stress.coping.pray.pull.piety",
-            ),
-            ("\"withdraw\": {", "\"hide\": {", "stress.coping.withdraw"),
-            (
-                "{nombre} juró no perdonar a {otro}.",
-                "{nombre} juró no perdonar.",
-                "crises.kinds.vow.text",
-            ),
-            (
-                "{nombre} se vino abajo.",
-                "Alguien se vino abajo.",
-                "crises.kinds.collapse.text",
-            ),
-            (
-                "\"secondWind\": {",
-                "\"newLife\": {",
-                "crises.kinds.secondWind",
-            ),
-            ("\"load\": [300, 500]", "\"load\": [500, 300]", "view.load"),
-            ("[0, \"leve\"]", "[1, \"leve\"]", "view.strengths"),
-            (
-                "[\"hope\", \"grief\"]",
-                "[\"hope\", \"sorrow\"]",
-                "view.pulls",
-            ),
-            ("\"lean\": \"apoy", "\"trust\": \"apoy", "view.coping.lean"),
-            (
-                "\"pride\": { \"high\"",
-                "\"ego\": { \"high\"",
-                "view.traits.pride",
-            ),
-            (
-                "\"fear\": { \"god\"",
-                "\"fear\": { \"gods\"",
-                "view.blamed.fear",
-            ),
-            (
-                "\"Levy\": { \"own\"",
-                "\"War\": { \"own\"",
-                "view.about.Levy",
-            ),
-            (
-                "\"Levy\": { \"own\"",
-                "\"Tax\": { \"own\"",
-                "view.about.Tax",
-            ),
-            (
-                "\"now\": \"Ahora: {texto}.\"",
-                "\"now\": \"Ahora.\"",
-                "view.lines.now: {texto} missing",
-            ),
-            (
-                "; puede más: {gana}\"",
-                "\"",
-                "view.lines.sides: {gana} missing",
-            ),
-            (
-                "desde {texto}",
-                "desde",
-                "view.lines.since: {texto} missing",
-            ),
-            ("año {año}", "año", "view.lines.when: {año} missing"),
-            (
-                "por la boda de {nombre} y {otro}",
-                "por la boda de {nombre}",
-                "view.about.Marriage.other: {otro} missing",
-            ),
-            (
-                "por haber robado a {nombre}",
-                "por haber robado",
-                "view.about.Crime.fault: {nombre} missing",
-            ),
-            (
-                "por el hambre de {nombre}",
-                "por el hambre de otro",
-                "view.about.Hunger.other: {nombre} missing",
-            ),
-            (
-                "contra {nombre}",
-                "contra alguien",
-                "view.blamed.anger.person: {nombre} missing",
-            ),
-        ] {
-            assert!(TEXT.contains(from), "{from}");
-            let error = parse(&TEXT.replace(from, to)).unwrap_err();
-            assert!(error.contains(field), "{field}: {error}");
-        }
-    }
-}
+mod tests;
