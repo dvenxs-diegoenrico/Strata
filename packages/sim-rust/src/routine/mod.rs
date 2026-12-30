@@ -356,6 +356,14 @@ pub struct TownDay {
 }
 
 impl TownDay {
+    /// Whether the town has this place today, open or shut: a library once it keeps what is
+    /// written, a school once it holds schools, a stall for each trader who keeps one. Whoever
+    /// draws a place asks here, so that the building and its keeper come and go together.
+    pub fn has(&self, place: Place) -> bool {
+        self.openings.iter().any(|open| open.place == place)
+            || self.closed.iter().any(|closed| closed.place == place)
+    }
+
     /// The day of one resident, if they live here.
     pub fn of(&self, person: usize) -> Option<&[Stop]> {
         self.people
@@ -431,6 +439,41 @@ pub fn day_of(world: &World, person: usize) -> Vec<Stop> {
         .of(person)
         .map(<[Stop]>::to_vec)
         .unwrap_or_default()
+}
+
+/// Sunrise and sunset in a month of the year (0 to 11), in minutes of the day: the hours the
+/// first eras live by. The sky of the game is checked against it.
+pub fn daylight(month: usize) -> (u16, u16) {
+    let sun = &rules::rules().sun;
+    (sun.rise[month % 12], sun.set[month % 12])
+}
+
+/// Which hamlet of its town a household lives in, counted from 1, or 0 for the town itself:
+/// where the house that roofs it stands. The view asks, to give the home its door.
+pub fn hamlet_of(world: &World, household: usize) -> u8 {
+    world
+        .campaign()
+        .map_or(0, |campaign| facts::hamlet_of(campaign, household, 0))
+}
+
+/// Who has a stall on the town's plaza today, open or shut, in ascending order: each trader of
+/// the second rank or more who works this week, as many as the town can use, and for some days
+/// the stall of one who died. The view asks before the day is planned, to know where each stall
+/// stands when it measures the walks.
+pub fn stalls(world: &World, town: usize) -> Vec<usize> {
+    let Some(campaign) = world.campaign().filter(|_| town < world.town_count()) else {
+        return Vec::new();
+    };
+    let facts = facts::Town::of(world, campaign, town);
+    let keepers = keepers::keepers(&facts);
+    keepers
+        .has
+        .iter()
+        .filter_map(|place| match place {
+            Place::Stall(keeper) => Some(*keeper),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The day of a whole town, with walks of round length ([`Paces`]).

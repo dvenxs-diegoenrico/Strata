@@ -260,6 +260,8 @@ impl Day {
         if walk == 0 {
             let at = self.cut(at, errand.from, errand.until)?;
             let part = &mut self.stops[at];
+            // Two places can be one step apart (two homes behind one door): it is still a move.
+            part.place = errand.place;
             (part.doing, part.because) = (errand.doing, errand.because);
             (part.with, part.carrying) = (errand.with, errand.carrying);
             return Some(at);
