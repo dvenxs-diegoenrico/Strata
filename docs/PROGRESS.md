@@ -210,27 +210,30 @@ Dos revisiones encontraron fallos. Aquí se arreglan todos, cada uno con una pru
 **La ira pasaba del límite** (`psyche_century`: 40,8 %, límite 40). No la subieron ni los alquileres nuevos ni estos arreglos: en las mismas 24 islas manda en el 37,1 % de los años de adulto en `e226a4eb`, en el 37,1 al unir main y en el
 36,4 antes del último arreglo, y 6 o 7 de las 24 pasaban ya de 40. Una isla sola cambia unos 2 puntos con cualquier regla nueva. Con el robo frustrado bien juzgado baja a 32,4 (−4,0 ± 0,4) y ninguna pasa. El límite, la isla y los años no se han tocado.
 
-**Medido** con todo lo de main hasta hoy (`254be465`: `survival` y `refuge` incluidas), `GAME` con `psyche`, 100 años. Las islas 65-80 no se habían mirado nunca:
+**Lo que se siente al quedarse solo o sin pan** (`survival` y `refuge`; las filas vienen de `3041842c`, corregidas). Un niño que se queda sin nadie mayor tiene miedo, y sus hermanos con él; a quien nadie puede acoger le pesa la soledad, y también a quien el pueblo
+manda a una casa donde no lo querían (esa casa se enfada un poco con quien gobierna, nunca con el niño); quien encuentra una puerta abierta se lo agradece por su nombre a quien la abrió; ir con el padre o la madre que queda es un consuelo y no un favor. No
+tener para pan avergüenza a los mayores de la casa, no al niño que salió a buscarlo. Nadie culpa a quien gobierna de haberse quedado solo: la muerte que lo causó ya se juzgó en su día. Llegar a los 16 solo es una alegría de las grandes. Ninguna de estas filas sube
+la ira: en 24 islas, 30,6 % sin ellas y 30,7 con ellas (+0,1 ± 0,4), y ninguna isla pasa de 40.
+
+**Medido** en `618f0172`, con todo lo de main (`survival` y `refuge` incluidas), `GAME` con `psyche`, 100 años:
 
 | | meta | islas 1-16 | islas 49-64 | islas 65-80 |
 |---|---|---|---|---|
-| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 65,7 / 24,8 / **9,6** | 65,6 / 24,9 / **9,5** | 66,1 / 24,6 / **9,3** |
-| extremos | 2-6 %, de los tres | 4,4 | 4,2 | 4,2 |
-| el final más raro, de las muertes de adultos | menos del 0,2 % | 0,01 % (5) | 0,02 % (6) | 0,02 % (7) |
-| acompañados a tiempo | | 27 | 22 | 28 |
-| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,6 % | 2,7 % | 2,9 % |
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 65,6 / 24,9 / **9,5** | 65,7 / 24,7 / **9,6** | 65,8 / 24,8 / **9,5** |
+| extremos | 2-6 %, de los tres | 4,3 | 4,4 | 4,2 |
+| el final más raro, de las muertes de adultos | menos del 0,2 % | 0,02 % (6) | 0,01 % (4) | 0,01 % (4) |
+| acompañados a tiempo | | 21 | 21 | 29 |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 4,0 % | 2,2 % | 3,0 % |
 
-- **El duelo largo queda medio punto por debajo de su meta.** Antes de unir main era el 10,3 %: con la acogida y con quien sale adelante queda menos gente sola, que es una de las cosas que lo alargan. Ningún término de la suma
-  está mal puesto, y no se ha movido un número solo para llegar a 10.
-- **Cómo acaban los extremos** (islas 65-80): por un amigo, un nacimiento o una boda, 7 de cada 10 de los que acaban; por los años, 3 de cada 10; por aceptarlo o por compañía, 1 de cada 100. En 1 251 de 12 038 la persona muere antes de otra cosa.
-- **Sin nadie que juegue,** de los 22 avisos de esas 48 islas, 4 acabaron bien, porque la carga bajó. Ningún vecino llegó a las cuatro semanas: a quien está así de solo lo salva a tiempo quien juega, o no haberse quedado solo.
-- El amor explica el 40,8 % de los cambios de carácter (islas 65-76). La deriva mayor es de 9,2 puntos de media (orgullo) y 12,6 en una isla.
-- **Precios** (`ALL`, islas 1-12 y 13-24): 24 y 25 % del tiempo por encima del mínimo con `psyche`, y 28 y 26 sin ella; la isla peor, 18 y 16. Cumplen los límites de hoy (20 y 15).
+- **El duelo largo queda medio punto por debajo de su meta.** Antes de unir main era el 10,3 %: con la acogida y con quien sale adelante queda menos gente sola, que es una de las cosas que lo alargan. Ningún término de la suma está mal puesto, y no se ha
+  movido un número solo para llegar a 10.
+- **Cómo acaban los extremos** (islas 65-80): por un amigo, un nacimiento o una boda, 7 de cada 10 de los que acaban; por los años, 3 de cada 10; por aceptarlo o por compañía, 1 de cada 100. En 1 247 de 12 177 la persona muere antes de otra cosa.
+- **Sin nadie que juegue,** de los 18 avisos de esas 48 islas, 4 acabaron bien: en 3 bajó la carga y en 1 lo acompañó un vecino. A quien está así de solo casi siempre lo salva quien juega, o no haberse quedado solo.
+- El amor explica el 40,6 % de los cambios de carácter (islas 65-76). La deriva mayor es de 9,2 puntos de media (disciplina) y 12 en una isla.
+- **Precios** (`ALL`, islas 1-12 y 13-24): 24 y 25 % del tiempo por encima del mínimo con `psyche`, y 28 y 26 sin ella; la isla peor, 17 y 15. Cumplen los límites de hoy (20 y 15), la isla 17 por nada.
+- **Contra `game`,** 12 islas y un siglo, por isla (diferencia media ± error típico): protestas 39 → 19 (−20 ± 8), motines 4,4 → 2,2 (−2,2 ± 1,6), alzamientos 1,9 → 0,8 (−1,2 ± 1,1), muertes de hambre por no poder pagar 110 → 51 (−59 ± 34), leen 943 → 928
+  por mil (−15 ± 13). Son cifras de mucho azar: antes de estas filas, en las mismas islas, las protestas bajaban 9 ± 9 y los motines nada.
 - **Tiempo:** el siglo de la isla 42 costaba lo mismo antes y después de los arreglos (48,4 y 48,5 s con la capa, en `d26b24f2`, tres veces cada uno por turnos).
-- **Contra `game`,** 12 islas y un siglo, por isla (diferencia media ± error típico): protestas 39 → 31 (−9 ± 9), motines 4,4 → 4,5 (0 ± 1), alzamientos 1,9 → 0,8 (−1,2 ± 1,2), muertes de hambre por no poder pagar 110 → 69 (−41 ± 34), leen 943 → 924
-  por mil (−19 ± 18). Con las reglas de hoy la capa ya **no baja los motines**, como hacía antes, y lo demás no se distingue con claridad del azar.
-
-**Queda sin sentir:** lo que cuentan `survival` y `refuge` (salir a buscar comida, que a uno lo acojan) no tiene fila en `psyche.json`. Mueve la opinión, pero no emociona.
 
 **Siguiente.** Encender la capa y congelar una partida con ella. En `economy::prices_leave_the_floor`, la parte de «antes» parte de `ALL`: tendrá que apagar `psyche`, como apaga las demás reglas posteriores.
 
