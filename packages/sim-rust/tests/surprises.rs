@@ -156,10 +156,12 @@ fn sealed(mut data: Vec<u8>) -> Vec<u8> {
 fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
-    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals and
-    // landlords, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13, 14, 15, 16 and 17.
+    // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
+    // landlords, fending and shelter, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 19.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 17
+    const FLAGS: u32 = 1 << 19
+        | 1 << 18
+        | 1 << 17
         | 1 << 16
         | 1 << 15
         | 1 << 14
@@ -179,9 +181,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 18 on nobody has asked for one.
+    // From bit 20 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 18)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 20)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -350,6 +352,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
     // Deals and rents come with deals and visits with ties, which have tests of their own.
     let options = CampaignOptions {
         ties: false,
+        survival: false,
+        refuge: false,
         deals: false,
         ..CHOICES
     };
@@ -395,6 +399,8 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         hands: false,
         posts: false,
         ties: false,
+        survival: false,
+        refuge: false,
         era_steps: false,
         holdings: false,
         land: false,

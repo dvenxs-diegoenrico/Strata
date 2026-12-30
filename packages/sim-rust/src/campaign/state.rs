@@ -209,6 +209,12 @@ pub struct CampaignOptions {
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
+    /// Fending for oneself (`data/people/survival.json`): everyone knows something of finding food,
+    /// by their genes, gifts, practice and character, and goes out for it when the home cannot pay.
+    pub survival: bool,
+    /// Shelter (`data/world/refuge.json`, needs `state` and `polity`): family, neighbours and the
+    /// town's house take in those with nobody to keep them.
+    pub refuge: bool,
     /// Lore (`data/world/lore.json`): the land and office trades teach their town too. Needs
     /// discoveries and one of `land` or `offices`.
     pub lore: bool,
@@ -296,6 +302,8 @@ impl CampaignOptions {
         landlords: true,
         posts: true,
         ties: true,
+        survival: true,
+        refuge: true,
         land: true,
         offices: true,
         lore: true,
@@ -590,6 +598,12 @@ impl World {
             }
             if options.provision {
                 campaign.provision_turn_on();
+            }
+            if options.survival {
+                campaign.survival_turn_on();
+            }
+            if options.refuge {
+                campaign.refuge_turn_on();
             }
             campaign.choices_on = options.choices;
             if options.surprises && options.choices {

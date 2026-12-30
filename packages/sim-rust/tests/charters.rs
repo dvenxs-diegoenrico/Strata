@@ -14,6 +14,8 @@ const ON: CampaignOptions = CampaignOptions {
     posts: false,
     holdings: false,
     ties: false,
+    survival: false,
+    refuge: false,
     ..CampaignOptions::GAME
 };
 

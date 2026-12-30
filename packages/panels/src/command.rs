@@ -1,6 +1,6 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Act, Activity, Mercy, MomentKind, Post, WorkKind, WorkshopKind};
+use strata_sim::campaign::{Act, Activity, Fend, Mercy, MomentKind, Post, WorkKind, WorkshopKind};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +57,8 @@ pub enum Command {
     Talk(usize, usize, Act),
     /// Have it see someone often, or no longer.
     See(usize, usize, bool),
+    /// How it finds food when the home has none, and what it does if left alone.
+    Fend(usize, Fend),
     /// Answer what the followed life is asked, or let its character decide.
     Answer(usize, Option<usize>),
     /// Leave a kind of moment to the character from now on, or take it back.
@@ -194,6 +196,16 @@ impl Command {
             Self::Talk(person, peer, act) => world.talk(person, peer, act).map(|()| {
                 let came = world.campaign().and_then(|c| c.talk_outcome(peer));
                 came.map_or_else(|| format!("Hecho · {}.", act.label()), str::to_owned)
+            }),
+            Self::Fend(person, choice) => world.fend(person, choice).map(|()| match choice {
+                Fend::Way(way) => format!(
+                    "Si falta el pan, saldrá a {}.",
+                    strata_sim::campaign::way_name(usize::from(way))
+                ),
+                Fend::BestWay => "Si falta el pan, hará lo que mejor le salga.".into(),
+                Fend::TakenIn => "Si se queda sin nadie, irá con quien le acoja.".into(),
+                Fend::Alone => "Si se queda sin nadie, vivirá por su cuenta.".into(),
+                Fend::AsTheyAre => "Si se queda sin nadie, decidirá su carácter.".into(),
             }),
             Self::See(person, peer, on) => world.see(person, peer, on).map(|()| {
                 let name = world.person(peer).name(peer);

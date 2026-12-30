@@ -390,6 +390,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
   friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`, which stays off: without `--mente` the page gives none.
+- Fending for oneself (`campaign/survival.rs` + `survival/{seek,orders,tell}.rs`, `data/people/survival.json`, option `survival`, second flag word,
+  bit 18, command tag 232, event `Survival`, stream `campaign.survival`): everyone, whoever they are, knows something of four ways to find food
+  (gather, trap, errands, ask), with a ceiling from their genes, a gift some are born with and children inherit, and what they learn by living, by
+  watching their home and by doing. In a home that cannot pay its bread and where somebody's hunger is `seekFrom`, each goes out: `Campaign::odds` is
+  the chance **and** its reasons, which add up to it, so a page may show both. Woods, sea, errands and generous doors are scarce on purpose: with more of
+  them protests vanish and population soars. Woods and sea give by each town's land and errands by its firm's coin: a share per head made all towns alike (`tests/divergence.rs`).
+  Panel `packages/panels/src/fend.rs`, capture `--panel sustento`. New reasons go in `Reason::ALL`, never outside the sum. **On in the game and in `all`** with `refuge`
+  since 2026-12-29 (PROGRESS): from then on a change to the rules or data of either needs its own flag or version.
+- Shelter (`campaign/refuge.rs` + `refuge/house.rs`, `data/world/refuge.json`, option `refuge`, second flag word, bit 19, event `Refuge`, needs state and polity): takes the
+  place of `guardians`. A home without anyone of 16 to 72 goes to a living parent, family, then a neighbour, if the head of that home is willing
+  (closeness, opinion, `greed`) and can feed all; from 10 a child can live alone and from 12 may prefer it. A town with `letters.written_law` on an island
+  with medicine 2 keeps a house whose bread is paid as its ruler's group sees fit. No dice. `World::fend` is the player's side of both.
 - Property (`campaign/holdings.rs` + `holdings/{fields,homes,rent,trade,estate,choices,view}.rs`, `data/world/holdings.json`, option `holdings`,
   second flag word, bit 3, command tags 224-227, event `Holding`; turns on `hands` and `building`): every field and house is a `Holding` with one to
   four parts, each a person's, a town's or common; never assume that an owner is a person. Founders draw the plot they stand on (the only dice,
@@ -418,8 +430,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals` and 17 `landlords`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival` and 19 `refuge`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
+- The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry
   no length, and `strata-report` takes any rule by its name in `LAYERS` (`--price-signal`). A branch that still has long lists, before it
@@ -505,7 +518,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
   [--everyone] [--trace] [--busiest] [--historical]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the

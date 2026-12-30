@@ -76,12 +76,12 @@ fn a_world_without_a_campaign_has_no_stories() {
 
 #[test]
 fn disaster_chains_link_trigger_relief_and_aftermath() {
-    let mut options = CampaignOptions::ALL;
-    options.economy = true;
+    // The islands of a new game: on the fixed map few towns have pacts, so relief is rare there, and
+    // with fending and shelter these four islands had none (PROGRESS.md, 2026-12-29).
+    let options = CampaignOptions::GAME;
     let mut found = 0;
     for seed in 1..=4 {
-        let mut world =
-            World::new_campaign_with_options(seed, 1_100, Difficulty::Historical, options);
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
         for _ in 0..60 * 336 {
             world.advance_day();
         }
