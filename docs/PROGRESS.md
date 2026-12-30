@@ -74,6 +74,47 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
 - `--semilla N` hace la captura en otra isla.
 - Vistos y bien: las banderas de los ayuntamientos y el invierno del laboratorio. Sin probar en una tarjeta gráfica de verdad.
 
+## La vida interior, repasada antes de encenderla (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8h) (2026-12-30)
+
+Dos revisiones encontraron fallos. Aquí se arreglan todos, cada uno con una prueba que antes fallaba. La capa sigue apagada y sin ella nada cambia.
+
+- **La culpa es de quien tuvo parte.** Cada duelo guarda a quién se culpó y quién gobernaba **ese día**. Quien llega después al gobierno no carga con ello, y otra muerte posterior no presta su culpable.
+- **Solo levantan un duelo largo** aceptarlo, dejar atrás esa muerte, una buena noticia, la compañía o los años (desde el tercero). Ni un derrumbe, ni un juramento, ni otro entierro. Vivir para la culpa ya no ahonda la pena.
+  Cada duelo se cuenta como de verdad fue, y el final de un extremo se cuenta siempre.
+- **El final más raro.** La ficha avisa **doce semanas** antes. Lo evitan la familia cercana del pueblo que no piense mal de la persona, un amigo, o quien la acompañe en cuatro semanas distintas desde el aviso, sea vecino o jugador
+  (`Mind::company`). Ocurre a la vez que las demás muertes del día, y ninguna historia de familia la nombra ni la cuenta.
+- **Un robo frustrado asusta, no es un robo.** Cuando la guardia sorprendía al ladrón y no se llevaba nada, la casa sentía la misma rabia que si la hubieran robado, muchas veces contra el gobernante cuya guardia lo había impedido, y
+  otra vez contra el ladrón al leer la multa. Era la mayor causa de ira de la isla, el doble que los robos de verdad. Ahora es un susto (`Crime` con tono -1), y la ira va para el ladrón.
+- **Una partida guardada se comprueba con sus mentes:** `replay::state_digest` ve cada mente y cada opinión (`psyche/digest.rs`). Los recuerdos se cambian en un solo sitio (`psyche/kept.rs`).
+- Las deudas viejas arregladas a medias y el tiempo para pagar se sienten. Los archivos de más de 400 líneas están partidos por lo que hace cada uno.
+
+**La ira pasaba del límite** (`psyche_century`: 40,8 %, límite 40). No la subieron ni los alquileres nuevos ni estos arreglos: en las mismas 24 islas manda en el 37,1 % de los años de adulto en `e226a4eb`, en el 37,1 al unir main y en el
+36,4 antes del último arreglo, y 6 o 7 de las 24 pasaban ya de 40. Una isla sola cambia unos 2 puntos con cualquier regla nueva. Con el robo frustrado bien juzgado baja a 32,4 (−4,0 ± 0,4) y ninguna pasa. El límite, la isla y los años no se han tocado.
+
+**Medido** con todo lo de main hasta hoy (`254be465`: `survival` y `refuge` incluidas), `GAME` con `psyche`, 100 años. Las islas 65-80 no se habían mirado nunca:
+
+| | meta | islas 1-16 | islas 49-64 | islas 65-80 |
+|---|---|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 65,7 / 24,8 / **9,6** | 65,6 / 24,9 / **9,5** | 66,1 / 24,6 / **9,3** |
+| extremos | 2-6 %, de los tres | 4,4 | 4,2 | 4,2 |
+| el final más raro, de las muertes de adultos | menos del 0,2 % | 0,01 % (5) | 0,02 % (6) | 0,02 % (7) |
+| acompañados a tiempo | | 27 | 22 | 28 |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,6 % | 2,7 % | 2,9 % |
+
+- **El duelo largo queda medio punto por debajo de su meta.** Antes de unir main era el 10,3 %: con la acogida y con quien sale adelante queda menos gente sola, que es una de las cosas que lo alargan. Ningún término de la suma
+  está mal puesto, y no se ha movido un número solo para llegar a 10.
+- **Cómo acaban los extremos** (islas 65-80): por un amigo, un nacimiento o una boda, 7 de cada 10 de los que acaban; por los años, 3 de cada 10; por aceptarlo o por compañía, 1 de cada 100. En 1 251 de 12 038 la persona muere antes de otra cosa.
+- **Sin nadie que juegue,** de los 22 avisos de esas 48 islas, 4 acabaron bien, porque la carga bajó. Ningún vecino llegó a las cuatro semanas: a quien está así de solo lo salva a tiempo quien juega, o no haberse quedado solo.
+- El amor explica el 40,8 % de los cambios de carácter (islas 65-76). La deriva mayor es de 9,2 puntos de media (orgullo) y 12,6 en una isla.
+- **Precios** (`ALL`, islas 1-12 y 13-24): 24 y 25 % del tiempo por encima del mínimo con `psyche`, y 28 y 26 sin ella; la isla peor, 18 y 16. Cumplen los límites de hoy (20 y 15).
+- **Tiempo:** el siglo de la isla 42 costaba lo mismo antes y después de los arreglos (48,4 y 48,5 s con la capa, en `d26b24f2`, tres veces cada uno por turnos).
+- **Contra `game`,** 12 islas y un siglo, por isla (diferencia media ± error típico): protestas 39 → 31 (−9 ± 9), motines 4,4 → 4,5 (0 ± 1), alzamientos 1,9 → 0,8 (−1,2 ± 1,2), muertes de hambre por no poder pagar 110 → 69 (−41 ± 34), leen 943 → 924
+  por mil (−19 ± 18). Con las reglas de hoy la capa ya **no baja los motines**, como hacía antes, y lo demás no se distingue con claridad del azar.
+
+**Queda sin sentir:** lo que cuentan `survival` y `refuge` (salir a buscar comida, que a uno lo acojan) no tiene fila en `psyche.json`. Mueve la opinión, pero no emociona.
+
+**Siguiente.** Encender la capa y congelar una partida con ella. En `economy::prices_leave_the_floor`, la parte de «antes» parte de `ALL`: tendrá que apagar `psyche`, como apaga las demás reglas posteriores.
+
 ## Cada cual hace su duelo, y lo que se tiene se siente (capa `psyche`, apagada; nivel 2; pieza 1, tareas 8e y 8g) (2026-12-29)
 
 **Decisiones de Diego:** «not everyone grieves more times, allow NPCs to take it to extremes», «make it as similar to human psychology» y, sobre el suicidio, «take the limit off, but make it low%».
@@ -85,7 +126,7 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
 - **Un duelo largo pesa años, pero solo no quiebra a nadie:** se calma hasta quedarse en poco, y quien no para de trabajar se desgasta en vez de caer sin remedio.
 - **Quebrarse deja huella:** cada derrumbe baja el aguante y, desde el segundo, todo pesa más. Aceptarlo asienta aquella historia, no la huella: esa solo la quita la calma, antes con alguien querido en casa y más despacio a quien se endureció.
 - **El consuelo cambia a quien lo recibe**, y lo que se cuenta de la vida interior lleva su marca desde que se cuenta (`Campaign::inner_news`), en vez de reconocerse por el texto.
-- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa semanas antes, y basta alguien querido en el pueblo para evitarlo: quien juega puede conseguirlo visitando a un vecino a tiempo (probado). Solo se dice que ocurrió. La guía lo avisa en una línea.
+- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa doce semanas antes, y lo evita quien esté a su lado (los detalles, en la entrada de 8h): quien juega puede conseguirlo visitando a un vecino a tiempo (probado). Solo se dice que ocurrió. La guía lo avisa en una línea.
 - **Casa, tierra, renta y desahucio se sienten** (`holdings/felt.rs`), y los ocho fallos y nueve hallazgos de revisión de 8e.
 
 **Medido** (`GAME` con `psyche`, 100 años, commit `e226a4eb`: ya con los oficios de la tierra, los cargos y `lore`). Islas 33-48, que no se usaron para ajustar:
@@ -93,7 +134,7 @@ Repaso en capturas de lo que quedó sin ver en la segunda vuelta. Solo vista; la
 |---|---|---|
 | lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,4 / 25,3 / 10,4 |
 | extremos | 2-6 %, cada uno en casi todas | 4,3 %, 16 de 16 |
-| el final más raro, de las muertes de adultos | 0,05-0,2 %, ninguno en algunas | 0,07 % (23; tres islas sin ninguno); 51 salvados |
+| el final más raro, de las muertes de adultos | menos del 0,2 %, ninguno en algunas (entonces se pedía también un mínimo de 0,05; ya no) | 0,07 % (23; tres islas sin ninguno); 51 salvados |
 | vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,3 % |
 | otra crisis en diez años tras el 1.er / 2.º derrumbe | más tras el 2.º | 74 / 82 % |
 
@@ -115,7 +156,7 @@ suben de 55 a 84 en total en las 1-12 y bajan de 61 a 34 en las 33-44: los ponen
 **Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
 todo lo que se contaba de una vida. Los límites no se han tocado.
 
-**Al encenderla fallará `economy::prices_leave_the_floor`:** con `ALL` y `psyche`, el pan está por encima del precio mínimo el 27 % del tiempo (islas 1-12 y 13-24; mínimo, la 17 con 19 %); el límite es 30 y 20, y sin
+**Al encenderla fallaba `economy::prices_leave_the_floor`** (con los límites de entonces; los de hoy, en la entrada de 8h): con `ALL` y `psyche`, el pan está por encima del precio mínimo el 27 % del tiempo (islas 1-12 y 13-24; mínimo, la 17 con 19 %); el límite es 30 y 20, y sin
 `psyche` está justo en él (30 y 30 %, mínimo 20). Lo que las emociones hacen con la semana lo explica casi todo: sin eso son 29 y 30 %. Va menos gente al mercado (156 semanas de cada mil en vez de 169), y la cosecha y las reservas no bajan. El límite no se ha tocado.
 
 **Siguiente.** Encender la capa en las partidas nuevas y congelar una partida con ella.
