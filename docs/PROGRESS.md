@@ -1,11 +1,52 @@
 # STRATA — progress log
 
+## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
+
+**Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
+(opción `remembrance`, segunda palabra de banderas, bit 20). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
+- Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
+- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando. Cabe un puñado de recuerdos por persona: los del propio pueblo tienen siempre sitio.
+- Quienes perdieron a alguien por lo mismo se tienen más aprecio unos meses, con un tope, como tras un entierro. Quien acude tiene compañía.
+- Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
+- La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
+- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa, salvo que alguien muera o se mude entre medias. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
+
+**Medido sobre el juego de hoy (con `survival` y `refuge`), 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 786 | 2 879 | +93 ± 134 |
+| Muertes por hambre | 80 | 48 | −32 ± 35 |
+| Motines | 4,5 | 3,5 | −1,0 ± 1,6 |
+| Protestas | 29,9 | 18,1 | −11,8 ± 9,2 |
+| Guerras | 1,1 | 0,2 | −0,8 ± 1,2 |
+
+Lo único que se mueve con claridad son las protestas, que bajan. Por isla y siglo empiezan 14 días (sobre todo epidemias y erupciones; con menos hambre, los del hambre son ya raros), se pierden 5 y uno se vuelve
+fiesta. Cada pueblo acaba con uno a tres, y suelen llegar pasados los primeros 40 años. No tarda más. Antes de que llegaran `survival` y `refuge` ninguna diferencia era clara (gente −17 ± 82, hambre −27 ± 64, protestas +3,4 ± 9,8).
+
+**Los dos límites que Diego aceptó bajar por esta regla ya no hacen falta.** `survival` y `refuge` llegaron antes con los suyos, también consultados con él: el pan por encima de su mínimo (20 % de media en el juego de hoy)
+y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
+
+**Pruebas que miran más islas, con el mismo límite.** Con pocas islas decidía la suerte.
+- El pósito salva del hambre (`tests/posito.rs`): 16 → 32 islas. En 48 son 26 ± 20 muertes menos por isla con esta regla y 27 ± 22 sin ella.
+- La necesidad compartida (`tests/necessity.rs`, menos del 88 %): 12 → 24 islas. En 48 es el 79 % con esta regla y el 75 % sin ella.
+- Los amigos que se hacen jugando (`tests/childhood.rs`): 1 → 4 islas. Sin jugar van de 0 a 7 por isla, con la regla y sin ella.
+- Los hornos que cada cual se hace (`panels/src/chronicle.rs`): 1 → 3 islas (10, 11 y 26, y se piden más de 10 por isla).
+
+**Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
+contaba cada día de cada año.
+
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
 - **Ventanas** (`windows.rs`): en un pueblo que vive su día, una casa solo brilla de noche si alguien de ella está en casa y despierto; el resto, y los locales cerrados, tienen el cristal oscuro. Antes brillaban todas.
 - **Sonido** (`sound/`): tres fondos nuevos (martillo mientras la herrería abre, gaviotas en la orilla de día, gallo al amanecer en las eras 1-3) y el murmullo del pueblo sigue a cuánta gente anda fuera y a los puestos abiertos.
 - **Acompañar** (`daypage.rs`): un botón en «El día» hace que la cámara vaya con esa persona (si está bajo techo, mira el sitio).
-- **Sin comprobar:** el botón no se ha pulsado con ratón ni dedo (solo la prueba y una captura forzada); nadie ha oído los sonidos todavía (solo se prueban sus muestras); las eras primeras no tienen cristal, así que en ellas las ventanas no cambian; los pueblos lejanos siguen brillando enteros.
+- **Hoy en el pueblo** (`today.rs`): desde que anochece, una franja cuenta el recorrido más largo de mano en mano del día; al tocarla se abre el día de quien lo recibió.
+- **Sin comprobar:** la franja y el botón no se ha pulsado con ratón ni dedo (solo la prueba y una captura forzada); nadie ha oído los sonidos todavía (solo se prueban sus muestras); las eras primeras no tienen cristal, así que en ellas las ventanas no cambian; los pueblos lejanos siguen brillando enteros.
 
 ## El pueblo vivo, parte B: la vista sigue el horario (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 

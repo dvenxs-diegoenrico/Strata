@@ -10,18 +10,20 @@ pub const ROWS: usize = 7;
 
 /// Whether an event belongs in the island's chronicle. Illness, recovery, the debts a household
 /// could not pay, the ovens it makes, how it finds food and what people do for each other are too many for it: they are
-/// in each life's history.
-fn of_the_island(event: &Event) -> bool {
-    !matches!(
-        event.kind,
-        EventKind::Recovery
-            | EventKind::Illness
-            | EventKind::Default
-            | EventKind::Homemade
-            | EventKind::Holding
-            | EventKind::Talk
-            | EventKind::Survival
-    ) && !(event.kind == EventKind::Refuge && !event.actors.is_empty())
+/// in each life's history. A day of remembrance kept as every year is no news to anybody.
+fn of_the_island(campaign: &Campaign, event: &Event) -> bool {
+    !campaign.is_routine(event.id)
+        && !matches!(
+            event.kind,
+            EventKind::Recovery
+                | EventKind::Illness
+                | EventKind::Default
+                | EventKind::Homemade
+                | EventKind::Holding
+                | EventKind::Talk
+                | EventKind::Survival
+        )
+        && !(event.kind == EventKind::Refuge && !event.actors.is_empty())
 }
 
 /// Whether an event belongs on a person's page. Whoever is good at it builds ovens for many homes, and
@@ -34,7 +36,7 @@ fn of_their_own(event: &Event, id: usize) -> bool {
 fn of_a_life(campaign: &Campaign, id: usize) -> impl Iterator<Item = &Event> {
     let history = campaign.life(id).map_or(&[][..], |life| &life.history);
     let events = history.iter().rev().filter_map(|&id| campaign.event(id));
-    events.filter(move |event| of_their_own(event, id))
+    events.filter(move |event| of_their_own(event, id) && !campaign.is_routine(event.id))
 }
 
 /// How many records the chronicle holds in all, to count its pages.
@@ -43,13 +45,13 @@ pub fn total(campaign: &Campaign, personal: Option<usize>) -> usize {
         Some(id) => of_a_life(campaign, id).count(),
         None => campaign
             .events()
-            .filter(|event| of_the_island(event))
+            .filter(|event| of_the_island(campaign, event))
             .count(),
     }
 }
 
 /// One page of records, with one more than fits so the caller knows whether a next page exists.
-/// What `of_the_island` leaves out is in each life's history.
+/// What `of_the_island` leaves out is in each life's history, except what is no news to anybody.
 pub fn records(
     campaign: &Campaign,
     personal: Option<usize>,
@@ -65,7 +67,7 @@ pub fn records(
     campaign
         .events()
         .rev()
-        .filter(|event| of_the_island(event))
+        .filter(|event| of_the_island(campaign, event))
         .skip(page * rows)
         .take(rows + 1)
         .collect()
@@ -129,8 +131,18 @@ mod tests {
 
     #[test]
     fn a_persons_page_leaves_out_the_ovens_they_build_for_others() {
+        // Three islands: few build their own, and one island can have just the ten that are too few.
+        let lives = [7, 8, 9].map(|seed| std::thread::spawn(move || ovens(seed)));
+        let counts = lives.map(|life| life.join().unwrap());
+        let sum = |of: fn(&(u32, u32)) -> u32| counts.iter().map(of).sum::<u32>();
+        let (left_out, kept) = (sum(|count| count.0), sum(|count| count.1));
+        assert!(left_out > 3 * 10 && kept > 3 * 10, "{counts:?}");
+    }
+
+    /// Forty years of an island: ovens built for others, and those people built for themselves.
+    fn ovens(seed: u32) -> (u32, u32) {
         let mut world =
-            World::new_seeded_campaign(7, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+            World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
         for _ in 0..40 * 336 {
             world.advance_day();
         }
@@ -152,6 +164,6 @@ mod tests {
             assert!(page.iter().any(|e| e.id == event.id), "made for themselves");
             kept += 1;
         }
-        assert!(left_out > 10 && kept > 10, "{left_out} {kept}");
+        (left_out, kept)
     }
 }

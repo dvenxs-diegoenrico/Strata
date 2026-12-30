@@ -370,12 +370,14 @@ fn childhood_surprises(seed: u32) -> Option<World> {
 
 /// A new game exactly as it starts, lived from a birth: the life plans its years and answers in turn
 /// whatever comes until 40, asked as a child, about its first trade and as an adult.
-fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option<World> {
+fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
+    let [property, deals, landlords, remembrance] = rules;
     let options = CampaignOptions {
         holdings: property,
         posts: property,
         deals,
         landlords,
+        remembrance,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -422,7 +424,17 @@ fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option
         world.advance_day();
     }
     let whole = young >= 3 && trade == 1 && grown >= 4;
-    (whole && (!deals || property[0] >= 2 && property[1] >= 1)).then_some(world)
+    let kept = world.campaign()?.remembrance_totals();
+    let remembers = !remembrance || kept.kept >= 20 && kept.ended >= 1;
+    // `game_deals` and `game_landlords` keep the offers and rents; the last is there for its days.
+    let asked = !deals || remembrance || property[0] >= 2 && property[1] >= 1;
+    (whole && remembers && asked).then_some(world)
+}
+
+/// Whether a save is already frozen. One searched for among many islands is not looked for again: it stays
+/// as it is, and today's rules may need another island.
+fn frozen(name: &str) -> bool {
+    dir().join(format!("{name}.save")).exists()
 }
 
 #[test]
@@ -791,34 +803,44 @@ fn write_save_fixtures() {
         replay::encode(&world)
     }));
     // The first was made before property and named posts joined the game; the second has them,
-    // the third asks about offers and rents too, and in the fourth very old rent debts end.
-    for (name, property, deals, landlords) in [
-        ("game_decisions", false, false, false),
-        ("game_decisions_1", true, false, false),
-        ("game_deals", true, true, false),
-        ("game_landlords", true, true, true),
+    // the third asks about offers and rents too, in the fourth very old rent debts end, and in the
+    // last the towns keep the days of their calamities.
+    for (name, rules) in [
+        ("game_decisions", [false; 4]),
+        ("game_decisions_1", [true, false, false, false]),
+        ("game_deals", [true, true, false, false]),
+        ("game_landlords", [true, true, true, false]),
+        ("game_remembrance", [true; 4]),
     ] {
+        if frozen(name) {
+            continue;
+        }
         let world = (1..=30)
-            .find_map(|seed| whole_game(seed, property, deals, landlords))
+            .find_map(|seed| whole_game(seed, rules))
             .expect("a life asked as a child and as an adult");
         worlds.push((name, replay::encode(&world)));
     }
     // Children who fend for themselves, and those somebody takes in.
-    let world = (1..=30)
-        .find_map(fending)
-        .expect("a life that decides, on an island that shelters");
-    worlds.push(("game_refuge", replay::encode(&world)));
+    if !frozen("game_refuge") {
+        let world = (1..=30).find_map(fending);
+        let world = world.expect("a life that decides, on an island that shelters");
+        worlds.push(("game_refuge", replay::encode(&world)));
+    }
     // These files keep the seed they were made with: another set of rules may need another.
-    let world = (1..=30).find_map(ties).expect("an island with visits");
-    worlds.push(("game_ties", replay::encode(&world)));
-    let world = (1..=30)
-        .find_map(childhood)
-        .expect("an island that shows it all");
-    worlds.push(("game_childhood", replay::encode(&world)));
-    let world = (1..=30)
-        .find_map(childhood_surprises)
-        .expect("a childhood that is asked it all");
-    worlds.push(("game_childhood_surprises", replay::encode(&world)));
+    if !frozen("game_ties") {
+        let world = (1..=30).find_map(ties).expect("an island with visits");
+        worlds.push(("game_ties", replay::encode(&world)));
+    }
+    if !frozen("game_childhood") {
+        let world = (1..=30).find_map(childhood);
+        let world = world.expect("an island that shows it all");
+        worlds.push(("game_childhood", replay::encode(&world)));
+    }
+    if !frozen("game_childhood_surprises") {
+        let world = (1..=30).find_map(childhood_surprises);
+        let world = world.expect("a childhood that is asked it all");
+        worlds.push(("game_childhood_surprises", replay::encode(&world)));
+    }
     worlds.push((
         "game_eras",
         replay::encode(&game(CampaignOptions {

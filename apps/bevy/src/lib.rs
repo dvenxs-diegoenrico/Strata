@@ -62,6 +62,7 @@ pub mod sun;
 pub mod surface;
 pub mod telling;
 pub mod theme;
+pub mod today;
 pub mod touch;
 pub mod until;
 pub mod wardrobe;
