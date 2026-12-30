@@ -85,6 +85,8 @@ impl Campaign {
         match cause {
             DeathCause::Hunger => return Some((Calamity::Hunger, direct)),
             DeathCause::War => return Some((Calamity::War, direct)),
+            // Whatever took whom they could not go on without did not take them.
+            DeathCause::Suicide => return None,
             _ => {}
         }
         for _ in 0..CAUSE_STEPS {

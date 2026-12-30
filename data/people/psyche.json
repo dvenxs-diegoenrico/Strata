@@ -672,7 +672,7 @@
     "fromAge": 6, "friendFrom": 70,
     "sum": {
       "resilience": -50, "belonging": 40, "opinion": 40, "unknown": 40,
-      "alone": 25, "sudden": 15, "suddenCauses": ["accident", "childbirth", "war"], "loss": 10,
+      "alone": 25, "sudden": 15, "suddenCauses": ["accident", "childbirth", "war", "suicide"], "loss": 10,
       "ties": { "partner": 15, "parent": 0, "child": 25, "sibling": 0, "friend": 0 }
     },
     "recoversFrom": 40, "longFrom": 60, "lossesDays": 672,

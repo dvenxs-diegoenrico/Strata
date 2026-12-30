@@ -1,6 +1,7 @@
 //! The rarest end: everything it takes, that somebody dear is enough, and what is said of it.
 use super::super::extremes::Extreme;
-use super::mourning::{griefs, long_mourning};
+use super::super::mourning::Course;
+use super::mourning::{born, griefs, long_mourning, pair};
 use super::stress::{carry, week};
 use super::*;
 use crate::campaign::ties::Act;
@@ -302,4 +303,65 @@ fn a_week_of_theirs_asks_it() {
     assert!(mind(&world, person).alone_since.is_some());
     // And that week they do not break.
     assert_eq!(mind(&world, person).crisis, None);
+}
+
+/// Whoever is won over between the evening and the next day is in time, though they had never come:
+/// a friend, or one of theirs who thought ill of them. Whoever still thinks ill is not.
+#[test]
+fn whoever_is_won_over_that_same_day_is_in_time() {
+    for (family, thinks, age, saved) in [
+        (false, 60, 30, true),
+        (true, 0, 30, true),
+        (true, 0, 9, true),
+        (true, -60, 30, false),
+        (false, 10, 30, false),
+    ] {
+        let mut world = island(1_100);
+        let (person, _) = at_the_edge(&mut world);
+        let other = neighbours(&world, 0, 9)[8];
+        let years = campaign(&mut world).day / DAYS_PER_YEAR;
+        aged(&mut world, other, age - years as i32);
+        if family {
+            world.people[other].parents = Some([person; 2]);
+        } else {
+            campaign(&mut world).lives[person].opinions = vec![(other, 80)];
+        }
+        campaign(&mut world).lives[other].opinions = vec![(person, -80)];
+        while world.campaign().unwrap().psyche.partings.is_empty() {
+            campaign(&mut world).day += DAYS_PER_WEEK;
+            carry(&mut world, person, 1_000);
+            with(&mut world, |campaign, world| {
+                campaign.worst_days(world, person)
+            });
+        }
+        campaign(&mut world).lives[other].opinions = vec![(person, thinks)];
+        with(&mut world, |campaign, world| {
+            campaign.psyche_partings(world)
+        });
+        let alive = world.people[person].died.is_none();
+        assert_eq!(alive, saved, "{family} {thinks} {age}");
+    }
+}
+
+/// What comes without a warning goes deeper: an accident, and whoever takes their own life.
+#[test]
+fn a_death_nobody_could_expect_goes_deeper() {
+    for (cause, expected) in [
+        (DeathCause::OldAge, Course::Recovers),
+        (DeathCause::Accident, Course::Long),
+        (DeathCause::Suicide, Course::Long),
+    ] {
+        let mut world = island(1_100);
+        let (person, other) = pair(&mut world);
+        // Just under a long one: it is the way they died that decides.
+        born(&mut world, person, Disposition::Belonging, 128 + 5);
+        let before = rules().mourning.long_from - 1;
+        let sum = &rules().mourning.sum;
+        let known = 40 * sum.opinion / 100 + sum.ties[0] + sum.alone + 5 * sum.belonging / 100;
+        let left = before - known;
+        assert!(left < sum.sudden, "{left}");
+        dies(&mut world, other, cause, None);
+        day_ends(&mut world);
+        assert_eq!(griefs(&world, person)[0].course, expected, "{cause:?}");
+    }
 }

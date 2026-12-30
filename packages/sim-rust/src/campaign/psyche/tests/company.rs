@@ -187,6 +187,14 @@ fn a_player_who_comes_every_week_is_in_time_and_one_who_comes_once_is_not() {
     assert!(lives(20) && !lives(1));
 }
 
+/// Everybody thinks ill of them: whoever does not is in time that very day.
+fn nobody_near(world: &mut World, person: usize) {
+    for life in &mut campaign(world).lives {
+        life.opinions.retain(|&(peer, _)| peer != person);
+        life.opinions.push((person, -100));
+    }
+}
+
 /// On a month's last day, who rules, holds a post, works in a workshop or is the master of a trade
 /// leaves all of it the same evening, and what they had is counted where it went.
 #[test]
@@ -218,6 +226,7 @@ fn whoever_parts_leaves_their_places_that_evening() {
         ("master", *master.unwrap().0),
     ] {
         let mut world = before.clone();
+        nobody_near(&mut world, person);
         let campaign_ = campaign(&mut world);
         let loss = campaign_.event_add(EventKind::Weather, Some(town), &[], None, String::new());
         campaign_.psyche.partings.push((person, loss));
@@ -251,6 +260,7 @@ fn whoever_parts_leaves_their_places_that_evening() {
         let mut world = before.clone();
         let campaign_ = campaign(&mut world);
         campaign_.homes[campaign_.lives[alone].household].coins += 50_000;
+        nobody_near(&mut world, alone);
         if parts {
             let loss = tell(&mut world, EventKind::Weather, town, &[]);
             campaign(&mut world).psyche.partings.push((alone, loss));

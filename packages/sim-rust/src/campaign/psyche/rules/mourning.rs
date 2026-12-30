@@ -317,6 +317,7 @@ fn causes(names: &[String]) -> Result<Vec<DeathCause>, String> {
             "accident" => DeathCause::Accident,
             "childbirth" => DeathCause::Childbirth,
             "war" => DeathCause::War,
+            "suicide" => DeathCause::Suicide,
             _ => {
                 return Err(format!(
                     "mourning.sum.suddenCauses: no such cause as {name}"

@@ -160,10 +160,9 @@ impl Campaign {
     /// ordinary death for every rule but this one.
     pub(in super::super) fn psyche_partings(&mut self, world: &mut World) {
         for (person, loss) in std::mem::take(&mut self.psyche.partings) {
-            // Somebody may have come this very day.
-            let near = self.who_is_near(world, person);
-            let in_time = matches!(near, Near::Someone(who) if self.has_come(person, who));
-            if world.people[person].died.is_none() && !in_time {
+            // Somebody may have come this very day, or been won over.
+            let alone = matches!(self.who_is_near(world, person), Near::Nobody);
+            if world.people[person].died.is_none() && alone {
                 self.psyche.mourning.lost += 1;
                 self.die(world, person, DeathCause::Suicide, Some(loss));
             }
