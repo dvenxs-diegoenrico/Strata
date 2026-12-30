@@ -1,6 +1,8 @@
 //! The wrongs somebody carries that end in something between two people: whom they swear never to
-//! forgive and whom they make their peace with, and which event tells of it.
+//! forgive and whom they make their peace with, which event tells of it, and why they think what
+//! they do of each other.
 use super::crises::Over;
+use super::memory::Reason;
 use super::rules::rules;
 use super::ties::is_family;
 use super::*;
@@ -94,5 +96,57 @@ impl Campaign {
         let mut turned: Vec<(i8, usize)> = turned.map(|&(other, by)| (by, other)).collect();
         turned.sort_unstable();
         turned.into_iter().find_map(|(_, other)| wrong(other))
+    }
+
+    /// `event` has moved what a person thinks of `peer` by `change`: the reason for it, unless
+    /// something moved it more and to the side it is on.
+    pub(in super::super) fn give_reason(
+        &mut self,
+        person: usize,
+        peer: usize,
+        event: usize,
+        change: i8,
+    ) {
+        let opinion = self.opinion(person, peer).unwrap_or(0);
+        // A peace does not say why they think ill of them again.
+        let turned = |known: &Reason| !known.ill && change < 0 && opinion < 0;
+        let reasons = &mut self.psyche.minds[person].reasons;
+        let reason = Reason {
+            peer,
+            event,
+            change: change.unsigned_abs(),
+            ill: change < 0,
+        };
+        match reasons.iter_mut().find(|known| known.peer == peer) {
+            Some(known) if known.change < reason.change || turned(known) => *known = reason,
+            Some(_) => {}
+            None => reasons.push(reason),
+        }
+    }
+
+    /// The worst opinion there can be, for this and nothing else.
+    pub(super) fn never_forgive(&mut self, person: usize, peer: usize, event: usize) {
+        // From the best opinion, one step only gets half the way.
+        self.move_opinion(person, peer, -100);
+        self.move_opinion(person, peer, -100);
+        self.give_reason(person, peer, event, i8::MIN);
+    }
+
+    /// They make their peace with somebody: this, and no longer what came between them, is why they
+    /// think well of them again.
+    pub(super) fn forgive(&mut self, person: usize, peer: usize, event: usize) {
+        let now = self.opinion(person, peer).unwrap_or(0);
+        let change = i32::from(rules().crises.peace) - i32::from(now);
+        self.move_opinion(person, peer, change.clamp(0, 127) as i8);
+        let reasons = &mut self.psyche.minds[person].reasons;
+        reasons.retain(|reason| reason.peer != peer);
+        self.give_reason(person, peer, event, change.clamp(0, 127) as i8);
+    }
+
+    /// What somebody did that moved this person's opinion of them the most, if it was for the worse.
+    pub(super) fn wronged_by(&self, person: usize, peer: usize) -> Option<usize> {
+        let mut reasons = self.psyche.minds[person].reasons.iter();
+        let reason = reasons.find(|reason| reason.peer == peer && reason.ill)?;
+        self.known(person, reason.event)
     }
 }

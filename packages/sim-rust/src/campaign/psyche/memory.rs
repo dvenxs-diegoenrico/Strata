@@ -220,58 +220,6 @@ impl Campaign {
         self.move_opinion(judgement.person, peer, signed);
         self.give_reason(judgement.person, peer, judgement.event, signed);
     }
-
-    /// `event` has moved what a person thinks of `peer` by `change`: the reason for it, unless
-    /// something moved it more and to the side it is on.
-    pub(in super::super) fn give_reason(
-        &mut self,
-        person: usize,
-        peer: usize,
-        event: usize,
-        change: i8,
-    ) {
-        let opinion = self.opinion(person, peer).unwrap_or(0);
-        // A peace does not say why they think ill of them again.
-        let turned = |known: &Reason| !known.ill && change < 0 && opinion < 0;
-        let reasons = &mut self.psyche.minds[person].reasons;
-        let reason = Reason {
-            peer,
-            event,
-            change: change.unsigned_abs(),
-            ill: change < 0,
-        };
-        match reasons.iter_mut().find(|known| known.peer == peer) {
-            Some(known) if known.change < reason.change || turned(known) => *known = reason,
-            Some(_) => {}
-            None => reasons.push(reason),
-        }
-    }
-
-    /// The worst opinion there can be, for this and nothing else.
-    pub(super) fn never_forgive(&mut self, person: usize, peer: usize, event: usize) {
-        // From the best opinion, one step only gets half the way.
-        self.move_opinion(person, peer, -100);
-        self.move_opinion(person, peer, -100);
-        self.give_reason(person, peer, event, i8::MIN);
-    }
-
-    /// They make their peace with somebody: this, and no longer what came between them, is why they
-    /// think well of them again.
-    pub(super) fn forgive(&mut self, person: usize, peer: usize, event: usize) {
-        let now = self.opinion(person, peer).unwrap_or(0);
-        let change = i32::from(rules().crises.peace) - i32::from(now);
-        self.move_opinion(person, peer, change.clamp(0, 127) as i8);
-        let reasons = &mut self.psyche.minds[person].reasons;
-        reasons.retain(|reason| reason.peer != peer);
-        self.give_reason(person, peer, event, change.clamp(0, 127) as i8);
-    }
-
-    /// What somebody did that moved this person's opinion of them the most, if it was for the worse.
-    pub(super) fn wronged_by(&self, person: usize, peer: usize) -> Option<usize> {
-        let mut reasons = self.psyche.minds[person].reasons.iter();
-        let reason = reasons.find(|reason| reason.peer == peer && reason.ill)?;
-        self.known(person, reason.event)
-    }
 }
 
 impl Mind {
