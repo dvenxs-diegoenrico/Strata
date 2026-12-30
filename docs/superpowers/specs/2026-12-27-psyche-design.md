@@ -201,6 +201,12 @@ A master can be respected and feared without affection; a brother loved and envi
   rarest end asks for all of it at once and is only for adults: their page says it twelve weeks before, and family in
   town, a friend or whoever keeps coming in those weeks prevents it. It has an upper limit (0.2 % of the deaths of
   adults) and no lower one.
+  *Days of remembrance (task 8i):* the day a town keeps for a calamity (`remembrance`) is felt as what it was to each.
+  Whoever lost somebody grieves again for that day, a third of what the death of a parent stirs and less each year, and
+  is less alone; whoever only lived it is thankful; the children who hear of it for the first time are a little afraid.
+  At a feast whoever lost somebody feels alone among the others' joy, and the last time leaves alone whoever lived it.
+  Whoever only knows it from being told feels nothing. It is felt and not remembered: what people carry is the calamity,
+  so the day is never a loss, a comfort, a blow to break over nor a reason to blame somebody else.
 
 ### 7. Life stages
 

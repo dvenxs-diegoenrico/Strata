@@ -1,5 +1,43 @@
 # STRATA — progress log
 
+## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.
+
+**Construido.** El día que un pueblo guarda por una calamidad (`remembrance`) lo vive cada cual según lo que fue para él, por lo que dice el propio día (`psyche/anniversary.rs`, filas `Remembrance` de `data/people/psyche.json`):
+
+| Día | Quién | Siente |
+|---|---|---|
+| Guardado | perdió a alguien | duelo 40 (un tercio que por un padre, menos que por un amigo), menos cada año (40, 32, 24, 16), y 30 menos de soledad |
+| | lo vivió sin perder a nadie | gratitud 15 |
+| | un niño que lo oye por primera vez | miedo 15 (la cuarta parte que quien vive el golpe) |
+| | solo lo sabe de oídas | nada: no es suyo |
+| Fiesta | perdió a alguien | soledad 20 |
+| | los demás | alegría 20 |
+| La última vez | lo vivió | soledad 40 |
+
+- **Se siente y no se recuerda** (`weigh` 0): lo que la gente lleva consigo es la calamidad. Por eso el día no empieza, ahonda ni levanta un duelo, no es un golpe por el que romperse, no culpa a nadie y no quita el sitio a ningún recuerdo.
+- **La ficha lo dice** mientras quede algo de aquel día: «por quienes se llevó el hambre del año 12». Quien lleva un duelo largo sigue de duelo por quien perdió. También en «Últimamente le pesaba».
+
+**Corregido de la revisión anterior:** dejar atrás un recuerdo compartido por dos muertes solo levanta el duelo de la que se cuenta (el de la otra, si ya pasó un año); el tope de un extremo es lo que se llegó a sentir, y no la
+suma de dos pérdidas separadas; «sin nadie mayor» en vez de «sin personas mayores».
+
+**Medido** (`GAME` con `psyche`, las mismas islas antes, `385b3d2e`, y después, con los tres arreglos incluidos)
+
+| | antes | después |
+|---|---|---|
+| Ira, % de años de adulto (24 islas, 60 años) | 30,36 | 29,79 (diferencia −0,57 ± 0,41); ninguna isla pasa de 40 |
+| Lo sobrelleva / se recupera / largo (16 islas, 100 años) | 66,16 / 24,43 / 9,41 % | 66,07 / 24,56 / 9,37 % |
+| Extremos | 4,25 % | 4,24 % |
+| Vidas que se rompen | 2,04 % | 2,03 % |
+| Amor: recuerdos / motivos de cambio | 21,1 / 40,8 % | 21,2 / 40,6 % |
+| El final más raro (48 islas) | 10 | 13 |
+| Tiempo de un siglo (2 islas, 3 veces) | 64,9 s | 61,9 s |
+
+El final más raro subía de 4 a 7 en las 16 primeras islas; en 32 islas nuevas son 6 y 6. Era suerte.
+
+**Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
+
 ## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
 
 **Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
@@ -38,7 +76,7 @@ y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
 **Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
 contaba cada día de cada año.
 
-**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida, ese día se siente (tarea 8i, arriba).
 
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
