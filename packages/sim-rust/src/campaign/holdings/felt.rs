@@ -49,12 +49,15 @@ impl Campaign {
         let Some(sale) = sale.filter(|sale| sale.first || !sale.lost.is_empty()) else {
             return;
         };
+        let Some(tone) = tone_of(sale.kind) else {
+            return;
+        };
         let buyers = if sale.first {
             buyers.to_vec()
         } else {
             Vec::new()
         };
-        self.psyche_tone(event, tone_of(sale.kind));
+        self.psyche_tone(event, tone);
         self.psyche_between(event, buyers, sale.lost);
     }
 
@@ -67,10 +70,12 @@ impl Campaign {
     }
 }
 
-fn tone_of(kind: HoldingKind) -> i8 {
+/// A workshop bought or sold is business: what working in one leaves is not felt yet.
+fn tone_of(kind: HoldingKind) -> Option<i8> {
     match kind {
-        HoldingKind::House => HOME,
-        HoldingKind::Field => LAND,
+        HoldingKind::House => Some(HOME),
+        HoldingKind::Field => Some(LAND),
+        HoldingKind::Workshop(_) => None,
     }
 }
 

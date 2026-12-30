@@ -150,7 +150,7 @@ impl HoldingsWatch {
 }
 
 fn town_line(world: &World, campaign: &Campaign, town: usize) -> String {
-    let mut of = [[0usize; 3]; 2];
+    let mut of = [[0usize; 3]; 3];
     let mut tenants = 0;
     for (id, thing) in campaign.holdings().iter().enumerate() {
         if thing.gone || thing.town != town {
@@ -161,7 +161,7 @@ fn town_line(world: &World, campaign: &Campaign, town: usize) -> String {
             Owner::Town(_) => 1,
             Owner::Common => 2,
         };
-        of[thing.kind as usize][owner] += 1;
+        of[thing.kind.place()][owner] += 1;
         if thing.kind == HoldingKind::Field && owner == 0 {
             let people = campaign.workers_of(id).into_iter();
             tenants += people
@@ -183,10 +183,15 @@ fn town_line(world: &World, campaign: &Campaign, town: usize) -> String {
             Roof::Rough => 3,
         }] += 1;
     }
-    let [[own, public, common], [houses, halls, _]] = of;
+    let [[own, public, common], [houses, halls, _], [shops, town_shops, _]] = of;
     let [owned, rented, lodged, rough] = roofs;
+    let shops = if campaign.bosses_enabled() {
+        format!(" · talleres: {shops} con dueño, {town_shops} del pueblo")
+    } else {
+        String::new()
+    };
     format!(
-        "{} · campos: {own} con dueño, {public} del pueblo, {common} comunes, {tenants} arrendatarios · casas: {houses} con dueño, {halls} del pueblo · hogares: {owned} en casa propia, {rented} de alquiler, {lodged} acogidos, {rough} sin techo",
+        "{} · campos: {own} con dueño, {public} del pueblo, {common} comunes, {tenants} arrendatarios · casas: {houses} con dueño, {halls} del pueblo · hogares: {owned} en casa propia, {rented} de alquiler, {lodged} acogidos, {rough} sin techo{shops}",
         TOWN_NAMES[town]
     )
 }

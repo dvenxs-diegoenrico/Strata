@@ -159,6 +159,7 @@ impl Campaign {
             .sum::<u64>()
             * u64::from(shop.days);
         let till = shop.till;
+        let percent = self.shop_asks_percent(shop);
         let cellar = &mut self.goods.shops.beer[town];
         let sold = std::mem::take(&mut cellar.sold);
         cellar.aim = (sold * rule.growth_percent)
@@ -172,7 +173,7 @@ impl Campaign {
         let paid = self.beer_grain_cost(town, weeks);
         let each = self.beer_grain_cost(town, aim) + wages;
         let cellar = &mut self.goods.shops.beer[town];
-        cellar.price = (each * rules().workshops.margin_percent)
+        cellar.price = (each * percent)
             .div_ceil(u64::from(aim.max(1)) * 100)
             .max(1);
         cellar.vat = weeks;

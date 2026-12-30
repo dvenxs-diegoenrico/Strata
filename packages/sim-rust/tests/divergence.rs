@@ -22,7 +22,10 @@ const CHECKPOINTS: [u32; 2] = [50, 100];
 ///
 /// Since 2026-12-29 (agreed with the user, docs/PROGRESS.md) it runs on 48 islands and asks for 44: on
 /// 24 it hung on one lucky island. The game passes 45 of 48 with fending and shelter and without them.
-const POPULATION_SEEDS_PASSING: usize = 44;
+///
+/// Since 2026-12-30 (agreed with the user, docs/PROGRESS.md) it asks for 41: over 182 islands 92 % pass,
+/// 168 without family workshops and 167 with them, so 48 give 44 on average and that limit failed by luck.
+const POPULATION_SEEDS_PASSING: usize = 41;
 const POPULATION_SEEDS: std::ops::RangeInclusive<u32> = 1..=48;
 const WEALTH_SEEDS_PASSING: usize = 23;
 const PROFILE_SEEDS_PASSING: usize = 22;

@@ -1,5 +1,6 @@
 //! What a moment is about, and which rule each kind answers to: a new kind is named here and has
 //! its own file.
+use super::super::goods::{ShopAsk, ShopMatter};
 use super::super::holdings::Ask;
 use super::young::Young;
 use super::*;
@@ -47,6 +48,8 @@ pub(super) enum About {
     Visit { visitor: usize, quarrel: bool },
     /// An offer or a rent (option `deals`).
     Property(Ask),
+    /// Something about the workshop they run (option `bosses`).
+    Shop(ShopAsk),
     /// The trade they took, those they could change it for, and the skill anybody would begin with.
     Trade {
         taken: usize,
@@ -108,6 +111,7 @@ impl std::fmt::Debug for About {
             Self::Leaving(leaving) => leaving.fmt(f),
             Self::Young(what) => what.fmt(f),
             Self::Property(ask) => ask.fmt(f),
+            Self::Shop(ask) => ask.fmt(f),
             Self::Rising { town, event } => f
                 .debug_struct("Rising")
                 .field("town", town)
@@ -166,6 +170,7 @@ impl Moment {
             About::Visit { .. } => MomentKind::Visit,
             About::Property(Ask::Late { .. } | Ask::Owing { .. }) => MomentKind::Rent,
             About::Property(_) => MomentKind::Deal,
+            About::Shop(_) => MomentKind::Shop,
             About::Trade { .. } => MomentKind::FirstTrade,
             About::Young(what) => what.kind(),
         }
@@ -201,6 +206,7 @@ impl Campaign {
                     self.visit_stands(world, moment.person, visitor, quarrel)
                 }
                 About::Property(ref ask) => self.ask_stands(world, moment.person, ask),
+                About::Shop(ref ask) => self.shop_ask_stands(world, moment.person, ask),
                 About::Trade { taken, .. } => self.trade_waits(moment.person, taken),
                 About::Young(what) => self.young_stands(world, moment.person, what),
             }
@@ -225,6 +231,11 @@ impl Campaign {
                 About::Property(Ask::Late { tenant: other, .. })
                 | About::Property(Ask::Sell { buyer: other, .. }) => other == home,
                 About::Property(_) => false,
+                About::Shop(ref ask) => {
+                    let picks = ask.picks.into_iter();
+                    let hire = ask.matter == ShopMatter::Hire;
+                    any([ask.other, None, None]) || hire && picks.into_iter().any(lives)
+                }
                 About::Levy(_) | About::Leaving(_) | About::Rising { .. } | About::Trade { .. } => {
                     false
                 }
@@ -277,6 +288,7 @@ impl Campaign {
                 self.act_trade(world, moment.person, track, skill, chosen);
             }
             About::Property(ref ask) => self.act_ask(world, moment.person, ask, option, chosen),
+            About::Shop(ref ask) => self.run_shop(world, moment.person, ask, option, chosen),
             About::Young(what) => self.act_young(world, moment.person, what, option),
         }
     }
@@ -321,6 +333,7 @@ impl Campaign {
                 home, other, skill, ..
             } => self.trade_face(world, moment.person, home, other, skill),
             About::Property(ref ask) => self.property_face(world, moment.person, ask),
+            About::Shop(ref ask) => self.shop_face(world, moment.person, ask),
             About::Young(what) => self.young_face(world, moment.person, what),
         };
         debug_assert_eq!(face.costs.len(), face.choices.len());

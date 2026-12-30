@@ -1,6 +1,8 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
-use strata_sim::campaign::{Act, Activity, Fend, Mercy, MomentKind, Post, WorkKind, WorkshopKind};
+use strata_sim::campaign::{
+    contracted, Act, Activity, Fend, Mercy, MomentKind, Post, WorkKind, WorkshopKind,
+};
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,15 +114,15 @@ impl Command {
                 }
             }),
             Self::Name(town, post, person) => world.name_to_post(town, post, person).map(|()| {
-                format!(
+                contracted(&format!(
                     "{} queda al frente de {}.",
                     world.person(person).name(person),
                     post.name()
-                )
+                ))
             }),
             Self::Dismiss(town, post) => world
                 .dismiss(town, post)
-                .map(|()| format!("Nadie queda al frente de {}.", post.name())),
+                .map(|()| contracted(&format!("Nadie queda al frente de {}.", post.name()))),
             Self::Workshop(town, kind, open) => world.order_workshop(town, kind, open).map(|()| {
                 let name = kind.name();
                 if open {
