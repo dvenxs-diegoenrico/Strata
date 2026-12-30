@@ -118,6 +118,7 @@ const IN_A_MIND: &[(&str, Touch)] = &[
     ("latest.blame", |m| {
         m.memories[0].latest.blame = Blame::Person(3)
     }),
+    ("latest.ruler", |m| m.memories[0].latest.ruler = Some(3)),
     ("latest.amount", |m| m.memories[0].latest.amount ^= 1),
     ("latest.role", |m| m.memories[0].latest.role = Role::Rival),
     ("latest.tone", |m| m.memories[0].latest.tone -= 1),

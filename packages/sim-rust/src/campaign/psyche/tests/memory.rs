@@ -40,6 +40,7 @@ pub(super) fn memory(event: usize, weight: u8, formative: bool) -> Memory {
             event,
             day: 0,
             blame: Blame::Nobody,
+            ruler: None,
             amount: weight,
             role: Role::Subject,
             tone: 0,

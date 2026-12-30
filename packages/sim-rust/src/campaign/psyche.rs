@@ -233,6 +233,8 @@ struct Latest {
     event: usize,
     day: u32,
     blame: Blame,
+    /// Who ruled then, when it is the ruler they blame.
+    ruler: Option<usize>,
     /// How much of the feeling it stirred.
     amount: u8,
     /// Who they were in it, and whether it was good or bad news (`Psyche::tones`).

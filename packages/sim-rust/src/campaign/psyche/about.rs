@@ -49,7 +49,10 @@ impl Campaign {
         let town = self.event(memory.latest.event).and_then(|event| event.town);
         let town = town.or_else(|| Some(world.try_person(person)?.town));
         let seat = town.and_then(|town| self.seat(town));
-        seat.is_some_and(|seat| seat.since_day > memory.latest.day)
+        seat.is_some_and(|seat| match memory.latest.ruler {
+            Some(then) => seat.ruler != then,
+            None => seat.since_day > memory.latest.day,
+        })
     }
 
     /// What it was the last time.

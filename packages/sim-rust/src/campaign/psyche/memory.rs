@@ -103,6 +103,7 @@ impl Campaign {
     /// to feel (`own`), not a stranger's.
     pub(super) fn remember(
         &mut self,
+        world: &World,
         judgement: &Appraised,
         (role, then, first): (Role, Then, bool),
         (own, times): (bool, u8),
@@ -121,10 +122,12 @@ impl Campaign {
                 || (weight >= tuning.formative_from && age() < tuning.formative_before)
         };
         let Event { kind, day, .. } = self.events[judgement.event];
+        let ruler = self.ruled_at(world, judgement.person, judgement.event);
         let latest = Latest {
             event: judgement.event,
             day,
             blame: judgement.blame,
+            ruler: ruler.filter(|_| judgement.blame == Blame::Ruler),
             amount: judgement.amount,
             role,
             tone: self
@@ -256,6 +259,7 @@ impl Mind {
                 amount: tuning.keep_from,
                 role: grief.role,
                 tone: 0,
+                ruler: None,
             },
             then: Then::default(),
             first: false,

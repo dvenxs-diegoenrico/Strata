@@ -139,6 +139,7 @@ impl Campaign {
         self.hold_to_account(judgement, entry.thanks);
         let first = self.psyche.minds[person].is_first(entry.kind, judgement);
         let left = self.remember(
+            world,
             judgement,
             (role, then, first),
             (entry.is_own_news(role), times),
@@ -326,17 +327,10 @@ impl Campaign {
                     actor.map(|actor| (is(Disposition::Pride), Blame::Person(actor)))
                 }
                 Candidate::Group => Some((255 - is(Disposition::Belonging), Blame::Group)),
-                Candidate::Ruler => {
-                    let town = self.events[event].town.unwrap_or(world.people[person].town);
-                    // A death is held against whoever ruled when it came, not that evening.
-                    let ruler = match self.events[event].kind {
-                        EventKind::Death => self.psyche.rulers.get(&event).copied(),
-                        _ => self.seat(town).map(|seat| seat.ruler),
-                    };
-                    ruler
-                        .filter(|&ruler| ruler != person && world.people[ruler].died.is_none())
-                        .map(|_| (255 - is(Disposition::Trust), Blame::Ruler))
-                }
+                Candidate::Ruler => self
+                    .ruled_at(world, person, event)
+                    .filter(|&ruler| ruler != person && world.people[ruler].died.is_none())
+                    .map(|_| (255 - is(Disposition::Trust), Blame::Ruler)),
                 Candidate::God => Some((is(Disposition::Devotion), Blame::God)),
                 Candidate::Nobody => Some((is(Disposition::Resilience), Blame::Nobody)),
             };
@@ -347,6 +341,16 @@ impl Campaign {
             }
         }
         most.map_or(Blame::Nobody, |(_, blame)| blame)
+    }
+
+    /// Who answers for an event as the ruler of its town: today's, but a death is held against
+    /// whoever ruled when it came, not that evening.
+    pub(super) fn ruled_at(&self, world: &World, person: usize, event: usize) -> Option<usize> {
+        let town = self.events[event].town.unwrap_or(world.people[person].town);
+        match self.events[event].kind {
+            EventKind::Death => self.psyche.rulers.get(&event).copied(),
+            _ => self.seat(town).map(|seat| seat.ruler),
+        }
     }
 }
 

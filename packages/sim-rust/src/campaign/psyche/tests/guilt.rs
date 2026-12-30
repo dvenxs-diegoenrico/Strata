@@ -292,3 +292,33 @@ fn the_page_says_what_they_have_come_to_and_of_the_dead_what_they_had() {
         assert!(before.contains(now) && after.contains(then), "{after}");
     }
 }
+
+/// Whoever came to rule that same day, after it, is the next one too; and whoever ruled is who
+/// rules, if they come back.
+#[test]
+fn a_ruler_of_the_same_day_is_not_the_one_of_that_death() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 9);
+    let (then, now) = (people[6], people[7]);
+    seat(&mut world, 0, then);
+    let (person, other) = pair(&mut world);
+    make(&mut world, person, Disposition::Trust, 0);
+    let hunger = tell(&mut world, EventKind::Hunger, 0, &[]);
+    dies(&mut world, other, DeathCause::Hunger, Some(hunger));
+    with(&mut world, |campaign, world| {
+        campaign.install(world, 0, now, 500, "", None);
+    });
+    day_ends(&mut world);
+    // A memory lasts longer than what is kept of a mourning.
+    for kept in [true, false] {
+        if !kept {
+            campaign(&mut world).psyche.minds[person].griefs.clear();
+        }
+        let said = lines(&world, person)[0].clone();
+        assert!(said.contains("contra quien gobernaba entonces"), "{said}");
+    }
+    later(&mut world, 30);
+    seat(&mut world, 0, then);
+    let said = lines(&world, person)[0].clone();
+    assert!(said.contains("contra quien gobierna"), "{said}");
+}

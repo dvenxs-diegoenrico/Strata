@@ -64,6 +64,7 @@ pub(super) fn remembers(
             event,
             day,
             blame,
+            ruler: None,
             amount: 120,
             role,
             tone: 0,

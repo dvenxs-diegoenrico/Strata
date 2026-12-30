@@ -248,12 +248,14 @@ impl Memory {
             event,
             day,
             blame,
+            ruler,
             amount,
             role,
             tone,
         } = latest;
         hash.u32(event as u32).u32(day).u32(role as u32);
         hash.u32(u32::from(amount)).u32(tone as u32);
+        place(hash, ruler);
         blame.write(hash);
     }
 }
