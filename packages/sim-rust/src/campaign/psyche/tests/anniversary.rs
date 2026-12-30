@@ -87,7 +87,11 @@ impl Case {
 
     /// The day comes, and it is not over yet.
     pub(super) fn comes(&mut self, years: u32) {
-        let day = self.about + years * DAYS_PER_YEAR;
+        self.falls(self.about + years * DAYS_PER_YEAR);
+    }
+
+    /// That date comes, for every town that keeps something on it.
+    pub(super) fn falls(&mut self, day: u32) {
         with(&mut self.world, |campaign, world| {
             campaign.day = day;
             world.month = day / DAYS_PER_MONTH;
@@ -95,7 +99,7 @@ impl Case {
         });
     }
 
-    fn last(&self) -> usize {
+    pub(super) fn last(&self) -> usize {
         let events = &self.world.campaign().unwrap().events;
         let last = events.iter().rfind(|of| of.kind == EventKind::Remembrance);
         last.unwrap().id
@@ -215,10 +219,9 @@ fn at_the_feast_they_are_glad_but_for_whoever_lost_somebody() {
         case.keep(year);
         let kept = case.world.campaign().unwrap().special_day(0).unwrap();
         assert!(kept.day.feast && kept.turns == (year == 1));
-        let used = [[20, 16], [20, 16]].map(|by| by[year as usize - 1]);
-        assert_eq!(case.felt(mourner), [(Loneliness, used[0])]);
+        assert_eq!(case.felt(mourner), [(Loneliness, 20)]);
         for person in [witness, listener, stranger] {
-            assert_eq!(case.felt(person), [(Joy, used[1])]);
+            assert_eq!(case.felt(person), [(Joy, 20)]);
         }
     }
 }

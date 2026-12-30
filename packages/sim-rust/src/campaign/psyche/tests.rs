@@ -17,6 +17,7 @@ mod again;
 mod anniversary;
 mod anniversary_limits;
 mod anniversary_page;
+mod anniversary_wear;
 mod bends;
 mod betrayal;
 mod blame;

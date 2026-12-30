@@ -15,11 +15,13 @@ const HEARD: i8 = -2;
 const FORGOTTEN: i8 = -3;
 const FEAST: i8 = 1;
 
-/// Of a day judged this evening: what it was for, and who hears of it for the first time.
+/// Of a day judged this evening: what it was for, how many times the town had kept it, and who hears
+/// of it for the first time.
 #[derive(Clone, Debug)]
 pub(super) struct Remembered {
     pub kind: Calamity,
     pub year: u32,
+    pub before: u32,
     pub hears: Vec<usize>,
 }
 
@@ -75,6 +77,7 @@ impl Campaign {
         let remembered = Remembered {
             kind: kept.day.kind,
             year: kept.day.year(),
+            before: kept.day.times.saturating_sub(1),
             hears,
         };
         self.psyche.days.insert(event, remembered);

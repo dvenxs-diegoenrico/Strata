@@ -2,7 +2,6 @@
 //! by who they were in them, how used to it they are, and whom they hold answerable. The judgement,
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
 use super::character::{Lesson, Turn};
-use super::habits::slot;
 use super::reach::{Neighbourhood, Reached, Role};
 use super::rules::{rules, Blow, Candidate, Entry, Tuning};
 use super::ties::Tie;
@@ -212,7 +211,6 @@ impl Campaign {
     /// How hard an event lands on someone it reaches.
     fn amount(&self, entry: &Entry, event: usize, reached: &Reached, blow: &Blow) -> u8 {
         let person = reached.person;
-        let mind = &self.psyche.minds[person];
         let tuning = &rules().appraisal;
         let bond = match (reached.role, reached.subject) {
             (Role::Partner | Role::Household | Role::Kin | Role::Friend, Some(subject)) => self
@@ -222,7 +220,7 @@ impl Campaign {
         };
         // Nobody is used to what stands apart from the rest of its kind.
         let apart = self.stands_apart(person, event, &blow.marks);
-        let times = u32::from(mind.habits.times(slot(entry, reached.role))) * u32::from(!apart);
+        let times = self.times_before(person, entry, reached.role, event) * u32::from(!apart);
         let news = i64::from(
             100_u32
                 .saturating_sub(tuning.step * times)

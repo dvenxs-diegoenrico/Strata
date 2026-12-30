@@ -16,7 +16,7 @@ mod strain;
 mod weights;
 mod worst;
 pub(super) use about::About;
-pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
+pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, Wears, MOST_KINDS, USED};
 pub(super) use crises::Breaking;
 pub(super) use memories::Bend;
 pub(super) use sight::{Lines, Sight};
