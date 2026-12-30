@@ -43,7 +43,7 @@ housemate; less if not. On the day, each child of 5 to 15 who has never heard it
 What was lived does not fade; what was told fades a little each year, and once let go it is not told again. Whoever moves away keeps it, but no longer counts for the town.
 
 **What happens on the day.** Those who hold it firmly gather. It feeds their need for company, and those who lost somebody to the same thing
-grow a little closer, up to a limit (as at a funeral). One event a year per day kept, led by whoever holds it most firmly.
+think a little better of each other for some months, up to a limit (as at a funeral). One event a year per day kept, led by whoever holds it most firmly.
 
 **How it ends.** When those who lived it are few, but enough of the town still holds it, it turns into a feast: everybody comes, it is lighter,
 and the telling says so. When too few hold it, nobody comes and it is over; the chronicle says who was the last to remember.

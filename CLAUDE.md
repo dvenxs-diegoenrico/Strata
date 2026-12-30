@@ -408,7 +408,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   been quiet for two months; if they are enough, the town keeps that day every year, one per kind and three at most. The memory belongs to people, not to the town: each holds
   up to four (`Held`), lived (never fades) or told once at home as a child (weaker than the teller's, and fading). With few left who lived it the day becomes a
   feast; with few who hold it, it ends. Mourners think better of each other, all who come have company. `will_keep` works out the whole day without touching
-  anything and `keep_day` does exactly that, so whoever asks the evening before is told what will happen: keep it so. Read-only for others: `special_day`, `days_kept`,
+  anything and `keep_day` does exactly that, so whoever asks the evening before is told what will happen (unless somebody dies or moves in between): keep it so. Read-only for others: `special_day`, `days_kept`,
   `next_kept`, `will_keep`, `holds_of`, `who_remember`. A day kept as every year `is_routine` and the chronicle leaves it out. No dice, no coin. Page: «Memoria» in
   Gobierno. `strata-report --remembrance` prints them. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or
   data needs its own flag, level or version. Step 1 of 5 of `docs/superpowers/specs/2026-12-29-town-memory-design.md`.

@@ -105,7 +105,12 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                 let mut deserted = vec![false; world.town_count()];
                 let mut changes = 0;
                 for month in 0..1_200 {
-                    live(&mut world, MONTH);
+                    // The month is looked at before its last evening: a town empty by then starts afresh even
+                    // when somebody settles it that same evening (it happens on island 4).
+                    live(&mut world, MONTH - 1);
+                    let towns = world.towns().iter();
+                    let eve: Vec<bool> = towns.map(|town| town.population == 0).collect();
+                    live(&mut world, 1);
                     let campaign = world.campaign().unwrap();
                     for town in 0..world.town_count() {
                         let step = campaign.goods_step(town);
@@ -123,12 +128,12 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                         // An abandoned town goes back without news, and whoever settles it again starts at
                         // the step its techniques allow, also without news.
                         let empty = world.towns()[town].population == 0;
-                        let settled_again = deserted[town] && !empty;
+                        let settled_again = (deserted[town] || eve[town]) && !empty;
                         if step > before[town] && !settled_again {
                             assert!(step as u8 == before[town] as u8 + 1, "one step at a time");
                         }
                         changes += usize::from(step != before[town] && !empty && !settled_again);
-                        deserted[town] = empty;
+                        deserted[town] = empty || eve[town];
                         before[town] = step;
                         if step == GoodsStep::Workshops {
                             reached[town].get_or_insert(month);
