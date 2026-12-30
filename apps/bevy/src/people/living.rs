@@ -10,7 +10,7 @@ use strata_sim::demo_world::World;
 use strata_sim::routine::{self, Doing, Ground, Now, Place, Stop, TownDay};
 use strata_sim::terrain::Terrain;
 
-use super::{around, angle_of, Act, Errand, Kit, Places, Pose, BENCH, DANCE, PACE, PLAZA, STALL, WELL};
+use super::{angle_of, around, Act, Errand, Kit, Places, Pose, BENCH, PACE, PLAZA, STALL, WELL};
 use crate::relief::scatter;
 use crate::scenery::{Houses, Point};
 use crate::seasons::Climate;
@@ -129,8 +129,7 @@ impl Spots {
         fields.truncate((fields.len() / 2).max(3));
         let mut built = BTreeMap::new();
         for (key, model) in BUILDINGS {
-            if let Some((at, _)) =
-                crate::yard::stand(terrain, climate, houses, yards, town, model)
+            if let Some((at, _)) = crate::yard::stand(terrain, climate, houses, yards, town, model)
             {
                 built.insert(key, (toward(at, hall, 0.2), at));
             }
@@ -148,7 +147,10 @@ impl Spots {
         if !doors.is_empty() {
             let dwellings = campaign.dwellings(town);
             for (at, _) in dwellings.iter().enumerate() {
-                sites.insert(at, doors[at * doors.len() / dwellings.len().max(1) % doors.len()]);
+                sites.insert(
+                    at,
+                    doors[at * doors.len() / dwellings.len().max(1) % doors.len()],
+                );
             }
         }
         Some(Self {
@@ -159,7 +161,7 @@ impl Spots {
             country: places.country[town],
             built,
             biers,
-            stalls: Vec::new(),
+            stalls: routine::stalls(world, town),
             sites,
         })
     }
@@ -175,7 +177,10 @@ impl Spots {
         let edge = crate::dressing::PLAZA_EDGE;
         let by_hall = |angle: f32| (around(hall, PLAZA + 0.02, angle), hall);
         let land = |spot: Option<(Point, Point)>, angle: f32| {
-            spot.unwrap_or((around(hall, edge + 0.25, angle), around(hall, edge + 0.5, angle)))
+            spot.unwrap_or((
+                around(hall, edge + 0.25, angle),
+                around(hall, edge + 0.5, angle),
+            ))
         };
         Some(match place {
             Place::Home(home) => {
@@ -195,7 +200,13 @@ impl Spots {
                 let (at, sea) = land(self.country.shore, 0.0);
                 let along = [-(sea[2] - at[2]), 0.0, sea[0] - at[0]];
                 let long = along[0].hypot(along[2]).max(1e-4);
-                let step = |p: Point| [p[0] + along[0] / long * 0.22, p[1], p[2] + along[2] / long * 0.22];
+                let step = |p: Point| {
+                    [
+                        p[0] + along[0] / long * 0.22,
+                        p[1],
+                        p[2] + along[2] / long * 0.22,
+                    ]
+                };
                 (step(at), step(sea))
             }
             Place::Sea | Place::Road { .. } | Place::Away(_) => return None,
@@ -370,11 +381,23 @@ fn aside(id: usize, (at, facing): (Point, Point)) -> (Point, Point) {
     (shift(at), shift(facing))
 }
 
-/// Where someone stands at a stop: the place, a step aside of their own; two who are together
-/// stand as a pair, each facing the other.
+/// Where someone stands alone at a place: a step aside of their own, and what they face.
+fn alone(spots: &Spots, place: Place, id: usize) -> Option<(Point, Point)> {
+    let spot = spots.at(place)?;
+    Some(match place {
+        // Behind their own stall, facing the plaza.
+        Place::Stall(keeper) if keeper == id => (toward(spot.1, spots.hall, -0.07), spots.hall),
+        Place::Plaza | Place::Hamlet(_) => (
+            around(spot.0, 0.05 + 0.03 * (id % 4) as f32, angle_of(id)),
+            spots.hall,
+        ),
+        _ => aside(id, spot),
+    })
+}
+
+/// Where someone stands at a stop. Two who are together stand as a pair: the one with the lower
+/// number stays where they were and the other comes up to them.
 fn standing(spots: &Spots, stop: &Stop, id: usize) -> Option<(Point, Point)> {
-    let spot = spots.at(stop.place)?;
-    let open = matches!(stop.place, Place::Plaza | Place::Hamlet(_));
     let together = matches!(
         stop.doing,
         Doing::Talk
@@ -387,52 +410,52 @@ fn standing(spots: &Spots, stop: &Stop, id: usize) -> Option<(Point, Point)> {
             | Doing::Lend
             | Doing::Collect
     );
-    match stop.with.filter(|_| together) {
-        Some(with) => {
-            // The pair shares a point of its own, found from the lower of the two numbers.
-            let pair = id.min(with);
-            let centre = if open {
-                around(spot.0, 0.06 + 0.02 * (pair % 4) as f32, angle_of(pair))
-            } else {
-                aside(pair, spot).0
-            };
-            let angle = angle_of(pair * 3 + 1);
-            let side = if id < with { -0.032 } else { 0.032 };
-            let along = [-angle.sin() * side, 0.0, angle.cos() * side];
-            Some((
-                [centre[0] + along[0], centre[1], centre[2] + along[2]],
-                [centre[0] - along[0], centre[1], centre[2] - along[2]],
-            ))
-        }
-        None if open => {
-            let at = around(spot.0, 0.05 + 0.03 * (id % 4) as f32, angle_of(id));
-            Some((at, spots.hall))
-        }
-        None => Some(aside(id, spot)),
-    }
+    let Some(with) = stop.with.filter(|_| together) else {
+        return alone(spots, stop.place, id);
+    };
+    let (host, _) = alone(spots, stop.place, id.min(with))?;
+    // The one who comes up stands on the plaza's side of the other, two steps off.
+    let guest = toward(host, spots.hall, 0.064);
+    Some(if id < with {
+        (host, guest)
+    } else {
+        (guest, host)
+    })
 }
 
 /// How someone at a stop is drawn: standing, at their work, going round, or not at all (asleep
 /// indoors, out at sea).
-fn at_stop(spots: &Spots, stop: &Stop, id: usize, kit: &Kit) -> Option<(Errand, Act)> {
-    let (at, facing) = standing(spots, stop, id)?;
+fn at_stop(
+    spots: &Spots,
+    stops: &[Stop],
+    stop: &Stop,
+    id: usize,
+    kit: &Kit,
+    minute: f32,
+) -> Option<(Errand, Act)> {
+    let (mut at, facing) = standing(spots, stop, id)?;
+    if stop.place == Place::Rounds && !rounds(stop) {
+        // A meal on the round is eaten where the round had got to.
+        at = round(spots.hall, false, walked(stops, stop)).0;
+    }
     let stay = |pose| Errand::Stay { at, pose, facing };
     let hall = spots.hall;
-    let edge = crate::dressing::PLAZA_EDGE;
     Some(match stop.doing {
         Doing::Sleep | Doing::Wake | Doing::Travel => return None,
         // Out in the boat: nobody is drawn on the water.
         Doing::Fish | Doing::Sail if stop.place == Place::Sea => return None,
         Doing::Ail => (stay(Pose::Ill), Act::Plain),
         Doing::Eat => (stay(Pose::Eat), Act::Plain),
-        Doing::Cook | Doing::Keep | Doing::Collect | Doing::Parley => (stay(Pose::Idle), Act::Plain),
+        Doing::Cook | Doing::Keep | Doing::Collect | Doing::Parley => {
+            (stay(Pose::Idle), Act::Plain)
+        }
         Doing::Wait => (stay(Pose::Idle), Act::Plain),
+        // At the door, from the inside, calling to be let out.
         Doing::Locked => (
-            // At the door, from the inside, calling to be let out.
             Errand::Stay {
-                at: facing,
+                at,
                 pose: Pose::Argue,
-                facing: at,
+                facing: hall,
             },
             Act::Plain,
         ),
@@ -442,8 +465,8 @@ fn at_stop(spots: &Spots, stop: &Stop, id: usize, kit: &Kit) -> Option<(Errand, 
             let a = angle_of(id);
             (
                 Errand::Rows {
-                    centre: around(at, 0.14, a),
-                    along: [a.sin() * 0.12, 0.0, -a.cos() * 0.12],
+                    centre: at,
+                    along: [a.sin() * 0.1, 0.0, -a.cos() * 0.1],
                 },
                 Act::Plain,
             )
@@ -460,41 +483,29 @@ fn at_stop(spots: &Spots, stop: &Stop, id: usize, kit: &Kit) -> Option<(Errand, 
         | Doing::Brew
         | Doing::Heal
         | Doing::Nurse => (stay(Pose::Idle), Act::Craft),
-        Doing::Sell | Doing::Lend | Doing::Dun => match stop.place {
-            // Behind their own stall, facing the plaza.
-            Place::Stall(_) => (
-                Errand::Stay {
-                    at: toward(facing, hall, -0.07),
-                    pose: Pose::Idle,
-                    facing: hall,
-                },
-                Act::Sell,
-            ),
-            _ => (stay(Pose::Idle), Act::Sell),
-        },
+        Doing::Sell | Doing::Lend | Doing::Dun => (stay(Pose::Idle), Act::Sell),
         Doing::Buy => (stay(Pose::Eat), Act::Buy),
         Doing::Teach | Doing::Preach | Doing::Govern => (stay(Pose::Idle), Act::Preach),
         Doing::Learn | Doing::Read | Doing::Write | Doing::Judge => (stay(Pose::Idle), Act::Read),
-        Doing::Guard => (
-            Errand::Circle {
-                centre: hall,
-                radius: edge + 0.03,
-                pace: 0.7,
-            },
-            Act::Plain,
-        ),
-        Doing::Drill => (
-            Errand::Circle {
-                centre: hall,
-                radius: PLAZA + 0.05,
-                pace: -1.0,
-            },
-            Act::Plain,
-        ),
+        // The round and the drill are walked by the minute, from where they came on to it.
+        Doing::Guard | Doing::Drill if rounds(stop) => {
+            let on = walked(stops, stop) + (minute - f32::from(stop.from)).max(0.0);
+            let (at, heading) = round(hall, stop.doing == Doing::Drill, on);
+            (
+                Errand::Goes {
+                    at,
+                    heading,
+                    pose: Pose::Walk,
+                },
+                Act::Plain,
+            )
+        }
+        // Standing guard at a door.
+        Doing::Guard | Doing::Drill => (stay(Pose::Idle), Act::Craft),
         Doing::Pray => (stay(Pose::Idle), Act::Kneel),
         Doing::Play if kit.child => (
             Errand::Circle {
-                centre: around(at, 0.02, angle_of(id.min(stop.with.unwrap_or(id)))),
+                centre: at,
                 radius: 0.05 + 0.012 * (id % 3) as f32,
                 pace: if id.is_multiple_of(2) { 2.0 } else { -2.0 },
             },
@@ -520,11 +531,8 @@ fn at_stop(spots: &Spots, stop: &Stop, id: usize, kit: &Kit) -> Option<(Errand, 
         Doing::Grieve | Doing::Bury => (stay(Pose::Grieve), Act::Plain),
         Doing::Celebrate => (
             Errand::Circle {
-                centre: match stop.place {
-                    Place::Plaza => around(hall, PLAZA + 0.04, DANCE),
-                    _ => at,
-                },
-                radius: 0.075,
+                centre: at,
+                radius: 0.06,
                 pace: 0.7,
             },
             Act::Dance,
@@ -532,6 +540,57 @@ fn at_stop(spots: &Spots, stop: &Stop, id: usize, kit: &Kit) -> Option<(Errand, 
         Doing::Protest | Doing::Rise => (stay(Pose::Argue), Act::Plain),
         _ => (stay(Pose::Idle), Act::Plain),
     })
+}
+
+/// Whether a stop is walked round the plaza: the watch on its round, the militia at drill.
+fn rounds(stop: &Stop) -> bool {
+    matches!(stop.doing, Doing::Guard | Doing::Drill)
+        && matches!(stop.place, Place::Rounds | Place::Plaza)
+}
+
+/// The minutes of the round already walked when a stop begins: those of the stops just before
+/// it in the same place, so that a meal on the round is eaten where the round had got to.
+fn walked(stops: &[Stop], stop: &Stop) -> f32 {
+    let Some(at) = stops.iter().position(|other| std::ptr::eq(other, stop)) else {
+        return 0.0;
+    };
+    let mut minutes = 0.0;
+    for pair in stops[..=at].windows(2).rev() {
+        if pair[0].place != pair[1].place || pair[0].until != pair[1].from {
+            break;
+        }
+        if rounds(&pair[0]) {
+            minutes += f32::from(pair[0].until - pair[0].from);
+        }
+    }
+    minutes
+}
+
+/// Where the watch is on its round after so many minutes of it: about the plaza at a walk, from
+/// the point of the round where they came on to it. The drill goes the other way, nearer the hall.
+fn round(hall: Point, drill: bool, minutes: f32) -> (Point, Point) {
+    let (radius, turn) = if drill {
+        (PLAZA + 0.05, -1.0)
+    } else {
+        (crate::dressing::PLAZA_EDGE + 0.03, 0.7)
+    };
+    let angle = turn * minutes.max(0.0) / (MINUTES_PER_UNIT * radius);
+    let at = around(hall, radius, angle);
+    (at, [-angle.sin() * turn, 0.0, angle.cos() * turn])
+}
+
+/// Where someone is at a minute of a stop, for a walk to begin or end there.
+fn post(spots: &Spots, stops: &[Stop], stop: &Stop, id: usize, minute: f32) -> Option<Point> {
+    if stop.place == Place::Rounds || rounds(stop) {
+        let on = if rounds(stop) {
+            (minute - f32::from(stop.from)).max(0.0)
+        } else {
+            0.0
+        };
+        let drill = stop.doing == Doing::Drill;
+        return Some(round(spots.hall, drill, walked(stops, stop) + on).0);
+    }
+    standing(spots, stop, id).map(|(at, _)| at)
 }
 
 /// The way from one point to another that does not go through the hall: straight, or round it.
@@ -580,13 +639,49 @@ fn along(way: [Point; 3], part: f32) -> (Point, Point) {
 /// How a resident is drawn at a minute of their day (with its fraction): at a stop, on the way
 /// between two, or not at all. On the way they stay where they were until it is time to leave,
 /// then walk at the common pace and arrive on the minute.
-pub fn seen(spots: &Spots, stops: &[Stop], id: usize, kit: &Kit, minute: f32) -> Option<(Errand, Act)> {
+pub fn seen(
+    spots: &Spots,
+    stops: &[Stop],
+    id: usize,
+    kit: &Kit,
+    minute: f32,
+) -> Option<(Errand, Act)> {
     let whole = (minute.max(0.0) as u16).min(routine::DAY_MINUTES - 1);
     match routine::now(stops, whole)? {
-        Now::At(stop) => at_stop(spots, stop, id, kit),
+        Now::At(stop) => {
+            // Somebody who turns to another without leaving the place steps over to them.
+            let before = stops
+                .iter()
+                .position(|other| std::ptr::eq(other, stop))
+                .and_then(|at| at.checked_sub(1))
+                .map(|at| &stops[at])
+                .filter(|before| before.place == stop.place && before.until == stop.from);
+            if let Some(before) = before {
+                let from = post(spots, stops, before, id, f32::from(before.until));
+                let to = post(spots, stops, stop, id, f32::from(stop.from));
+                if let (Some(from), Some(to)) = (from, to) {
+                    let far = flat(from, to);
+                    let takes =
+                        (far * MINUTES_PER_UNIT).min(f32::from(stop.until - stop.from) / 2.0);
+                    let into = minute - f32::from(stop.from);
+                    if far > 0.02 && into < takes {
+                        let t = (into / takes).clamp(0.0, 1.0);
+                        let at = [
+                            from[0] + (to[0] - from[0]) * t,
+                            from[1] + (to[1] - from[1]) * t,
+                            from[2] + (to[2] - from[2]) * t,
+                        ];
+                        let heading = [to[0] - from[0], 0.0, to[2] - from[2]];
+                        let pose = Pose::Walk;
+                        return Some((Errand::Goes { at, heading, pose }, Act::Plain));
+                    }
+                }
+            }
+            at_stop(spots, stops, stop, id, kit, minute)
+        }
         Now::Between { from, to, .. } => {
-            let start = standing(spots, from, id).map(|(at, _)| at);
-            let end = standing(spots, to, id).map(|(at, _)| at);
+            let start = post(spots, stops, from, id, f32::from(from.until));
+            let end = post(spots, stops, to, id, f32::from(to.from));
             // Out at sea, or bound for it: they are seen as far as the shore.
             let shore = spots.at(Place::Shore).map(|(at, _)| at);
             let (start, end) = (start.or(shore)?, end.or(shore)?);
@@ -597,10 +692,21 @@ pub fn seen(spots: &Spots, stops: &[Stop], id: usize, kit: &Kit, minute: f32) ->
             let left = f32::from(to.from) - minute;
             if left > walk {
                 // Not yet time to go: still where they were, at what they were doing.
-                return at_stop(spots, from, id, kit);
+                return at_stop(
+                    spots,
+                    stops,
+                    from,
+                    id,
+                    kit,
+                    minute.min(f32::from(from.until)),
+                );
             }
             let (at, heading) = along(way, 1.0 - left / walk.max(1e-3));
-            let pose = if to.carrying.is_some() { Pose::Carry } else { Pose::Walk };
+            let pose = if to.carrying.is_some() {
+                Pose::Carry
+            } else {
+                Pose::Walk
+            };
             let act = match to.carrying {
                 Some(routine::Good::Water) => Act::Fetch,
                 _ => Act::Plain,
@@ -628,23 +734,10 @@ impl Lived {
         town: usize,
         limit: usize,
     ) -> Option<Self> {
-        let mut spots = Spots::of(world, places, land, yards, town)?;
+        let spots = Spots::of(world, places, land, yards, town)?;
         let plan = routine::town_day_on(world, town, &spots);
-        let mut stalls: Vec<usize> = plan
-            .openings
-            .iter()
-            .filter_map(|open| match open.place {
-                Place::Stall(keeper) => Some(keeper),
-                _ => None,
-            })
-            .collect();
-        stalls.sort_unstable();
-        stalls.dedup();
-        spots.stalls = stalls;
         let campaign = world.campaign()?;
-        let followed = campaign
-            .followed()
-            .filter(|&id| plan.of(id).is_some());
+        let followed = campaign.followed().filter(|&id| plan.of(id).is_some());
         let home: Vec<usize> = followed
             .and_then(|id| campaign.life(id))
             .and_then(|life| campaign.household(life.household))
@@ -670,5 +763,179 @@ impl Lived {
                 act,
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use strata_sim::campaign::{CampaignOptions, Difficulty};
+
+    fn lived(seed: u32, days: u32) -> (World, Vec<Lived>) {
+        let mut world =
+            World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..days {
+            world.advance_day();
+        }
+        let campaign = world.campaign().unwrap();
+        let (climate, houses) = (Climate::of(&world), Houses::of(&world));
+        let yards = crate::yard::Yards::of(&world);
+        let terrain = campaign.terrain();
+        let places =
+            Places::of(terrain, &climate, &houses).with_yards(terrain, &climate, &houses, &yards);
+        let towns = (0..world.town_count())
+            .filter_map(|town| {
+                Lived::of(
+                    &world,
+                    &places,
+                    (terrain, &climate, &houses),
+                    &yards,
+                    town,
+                    40,
+                )
+            })
+            .collect();
+        (world, towns)
+    }
+
+    /// The point a moment of someone's day is drawn about: where they stand, or what they go
+    /// round or up and down.
+    fn about(errand: Errand) -> Point {
+        match errand {
+            Errand::Stay { at, .. } | Errand::Goes { at, .. } | Errand::Walks { at, .. } => at,
+            Errand::Rows { centre, .. } | Errand::Circle { centre, .. } => centre,
+            Errand::Shuttle { from, .. } => from,
+        }
+    }
+
+    #[test]
+    fn the_hours_of_the_planner_are_those_of_the_sky() {
+        // Dawn and dusk of each month, against the sun the game draws.
+        for month in 0..12 {
+            let day = (month * 28 + 14) as f32;
+            let (rise, set) = routine::daylight(month);
+            let up = |minute: u16| {
+                crate::sky::Sky::at(day, day, f32::from(minute) / 60.0)
+                    .sun
+                    .y
+                    > 0.0
+            };
+            assert!(
+                !up(rise - 30) && up(rise + 30),
+                "month {month}: sunrise at {rise}"
+            );
+            assert!(
+                up(set - 30) && !up(set + 30),
+                "month {month}: sunset at {set}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_walk_is_as_long_as_the_clock_says() {
+        // One map unit at the walking pace, in the minutes of a day of three real minutes.
+        let seconds = 1.0 / PACE;
+        let minutes = seconds / crate::sky::DAY_SECONDS * 1_440.0;
+        assert!((minutes - MINUTES_PER_UNIT).abs() < 1e-3);
+        assert!((MINUTES_PER_UNIT - 88.9).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_town_lives_its_day_on_its_own_ground() {
+        let (world, towns) = lived(4, 2 * 336 + 10);
+        assert!(!towns.is_empty());
+        let mut walked = 0;
+        for lived in &towns {
+            // The plan holds on the real distances: time for every walk, keepers at their doors.
+            let faults = routine::faults(&world, &lived.plan, &lived.spots);
+            assert!(
+                faults.is_empty(),
+                "town {}: {:#?}",
+                lived.plan.town,
+                &faults[..faults.len().min(6)]
+            );
+            assert!(lived.cast.len() <= 40);
+            // Every door that opens today has its keeper among those shown.
+            let shown: BTreeSet<usize> = lived.cast.iter().map(|(id, _)| *id).collect();
+            let keepers: BTreeSet<usize> = lived.plan.openings.iter().map(|o| o.keeper).collect();
+            assert!(keepers.iter().take(20).all(|keeper| shown.contains(keeper)));
+            // Nobody jumps: from one minute to the next a person is where a walk could take them.
+            let stride = 1.2 / MINUTES_PER_UNIT + 0.13;
+            for &(id, kit) in &lived.cast {
+                let stops = lived.plan.of(id).unwrap();
+                let mut before: Option<Point> = None;
+                for minute in 0..routine::DAY_MINUTES {
+                    let now = seen(&lived.spots, stops, id, &kit, f32::from(minute));
+                    let at = now.map(|(errand, _)| about(errand));
+                    if let (Some(a), Some(b)) = (before, at) {
+                        assert!(
+                            flat(a, b) <= stride,
+                            "{id} jumps {} at minute {minute} in town {}",
+                            flat(a, b),
+                            lived.plan.town
+                        );
+                    }
+                    walked += usize::from(matches!(now, Some((Errand::Goes { .. }, _))));
+                    before = at;
+                }
+            }
+        }
+        assert!(walked > 500, "hardly anybody walks: {walked} minutes");
+    }
+
+    #[test]
+    fn nobody_walks_through_the_hall() {
+        let hall = [10.0, 0.5, 10.0];
+        let (from, to) = (
+            around(hall, 0.45, 0.3),
+            around(hall, 0.45, 0.3 + std::f32::consts::PI),
+        );
+        for step in 0..=40 {
+            let (at, _) = along(way(hall, from, to), step as f32 / 40.0);
+            assert!(
+                flat(at, hall) >= PLAZA - 0.03,
+                "inside the hall at step {step}"
+            );
+        }
+        // A way that never came near it stays straight.
+        let (a, b) = (around(hall, 1.0, 0.0), around(hall, 1.2, 0.4));
+        let (middle, _) = along(way(hall, a, b), 0.5);
+        assert!(flat(middle, [(a[0] + b[0]) / 2.0, 0.0, (a[2] + b[2]) / 2.0]) < 1e-3);
+    }
+
+    #[test]
+    fn whoever_is_followed_is_shown_with_their_home_and_whom_they_meet() {
+        let (world, towns) = lived(4, 2 * 336 + 10);
+        let lived = &towns[0];
+        // Someone whose day names somebody else.
+        let (id, with) = lived
+            .plan
+            .people
+            .iter()
+            .find_map(|(id, stops)| {
+                stops
+                    .iter()
+                    .find_map(|stop| stop.with)
+                    .map(|with| (*id, with))
+            })
+            .expect("somebody meets somebody");
+        let home = world.campaign().unwrap().life(id).unwrap().household;
+        let members = world
+            .campaign()
+            .unwrap()
+            .household(home)
+            .unwrap()
+            .members
+            .clone();
+        let shown = cast(&lived.plan, Some(id), &members, 18);
+        assert_eq!(shown[0], id);
+        assert!(shown.contains(&with));
+        assert!(members
+            .iter()
+            .filter(|m| lived.plan.of(**m).is_some())
+            .all(|m| shown.contains(m)));
+        assert!(shown.len() <= 18);
+        let unique: BTreeSet<usize> = shown.iter().copied().collect();
+        assert_eq!(unique.len(), shown.len());
     }
 }

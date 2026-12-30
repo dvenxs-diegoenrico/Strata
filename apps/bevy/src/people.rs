@@ -29,6 +29,8 @@ use crate::scenery::{self, Builder, Houses, Point, HOUSES_PER_TILE};
 use crate::seasons::Climate;
 use crate::wardrobe::{dress, Wear};
 
+pub mod living;
+
 /// Height of a grown person, in world units (a house wall is 0.13).
 pub const HEIGHT: f32 = 0.075;
 /// Children are drawn this much smaller.
@@ -609,6 +611,13 @@ pub enum Errand {
     Walks {
         at: Point,
         heading: Point,
+    },
+    /// On their way through the town at this very moment (`living`): where they are and which
+    /// way they go. Their feet follow the land.
+    Goes {
+        at: Point,
+        heading: Point,
+        pose: Pose,
     },
     /// Round and round a point: children at play, a ring of dancers. `pace` is how fast
     /// against a walk, and its sign which way round.
@@ -1399,6 +1408,12 @@ impl Plan {
                 frame: walk,
                 heading,
             },
+            Errand::Goes { at, heading, pose } => Moment {
+                at,
+                pose,
+                frame: walk,
+                heading,
+            },
             Errand::Shuttle { from, to, pose } => {
                 let span = [to[0] - from[0], 0.0, to[2] - from[2]];
                 let length = (span[0] * span[0] + span[2] * span[2]).sqrt();
@@ -1828,8 +1843,15 @@ pub struct Folk {
     pub drawings: Drawings,
     pub places: Places,
     pub plans: Vec<Plan>,
-    /// How many of the plans are of people in their towns; the rest are on the road.
-    residents: usize,
+    /// The plans of the day as they were before anybody had an hour: one errand each, for the
+    /// towns seen from afar.
+    base: Vec<Plan>,
+    /// The living day of the towns near the camera, by town (`living`): the plan of the day
+    /// the game has just lived, where its places stand and who is shown. Read-only for whoever
+    /// draws the places and answers a click.
+    pub lived: BTreeMap<usize, living::Lived>,
+    /// When the living days were last planned, in seconds of the app, and for how many shown.
+    planned: Option<(f32, usize)>,
     /// The day, the shown towns and the allowance the plans were made for.
     made_for: Option<(u32, crate::Shown, usize)>,
     /// The held moment and the eye the mesh was last built for.
@@ -1842,7 +1864,9 @@ impl Folk {
             drawings,
             places: Places::default(),
             plans: Vec::new(),
-            residents: 0,
+            base: Vec::new(),
+            lived: BTreeMap::new(),
+            planned: None,
             made_for: None,
             drawn_at: None,
         }
@@ -1852,10 +1876,21 @@ impl Folk {
     pub fn forget(&mut self) {
         self.places = Places::default();
         self.plans.clear();
+        self.base.clear();
+        self.lived.clear();
+        self.planned = None;
         self.made_for = None;
         self.drawn_at = None;
     }
 }
+
+/// From how many people shown a town a town lives its day by the hour, how many towns at once,
+/// and how many of one are shown from close by.
+const LIVED_FROM: usize = 18;
+const LIVED_TOWNS: usize = 2;
+const LIVED_CLOSE: usize = 40;
+/// The minute people are seen at where nothing keeps the hour.
+const NOON: f32 = 600.0;
 
 /// The eye of a camera, for a window of `height` screen pixels.
 pub fn eye_of(camera: &bevy::prelude::Transform, height: f32) -> Eye {
@@ -1900,6 +1935,7 @@ pub fn show_people(
     let day = sim.calendar().day_index;
     let key = (day, *shown, per_town);
     let folk = &mut *folk;
+    let seconds = time.elapsed_secs();
     if folk.made_for != Some(key) {
         if folk.made_for.is_none_or(|(_, before, _)| before != *shown) {
             folk.places = Places::of(campaign.terrain(), &shown.climate, &shown.houses).with_yards(
@@ -1908,16 +1944,50 @@ pub fn show_people(
                 &shown.houses,
                 &crate::yard::Yards::of(world),
             );
+            folk.lived.clear();
         }
-        folk.plans = plans(world, &folk.places, per_town);
+        folk.base = plans(world, &folk.places, per_town);
         if let Some(journeys) = &journeys {
-            folk.plans.retain(|plan| !journeys.is_away(plan.id));
+            folk.base.retain(|plan| !journeys.is_away(plan.id));
         }
-        folk.residents = folk.plans.len();
         folk.made_for = Some(key);
         folk.drawn_at = None;
     }
-    let seconds = time.elapsed_secs();
+    // The towns under the eye live their day by the hour; the rest keep one errand each.
+    let gaze = crate::library::Gaze::of(orbit);
+    let near: Vec<usize> = (0..world.town_count())
+        .filter(|_| per_town >= LIVED_FROM)
+        .filter(|&town| folk.places.hall[town].is_some_and(|hall| gaze.holds(hall)))
+        .take(LIVED_TOWNS)
+        .collect();
+    folk.lived.retain(|town, _| near.contains(town));
+    let living = clock.as_deref().is_some_and(|clock| clock.living());
+    let stale = near.iter().any(|town| {
+        let lived = folk.lived.get(town);
+        lived.is_none_or(|lived| lived.plan.day != campaign.day())
+    });
+    // At the faster speeds days go by many a second: a new plan at most twice in one.
+    let due = living
+        || folk
+            .planned
+            .is_none_or(|(at, shown)| seconds - at >= 0.5 || seconds < at || shown != per_town);
+    if stale && due {
+        let yards = crate::yard::Yards::of(world);
+        let land = (campaign.terrain(), &shown.climate, &shown.houses);
+        let limit = if per_town >= 32 {
+            LIVED_CLOSE
+        } else {
+            per_town
+        };
+        for &town in &near {
+            match living::Lived::of(world, &folk.places, land, &yards, town, limit) {
+                Some(lived) => folk.lived.insert(town, lived),
+                None => folk.lived.remove(&town),
+            };
+        }
+        folk.planned = Some((seconds, per_town));
+        folk.drawn_at = None;
+    }
     let step = (seconds * STEPS).floor() as i64;
     let p = eye.position;
     let at = [p[0], p[1], p[2], orbit.yaw].map(|v| (v * 200.0).round() as i32);
@@ -1925,8 +1995,25 @@ pub fn show_people(
         return;
     }
     folk.drawn_at = Some((step, at));
+    let minute = clock.as_deref().map_or(NOON, |clock| clock.hour * 60.0);
+    let lived = &folk.lived;
+    folk.plans.clear();
+    folk.plans.extend(
+        folk.base
+            .iter()
+            .filter(|plan| !lived.contains_key(&plan.town))
+            .copied(),
+    );
+    for lived in lived.values() {
+        let away = |id| {
+            journeys
+                .as_ref()
+                .is_some_and(|journeys| journeys.is_away(id))
+        };
+        folk.plans
+            .extend(lived.plans(minute).filter(|plan| !away(plan.id)));
+    }
     // Those on the road go after those in town, where they are at this moment.
-    folk.plans.truncate(folk.residents);
     if let Some(journeys) = &journeys {
         let now = crate::journeys::moment(campaign.day(), clock.as_deref());
         let walkers = journeys.walkers(campaign.terrain(), now);
@@ -2994,6 +3081,7 @@ mod tests {
                 Errand::Rows { centre, .. } => assert!(near(centre)),
                 Errand::Circle { centre, .. } => assert!(near(centre)),
                 Errand::Walks { .. } => panic!("the hamlet's own are not on the road"),
+                Errand::Goes { .. } => panic!("this day has no hour to walk by"),
             }
         }
         assert!(
