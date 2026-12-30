@@ -472,11 +472,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`MomentKind::Shop`, four cards; tag 233 leaves them to character, `person << 4 | on`). No dice. The user approved this for workshops only: ask before the same manner guides anything
   else. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Read-only for the view:
   `shop_boss`, `workplace`, `at_shop_today`. Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Daily bread (`campaign/daily_bread.rs`, `data/world/daily_bread.json`, option `daily_bread`, second flag word, bit 23): three causes of people starving
+  beside a full granary. The town's business keeps back by the size of the town before it pays wages (`kept_from_wages`, founders' coins, indexed; it was 1 000 for
+  all), whoever is well works that week when the hunger at home is `seriousHunger` and there is no coin for today's bread (`must_earn`: an order, a visit or a planned
+  week come first; at 35 instead of 55 protests nearly vanish), and the rent of a field is taken only from what is past the day's bread (`past_the_bread`): fields
+  bought from other towns drained a town for decades until nobody could buy. No dice, no coin made. **On in the game and in `all`** since 2026-12-30, by the
+  user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance` and 22 `bosses` (21 is announced for the customs of the towns). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 22 `bosses` and 23 `daily_bread` (21 is announced for the customs of the towns). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and

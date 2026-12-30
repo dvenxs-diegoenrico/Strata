@@ -17,7 +17,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         childhood: false,
         childhood_surprises: false,
         // The islands that meet every kind were found before hands, goods, era steps, the grain
-        // layers, childhood, the land and office careers and the days of remembrance joined the game; `surprises_goods.rs` lives today's game.
+        // layers, childhood, the land and office careers the days of remembrance and daily bread joined the game; `surprises_goods.rs` lives today's game.
         temper: false,
         provision: false,
         goods: false,
@@ -32,6 +32,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         survival: false,
         refuge: false,
         remembrance: false,
+        daily_bread: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
