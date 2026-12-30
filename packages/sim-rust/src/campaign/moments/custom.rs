@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 #[derive(Deserialize)]
 struct Rules {
     begin: Begin,
+    join: Take,
     take: Take,
 }
 
@@ -33,6 +34,7 @@ fn data() -> &'static Rules {
         let text = include_str!("../../../../../data/people/tables.json");
         let rules: Rules = serde_json::from_str(text).expect("Strata tables data");
         check(&rules.begin.options);
+        check(&rules.join.options);
         check(&rules.take.options);
         rules
     })
@@ -60,11 +62,15 @@ impl Campaign {
         Some(match ask {
             Asked::Begin { cause, .. } => Concern::Custom {
                 other: self.events[cause].actors[0],
-                takes: false,
+                table: TableCard::Begin,
+            },
+            Asked::Join { event } => Concern::Custom {
+                other: self.custom_begun(event)?.keeper,
+                table: TableCard::Join,
             },
             Asked::Take { event } => Concern::Custom {
                 other: self.custom_begun(event)?.keeper,
-                takes: true,
+                table: TableCard::Take,
             },
         })
     }
@@ -73,14 +79,19 @@ impl Campaign {
         let rule = data();
         let name = |id: usize| world.people[id].name(id);
         let (situation, options, kind, other): (_, _, CustomKind, usize) = match ask {
-            Asked::Begin { kind, cause } => {
+            Asked::Begin { kind, cause, .. } => {
                 let other = self.events[cause].actors[0];
                 (&rule.begin.situation, &rule.begin.options, kind, other)
             }
-            Asked::Take { event } => {
+            Asked::Join { event } | Asked::Take { event } => {
                 let custom = self.custom_begun(event).expect("a card that stands");
-                let (kind, old) = (custom.kind, custom.keeper);
-                (&rule.take.situation, &rule.take.options, kind, old)
+                let (kind, keeper) = (custom.kind, custom.keeper);
+                let card = if matches!(ask, Asked::Take { .. }) {
+                    &rule.take
+                } else {
+                    &rule.join
+                };
+                (&card.situation, &card.options, kind, keeper)
             }
         };
         let saw = match ask {

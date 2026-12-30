@@ -80,6 +80,7 @@ impl Campaign {
         custom.keeper = next.unwrap_or(custom.keeper);
         if table.handed_on {
             custom.refused.clear();
+            custom.said.clear();
         }
         if !table.ends {
             let mut hungry: Vec<usize> = world.residents(town).collect();
@@ -128,32 +129,44 @@ impl Campaign {
         }
     }
 
-    /// What each home can give: the keeper's, and those with an adult who thinks well of them. A home
-    /// with somebody hungry gives nothing.
-    fn what_homes_give(&self, world: &World, custom: &Custom) -> Vec<(usize, u64)> {
-        let rule = &rules().joins;
+    /// What each home can give: the keeper's, those with an adult who thinks well of them, and the
+    /// followed one if it chose to.
+    pub(super) fn what_homes_give(&self, world: &World, custom: &Custom) -> Vec<(usize, u64)> {
         let own = self.lives[custom.keeper].household;
-        let month = self.day / DAYS_PER_MONTH;
         let mut homes: Vec<usize> = self.active_homes.clone();
         homes.sort_unstable();
         let gives = homes.into_iter().filter_map(|home| {
-            let household = &self.homes[home];
-            let members = household.members.iter();
-            let likes = |&&id: &&usize| {
-                world.people[id].age(month) >= 16
-                    && self.opinion_of(id, custom.keeper) >= rule.likes
-            };
-            let joins = household.town == custom.town
-                && (home == own || members.clone().any(|id| likes(&id)))
-                && members
-                    .clone()
-                    .all(|&id| self.lives[id].hunger < rules().table.hunger);
-            let bread = self.bread_cost(home);
-            let spare = self.purse(home).saturating_sub(rule.keep_days * bread);
-            let share = spare.min(rule.share_days * bread);
-            (joins && share > 0).then_some((home, share))
+            let said = custom.said.iter().find(|(id, _)| *id == home);
+            let joins = self.homes[home].town == custom.town
+                && (home == own
+                    || said.map_or_else(
+                        || self.home_likes(world, home, custom.keeper),
+                        |&(_, helps)| helps,
+                    ));
+            let share = if joins { self.could_give(home) } else { 0 };
+            (share > 0).then_some((home, share))
         });
         gives.collect()
+    }
+
+    /// Whether an adult of a home thinks well enough of a keeper to help them.
+    pub(super) fn home_likes(&self, world: &World, home: usize, keeper: usize) -> bool {
+        let month = self.day / DAYS_PER_MONTH;
+        self.homes[home].members.iter().any(|&id| {
+            world.people[id].age(month) >= 16 && self.opinion_of(id, keeper) >= rules().joins.likes
+        })
+    }
+
+    /// What a home could give to a table today: nothing with somebody hungry in it.
+    pub(super) fn could_give(&self, home: usize) -> u64 {
+        let rule = &rules().joins;
+        let hungry = |&id: &usize| self.lives[id].hunger >= rules().table.hunger;
+        if self.homes[home].members.iter().any(hungry) {
+            return 0;
+        }
+        let bread = self.bread_cost(home);
+        let spare = self.purse(home).saturating_sub(rule.keep_days * bread);
+        spare.min(rule.share_days * bread)
     }
 
     /// Of the adults of the homes that have paid for it, whoever has the most years of it at home, then

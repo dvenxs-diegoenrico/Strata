@@ -142,6 +142,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             survival: false,
             refuge: false,
             remembrance: false,
+            customs: false,
             lore: false,
             ..CampaignOptions::GAME
         },
@@ -204,6 +205,7 @@ fn older_saves_still_load_but_cannot_be_checked() {
         survival: false,
         refuge: false,
         remembrance: false,
+        customs: false,
         // Nor the land and office careers, which people take up from the first day.
         land: false,
         offices: false,

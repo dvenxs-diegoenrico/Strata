@@ -13,6 +13,12 @@ impl Campaign {
             let homes = custom.homes.iter();
             out.extend(homes.flat_map(|&(home, years)| [home as u32, years]));
             out.extend(custom.refused.iter().map(|&home| home as u32));
+            out.extend(
+                custom
+                    .said
+                    .iter()
+                    .flat_map(|&(home, helps)| [home as u32, u32::from(helps)]),
+            );
         }
         let seen = self.customs.hungry.iter();
         for seen in seen {

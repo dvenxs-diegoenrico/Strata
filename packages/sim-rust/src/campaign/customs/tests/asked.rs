@@ -211,3 +211,82 @@ fn taking_it_on_by_character_is_what_a_resident_does() {
     let resident = kept(0);
     assert!((1..3).all(|how| kept(how) == resident));
 }
+
+#[test]
+fn whoever_plays_is_asked_first_and_a_no_lets_the_other_begin_that_day() {
+    let both = || {
+        let (mut case, who) = Case::could(false);
+        // Another, kind enough, cares for the same dead.
+        let (other, dead) = (case.adults[2], case.adults[1]);
+        case.moved(other, dead);
+        case.edit(|campaign, _| campaign.lives[who].traits[KINDNESS] = 0);
+        case.begin(28);
+        assert_eq!((case.asked(), case.count()), (Some(MomentKind::Custom), 0));
+        (case, who, other)
+    };
+    let (mut case, who, _) = both();
+    case.answer(Some(0));
+    assert_eq!((case.custom().founder, case.count()), (who, 1));
+    let (mut case, _, other) = both();
+    case.answer(Some(1));
+    assert_eq!((case.custom().founder, case.count()), (other, 1));
+}
+
+/// Somebody who helps with nothing yet is followed, the evening before the table of another's.
+fn before_a_table(likes: i8) -> (Case, usize) {
+    let mut case = Case::begun();
+    let (keeper, who) = (case.adults[0], case.adults[2]);
+    case.edit(|campaign, world| {
+        campaign.lives[who].opinions = vec![(keeper, likes)];
+        let of_year = campaign.day_of_table(&campaign.customs.kept[0]).unwrap();
+        campaign.day = DAYS_PER_YEAR + of_year - 1;
+        world.month = campaign.day / DAYS_PER_MONTH;
+    });
+    case.follow(who);
+    (case, who)
+}
+
+fn helps(case: &Case, who: usize) -> bool {
+    let gives = case.campaign().what_homes_give(&case.world, case.custom());
+    gives.iter().any(|&(home, _)| home == case.home(who))
+}
+
+#[test]
+fn whether_your_home_helps_is_asked_once_for_each_keeper() {
+    // What they think of the keeper is what a resident does; the answer is theirs either way.
+    for (likes, option) in [(60, 0), (60, 1), (0, 0), (0, 1)] {
+        let (mut case, who) = before_a_table(likes);
+        case.evening();
+        assert_eq!(case.asked(), Some(MomentKind::Custom), "{likes}");
+        let card = case.card();
+        assert!(card.situation.contains("ayudar a pagarla") && !card.situation.contains('{'));
+        case.answer(Some(option));
+        assert_eq!(helps(&case, who), option == 0, "{likes} {option}");
+        case.evening();
+        assert_eq!(case.asked(), None, "it has been said already");
+    }
+}
+
+#[test]
+fn left_to_character_a_home_helps_who_it_thinks_well_of() {
+    for likes in [60, 0] {
+        let (mut case, who) = before_a_table(likes);
+        case.world.delegate(who, MomentKind::Custom, true).unwrap();
+        case.evening();
+        assert_eq!((case.asked(), helps(&case, who)), (None, likes == 60));
+        assert!(case.custom().said.is_empty());
+        let (mut case, who) = before_a_table(likes);
+        case.evening();
+        case.answer(None);
+        assert_eq!(helps(&case, who), likes == 60);
+    }
+}
+
+#[test]
+fn a_home_without_bread_to_spare_is_not_asked_to_help() {
+    let (mut case, who) = before_a_table(60);
+    let home = case.home(who);
+    case.edit(|campaign, _| campaign.homes[home].coins = 0);
+    case.evening();
+    assert_eq!(case.asked(), None);
+}

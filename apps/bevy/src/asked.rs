@@ -3,7 +3,7 @@
 //! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
 use strata_sim::campaign::{
-    Acquaintance, Act, Concern, Difficulty, EventKind, Feeling, Load, MomentKind,
+    Acquaintance, Act, Concern, Difficulty, EventKind, Feeling, Load, MomentKind, TableCard,
 };
 use strata_sim::demo_world::World;
 
@@ -39,10 +39,8 @@ pub enum Ask {
     },
     /// A card about a field, a house or a rent, by what it is about.
     Property(Matter),
-    /// A table to begin, or to take on.
-    Table {
-        takes: bool,
-    },
+    /// A table to begin, to help with or to take on.
+    Table(TableCard),
     /// A card of need: whoever has it is followed.
     Need(Matter),
     /// The seat waits for a birth, or the birth has come.
@@ -87,8 +85,9 @@ impl Ask {
             "alquiler" => Self::Property(Matter::OwedRent),
             "comprador" => Self::Property(Matter::Bid),
             "en-venta" => Self::Property(Matter::Bargain),
-            "mesa" => Self::Table { takes: false },
-            "mesa-heredada" => Self::Table { takes: true },
+            "mesa" => Self::Table(TableCard::Begin),
+            "mesa-ajena" => Self::Table(TableCard::Join),
+            "mesa-heredada" => Self::Table(TableCard::Take),
             _ => return None,
         })
     }
@@ -146,7 +145,7 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         if let Some(kind) = sim.world().moment_kind(id) {
             let about = match sim.world().concern(id) {
                 Some(Concern::Seat { .. }) => Some(Ask::Seat),
-                Some(Concern::Custom { takes, .. }) => Some(Ask::Table { takes }),
+                Some(Concern::Custom { table, .. }) => Some(Ask::Table(table)),
                 Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
                 Some(concern @ (Concern::Deal { .. } | Concern::Rent { .. })) => {
                     Some(Ask::Property(Matter::of(&concern)))
@@ -190,8 +189,9 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
                 follow(sim, about_property(sim.world(), matter));
             }
         }
-        if let Ask::Table { takes } = ask {
-            let next = if takes {
+        // Whoever is followed is asked to help before long.
+        if let Ask::Table(table @ (TableCard::Begin | TableCard::Take)) = ask {
+            let next = if table == TableCard::Take {
                 next_keeper(sim.world())
             } else {
                 about_to_be_asked(sim.world(), MomentKind::Custom)

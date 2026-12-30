@@ -70,6 +70,42 @@ pub fn begin(seen: &Seen, other: usize, option: Option<usize>) -> Set {
     board.finish(0.5)
 }
 
+/// A neighbour's table, and whether to bring something to it.
+pub fn join(seen: &Seen, keeper: usize, option: Option<usize>) -> Set {
+    let mut board = Board::outdoors(seen, Ground::Plaza);
+    let well = form(seen, "prop_well");
+    board.put(Prop::kit(well, [-0.2, 0.0, -0.18], 0.2));
+    let mine = [0.06, 0.0, 0.05];
+    let theirs = [-0.055, 0.0, 0.045];
+    board.who(keeper, Gesture::Talk, theirs, toward(theirs, mine));
+    board.name(keeper, theirs, "");
+    let at = match option {
+        None => {
+            board.thing(Thing::Table(1), TABLE, 0.0);
+            board.who(seen.id, Gesture::Listen, mine, toward(mine, theirs));
+            mine
+        }
+        Some(0) => {
+            board.thing(Thing::Table(2), TABLE, 0.0);
+            let from = [0.15, 0.0, 0.06];
+            board.goes(seen.id, Gesture::Carry, from, mine, (Gesture::Carry, -1.6));
+            mine
+        }
+        Some(_) => {
+            board.thing(Thing::Table(1), TABLE, 0.0);
+            let away = [0.13, 0.0, 0.065];
+            board.goes(seen.id, Gesture::Walk, mine, away, (Gesture::Stand, 1.2));
+            away
+        }
+    };
+    board.name(seen.id, at, "");
+    let around = [[-0.15, 0.0, 0.0], [0.15, 0.0, -0.03], [-0.19, 0.0, 0.05]];
+    let mut others = seen.others(around.len() + 1, |age| age >= 6);
+    others.retain(|&id| id != keeper);
+    board.group(&others, &around, TABLE, &[Gesture::Stand, Gesture::Listen]);
+    board.finish(0.5)
+}
+
 /// The eve of a table whose keeper is gone.
 pub fn take(seen: &Seen, option: Option<usize>) -> Set {
     let mut board = Board::outdoors(seen, Ground::Plaza);

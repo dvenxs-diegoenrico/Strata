@@ -100,6 +100,7 @@ fn centuries() -> &'static [Century] {
         refuge: false,
         // Nor the days of remembrance: today's islands are asked with them.
         remembrance: false,
+        customs: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))

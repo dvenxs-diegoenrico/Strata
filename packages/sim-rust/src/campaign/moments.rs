@@ -50,7 +50,7 @@ use self::card::Face;
 use self::leaving::Leaving;
 use self::rules::rules;
 
-pub use concern::Concern;
+pub use concern::{Concern, TableCard};
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
 pub use rules::SURPRISE_LEVEL;

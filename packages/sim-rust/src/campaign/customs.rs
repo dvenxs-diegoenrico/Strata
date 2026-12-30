@@ -12,6 +12,7 @@ mod view;
 
 use super::*;
 pub(super) use asked::Asked;
+use begin::Begins;
 use rules::rules;
 #[cfg(test)]
 use table::split;
@@ -58,6 +59,9 @@ pub struct Custom {
     pub fed: u32,
     /// The homes that did not want to take it on, until another does.
     pub refused: Vec<usize>,
+    /// The homes that chose whether to help this keeper pay for it: only a followed life is asked, any
+    /// other home helps who it thinks well of.
+    pub said: Vec<(usize, bool)>,
 }
 
 /// What an island's customs have come to, for reports.

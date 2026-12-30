@@ -2,7 +2,7 @@
 //! each thing they could do. The card says what an option costs and what it risks, and so does the
 //! line under the scene; nobody knows how it would end, so no scene shows it: they are seen taking
 //! the coins, not whether anyone saw them. Who is there is who the card is about (`Concern`).
-use strata_sim::campaign::{Card, Concern};
+use strata_sim::campaign::{Card, Concern, TableCard};
 use strata_sim::demo_world::World;
 
 use super::life::Seen;
@@ -49,11 +49,12 @@ pub enum Matter {
     Bid,
     Bargain,
     Table,
+    Helper,
     Heir,
 }
 
 impl Matter {
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -79,6 +80,7 @@ impl Matter {
         Self::Bid,
         Self::Bargain,
         Self::Table,
+        Self::Helper,
         Self::Heir,
     ];
 
@@ -108,8 +110,11 @@ impl Matter {
             Concern::Rent { .. } => Self::OwedRent,
             Concern::Deal { sells: true, .. } => Self::Bid,
             Concern::Deal { .. } => Self::Bargain,
-            Concern::Custom { takes: true, .. } => Self::Heir,
-            Concern::Custom { .. } => Self::Table,
+            Concern::Custom { table, .. } => match table {
+                TableCard::Begin => Self::Table,
+                TableCard::Join => Self::Helper,
+                TableCard::Take => Self::Heir,
+            },
         }
     }
 
@@ -278,6 +283,10 @@ impl Matter {
                 "mesa",
                 &["Una mesa cada año", "Empezar la costumbre", "No empezarla"],
             ),
+            Self::Helper => (
+                "mesa-ajena",
+                &["La mesa de otro", "Ayudar a pagarla", "No poner nada"],
+            ),
             Self::Heir => (
                 "mesa-heredada",
                 &["Una mesa sin dueño", "Seguir con ella", "Dejarla a otros"],
@@ -384,8 +393,11 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
             sells: true,
         } => deals::bid(seen, other, holding, option),
         Concern::Deal { other, holding, .. } => deals::bargain(seen, other, holding, option),
-        Concern::Custom { takes: true, .. } => tables::take(seen, option),
-        Concern::Custom { other, .. } => tables::begin(seen, other, option),
+        Concern::Custom { other, table } => match table {
+            TableCard::Begin => tables::begin(seen, other, option),
+            TableCard::Join => tables::join(seen, other, option),
+            TableCard::Take => tables::take(seen, option),
+        },
     }
 }
 

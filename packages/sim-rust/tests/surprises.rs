@@ -157,9 +157,10 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
-    // landlords, fending, shelter and remembrance, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 20.
+    // landlords, fending, shelter, remembrance and customs, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11 and 13 to 21.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 20
+    const FLAGS: u32 = 1 << 21
+        | 1 << 20
         | 1 << 19
         | 1 << 18
         | 1 << 17
@@ -378,6 +379,7 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         );
@@ -408,6 +410,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         offices: false,
         lore: false,
         remembrance: false,
+        customs: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -497,8 +500,13 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
-    // Nor deals and rents: these islands have no property.
-    let rare = [MomentKind::Leaving, MomentKind::Deal, MomentKind::Rent];
+    // Nor deals, rents and customs: these islands have neither property nor customs.
+    let rare = [
+        MomentKind::Leaving,
+        MomentKind::Deal,
+        MomentKind::Rent,
+        MomentKind::Custom,
+    ];
     for kind in MomentKind::ALL {
         let came = lived.iter().any(|asked| asked[kind as usize] > 0);
         assert!(came || rare.contains(&kind), "{kind:?} {lived:?}");

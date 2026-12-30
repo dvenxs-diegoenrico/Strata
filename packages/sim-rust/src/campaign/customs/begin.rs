@@ -5,6 +5,14 @@ const KINDNESS: usize = 3;
 /// The best thought of somebody of one's own home.
 const OWN: i8 = 100;
 
+/// Somebody who would begin a custom, which, and what told of the hunger behind it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super) struct Begins {
+    pub who: usize,
+    pub kind: CustomKind,
+    pub cause: usize,
+}
+
 impl Campaign {
     pub(in super::super) fn note_hungry(&mut self, person: usize, event: usize) {
         if self.customs.on {
@@ -50,13 +58,12 @@ impl Campaign {
             if !self.has_room(town) {
                 continue;
             }
-            match self.who_begins(world, town) {
-                Some((who, kind, cause)) if self.choices_on && self.followed == Some(who) => {
-                    let ask = Asked::Begin { kind, cause };
-                    self.custom_arises(world, who, asked::YES, ask);
-                }
-                Some((who, kind, cause)) => self.begin_custom(world, who, kind, cause),
-                None => self.ask_to_begin(world, town),
+            let begins = self.who_begins(world, town);
+            if self.ask_to_begin(world, town, begins) {
+                continue;
+            }
+            if let Some(begins) = begins {
+                self.begin_custom(world, begins.who, begins.kind, begins.cause);
             }
         }
     }
@@ -71,19 +78,15 @@ impl Campaign {
 
     /// Whoever cares most for somebody who went hungry of late, which custom is theirs, and what told
     /// of that hunger.
-    pub(super) fn who_begins(
-        &self,
-        world: &World,
-        town: usize,
-    ) -> Option<(usize, CustomKind, usize)> {
+    pub(super) fn who_begins(&self, world: &World, town: usize) -> Option<Begins> {
         let adults = world.residents(town);
         let able = adults.filter(|&id| self.lives[id].traits[KINDNESS] >= rules().begins.kindness);
         let begins = able.filter_map(|id| {
             let (cares, kind, cause) = self.would_lay(world, id, town)?;
             Some((cares, std::cmp::Reverse(id), kind, cause))
         });
-        let (_, std::cmp::Reverse(id), kind, cause) = begins.max()?;
-        Some((id, kind, cause))
+        let (_, std::cmp::Reverse(who), kind, cause) = begins.max()?;
+        Some(Begins { who, kind, cause })
     }
 
     /// The table somebody would lay whatever their character, how much they care for who they saw go
@@ -203,6 +206,7 @@ impl Campaign {
             homes: vec![(self.lives[who].household, 0)],
             fed: 0,
             refused: Vec::new(),
+            said: Vec::new(),
         });
         self.customs.began.insert(town, self.day);
         self.customs.totals.begun[kind as usize] += 1;

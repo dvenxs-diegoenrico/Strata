@@ -3,6 +3,14 @@
 //! hidden levy found out, and what character would do) has no place here.
 use super::*;
 
+/// What is asked about a table of the town.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableCard {
+    Begin,
+    Join,
+    Take,
+}
+
 /// What the followed life is being asked, and who has to do with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Concern {
@@ -79,10 +87,10 @@ pub enum Concern {
         holding: usize,
         sells: bool,
     },
-    /// A table to begin after what happened to this person, or to take on from them (`takes`).
+    /// A table to begin after what happened to this person, to help them pay for or to take on from them.
     Custom {
         other: usize,
-        takes: bool,
+        table: TableCard,
     },
     /// From here on, those of childhood: who is ill at home.
     SickParent {

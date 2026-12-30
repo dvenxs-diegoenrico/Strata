@@ -5,8 +5,15 @@ use super::*;
 /// What a card about a custom is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in super::super) enum Asked {
-    /// The table they would lay, and what told of the hunger behind it.
-    Begin { kind: CustomKind, cause: usize },
+    /// The table they would lay, what told of the hunger behind it, and who begins one that same day
+    /// if they do not.
+    Begin {
+        kind: CustomKind,
+        cause: usize,
+        otherwise: Option<Begins>,
+    },
+    /// To help pay for the custom that began with this event, as long as its keeper has it.
+    Join { event: usize },
     /// The custom that began with this event, whose keeper is gone.
     Take { event: usize },
 }
@@ -15,19 +22,36 @@ pub(super) const YES: usize = 0;
 const NO: usize = 1;
 
 impl Campaign {
-    /// Nobody of the town begins a custom this month: the followed life is asked, if it could.
-    pub(super) fn ask_to_begin(&mut self, world: &mut World, town: usize) {
+    /// The followed life is asked before anybody else begins a custom, if it could: whoever would have
+    /// begun one does it that same day when they say no. Says whether they were asked.
+    pub(super) fn ask_to_begin(
+        &mut self,
+        world: &mut World,
+        town: usize,
+        begins: Option<Begins>,
+    ) -> bool {
         let seat = self.followed.filter(|_| self.choices_on);
         let Some(id) = seat.filter(|&id| world.people[id].town == town) else {
-            return;
+            return false;
         };
-        if let Some((_, kind, cause)) = self.would_lay(world, id, town) {
-            // One kind enough would have begun it already.
-            self.custom_arises(world, id, NO, Asked::Begin { kind, cause });
+        let theirs = begins.is_some_and(|begins| begins.who == id);
+        if !theirs && self.delegated(MomentKind::Custom) {
+            return false;
         }
+        let Some((_, kind, cause)) = self.would_lay(world, id, town) else {
+            return false;
+        };
+        let ask = Asked::Begin {
+            kind,
+            cause,
+            otherwise: begins.filter(|_| !theirs),
+        };
+        self.custom_arises(world, id, if theirs { YES } else { NO }, ask);
+        true
     }
 
-    /// The evening before a table whose keeper is gone, whoever is next is asked if they are followed.
+    /// The evening before a table: the followed life is asked to take it on, if its keeper is gone and
+    /// they are next, or whether their home helps to pay for it, once for each keeper.
     pub(in super::super) fn customs_evening(&mut self, world: &mut World) {
         let Some(id) = self.followed.filter(|_| self.customs.on && self.choices_on) else {
             return;
@@ -36,10 +60,50 @@ impl Campaign {
         let kept = self.customs.kept.iter();
         let due = kept.filter(|custom| self.day_of_table(custom) == Some(tomorrow));
         let theirs = due.filter(|custom| self.waits_for(world, custom, id));
-        let events: Vec<usize> = theirs.map(|custom| custom.event).collect();
-        for event in events {
-            self.custom_arises(world, id, YES, Asked::Take { event });
+        let mut asks: Vec<(usize, Asked)> = theirs
+            .map(|custom| {
+                (
+                    YES,
+                    Asked::Take {
+                        event: custom.event,
+                    },
+                )
+            })
+            .collect();
+        // Left to character, their home helps who it thinks well of, as any other.
+        if !self.delegated(MomentKind::Custom) {
+            let home = self.lives[id].household;
+            let kept = self.customs.kept.iter();
+            let due = kept.filter(|custom| {
+                self.day_of_table(custom) == Some(tomorrow) && self.could_join(world, custom, id)
+            });
+            asks.extend(due.map(|custom| {
+                let likes = self.home_likes(world, home, custom.keeper);
+                (
+                    if likes { YES } else { NO },
+                    Asked::Join {
+                        event: custom.event,
+                    },
+                )
+            }));
         }
+        for (usual, ask) in asks {
+            self.custom_arises(world, id, usual, ask);
+        }
+    }
+
+    /// Whether somebody grown can say if their home helps this keeper: it has bread to give and has not
+    /// said yet.
+    fn could_join(&self, world: &World, custom: &Custom, id: usize) -> bool {
+        let home = self.lives[id].household;
+        let (person, keeper) = (&world.people[id], &world.people[custom.keeper]);
+        person.town == custom.town
+            && person.age(self.day / DAYS_PER_MONTH) >= 16
+            && keeper.died.is_none()
+            && keeper.town == custom.town
+            && self.lives[custom.keeper].household != home
+            && custom.said.iter().all(|(said, _)| *said != home)
+            && self.could_give(home) > 0
     }
 
     /// Whether this custom has lost its keeper and this person is next.
@@ -57,6 +121,9 @@ impl Campaign {
                     && self.could_begin(world, id)
                     && self.customs(town).all(|custom| custom.kind != kind)
             }
+            Asked::Join { event } => self
+                .custom_begun(event)
+                .is_some_and(|custom| self.could_join(world, custom, id)),
             Asked::Take { event } => self
                 .custom_begun(event)
                 .is_some_and(|custom| self.waits_for(world, custom, id)),
@@ -71,11 +138,21 @@ impl Campaign {
         option: usize,
     ) {
         match ask {
-            Asked::Begin { kind, cause } if option == YES => {
+            Asked::Begin { kind, cause, .. } if option == YES => {
                 self.begin_custom(world, id, kind, cause);
             }
-            Asked::Begin { .. } => {
+            Asked::Begin { otherwise, .. } => {
                 self.customs.declined = Some((id, self.day));
+                if let Some(next) = otherwise.filter(|next| world.people[next.who].died.is_none()) {
+                    self.begin_custom(world, next.who, next.kind, next.cause);
+                }
+            }
+            Asked::Join { event } => {
+                let home = self.lives[id].household;
+                let mut kept = self.customs.kept.iter_mut();
+                if let Some(custom) = kept.find(|custom| custom.event == event) {
+                    custom.said.push((home, option == YES));
+                }
             }
             // They are next already: it passes to them on its day, as to anybody.
             Asked::Take { .. } if option == YES => {}

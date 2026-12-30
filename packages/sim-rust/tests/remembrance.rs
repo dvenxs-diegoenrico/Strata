@@ -11,6 +11,7 @@ const ON: CampaignOptions = CampaignOptions {
 };
 const OFF: CampaignOptions = CampaignOptions {
     remembrance: false,
+    customs: false,
     ..ON
 };
 
