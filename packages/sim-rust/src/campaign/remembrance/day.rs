@@ -1,6 +1,6 @@
 //! The day itself: it is told at home, those who hold it come, and what it has become is settled.
 //! What will happen is worked out first (`will_keep`), without touching anything, so that whoever asks
-//! the evening before is told what the town then does.
+//! the evening before is told what the town then does, unless somebody dies or moves in between.
 use super::*;
 
 const SOCIAL: usize = 2;
@@ -14,7 +14,7 @@ const KNOWN: usize = 8;
 pub struct Keeping {
     /// The day as it is once kept.
     pub day: KeptDay,
-    /// Everybody who does something, in ascending id.
+    /// Everybody who comes, in ascending id: nobody the time it ends.
     pub parts: Vec<(usize, DayPart)>,
     /// Whoever tells the story: of those who hold it most firmly, the eldest.
     pub leader: Option<usize>,
@@ -49,23 +49,40 @@ impl Campaign {
             }
         }
         if self.day.is_multiple_of(DAYS_PER_YEAR) {
-            let gone = |id: &usize| world.people[*id].died.is_some();
-            self.remembrance.held.retain(|id, _| !gone(id));
+            self.let_a_year_pass(world);
         }
     }
 
-    /// How a town would keep this day the next time it comes, as things stand.
+    /// What was told is a little fainter each year, wherever they live. What is let go stays in the list
+    /// with no strength: it is not told to them again.
+    pub(super) fn let_a_year_pass(&mut self, world: &World) {
+        let gone = |id: &usize| world.people[*id].died.is_some();
+        self.remembrance.held.retain(|id, _| !gone(id));
+        for held in self.remembrance.held.values_mut().flatten() {
+            if !held.lived {
+                held.strength = held.strength.saturating_sub(rules().told.fade);
+            }
+        }
+    }
+
+    /// How a town would keep this day the next time it comes after today, as things stand.
     pub fn will_keep(&self, world: &World, day: &KeptDay) -> Keeping {
+        self.keeping(world, day, self.day + self.days_to(day))
+    }
+
+    /// On that date, with the ages people have by then.
+    fn keeping(&self, world: &World, day: &KeptDay, date: u32) -> Keeping {
+        let month = date / DAYS_PER_MONTH;
         let rule = rules();
         let living = world.living.iter().copied();
         let here: Vec<usize> = living
             .filter(|&id| {
                 let person = &world.people[id];
-                person.town == day.town && person.age(world.month) >= rule.holds.from_age
+                person.town == day.town && person.age(month) >= rule.holds.from_age
             })
             .collect();
-        let holds = |id: usize| self.held_after_a_year(id, day.event);
-        let told = self.who_hears(world, &here, day.event);
+        let holds = |id: usize| self.held_of(id, day.event);
+        let told = self.who_hears(world, &here, day.event, month);
         let firm = rule.day.firm;
         let hears = |id: usize| {
             let place = told.binary_search_by_key(&id, |&(id, _, _)| id).ok()?;
@@ -96,11 +113,12 @@ impl Campaign {
             Some(held) if held.lived && held.loss && !feast => Some(DayPart::Mourns),
             Some(held) if held.strength >= firm => Some(DayPart::Attends),
             // Whoever is told goes along with those who told them.
-            _ if !ends && hears(id).is_some() => Some(DayPart::Hears),
-            _ if !ends && feast => Some(DayPart::Attends),
+            _ if hears(id).is_some() => Some(DayPart::Hears),
+            _ if feast => Some(DayPart::Attends),
             _ => None,
         };
-        let parts = here.iter().filter_map(|&id| Some((id, part(id)?)));
+        let parts = here.iter().filter(|_| !ends);
+        let parts = parts.filter_map(|&id| Some((id, part(id)?)));
         Keeping {
             parts: parts.collect(),
             day: KeptDay {
@@ -119,8 +137,7 @@ impl Campaign {
     fn keep_day(&mut self, world: &World, place: usize) {
         let rule = rules();
         let before = self.remembrance.days[place].clone();
-        let mut kept = self.will_keep(world, &before);
-        self.fade_told(world, &before);
+        let mut kept = self.keeping(world, &before, self.day);
         let text = words(world, &before, &kept);
         // What happened leads to the day, and the day to its end.
         let cause = before.last.filter(|_| kept.ends).unwrap_or(before.event);
@@ -142,6 +159,7 @@ impl Campaign {
                 let from = Some(teller);
                 let event = before.event;
                 self.hold(
+                    world,
                     id,
                     Held {
                         event,
@@ -178,42 +196,24 @@ impl Campaign {
         held.filter(|held| held.strength >= rules().told.least)
     }
 
-    /// The same when the day has come round: what was told is a little fainter each year.
-    fn held_after_a_year(&self, person: usize, event: usize) -> Option<Held> {
-        let mut held = self.held_of(person, event)?;
-        held.strength = faded(&held);
-        (held.strength >= rules().told.least).then_some(held)
-    }
-
-    /// Wherever they live now, unless their own town keeps a day of the same thing. What is let go stays
-    /// in the list with no strength: it is not told to them again.
-    fn fade_told(&mut self, world: &World, day: &KeptDay) {
-        let others = self.remembrance.days.iter();
-        let others = others.filter(|other| other.event == day.event && other.town != day.town);
-        let others: Vec<usize> = others.map(|other| other.town).collect();
-        for (&id, list) in &mut self.remembrance.held {
-            if others.contains(&world.people[id].town) {
-                continue;
-            }
-            for held in list.iter_mut().filter(|held| held.event == day.event) {
-                held.strength = faded(held);
-            }
-        }
-    }
-
     /// Each child who has never heard it hears it from whoever holds it most firmly at home.
-    fn who_hears(&self, world: &World, here: &[usize], event: usize) -> Vec<(usize, usize, u8)> {
+    fn who_hears(
+        &self,
+        world: &World,
+        here: &[usize],
+        event: usize,
+        month: u32,
+    ) -> Vec<(usize, usize, u8)> {
         let rule = &rules().told;
         let hears = here.iter().filter_map(|&id| {
             let knew = self.remembrance.held.get(&id);
             let knew = knew.is_some_and(|list| list.iter().any(|held| held.event == event));
-            if knew || world.people[id].age(world.month) > rule.until_age {
+            if knew || world.people[id].age(month) > rule.until_age {
                 return None;
             }
             let home = self.homes[self.lives[id].household].members.iter();
             let tellers = home.filter(|&&other| other != id);
-            let tellers =
-                tellers.filter_map(|&other| Some((other, self.held_after_a_year(other, event)?)));
+            let tellers = tellers.filter_map(|&other| Some((other, self.held_of(other, event)?)));
             let (teller, held) =
                 tellers.max_by_key(|(other, held)| (held.strength, std::cmp::Reverse(*other)))?;
             let values = &self.lives[id].values;
@@ -226,8 +226,8 @@ impl Campaign {
         hears.collect()
     }
 
-    /// Those who lost somebody to the same thing grow closer: each thinks better of a few of the others,
-    /// first those they know best. Nobody is forgotten to make room for it.
+    /// Those who lost somebody to the same thing warm to each other for some months: each thinks better of a
+    /// few of the others, first those they know best. Nobody is forgotten to make room for it.
     fn mourn_together(&mut self, mourners: &[usize]) {
         let rule = &rules().day;
         for &id in mourners {
@@ -248,15 +248,11 @@ impl Campaign {
                 .filter(|&&other| other != id && known.iter().all(|&(person, _)| person != other));
             let strangers: Vec<usize> = strangers.copied().take(room).collect();
             for other in near.into_iter().map(|(_, other)| other).chain(strangers) {
-                self.move_opinion(id, other, rule.bond);
+                let now = self.opinion_of(id, other);
+                self.move_opinion(id, other, rule.bond.min(rule.bond_to.saturating_sub(now)));
             }
         }
     }
-}
-
-fn faded(held: &Held) -> u8 {
-    let fade = if held.lived { 0 } else { rules().told.fade };
-    held.strength.saturating_sub(fade)
 }
 
 /// What the chronicle says of it.

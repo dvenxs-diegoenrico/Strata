@@ -389,11 +389,20 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `greed` (with what lending taught) plus what they have lived with rents (`lived_with_rents`) and what they think of the tenant; patience says how
   many months they wait (`waits_for_rents`: 8, 12 or 24). The player's own tenants still wait for the player's answer. No dice, no coin moved. **On in the game and in `all`** since
   2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `psyche` does not move it yet.
+- Days of remembrance (`campaign/remembrance.rs` + `remembrance/{rules,toll,day,view}.rs`, `data/world/remembrance.json`, option `remembrance`, second flag
+  word, bit 20, event `Remembrance`): the dead of a famine, epidemic, war, fire, eruption or flood (and the homes it wrecks) gather per town until it has
+  been quiet for two months; if they are enough, the town keeps that day every year, one per kind and three at most. The memory belongs to people, not to the town: each holds
+  up to four (`Held`), lived (never fades) or told once at home as a child (weaker than the teller's, and fading). With few left who lived it the day becomes a
+  feast; with few who hold it, it ends. Mourners think better of each other, all who come have company. `will_keep` works out the whole day without touching
+  anything and `keep_day` does exactly that, so whoever asks the evening before is told what will happen: keep it so. Read-only for others: `special_day`, `days_kept`,
+  `next_kept`, `will_keep`, `holds_of`, `who_remember`. A day kept as every year `is_routine` and the chronicle leaves it out. No dice, no coin. Page: «Memoria» in
+  Gobierno. `strata-report --remembrance` prints them. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or
+  data needs its own flag, level or version. Step 1 of 5 of `docs/superpowers/specs/2026-12-29-town-memory-design.md`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals` and 17 `landlords`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords` and 20 `remembrance` (18 and 19 are spoken for by `survival` and `refuge`, on a branch). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
   `ALL` too), so a new rule that starts off touches none of them. `tests/rule_lists.rs` enforces it. `LAYERS` and `rule_files::FILES` carry

@@ -1,5 +1,35 @@
 # STRATA — progress log
 
+## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
+
+**Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
+(opción `remembrance`, segunda palabra de banderas, bit 20). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
+- Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
+- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando.
+- Quienes perdieron a alguien por lo mismo se acercan unos a otros. Quien acude tiene compañía.
+- Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
+- La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
+- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
+
+**Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 873 | 2 856 | −17 ± 82 |
+| Muertes por hambre | 248 | 221 | −27 ± 64 |
+| Motines | 4,1 | 5,2 | +1,2 ± 2,1 |
+| Protestas | 24,6 | 28,0 | +3,4 ± 9,8 |
+| Guerras | 0,6 | 0,8 | +0,1 ± 0,8 |
+
+Ninguna diferencia es clara: da historia sin inclinar la isla. Por isla y siglo empiezan unos 20 días (sobre todo epidemias, hambres y erupciones), se pierden 7 y de 1 a 2 se vuelven fiesta.
+
+**Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
+contaba cada día de cada año.
+
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+
 ## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay

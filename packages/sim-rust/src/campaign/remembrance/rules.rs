@@ -83,7 +83,8 @@ pub(super) fn rules() -> &'static Rules {
         let text = include_str!("../../../../../data/world/remembrance.json");
         let rules: Rules = serde_json::from_str(text).expect("Strata remembrance data");
         assert_eq!(rules.kinds.len(), Calamity::COUNT);
-        assert!(rules.most > 0 && rules.holds.most_held > 0 && rules.told.percent <= 100);
+        // Room for every day of a town and one more: see `hold`.
+        assert!(rules.most > 0 && rules.holds.most_held > rules.most && rules.told.percent <= 100);
         assert!(rules.told.least > 0 && rules.day.firm >= rules.told.least);
         assert!(rules.day.told_every > 0);
         rules

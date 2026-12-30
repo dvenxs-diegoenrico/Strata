@@ -139,6 +139,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             posts: false,
             holdings: false,
             ties: false,
+            remembrance: false,
             lore: false,
             ..CampaignOptions::GAME
         },
@@ -198,6 +199,7 @@ fn older_saves_still_load_but_cannot_be_checked() {
         posts: false,
         holdings: false,
         ties: false,
+        remembrance: false,
         // Nor the land and office careers, which people take up from the first day.
         land: false,
         offices: false,

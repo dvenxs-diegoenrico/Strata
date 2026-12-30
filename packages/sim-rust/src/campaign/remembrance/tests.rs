@@ -81,6 +81,10 @@ impl Case {
         });
     }
 
+    fn a_year_passes(&mut self) {
+        self.edit(|campaign, world| campaign.let_a_year_pass(world));
+    }
+
     fn last_told(&self) -> &Event {
         let events = self.campaign().events();
         let mut told = events.rev();
@@ -90,10 +94,10 @@ impl Case {
 
     /// Everybody of the town but these holds nothing.
     fn only(&mut self, keep: &[(usize, Held)]) {
-        self.edit(|campaign, _| {
+        self.edit(|campaign, world| {
             campaign.remembrance.held.clear();
             for &(id, held) in keep {
-                campaign.hold(id, held);
+                campaign.hold(world, id, held);
             }
         });
     }
@@ -490,8 +494,8 @@ fn home_with_a_child(values: u8) -> (Case, [usize; 3]) {
             }
         }
         world.people[child].born = 0;
-        campaign.hold(faint, held(event, true, 50));
-        campaign.hold(firm, held(event, true, 90));
+        campaign.hold(world, faint, held(event, true, 50));
+        campaign.hold(world, firm, held(event, true, 90));
         campaign.lives[child].values = [values; 10];
     });
     (case, three)
@@ -510,6 +514,7 @@ fn a_child_hears_it_at_home_less_firmly_and_it_fades() {
     assert_eq!(heard.strength, 58);
     let part = |case: &Case, id| case.campaign().special_day(TOWN).unwrap().part(id);
     assert_eq!(part(&case, child), Some(DayPart::Hears));
+    case.a_year_passes();
     case.keep(6);
     assert_eq!(part(&case, child), Some(DayPart::Attends));
     let campaign = case.campaign();
@@ -535,8 +540,9 @@ fn a_grown_newcomer_is_not_told_and_what_is_let_go_is_not_told_again() {
         from: Some(firm),
         ..held(event, false, 10)
     };
-    case.edit(|campaign, _| campaign.hold(child, faint));
+    case.edit(|campaign, world| campaign.hold(world, child, faint));
     for years in 5..8 {
+        case.a_year_passes();
         case.keep(years);
         assert_eq!(case.campaign().held_of(child, event), None, "{years}");
         assert_eq!(case.campaign().holds_of(child).count(), 0);
@@ -551,9 +557,9 @@ fn what_was_told_fades_wherever_they_live() {
     case.close(100);
     let event = case.day().event;
     let away = case.here[0];
-    case.edit(|campaign, _| campaign.hold(away, held(event, false, 30)));
+    case.edit(|campaign, world| campaign.hold(world, away, held(event, false, 30)));
     case.world.people[away].town = TOWN + 1;
-    case.keep(1);
+    case.a_year_passes();
     assert_eq!(case.campaign().held_of(away, event).unwrap().strength, 29);
 }
 
@@ -577,14 +583,14 @@ fn those_who_lost_somebody_grow_closer_and_forget_nobody_for_it() {
         for id in [a, b, c, d, e] {
             campaign.lives[id].opinions.clear();
         }
-        campaign.lives[b].opinions = vec![(a, 60), (c, -20)];
+        campaign.lives[b].opinions = vec![(a, 60), (c, -20), (d, 57)];
         campaign.lives[c].opinions = full.clone();
     });
     case.keep(1);
     let campaign = case.campaign();
     let of = |id: usize| &campaign.lives[id].opinions;
     assert_eq!(of(a), &[(b, 10), (c, 10), (d, 10)]);
-    assert_eq!(of(b), &[(a, 60), (c, -10), (d, 10)]);
+    assert_eq!(of(b), &[(a, 60), (c, -10), (d, 60)]);
     assert_eq!(of(c), &full);
     assert!(of(e).is_empty());
 }
@@ -642,8 +648,7 @@ fn what_will_be_kept_is_what_is_kept() {
         );
         let company = |id: usize| campaign.lives[id].needs[2] > 0;
         for id in case.world.residents(TOWN) {
-            let came = kept.part(id).is_some() && !kept.ends;
-            assert_eq!(company(id), came, "{id}");
+            assert_eq!(company(id), kept.part(id).is_some(), "{id}");
             let hears = kept.part(id) == Some(DayPart::Hears);
             let told = campaign
                 .held_of(id, event)
@@ -705,4 +710,67 @@ fn a_calamity_is_named_in_its_own_gender() {
         said(Calamity::War),
         of("la guerra del año 12", "de la guerra del año 12", "la")
     );
+}
+
+/// A war falls on the first day of a month: who turns five or sixteen with it is that age when it comes.
+#[test]
+fn the_evening_before_counts_the_ages_of_the_day() {
+    let mut case = case();
+    let war = case.tell(EventKind::War, None);
+    for _ in 0..12 {
+        let who = case.here.pop().unwrap();
+        case.die(2 * DAYS_PER_MONTH, who, DeathCause::War, Some(war));
+    }
+    case.close(200);
+    let homes = &case.campaign().homes;
+    let mut homes = homes.iter().map(|home| home.members.clone());
+    let homes = homes
+        .by_ref()
+        .filter(|home| home.len() > 1 && home.iter().all(|id| case.here.contains(id)));
+    let children: Vec<usize> = homes.map(|home| home[0]).take(2).collect();
+    let [five, sixteen] = children[..] else {
+        panic!("two homes")
+    };
+    let month = 14;
+    case.edit(|campaign, world| {
+        for (id, age) in [(five, 5), (sixteen, 16)] {
+            campaign.remembrance.held.remove(&id);
+            world.people[id].born = month - age * 12;
+        }
+        campaign.day = month as u32 * DAYS_PER_MONTH - 1;
+        world.month = month as u32 - 1;
+    });
+    let day = case.day().clone();
+    let said = case.campaign().will_keep(&case.world, &day);
+    assert_eq!(said.part(five), Some(DayPart::Hears));
+    assert_eq!(said.part(sixteen), None);
+    case.keep(1);
+    let kept = case.campaign().special_day(TOWN).unwrap();
+    assert_eq!(kept.parts, said.parts);
+}
+
+/// Whoever comes with a full memory hears the days of their new town once, and lets go of another's.
+#[test]
+fn the_days_of_their_own_town_always_fit() {
+    let (mut case, [child, _, _]) = home_with_a_child(50);
+    let event = case.day().event;
+    let old: Vec<usize> = (0..4).map(|_| case.tell(EventKind::Fire, None)).collect();
+    case.edit(|campaign, world| {
+        for (&event, strength) in old.iter().zip([90, 70, 80, 95]) {
+            campaign.hold(world, child, held(event, true, strength));
+        }
+    });
+    case.keep(5);
+    let holds = |case: &Case| -> Vec<usize> {
+        let held = case.campaign().holds_of(child);
+        held.map(|held| held.event).collect()
+    };
+    assert_eq!(holds(&case), [old[0], old[2], old[3], event]);
+    // Faint as it is, another town's stronger memory does not push it out.
+    let more = case.tell(EventKind::Fire, None);
+    case.edit(|campaign, world| campaign.hold(world, child, held(more, true, 99)));
+    assert_eq!(holds(&case), [old[0], old[3], event, more]);
+    let told = case.campaign().remembrance_totals().told;
+    case.keep(6);
+    assert_eq!(case.campaign().remembrance_totals().told, told);
 }

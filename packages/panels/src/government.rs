@@ -398,7 +398,17 @@ fn memory(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) 
     let today = campaign.special_day(town).filter(|kept| !kept.ends);
     let text = match today {
         Some(kept) => format!("Hoy {}.", what(&kept.day)),
-        None => format!("{} {}.", capital(&when(to)), what(next)),
+        None => {
+            // As things stand, what the town will do then.
+            let kept = campaign.will_keep(world, next);
+            let when = capital(&when(to));
+            if kept.ends {
+                let of_title = next.of_title();
+                format!("{when} hace otro año {of_title}, y casi nadie se acuerda ya.")
+            } else {
+                format!("{when} {}.", what(&kept.day))
+            }
+        }
     };
     line(text, Tone::Accent);
     for day in campaign.days_kept(town) {

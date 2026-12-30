@@ -40,6 +40,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     lore: false,
+    remembrance: false,
     surprises: false,
     promotions: false,
     childhood: false,

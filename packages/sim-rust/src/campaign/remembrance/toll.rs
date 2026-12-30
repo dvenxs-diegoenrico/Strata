@@ -168,6 +168,7 @@ impl Campaign {
             }
             let loss = spell.bereaved.binary_search(&id).is_ok();
             self.hold(
+                world,
                 id,
                 Held {
                     event: day.event,
@@ -192,20 +193,37 @@ impl Campaign {
         }
     }
 
-    /// Puts it among what somebody holds: with too much, the faintest gives way.
-    pub(super) fn hold(&mut self, person: usize, held: Held) {
+    /// Puts it among what somebody holds. With too much, what is no day of their own town gives way first, and
+    /// then the faintest: a town keeps fewer days than a person can hold, so theirs always fit.
+    pub(super) fn hold(&mut self, world: &World, person: usize, held: Held) {
+        let town = world.people[person].town;
+        let days = &self.remembrance.days;
+        let theirs = |event| {
+            let mut days = days.iter();
+            event == held.event || days.any(|day| day.town == town && day.event == event)
+        };
         let list = self.remembrance.held.entry(person).or_default();
         list.retain(|other| other.event != held.event);
         list.push(held);
         if list.len() > rules().holds.most_held {
-            let faintest = (0..list.len()).min_by_key(|&place| list[place].strength);
-            list.remove(faintest.expect("a list with more than it can hold"));
+            let place = |&at: &usize| (theirs(list[at].event), list[at].strength);
+            let first = (0..list.len()).min_by_key(place);
+            list.remove(first.expect("a list with more than it can hold"));
         }
     }
 
-    /// The town keeps it no more, and its people let it go. Whoever moved away still holds it.
+    /// The town keeps it no more, and its people let it go, unless another town keeps a day of the same
+    /// thing. Whoever moved away still holds it.
     pub(super) fn forget_day(&mut self, world: &World, place: usize) {
         let day = self.remembrance.days.remove(place);
+        if self
+            .remembrance
+            .days
+            .iter()
+            .any(|other| other.event == day.event)
+        {
+            return;
+        }
         self.remembrance.held.retain(|&id, list| {
             if world.people[id].town == day.town {
                 list.retain(|held| held.event != day.event);

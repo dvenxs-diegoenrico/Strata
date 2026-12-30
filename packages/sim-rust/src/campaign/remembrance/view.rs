@@ -27,12 +27,13 @@ impl Campaign {
         for spell in &self.remembrance.spells {
             let dead = spell.dead.iter().map(|(_, count)| count).sum();
             out.extend([spell.town as u32, spell.kind as u32, spell.event as u32]);
-            out.extend([dead, spell.homes, spell.last]);
+            out.extend([dead, spell.homes, spell.last, spell.blow.0, spell.blow.1]);
             out.extend(spell.bereaved.iter().map(|&id| id as u32));
         }
         for day in &self.remembrance.days {
             out.extend([day.town as u32, day.kind as u32, day.event as u32]);
             out.extend([day.about, day.times, u32::from(day.feast)]);
+            out.extend([day.dead, day.homes]);
         }
         for (&person, list) in &self.remembrance.held {
             for held in list {
@@ -66,9 +67,13 @@ impl Campaign {
 
     /// The next one to come, and how many days there are to it.
     pub fn next_kept(&self, town: usize) -> Option<(&KeptDay, u32)> {
-        let to = |day: &KeptDay| DAYS_PER_YEAR - (self.day - day.about) % DAYS_PER_YEAR;
-        let days = self.days_kept(town).map(|day| (day, to(day)));
+        let days = self.days_kept(town).map(|day| (day, self.days_to(day)));
         days.min_by_key(|(_, to)| *to)
+    }
+
+    /// Days from today to the next time it comes, which is never today.
+    pub(super) fn days_to(&self, day: &KeptDay) -> u32 {
+        DAYS_PER_YEAR - (self.day - day.about) % DAYS_PER_YEAR
     }
 
     /// What somebody holds of the days of a town, lived or told.

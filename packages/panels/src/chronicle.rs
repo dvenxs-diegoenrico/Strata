@@ -49,7 +49,7 @@ pub fn total(campaign: &Campaign, personal: Option<usize>) -> usize {
 }
 
 /// One page of records, with one more than fits so the caller knows whether a next page exists.
-/// What `of_the_island` leaves out is in each life's history.
+/// What `of_the_island` leaves out is in each life's history, except what is no news to anybody.
 pub fn records(
     campaign: &Campaign,
     personal: Option<usize>,

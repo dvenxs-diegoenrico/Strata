@@ -297,6 +297,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        remembrance: true,
         posts: true,
         ties: true,
         land: true,

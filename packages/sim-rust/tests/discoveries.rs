@@ -45,6 +45,7 @@ const ON: CampaignOptions = CampaignOptions {
     necessity: false,
     drive: false,
     ties: false,
+    remembrance: false,
     ..CampaignOptions::ALL
 };
 
