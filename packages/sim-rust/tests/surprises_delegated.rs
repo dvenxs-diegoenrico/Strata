@@ -67,8 +67,7 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let options = CampaignOptions {
         promotions: true,
-        psyche: false,
-        // With credit, drive, goods, ties, the inner life or remembrance no rising comes to these lives.
+        // With credit, drive, goods, ties or remembrance no rising comes to these lives.
         credit: false,
         temper: false,
         provision: false,

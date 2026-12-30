@@ -111,10 +111,7 @@ fn the_summary_counts_every_crisis_and_shows_five_people() {
 
 #[test]
 fn without_the_layer_there_is_nothing_to_show() {
-    let world = new_game(CampaignOptions {
-        psyche: false,
-        ..ON
-    });
+    let world = new_game(CampaignOptions::GAME);
     assert_eq!(world.campaign().unwrap().mind_view(&world, 0), None);
     assert!(minds::summary(&world).is_none() && minds::told(&world).is_none());
 }

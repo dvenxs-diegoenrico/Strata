@@ -17,8 +17,6 @@ const CHOICES: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
-    // Nor is the inner life, whose level is one more word of a save (`tests/decisions.rs` has both).
-    psyche: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

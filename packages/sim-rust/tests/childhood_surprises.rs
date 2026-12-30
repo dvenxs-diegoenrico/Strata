@@ -78,17 +78,6 @@ fn a_game_without_the_layer_refuses_its_kinds() {
     }
 }
 
-/// The youngest from five on: some days nobody on the island is exactly five.
-fn next_child(world: &World) -> usize {
-    let lives = (0..world.town_count()).flat_map(|town| world.residents(town));
-    let ages = lives.map(|id| (world.person(id).age(world.month()), id));
-    let (_, id) = ages
-        .filter(|(age, _)| (5..15).contains(age))
-        .min_by_key(|(age, _)| *age)
-        .unwrap();
-    id
-}
-
 /// Follows a child of five after another for `years`, answering in turn; counts the questions.
 fn answer_everything(seed: u32, years: u32) -> [u32; MomentKind::YOUNG.len()] {
     let mut world = game(seed, ON);
@@ -98,7 +87,7 @@ fn answer_everything(seed: u32, years: u32) -> [u32; MomentKind::YOUNG.len()] {
     let (mut asked, mut answers) = ([0; MomentKind::YOUNG.len()], 0);
     for _ in 0..years * DAYS {
         if !world.alive(id) || world.person(id).age(world.month()) > 15 {
-            id = next_child(&world);
+            id = child(&world);
             world.follow(id).unwrap();
         }
         while let Some(card) = world.moment(id) {

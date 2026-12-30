@@ -54,7 +54,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   seen: the sky follows it at every speed, and at the living speed the calendar does too (one day lived at midnight; a waiting card is shown at 07:00).
   `people/living.rs` plans the towns near the eye once a day on their real distances (`Spots` is where each `routine::Place` stands and the
   `Ground`), picks who is shown so both ends of an errand are on screen (`cast`) and draws each where their day has them at that minute (`seen`);
-  `Folk.lived` holds those plans for whoever draws places or answers a click. Towns seen from afar keep one errand each (`plans`). Nobody is drawn
+  `Folk.lived` holds those plans for whoever draws places or answers a click. People walk at twice the pace of the loops there (`STRIDE`) and
+  whoever is late runs (`RUSH`, the planner's `hurry`). Towns seen from afar keep one errand each (`plans`). Nobody is drawn
   asleep indoors or out at sea. `STRATA_DIA=1` prints a town's day when it is planned; `--captura f.png --vivir si --hora 14.5` shows an hour of it.
   Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
   settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.
@@ -390,8 +391,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
-  what a row means in a life, never one seed. **On in the game and in `all`** since 2026-12-29, by the user's decision: a change to its rules or to
-  `psyche.json` needs a new level (`PSYCHE_LEVEL`). `strata-report --psyche` prints it. `--mente` is accepted and does nothing: the life panel always has the tab «Mente» (`panels/src/mind.rs`), whose words all come from
+  what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
+  `--mente` starts the game with it: the life panel gains the tab «Mente» (`panels/src/mind.rs`), whose words all come from
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
   Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
@@ -406,8 +407,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   protests; what feelings make people do with their week accounts for all of it in protests and about 60 % in riots (saving and helping are the largest known part; how
   they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +60 % of a century's time (+56 to
   +64 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28 and 2026-12-29, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
-  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2, the first in new games: from then on a
-  change of behaviour needs a new level, with the rules of the old one kept.
+  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2: one is frozen with the first level switched on in new games, and from then on a
+  change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
   word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
   the visitor until that is `enough`, then to the next; warmth fades half as fast as a grudge; nobody visits a rival. A week with someone is
@@ -416,7 +417,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`; the two visits on the stage, `--panel consuelo|rival`):
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
-  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`: a game saved without it gives none.
+  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`, which stays off: without `--mente` the page gives none.
 - Fending for oneself (`campaign/survival.rs` + `survival/{seek,orders,tell}.rs`, `data/people/survival.json`, option `survival`, second flag word,
   bit 18, command tag 232, event `Survival`, stream `campaign.survival`): everyone, whoever they are, knows something of four ways to find food
   (gather, trap, errands, ask), with a ceiling from their genes, a gift some are born with and children inherit, and what they learn by living, by

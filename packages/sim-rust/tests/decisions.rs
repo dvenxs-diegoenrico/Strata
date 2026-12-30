@@ -20,7 +20,7 @@ fn all_six_are_in_the_game_and_in_all() {
     for options in [CampaignOptions::GAME, CampaignOptions::ALL] {
         assert!(options.choices && options.surprises && options.promotions);
         assert!(options.childhood && options.childhood_surprises && options.deals);
-        assert!(options.psyche);
+        assert!(!options.psyche);
     }
 }
 
@@ -78,50 +78,6 @@ fn a_question_nobody_looks_at_is_answered_by_character() {
         assert_eq!(now, day + 1);
     }
     assert!(!world.alive(id) || world.year_due(id));
-}
-
-/// The day is judged after the answer, so a save can fall in between: it comes back to the same
-/// question with nothing felt yet, and both go on alike whether it is answered or not.
-#[test]
-fn a_save_made_while_a_question_waits_goes_on_the_same() {
-    let mut world = new_game(3);
-    let id = adult(&world);
-    world.follow(id).unwrap();
-    for _ in 0..10 * DAYS {
-        if world.moment(id).is_some() {
-            break;
-        }
-        if world.year_due(id) {
-            world.begin_year(id).unwrap();
-        }
-        world.advance_day();
-    }
-    let minds = |world: &World| {
-        let campaign = world.campaign().unwrap();
-        let ids = (0..).map_while(|id| campaign.mind(id).map(|mind| format!("{mind:?}")));
-        ids.collect::<Vec<_>>()
-    };
-    assert!(world.moment(id).is_some());
-    let saved = replay::encode(&world);
-    for answers in [true, false] {
-        let mut played = replay::restore(&saved).unwrap();
-        let mut back = replay::restore(&replay::encode(&played)).unwrap();
-        assert_eq!(minds(&back), minds(&world));
-        let asked = minds(&played);
-        for one in [&mut played, &mut back] {
-            if answers {
-                one.answer(id, None).unwrap();
-            }
-        }
-        // What has happened today is felt once there is nothing more to answer.
-        assert_eq!(minds(&played) != asked, answers);
-        for _ in 0..28 {
-            assert_eq!(minds(&back), minds(&played));
-            assert_eq!(replay::state_digest(&back), replay::state_digest(&played));
-            back.advance_day();
-            played.advance_day();
-        }
-    }
 }
 
 /// Following someone and leaving everything to their character changes nothing on the island: the

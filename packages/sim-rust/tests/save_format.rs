@@ -142,14 +142,12 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             survival: false,
             refuge: false,
             remembrance: false,
-            psyche: false,
             lore: false,
             ..CampaignOptions::GAME
         },
     ));
     assert_eq!(word(&before, EXTRA) >> 31, 0);
-    // The word itself, and the level of the inner life after it.
-    assert_eq!(before.len() + 8, bytes.len());
+    assert_eq!(before.len() + 4, bytes.len());
     let forged = with_word(&before, EXTRA, word(&before, EXTRA) | 1 << 31);
     assert_eq!(
         replay::restore(&forged).err(),
@@ -206,7 +204,6 @@ fn older_saves_still_load_but_cannot_be_checked() {
         survival: false,
         refuge: false,
         remembrance: false,
-        psyche: false,
         // Nor the land and office careers, which people take up from the first day.
         land: false,
         offices: false,

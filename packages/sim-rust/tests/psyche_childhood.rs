@@ -32,16 +32,13 @@ fn a_life_followed_from_birth_grows_a_mind_and_breaks_only_when_older() {
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
-    // A mother can die before the birth, and the seat is empty again: then another home is waited for.
-    while world.campaign().unwrap().followed().is_none() {
-        while world.cradles(0).is_empty() {
-            live(&mut world, 28);
-        }
-        let mother = world.cradles(0)[0].mother;
-        world.expect(mother).unwrap();
-        while world.expecting().is_some() {
-            live(&mut world, 1);
-        }
+    while world.cradles(0).is_empty() {
+        live(&mut world, 28);
+    }
+    let mother = world.cradles(0)[0].mother;
+    world.expect(mother).unwrap();
+    while world.expecting().is_some() {
+        live(&mut world, 1);
     }
     let child = world.campaign().unwrap().followed().unwrap();
     // Too young to have a character to tell: the page says so instead of naming any side of it.

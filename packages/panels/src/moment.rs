@@ -73,7 +73,7 @@ pub fn taken_back(world: &World, person: usize) -> Vec<(String, Action)> {
 mod tests {
     use super::*;
     use crate::{Item, Kind, View};
-    use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
+    use strata_sim::campaign::{CampaignOptions, Difficulty};
 
     /// A followed young adult with a match waiting.
     fn asked() -> (World, usize) {
@@ -245,10 +245,7 @@ mod tests {
         ] {
             let (mut world, id) = asked();
             let told = Command::Answer(id, Some(option)).run(&mut world).unwrap();
-            // What anybody feels about it is told after it.
-            let mut events = world.campaign().unwrap().events();
-            let last = events.rfind(|event| event.kind != EventKind::Feeling);
-            let last = last.unwrap();
+            let last = world.campaign().unwrap().events().next_back().unwrap();
             assert_eq!(told, last.text);
             assert!(told.contains(word) || option == 0, "{told}");
         }

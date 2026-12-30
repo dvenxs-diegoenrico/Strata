@@ -309,7 +309,6 @@ impl CampaignOptions {
         remembrance: true,
         bosses: true,
         posts: true,
-        psyche: true,
         ties: true,
         survival: true,
         refuge: true,

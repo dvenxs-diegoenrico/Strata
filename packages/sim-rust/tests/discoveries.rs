@@ -48,7 +48,6 @@ const ON: CampaignOptions = CampaignOptions {
     survival: false,
     refuge: false,
     remembrance: false,
-    psyche: false,
     ..CampaignOptions::ALL
 };
 

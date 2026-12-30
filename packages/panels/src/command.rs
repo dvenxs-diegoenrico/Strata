@@ -1,7 +1,7 @@
 //! The player's orders: a town's works and decrees, and the choices of the followed life. Each one
 //! goes through the simulation's own checks and answers with the line the player reads.
 use strata_sim::campaign::{
-    contracted, Act, Activity, EventKind, Fend, Mercy, MomentKind, Post, WorkKind, WorkshopKind,
+    contracted, Act, Activity, Fend, Mercy, MomentKind, Post, WorkKind, WorkshopKind,
 };
 use strata_sim::demo_world::{Decree, World, TOWN_NAMES};
 
@@ -227,10 +227,7 @@ impl Command {
                 let kind = world.moment_kind(person);
                 world.answer(person, option).map(|()| {
                     let campaigns = world.campaign().into_iter();
-                    // With the answer the day is over and everyone feels it: that is not its end.
-                    let mut told = campaigns
-                        .flat_map(|c| c.events().skip(before))
-                        .filter(|event| event.kind != EventKind::Feeling);
+                    let mut told = campaigns.flat_map(|c| c.events().skip(before));
                     let ended = match kind {
                         // They moved; a post left behind is told after it.
                         Some(MomentKind::Leaving) => told.next(),

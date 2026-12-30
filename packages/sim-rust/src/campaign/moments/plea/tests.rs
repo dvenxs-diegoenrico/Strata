@@ -70,9 +70,6 @@ fn case() -> Case {
     let mut case = eve();
     case.world.advance_day();
     assert_eq!(case.world.moment_kind(case.asked), Some(MomentKind::Plea));
-    // What the answer does by itself, without what everyone feels once the day is judged: a life
-    // with feelings is compared with a resident's in `alike.rs`.
-    case.edit().psyche = Default::default();
     case
 }
 

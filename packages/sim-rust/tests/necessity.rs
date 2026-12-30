@@ -32,7 +32,6 @@ const ALONE: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
-    psyche: false,
     lore: false,
     remembrance: false,
     ..ON

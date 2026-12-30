@@ -8,9 +8,6 @@ const FAMILY: usize = 2;
 const LOYALTY: usize = 7;
 /// How many others somebody thinks something of; `people.rs` lets one go to make room for another.
 const KNOWN: usize = 8;
-/// What the day is to those who come (`Campaign::psyche_tone`): it hurts, or it is a feast.
-const MOURNED: i8 = 1;
-const FEAST: i8 = 2;
 
 /// How a town keeps one of its days on one date.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -183,7 +180,6 @@ impl Campaign {
             let mourners = mourners.filter(|(_, part)| *part == DayPart::Mourns);
             let mourners: Vec<usize> = mourners.map(|&(id, _)| id).collect();
             self.mourn_together(&mourners);
-            self.feel_the_day(told, &kept, mourners);
             let totals = &mut self.remembrance.totals;
             totals.told += kept.told.len() as u32;
             totals.kept += 1;
@@ -191,23 +187,6 @@ impl Campaign {
             self.remembrance.days[place] = kept.day.clone();
         }
         self.remembrance.today.push(kept);
-    }
-
-    /// Whom the day moves, and how (`data/people/psyche.json`): at a feast everybody who comes; before
-    /// that, those who lost somebody and, more faintly, the others who lived it.
-    fn feel_the_day(&mut self, told: usize, kept: &Keeping, mourners: Vec<usize>) {
-        let come = kept.parts.iter().map(|&(id, _)| id);
-        if kept.day.feast {
-            self.psyche_tone(told, FEAST);
-            self.psyche_befell(told, come.collect());
-            return;
-        }
-        let event = kept.day.event;
-        let others = come.filter(|id| mourners.binary_search(id).is_err());
-        let others = others.filter(|&id| self.held_of(id, event).is_some_and(|held| held.lived));
-        let others = others.collect();
-        self.psyche_tone(told, MOURNED);
-        self.psyche_between(told, mourners, others);
     }
 
     /// What somebody holds, if they have not let it go.
