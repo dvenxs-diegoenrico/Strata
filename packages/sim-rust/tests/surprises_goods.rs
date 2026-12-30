@@ -1,6 +1,6 @@
 //! Surprises beside the first products (options `surprises` and `goods`): homes that leave, marry or
 //! owe a levy are also homes with ovens, orders and people in the workshops.
-use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
 
@@ -83,7 +83,7 @@ fn with_everything_left_to_character_products_do_not_tell_who_is_followed() {
         if !seat.alive(id) {
             id = follow_young(&mut seat);
         }
-        for kind in MomentKind::ALL {
+        for kind in seat.campaign().unwrap().moment_kinds() {
             if !seat.campaign().unwrap().delegated(kind) {
                 seat.delegate(id, kind, true).unwrap();
             }

@@ -29,6 +29,7 @@ const KIND_NAMES: [&str; KINDS] = [
     "trato",
     "alquiler",
     "taller",
+    "costumbre",
 ];
 
 /// What a program picks at every birthday, in order, while the days last.

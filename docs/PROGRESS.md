@@ -1,5 +1,39 @@
 # STRATA — progress log
 
+## Los pueblos recuerdan: costumbres (2026-12-30, memoria de los pueblos, paso 2 de 5)
+
+**Encendido en el juego y en «all»** (opción `customs`, segunda palabra de banderas, bit 21), como aprobó Diego para cada paso del diseño. Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/customs/`, `data/world/customs.json`, `data/people/tables.json`)
+- Alguien que vio pasar hambre a los suyos, o a quien aprecia, y tiene pan de sobra, empieza **una mesa que se pone cada año** para quien no tenga: la de la primera pesca, la de los últimos panes o la del recuerdo, el día que el pueblo guarda.
+- El pan se compra de verdad en el granero, con las monedas de la casa de quien la pone y de las que lo aprecian. Ninguna da de lo que necesita: solo lo que le sobra de un mes de pan, y seis días como mucho.
+- Quien come piensa mejor de quien la pone. Al faltar esa persona, la toma la casa que más años ha pagado; sin nadie, o tras tres años sin poder ponerla, se acaba.
+- **A la vida seguida se le pregunta** (`MomentKind::Custom`): si empieza una, si su casa ayuda a pagar la de otro (una vez por cada persona que la ponga) y si sigue con una que se ha quedado sin dueño. El coste va en días de pan y en monedas.
+- «Memoria», en la página del pueblo, cuenta cada costumbre. `strata-report --customs`. Capturas `--panel mesa|mesa-ajena|mesa-heredada`. Partida congelada nueva: `game_customs.save`. Sin dados.
+
+**Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %; antes de unir los talleres de las familias)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 879 | 2 907 | +28 ± 62 |
+| Muertes por hambre | 48 | 44 | −4 ± 15 |
+| Motines | 3,5 | 3,7 | +0,2 ± 1,4 |
+| Protestas | 18,1 | 21,2 | +3,1 ± 8,1 |
+| Guerras | 0,2 | 0,3 | 0,0 ± 0,2 |
+
+Nada de eso cambia con claridad: es una regla para que los pueblos sean distintos, no para acabar con el hambre. Por isla y siglo empiezan 12 (8 del recuerdo, 3 de la pesca, 0,5 de los panes), se ponen 460 mesas, cambian de mano 24 veces y se
+acaban 7. Al cabo del siglo 33 de los 120 pueblos no tienen ninguna y los demás se reparten seis combinaciones. Paga quien puede: la quinta parte más rica pone el 44 % de las monedas y la más pobre el 0,1 %. En casa de
+quien la pone se pasa hambre un mes después menos que en el pueblo (1,4 % frente a 8,8 %). No tarda más.
+
+**Medido otra vez con los talleres de las familias** (24 islas de un siglo, `strata-audit --rules game` y `game,-customs`): gente 2 818 → 2 906 (+88 ± 97), nacimientos +187 ± 164, bodas +69 ± 58, gente que se marcha 170 → 130 (−40 ± 36),
+muertes por no poder pagar el pan 64 → 48 (−16 ± 21), motines 3,4 → 5,0 (+1,6 ± 2,7), protestas 25,6 → 32,5 (+7 ± 15), guerras 1,8 → 2,5 (+0,7 ± 1,3), tesoros 14 391 → 12 074 (−2 317 ± 2 101). Lo malo cabe en la suerte. Son muchas
+medidas a la vez: alguna de las que pasan el margen lo hará por azar.
+
+**Corregido antes de encenderlo:** a la vida seguida no se le preguntaba nunca (0 de 22 vidas seguidas desde que nacen hasta los 40), porque los pueblos llenan pronto su sitio para costumbres. Ahora se le pregunta antes
+que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta entonces pagaba sin preguntar: les llega a 14 de 20 vidas, de una a cinco veces. Una revisión encontró además que el fin de una costumbre tras un año sin pan se contaba como si la pusiera un muerto, que una vida seguida ya muerta frenaba las de su pueblo, y que un «sí» podía acabar en otra persona de un día para otro. Todo tiene su prueba.
+
+**Por decidir:** nada. El siguiente paso es la fama de la gente del pueblo, contada a los niños.
+
 ## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
 
 La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte (visto antes de la ronda 1 de revisión y de unir las dos versiones; lo añadido después solo toca la capa, que apagada no hace nada).

@@ -34,6 +34,7 @@ const ALONE: CampaignOptions = CampaignOptions {
     childhood_surprises: false,
     lore: false,
     remembrance: false,
+    customs: false,
     ..ON
 };
 const NEITHER: CampaignOptions = CampaignOptions {

@@ -1,0 +1,27 @@
+{
+  "note": "Cards about customs (campaign/moments/custom.rs, option customs): what the followed life is asked about the tables of its town. begin comes when it could begin one, with what is told about who went hungry (own when it was themselves or their home went through it, died when it killed them); a resident begins one only if kind enough, the player whatever their character. join comes the evening before a table to whoever has bread to give, once for each keeper: a resident's home helps who it thinks well of. take comes the evening before a table whose keeper is gone, to whoever is next. After a no to the first, the same person is not asked again for askedDays (data/world/customs.json). {days} are the most days of bread a home gives in a year and {cost} what they cost today.",
+  "begin": {
+    "situation": "{saw} {name} podría empezar en {town} una costumbre: {table}. Cada año su casa pondría pan para quien no tenga, y otras podrían sumarse si le aprecian.",
+    "own": "{name} pasó hambre y no lo olvida.",
+    "hungry": "{other} ha pasado hambre.",
+    "died": "{other} murió de hambre.",
+    "options": [
+      { "label": "Empezar la costumbre", "value": "fairness", "cost": "Hasta {days} días de pan de casa cada año, hoy {cost}", "gut": { "trait": 3, "text": "Que no le pase a nadie más." } },
+      { "label": "No empezarla", "value": "order", "cost": "Nada", "gut": { "trait": 4, "text": "Bastante hay con que no falte en casa." } }
+    ]
+  },
+  "join": {
+    "situation": "Mañana {other} pone en {town} {table}, para quien pasa hambre. La casa de {name} podría ayudar a pagarla, mañana y cada año mientras la ponga {other}, con lo que le sobre de un mes de pan.",
+    "options": [
+      { "label": "Ayudar a pagarla", "value": "fairness", "cost": "Hasta {days} días de pan de casa cada año, hoy {cost}", "gut": { "trait": 3, "text": "Entre muchos cuesta poco." } },
+      { "label": "No poner nada", "value": "order", "cost": "Nada", "gut": { "trait": 4, "text": "Lo de casa, en casa." } }
+    ]
+  },
+  "take": {
+    "situation": "Mañana toca en {town} {table}, y {other}, que la ponía, ya no está. La casa de {name} ha ayudado a pagarla {years}, y le toca seguir con ella. Si no la toma, puede tomarla otra casa o acabarse.",
+    "options": [
+      { "label": "Seguir con ella", "value": "loyalty", "cost": "Hasta {days} días de pan de casa cada año, hoy {cost}", "gut": { "trait": 1, "text": "Alguien tiene que seguir poniéndola." } },
+      { "label": "Dejarla a otros", "value": "order", "cost": "Nada", "gut": { "trait": 4, "text": "No todo lo de otros hay que cargarlo." } }
+    ]
+  }
+}

@@ -888,6 +888,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.remembrance_enabled() {
             print_days_kept(&world, campaign);
         }
+        if campaign.customs_enabled() {
+            print_customs(&world, campaign);
+        }
         if campaign.goods_enabled() {
             println!("Del campo a la mesa:");
             for line in goods.lines(&world) {
@@ -1184,6 +1187,37 @@ fn print_days_kept(world: &World, campaign: &strata_sim::campaign::Campaign) {
                 count.hold,
                 count.of,
                 count.lived
+            );
+        }
+    }
+}
+
+/// The customs of each town, who keeps them and what they have come to.
+fn print_customs(world: &World, campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.custom_totals();
+    println!(
+        "Costumbres: {} empezadas {:?} · {} mesas, {} sin pan · {} cambios de mano · {} acabadas · {} comidas por {} monedas",
+        totals.begun.iter().sum::<u32>(),
+        totals.begun,
+        totals.laid,
+        totals.missed,
+        totals.handed_on,
+        totals.ended,
+        totals.fed,
+        totals.coins
+    );
+    let person = |id: usize| world.person(id).name(id);
+    for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
+        for custom in campaign.customs(town) {
+            println!(
+                "  {name} · {} · desde el año {} · la empezó {}, la pone {} · veces {} · casas {} · comieron {}",
+                custom.kind.name(),
+                custom.since / 336 + 1,
+                person(custom.founder),
+                person(custom.keeper),
+                custom.times,
+                custom.homes.iter().filter(|(_, years)| *years > 0).count(),
+                custom.fed
             );
         }
     }
