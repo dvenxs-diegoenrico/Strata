@@ -31,7 +31,7 @@
 | Finales de hambruna | 4 % | 2 % | 6 % | 0 % |
 | Finales de guerra civil | 0 % | 0 % | 0 % | 4 % |
 
-**Lo que empeora, dicho claro:** la isla típica es más tranquila (mediana de protestas de 13 a 6 en cien años y de 32 a 18 en doscientos); la media casi no cambia porque las islas agitadas lo siguen siendo. La
+**Lo que empeora, dicho claro:** la isla típica es más tranquila (mediana de protestas de 13 a 6 en cien años y de 32 a 18 en doscientos); las islas sin ninguna protesta en un siglo pasan de 6 a 13 de 50 (la 42 es una de ellas); la media casi no cambia porque las islas agitadas lo siguen siendo. La
 casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta islas acaban en guerra civil a los doscientos años, y antes ninguna: con tan pocas no se sabe si es azar.
 
 **Probado y quitado:** que el pueblo se quedara la mitad de la renta que sale (no salvó a nadie); hacer trabajar ya con 35 de hambre (casi no quedaban protestas); los sueldos solos (más muertes sin grano).
