@@ -12,7 +12,7 @@
 //!
 //! What the wild gives is food that never was in the granary; errands are paid by the town's
 //! business and alms by a neighbour, so no coin is made. Dice: `campaign.survival`, one stream for
-//! gifts and days. Switched on per game (`CampaignOptions::survival`, bit 16 of the save's second
+//! gifts and days. Switched on per game (`CampaignOptions::survival`, bit 18 of the save's second
 //! flag word), so earlier saves replay as they did.
 use super::*;
 use crate::rng::Rng;

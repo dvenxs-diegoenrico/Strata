@@ -14,7 +14,7 @@ use crate::sim::Sim;
 use crate::SEED;
 
 /// How a capture asks for each matter.
-const KEYS: [&str; 20] = [
+const KEYS: [&str; 24] = [
     "hambre",
     "dolencia",
     "puesto-perdido",
@@ -35,6 +35,10 @@ const KEYS: [&str; 20] = [
     "despedida",
     "consuelo",
     "rival",
+    "inquilinos",
+    "alquiler",
+    "comprador",
+    "en-venta",
 ];
 
 /// An island whose followed life has this to decide.

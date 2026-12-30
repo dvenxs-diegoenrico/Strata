@@ -229,6 +229,12 @@ impl Orders {
                 let kind = crate::campaign::MomentKind::Visit;
                 world.delegate(target >> 1, kind, target & 1 == 1)?;
             }
+            DELEGATE_DEAL_TAG => {
+                // One way to write each order: three bits of place, two of them in use.
+                let kind = DEAL_KINDS.get(target >> 1 & 7);
+                let kind = *kind.ok_or("Orden desconocida.")?;
+                world.delegate(target >> 4, kind, target & 1 == 1)?;
+            }
             DELEGATE_WIDE_TAG => {
                 let kind = target >> 1 & 7;
                 // The first two kinds have the tag above, so each order is written one way only.

@@ -65,12 +65,25 @@ pub fn spawn_status(mut commands: Commands, mut fonts: ResMut<Assets<Font>>) {
                 position_type: PositionType::Absolute,
                 top: px(top),
                 left: px(16),
+                padding: UiRect::axes(px(8), px(3)),
                 ..default()
             },
+            // Over snow or a pale sky bare words cannot be read. Nothing to say, no strip.
+            BackgroundColor(crate::theme::VEIL),
+            TextColor(crate::theme::TEXT),
+            Visibility::Hidden,
         )
     };
-    commands.spawn((StatusLine, line(14)));
+    commands.spawn((StatusLine, line(9)));
     commands.spawn((Legend, line(104)));
+}
+
+fn shown_if(any: bool) -> Visibility {
+    if any {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    }
 }
 
 /// The legend shows where the time button does: with the island in sight.
@@ -80,13 +93,14 @@ pub fn update_legend(
     clock: Res<SimClock>,
     map: Res<crate::deeds::MapBy>,
     sim: Res<Sim>,
-    mut lines: Query<&mut Text, With<Legend>>,
+    mut lines: Query<(&mut Text, &mut Visibility), With<Legend>>,
 ) {
     let owned = sim.world().campaign().is_some_and(|c| c.holdings_enabled());
     let seen = owned && time_label(&game, &panels, &clock).is_some();
     let text = if seen { map.legend() } else { "" };
-    for mut line in &mut lines {
+    for (mut line, mut sight) in &mut lines {
         if line.0 != text {
+            *sight = shown_if(!text.is_empty());
             line.0 = text.to_string();
         }
     }
@@ -97,7 +111,7 @@ pub fn update_status(
     clock: Res<SimClock>,
     game: Res<crate::game::Game>,
     cameras: Query<&Orbit>,
-    mut lines: Query<&mut Text, With<StatusLine>>,
+    mut lines: Query<(&mut Text, &mut Visibility), With<StatusLine>>,
 ) {
     let scale = cameras
         .iter()
@@ -109,8 +123,9 @@ pub fn update_status(
     } else {
         status(&sim, &clock, scale)
     };
-    for mut line in &mut lines {
+    for (mut line, mut sight) in &mut lines {
         if line.0 != text {
+            *sight = shown_if(!text.is_empty());
             line.0.clone_from(&text);
         }
     }

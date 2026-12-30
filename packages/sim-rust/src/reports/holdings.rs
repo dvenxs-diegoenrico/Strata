@@ -129,6 +129,12 @@ impl HoldingsWatch {
             campaign.holding_sales(),
             campaign.put_out_total()
         ));
+        if campaign.landlords_enabled() {
+            let [off, settled, out_of_doors] = campaign.old_debts_ended();
+            out.push(format!(
+                "Deudas viejas de alquiler · perdonadas {off} · con arreglo {settled} · acabadas en la calle {out_of_doors}"
+            ));
+        }
         out.extend(greatest(world, campaign));
         for told in &self.generations {
             out.push(format!(

@@ -25,6 +25,11 @@ pub fn against() -> f32 {
     yaw() + PI
 }
 
+/// The turn that sets a model's front (+z) against it: the blades of a turbine.
+pub fn facing() -> f32 {
+    TO[0].atan2(-TO[1])
+}
+
 /// The turn that sends a plume of smoke with the wind. The kit's smoke leans off +x to the side
 /// (`disasters::plume`); each chimney's a little to its own side, or a town's would be a comb.
 pub fn plume(n: usize) -> f32 {
@@ -67,6 +72,11 @@ mod tests {
         }
         assert!((TO[0].hypot(TO[1]) - 1.0).abs() < 1e-3);
         assert!(along([1.0, 0.0, 0.0]) > 0.0);
+        // As `kit::place` turns a model: +x goes with the wind, +z of a turbine into it.
+        let (s, c) = yaw().sin_cos();
+        assert!((c - TO[0]).abs() + (s - TO[1]).abs() < 2e-3);
+        let (s, c) = facing().sin_cos();
+        assert!((-s + TO[0]).abs() + (c + TO[1]).abs() < 2e-3);
     }
 
     /// The shaders cannot read this file: they say the same numbers.
@@ -79,6 +89,11 @@ mod tests {
         assert!(toon.contains(to));
         assert!(toon.contains(&format!("const WIND_SPEED: f32 = {SPEED};")));
         assert!(toon.contains(&format!("const WIND_SWELL: f32 = {SWELL};")));
+        // They move in held drawings, as many a second as every model.
+        let beats = crate::kit::motion::PER_SECOND as u32;
+        assert!(toon.contains(&format!("const PER_SECOND: f32 = {beats}.0;")));
+        let clocks = toon.matches("globals.time").count();
+        assert_eq!(clocks, 1, "one clock for all that moves in the shader");
         // Nothing drifts by the clock alone, only down the wind.
         for line in toon.lines().chain(sky.lines()) {
             let drifts = line.contains("vec2(t *") || line.contains("+ globals.time");

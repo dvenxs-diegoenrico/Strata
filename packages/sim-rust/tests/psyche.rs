@@ -50,13 +50,17 @@ const GAME: u32 = NECESSITY
     | CHILDHOOD_SURPRISES
     | TIES
     | LORE
-    | REFUGE
-    | SURVIVAL;
+    | DEALS
+    | LANDLORDS
+    | SURVIVAL
+    | REFUGE;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const LORE: u32 = 1 << 15;
-const SURVIVAL: u32 = 1 << 16;
-const REFUGE: u32 = 1 << 17;
+const DEALS: u32 = 1 << 16;
+const LANDLORDS: u32 = 1 << 17;
+const SURVIVAL: u32 = 1 << 18;
+const REFUGE: u32 = 1 << 19;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -189,7 +193,7 @@ fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
     // From 18 on nobody has asked for a bit.
-    for bit in 18..32 {
+    for bit in 20..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }
@@ -336,7 +340,10 @@ fn a_game_with_the_layer_repeats_itself() {
             }
             let id = world.campaign().unwrap().followed().unwrap();
             while world.moment(id).is_some() {
-                world.answer(id, Some(0)).unwrap();
+                // Whoever cannot pay does what character says.
+                if world.answer(id, Some(0)).is_err() {
+                    world.answer(id, None).unwrap();
+                }
                 answered += 1;
             }
             world.advance_day();

@@ -59,4 +59,6 @@ game_posts.save 35 37d97ce227a49d22
 game_decisions.save 35 5e9f2dd6a087466e
 game_decisions_1.save 35 689901202a1802dd
 game_lore.save 35 4d8c934e812eca64
-game_refuge.save 35 a4c4b4083c438207
+game_deals.save 35 19c41a767c7eb283
+game_landlords.save 35 3a48dc7ef8997ece
+game_refuge.save 35 a707324e4d8e339d

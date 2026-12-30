@@ -392,9 +392,12 @@ fn blooms(id: &str) -> bool {
 /// Whether a prop looks different from one season to another: leaves and the ground.
 pub fn turns(what: &What) -> bool {
     match what {
-        // Pines are green all year, here as on the island.
+        // Pines, palms and the jungle are green all year, here as on the island.
         What::Kit(id) => {
-            (scenery::is_tree(id) && !id.contains("pine")) || id.contains("bush") || blooms(id)
+            let ever = ["pine", "jungle", "palm"]
+                .iter()
+                .any(|kind| id.contains(kind));
+            (scenery::is_tree(id) && !ever) || id.contains("bush") || blooms(id)
         }
         What::Ground(_) | What::Terrace => true,
         _ => false,
@@ -453,6 +456,7 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
     b.step = step;
     match *what {
         What::Kit(id) => {
+            let id = scenery::drawn_from(id, turns(what), season);
             let Some(model) = kit::find(id) else {
                 return ReliefMesh::default();
             };
@@ -500,7 +504,11 @@ pub fn shape(what: &What, season: Season, step: Option<u32>, palette: &Palette) 
             }
             // The shader takes it for ground: no light round its edges, and snow lies on it.
             b.mesh.uvs = vec![[0.0; 2]; b.mesh.positions.len()];
-            b.mesh.ground = vec![[1.0, crate::relief::OPEN]; b.mesh.positions.len()];
+            let kind = match *what {
+                What::Ground(Ground::Plaza) => crate::relief::TRODDEN,
+                _ => crate::relief::OPEN,
+            };
+            b.mesh.ground = vec![[1.0, kind]; b.mesh.positions.len()];
         }
     }
     b.mesh

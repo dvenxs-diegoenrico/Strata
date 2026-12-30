@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use strata_sim::campaign::Difficulty;
-use strata_sim::lab::trial::{rules_from_words, Measure, Trial};
+use strata_sim::lab::trial::{rules_from_bits, Measure, Trial};
 
 const MEASURES: usize = Measure::ALL.len();
 static READING: [AtomicU64; MEASURES] = [const { AtomicU64::new(0) }; MEASURES];
@@ -16,17 +16,17 @@ pub extern "C" fn medidas() -> usize {
 }
 
 /// Lives an island to the end of its years and says where its reading is: `medidas()` numbers of
-/// 64 bits. The rules come as the four numbers of `rule_words`.
+/// 64 bits. The rules come as the four words of `rule_bits`, the lowest first.
 #[no_mangle]
 pub extern "C" fn vivir(
     seed: u32,
     dice: u32,
     years: u32,
     historical: u32,
-    rules_a: u32,
-    rules_b: u32,
-    rules_c: u32,
-    rules_d: u32,
+    a: u32,
+    b: u32,
+    c: u32,
+    d: u32,
 ) -> *const AtomicU64 {
     let trial = Trial {
         seed,
@@ -37,7 +37,11 @@ pub extern "C" fn vivir(
         } else {
             Difficulty::Gentle
         },
-        options: rules_from_words([rules_a, rules_b, rules_c, rules_d]),
+        options: rules_from_bits(
+            [d, c, b, a]
+                .into_iter()
+                .fold(0, |bits, word| bits << 32 | u128::from(word)),
+        ),
     };
     for (slot, value) in READING.iter().zip(trial.run().0) {
         slot.store(value, Ordering::Relaxed);
@@ -49,12 +53,13 @@ pub extern "C" fn vivir(
 mod tests {
     use super::*;
     use strata_sim::campaign::CampaignOptions;
-    use strata_sim::lab::trial::rule_words;
+    use strata_sim::lab::trial::rule_bits;
 
     #[test]
     fn the_worker_lives_the_same_island_as_the_game() {
         let options = CampaignOptions::GAME.with("trade", false).unwrap();
-        let [a, b, c, d] = rule_words(&options);
+        let bits = rule_bits(&options);
+        let [a, b, c, d] = [0, 32, 64, 96].map(|at| (bits >> at) as u32);
         vivir(42, 2, 3, 1, a, b, c, d);
         let trial = Trial {
             seed: 42,

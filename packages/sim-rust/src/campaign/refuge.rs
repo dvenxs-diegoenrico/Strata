@@ -9,7 +9,7 @@
 //! is lost.
 //!
 //! No dice, and every coin changes hands. Switched on per game (`CampaignOptions::refuge`, needs
-//! `state` and `polity`; bit 17 of the save's second flag word), so earlier saves replay as they did.
+//! `state` and `polity`; bit 19 of the save's second flag word), so earlier saves replay as they did.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;

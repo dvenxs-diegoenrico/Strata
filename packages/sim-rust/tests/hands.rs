@@ -128,7 +128,7 @@ fn a_save_without_them_has_no_second_word() {
     assert_eq!(bytes.len(), HEADER + 4 + 8);
     assert_eq!(
         word(&bytes, HEADER),
-        1 << 17 | 1 << 16 | 1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
+        1 << 19 | 1 << 18 | 1 << 17 | 1 << 16 | 1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
         "hands, and the game's necessity, drive, era steps, temper, provision, ties, lore, fending and shelter"
     );
 }

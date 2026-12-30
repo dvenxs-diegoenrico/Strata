@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use strata_sim::campaign::Difficulty;
-use strata_sim::lab::trial::{rule_words, Reading};
+use strata_sim::lab::trial::{rule_bits, Reading};
 use web_sys::js_sys::{Array, Number};
 use web_sys::wasm_bindgen::closure::Closure;
 use web_sys::wasm_bindgen::{JsCast, JsValue};
@@ -83,16 +83,16 @@ fn helper(shared: &Arc<Shared>) -> Option<Helper> {
 fn send(shared: &Shared, worker: &Worker) -> Option<Job> {
     let job = shared.next()?;
     let trial = job.1;
-    let [a, b, c, d] = rule_words(&trial.options);
+    let bits = rule_bits(&trial.options);
     let message: Array = [
         trial.seed,
         trial.dice,
         trial.years,
         u32::from(trial.difficulty == Difficulty::Historical),
-        a,
-        b,
-        c,
-        d,
+        bits as u32,
+        (bits >> 32) as u32,
+        (bits >> 64) as u32,
+        (bits >> 96) as u32,
     ]
     .into_iter()
     .map(JsValue::from)

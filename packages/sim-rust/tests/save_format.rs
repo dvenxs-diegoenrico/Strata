@@ -155,8 +155,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 3
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
-    // 13 temper, 14 ties, 15 lore, 16 fending and 17 shelter are known.
-    for bit in 18..32 {
+    // 13 temper, 14 ties, 15 lore, 16 deals, 17 landlords, 18 fending and 19 shelter are known.
+    for bit in 20..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),

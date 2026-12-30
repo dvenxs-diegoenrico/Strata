@@ -69,7 +69,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `kit/scorched.rs` burns or ashes any house, `havoc.rs` shows flames, the volcano, levies and risings, `march.rs` finds their way.
   `--hasta incendio|volcan|guerra|alzamiento|mudanza` makes a capture wait until it really happens.
   `company.rs` does it for the followed life with one of its people (panel Gente, `--panel gente --escena trato:consolar`): one scene per deed of `ties`.
-  One wind (`wind.rs`): smoke, cloth, vanes, plants and what drifts take their way from it, never from their building's turn; the shaders repeat its numbers (tested).
+  One wind (`wind.rs`): smoke, cloth, vanes, plants and what drifts take their way from it, never from their building's turn; the shaders repeat its numbers (tested). A building carries hanging banners, never a flag of its own.
+  One clock: shaders move by `beat()`, twelve drawings a second like the models, never by `globals.time` (tested). What drops its leaves takes its bare form in winter
+  (`scenery::drawn_from`, `nature::wintered`) on map, stage and lab; what is alive (`troupe::alive`) holds no snow; trodden ground (`relief::TRODDEN`) keeps patches.
   One set of colors for words (`theme.rs`): no file that writes over the game makes up its own (tested). What turns with the season keeps its finish (`surface::leafy`).
   Between towns: `roads.rs` works out the roads (painted by `relief.rs`, a bridge at each crossing) and keeps plants off them; `journeys.rs`
   walks each household of a `Relocation` event along them. `scenery::grove` gathers the open land's wood into groves that `Climate::woods` thins.
@@ -364,14 +366,14 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
   friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`, which stays off: without `--mente` the page gives none.
 - Fending for oneself (`campaign/survival.rs` + `survival/{seek,orders,tell}.rs`, `data/people/survival.json`, option `survival`, second flag word,
-  bit 16, command tag 231, event `Survival`, stream `campaign.survival`): everyone, whoever they are, knows something of four ways to find food
+  bit 18, command tag 232, event `Survival`, stream `campaign.survival`): everyone, whoever they are, knows something of four ways to find food
   (gather, trap, errands, ask), with a ceiling from their genes, a gift some are born with and children inherit, and what they learn by living, by
   watching their home and by doing. In a home that cannot pay its bread and where somebody's hunger is `seekFrom`, each goes out: `Campaign::odds` is
   the chance **and** its reasons, which add up to it, so a page may show both. Woods, sea, errands and generous doors are scarce on purpose: with more of
   them protests vanish and population soars. Woods and sea give by each town's land and errands by its firm's coin: a share per head made all towns alike (`tests/divergence.rs`).
   Panel `packages/panels/src/fend.rs`, capture `--panel sustento`. New reasons go in `Reason::ALL`, never outside the sum. **On in the game and in `all`** with `refuge`
   since 2026-12-29 (PROGRESS): from then on a change to the rules or data of either needs its own flag or version.
-- Shelter (`campaign/refuge.rs` + `refuge/house.rs`, `data/world/refuge.json`, option `refuge`, second flag word, bit 17, event `Refuge`, needs state and polity): takes the
+- Shelter (`campaign/refuge.rs` + `refuge/house.rs`, `data/world/refuge.json`, option `refuge`, second flag word, bit 19, event `Refuge`, needs state and polity): takes the
   place of `guardians`. A home without anyone of 16 to 72 goes to a living parent, family, then a neighbour, if the head of that home is willing
   (closeness, opinion, `greed`) and can feed all; from 10 a child can live alone and from 12 may prefer it. A town with `letters.written_law` on an island
   with medicine 2 keeps a house whose bread is paid as its ruler's group sees fit. No dice. `World::fend` is the player's side of both.
@@ -387,11 +389,23 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   2026-12-29, by the user's decision with `posts` (PROGRESS: fewer protests, families last, some 90 more hunger deaths an island in a century): from then on
   a change to its rules or to `holdings.json` needs its own flag or version, or saved games replay differently. Laws, boats, wills and workshops as property are later parts of
   `docs/superpowers/specs/2026-12-27-property-design.md`.
+- Offers and rents (`campaign/holdings/asked.rs`, `campaign/moments/property.rs`, `data/people/deals.json`, option `deals`, second flag word, bit 16,
+  command tag 231, needs `holdings` and `choices`): the followed life is asked (`MomentKind::Deal`, `Rent`) when a tenant owes three months, when its own home
+  owes two, when somebody comes to buy and when something its home could pay for is on sale. Asks are put aside during the month and one is told in
+  `property_evening`. A deal comes at most once in two years a home; an answer about a tenant goes for all of them for a year; time given ends after
+  `timeDays`. Leaving rents to character does not hand over the sales. No dice, and with nobody followed a history is the same without it (tested). **On in
+  the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or to `deals.json` needs its own flag, level or version. Tests whose
+  game has no property use `Campaign::moment_kinds` for what can be left to character. Captures `--panel inquilinos|alquiler|comprador|en-venta`.
+- Old rent debts (`campaign/holdings/landlords.rs`, `data/world/landlords.json`, option `landlords`, second flag word, bit 17, needs `holdings`): an owner who
+  would go on waiting ends a very old debt their own way (`ending_by`): written off, settled for three rents, or the family put out. Severity is
+  `greed` (with what lending taught) plus what they have lived with rents (`lived_with_rents`) and what they think of the tenant; patience says how
+  many months they wait (`waits_for_rents`: 8, 12 or 24). The player's own tenants still wait for the player's answer. No dice, no coin moved. **On in the game and in `all`** since
+  2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `psyche` does not move it yet.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `survival` and 17 `refuge`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival` and 19 `refuge`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and

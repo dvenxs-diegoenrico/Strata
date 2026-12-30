@@ -269,9 +269,10 @@ pub fn land(terrain: &Terrain, palette: &Palette, climate: &Climate, frame: &Fra
             // Up close it is the tree of the game, in the leaves of its season.
             let key = if plant.turns { "season" } else { "" };
             let coat = scenery::coat(plant.turns, climate.season);
-            let shape = groves
-                .entry(plant.model)
-                .or_insert_with(|| coarse(stock.get(plant.model, key, coat), GRAIN));
+            let shape = groves.entry(plant.model).or_insert_with(|| {
+                let model = scenery::drawn_from(plant.model, plant.turns, climate.season);
+                coarse(stock.get(model, key, coat), GRAIN)
+            });
             let size = GROWN * plant.grown * scenery::growth((hash / 7) as usize);
             let at = point(index).to_array();
             kit::place_scaled(&mut out, shape, at, (hash % 60) as f32 * 0.105, size);

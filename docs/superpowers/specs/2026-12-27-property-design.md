@@ -167,7 +167,7 @@ Residents do all of it by the same rules, out of need, temperament and family, o
 ```
 
 - You click on a thing in the world and see whose it is. A map view colours the island by owner: yours, public, common, others.
-- With several holdings, a relative keeps the accounts and brings only what needs you: somebody cannot pay, an offer, a roof. One at a time in small things, by group in big ones.
+- With several holdings, a relative keeps the accounts and brings only what needs you: somebody cannot pay, an offer, a roof. One at a time in small things, by group in big ones. *(Built 2026-12-29, option `deals`: the cards of late rent and offers. The relative who keeps the accounts is not.)*
 - **In each mode:** Life, your first room, plot or practice. Govern, what is public and what you sell. Generations, what the family holds together. Watch,
   who owns the town, decade by decade. Lab, islands without private property, or without public, side by side.
 

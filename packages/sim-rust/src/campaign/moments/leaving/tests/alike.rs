@@ -33,7 +33,7 @@ fn ahead(eve: &Case, option: usize) -> Case {
 
 /// Leaves every kind of moment to character but this one.
 fn delegate(case: &mut Case, but: Option<MomentKind>) {
-    for kind in MomentKind::ALL {
+    for kind in case.campaign().moment_kinds() {
         if Some(kind) != but {
             case.world.delegate(case.head, kind, true).unwrap();
         }

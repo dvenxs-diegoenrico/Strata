@@ -134,7 +134,9 @@ pub use goods::{
 };
 pub use hamlets::{Hamlet, HamletTotals};
 pub use hands::{Area, HandOrders};
-pub use holdings::{rent_limits, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing};
+pub use holdings::{
+    rent_limits, Ending, Holding, HoldingKind, Mercy, Owing, Owner, Part, Roof, Standing,
+};
 pub use intervention::RATIONS_COST;
 pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
@@ -1472,6 +1474,7 @@ impl Campaign {
         self.watch_cradle(world);
         self.turn_year(world);
         self.daily_visits(world);
+        self.property_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

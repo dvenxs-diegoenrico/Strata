@@ -114,7 +114,7 @@ impl World {
     }
 }
 
-/// More rules than this would share a bit, and another process would live other rules.
+// More rules than bits would come out as others.
 const _: () = assert!(LAYERS.len() <= 128);
 
 /// A rule set as bits, in the order of [`LAYERS`], to hand it to another process.
@@ -124,20 +124,6 @@ pub fn rule_bits(options: &CampaignOptions) -> u128 {
         .enumerate()
         .filter(|(_, layer)| (layer.get)(options))
         .fold(0, |bits, (at, _)| bits | 1 << at)
-}
-
-/// Those bits in four numbers of 32, the lowest first: what a web worker can be handed.
-pub fn rule_words(options: &CampaignOptions) -> [u32; 4] {
-    let bits = rule_bits(options);
-    [0, 32, 64, 96].map(|at| (bits >> at) as u32)
-}
-
-pub fn rules_from_words(words: [u32; 4]) -> CampaignOptions {
-    let bits = words
-        .iter()
-        .rev()
-        .fold(0, |bits, &word| bits << 32 | u128::from(word));
-    rules_from_bits(bits)
 }
 
 pub fn rules_from_bits(bits: u128) -> CampaignOptions {
@@ -286,7 +272,6 @@ mod tests {
             CampaignOptions::GAME.with("trade", false).unwrap(),
         ] {
             assert_eq!(rules_from_bits(rule_bits(&options)), options);
-            assert_eq!(rules_from_words(rule_words(&options)), options);
         }
     }
 
