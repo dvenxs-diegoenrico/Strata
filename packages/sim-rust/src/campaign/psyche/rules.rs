@@ -6,6 +6,7 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+mod about;
 mod appraisals;
 mod crises;
 mod memories;
@@ -14,10 +15,11 @@ mod sight;
 mod strain;
 mod weights;
 mod worst;
+pub(super) use about::About;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
 pub(super) use crises::Breaking;
 pub(super) use memories::Bend;
-pub(super) use sight::{About, Lines, Sight};
+pub(super) use sight::{Lines, Sight};
 pub(super) use strain::{Level, Tilts};
 pub(super) use weights::{Mark, Weighing};
 
