@@ -126,6 +126,8 @@ pub enum Thing {
     Door(bool),
     /// A long table with what is being read on it.
     ReadingTable,
+    /// A market stall, as full as that and in that household's color.
+    Stall(crate::kit::stalls::Level, &'static str),
 }
 
 /// How high tables and beds are.
@@ -232,6 +234,10 @@ impl Thing {
             Thing::Oven(lit) => oven(b, &make, lit, RISING),
             Thing::Door(locked) => door(b, &make, locked),
             Thing::ReadingTable => reading_table(b, &make),
+            Thing::Stall(level, dye) => {
+                use crate::kit::stalls::{stall, Ware};
+                stall(b, make.look, Ware::Grain, level, dye);
+            }
             Thing::OvenRising(part) => oven(b, &make, false, part.min(RISING - 1)),
             Thing::HandMill(works) => hand_mill(b, &make, works),
             Thing::Millstones(works) => millstones(b, &make, works),

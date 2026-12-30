@@ -1,5 +1,20 @@
 # STRATA — progress log
 
+## El pueblo vivo, parte B: la vista sigue el horario (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+**Construido**, todo leyendo el mismo plan con el que anda la gente (`people.rs`, `Folk::lived`):
+- Las puertas se abren y se cierran con sus guardas y arde el farol al atardecer (`openings`).
+- Cada puesto de la plaza, del color de su casa: tapado si no está, vacío antes de cargar, lleno, a medias o agotado según lo que el plan entrega (`market.rs`).
+- Un clic en alguien abre **«El día»** (`panels/src/day.rs`, palabras en `data/people/day_panel.json`): ahora, después, por qué, a quién espera y de dónde viene lo que le llegó.
+- La vida seguida tiene la escena **«Ahora mismo»** (`seats/hour.rs`): su casa, su puesto, la biblioteca, la calle, con quienes están allí y lo que lleva en la mano.
+
+**Falta o no encaja** (en archivos de la sesión del horario, sin tocar):
+- `people/living.rs` manda a quien va a leer a la imprenta (`works_press`), no a la biblioteca que ahora existe (`building_library`).
+- En el mapa nadie lleva cosas en la mano ni usa los sitios de `stops.rs`.
+
+**Sin hacer:** los extras (luces en las casas con gente, la hora según la era, sonidos, animales, seguir a alguien, «Hoy en el pueblo»).
+**Sin comprobar:** el clic con un dedo en tableta; las eras 0 y 3 a 6 dentro de las escenas nuevas.
+
 ## El pueblo vivo, parte A: lugares, cosas y sitios (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
 **Por qué.** El usuario quiere que cada pueblo se vea como un mecanismo de relojería. Otra sesión escribe el horario de cada vecino (`packages/sim-rust/src/routine`, rama

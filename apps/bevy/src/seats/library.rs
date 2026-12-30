@@ -60,7 +60,15 @@ const WAY_IN: [f32; 3] = [0.175, 0.0, -0.1555];
 
 /// The inside of the library at `minute` of a day planned for this town.
 pub fn set(seen: &Seen, day: &TownDay, minute: u16) -> Set {
-    let there = hour(day, minute);
+    room(seen, day, minute, None)
+}
+
+/// The same, with `first` given one of the places when they are there.
+pub fn room(seen: &Seen, day: &TownDay, minute: u16, first: Option<usize>) -> Set {
+    let mut there = hour(day, minute);
+    for list in [&mut there.readers, &mut there.locked] {
+        list.sort_by_key(|&id| (Some(id) != first, id));
+    }
     let mut board = Board::room(seen, Use::Shop);
     // The shelves leave the window of the older rooms clear.
     for x in [-0.208, -0.045, 0.028] {
