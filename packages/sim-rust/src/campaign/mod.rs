@@ -1493,6 +1493,7 @@ impl Campaign {
         self.turn_year(world);
         self.daily_visits(world);
         self.property_evening(world);
+        self.customs_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);

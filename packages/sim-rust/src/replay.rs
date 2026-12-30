@@ -154,11 +154,12 @@ const SEE_TAG: u8 = 229;
 const DELEGATE_VISIT_TAG: u8 = 230;
 /// How the followed life finds food and what it does if left alone: the place in `Fend::ALL`.
 const FEND_TAG: u8 = 232;
-/// The same for offers and rents, `person << 4 | place << 1 | on`: the place counts from `Deal`.
+/// The same for offers, rents and customs, `person << 4 | place << 1 | on`: the place counts from `Deal`.
 const DELEGATE_DEAL_TAG: u8 = 231;
-const DEAL_KINDS: [crate::campaign::MomentKind; 2] = [
+const DEAL_KINDS: [crate::campaign::MomentKind; 3] = [
     crate::campaign::MomentKind::Deal,
     crate::campaign::MomentKind::Rent,
+    crate::campaign::MomentKind::Custom,
 ];
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;

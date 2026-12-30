@@ -230,7 +230,7 @@ impl Orders {
                 world.delegate(target >> 1, kind, target & 1 == 1)?;
             }
             DELEGATE_DEAL_TAG => {
-                // One way to write each order: three bits of place, two of them in use.
+                // One way to write each order: three bits of place, three places in use.
                 let kind = DEAL_KINDS.get(target >> 1 & 7);
                 let kind = *kind.ok_or("Orden desconocida.")?;
                 world.delegate(target >> 4, kind, target & 1 == 1)?;

@@ -78,6 +78,9 @@ impl Campaign {
             custom: custom.clone(),
         };
         custom.keeper = next.unwrap_or(custom.keeper);
+        if table.handed_on {
+            custom.refused.clear();
+        }
         if !table.ends {
             let mut hungry: Vec<usize> = world.residents(town).collect();
             hungry.retain(|&id| self.lives[id].hunger >= rule.hunger);
@@ -154,10 +157,11 @@ impl Campaign {
     }
 
     /// Of the adults of the homes that have paid for it, whoever has the most years of it at home, then
-    /// whoever thought best of the last keeper.
-    fn next_keeper(&self, world: &World, custom: &Custom) -> Option<usize> {
+    /// whoever thought best of the last keeper; never of a home that has said no.
+    pub(super) fn next_keeper(&self, world: &World, custom: &Custom) -> Option<usize> {
         let month = self.day / DAYS_PER_MONTH;
-        let paid = custom.homes.iter().filter(|(_, years)| *years > 0);
+        let paid = custom.homes.iter();
+        let paid = paid.filter(|(home, years)| *years > 0 && !custom.refused.contains(home));
         let adults = paid.flat_map(|&(home, years)| {
             let members = self.homes[home].members.iter();
             members.map(move |&id| (years, id))

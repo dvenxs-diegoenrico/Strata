@@ -37,7 +37,7 @@ impl Campaign {
     }
 
     /// Once a month: a town with room for a custom begins one if somebody would.
-    pub(in super::super) fn begin_customs(&mut self, world: &World) {
+    pub(in super::super) fn begin_customs(&mut self, world: &mut World) {
         if !self.customs.on {
             return;
         }
@@ -47,14 +47,26 @@ impl Campaign {
             .hungry
             .retain(|seen| day - events[seen.event].day <= rule.seen_days);
         for town in 0..self.town_count {
-            let rested = self.customs.began.get(&town);
-            let rested = rested.is_none_or(|&began| self.day - began >= rule.rest_days);
-            if rested && self.customs(town).count() < rule.most {
-                if let Some((who, kind, cause)) = self.who_begins(world, town) {
-                    self.begin_custom(world, who, kind, cause);
+            if !self.has_room(town) {
+                continue;
+            }
+            match self.who_begins(world, town) {
+                Some((who, kind, cause)) if self.choices_on && self.followed == Some(who) => {
+                    let ask = Asked::Begin { kind, cause };
+                    self.custom_arises(world, who, asked::YES, ask);
                 }
+                Some((who, kind, cause)) => self.begin_custom(world, who, kind, cause),
+                None => self.ask_to_begin(world, town),
             }
         }
+    }
+
+    /// Whether a town can have another custom: not too soon after the last, nor too many.
+    pub(super) fn has_room(&self, town: usize) -> bool {
+        let rule = &rules().begins;
+        let began = self.customs.began.get(&town);
+        began.is_none_or(|&began| self.day - began >= rule.rest_days)
+            && self.customs(town).count() < rule.most
     }
 
     /// Whoever cares most for somebody who went hungry of late, which custom is theirs, and what told
@@ -65,23 +77,41 @@ impl Campaign {
         town: usize,
     ) -> Option<(usize, CustomKind, usize)> {
         let adults = world.residents(town);
-        let able = adults.filter(|&id| self.could_begin(world, id));
+        let able = adults.filter(|&id| self.lives[id].traits[KINDNESS] >= rules().begins.kindness);
         let begins = able.filter_map(|id| {
-            let kind = self.their_custom(id, town)?;
-            // The lean weeks come every year: only a death makes somebody do something about them.
-            let (cares, cause) = self.saw_hunger(id, kind == CustomKind::LastLoaves)?;
+            let (cares, kind, cause) = self.would_lay(world, id, town)?;
             Some((cares, std::cmp::Reverse(id), kind, cause))
         });
         let (_, std::cmp::Reverse(id), kind, cause) = begins.max()?;
         Some((id, kind, cause))
     }
 
-    /// Grown up, kind, keeping none yet, and with bread to spare at home.
-    fn could_begin(&self, world: &World, id: usize) -> bool {
+    /// The table somebody would lay whatever their character, how much they care for who they saw go
+    /// hungry, and what told of it.
+    pub(super) fn would_lay(
+        &self,
+        world: &World,
+        id: usize,
+        town: usize,
+    ) -> Option<(i8, CustomKind, usize)> {
+        if !self.could_begin(world, id) {
+            return None;
+        }
+        let kind = self.their_custom(id, town)?;
+        // The lean weeks come every year: only a death makes somebody do something about them.
+        let (cares, cause) = self.saw_hunger(id, kind == CustomKind::LastLoaves)?;
+        Some((cares, kind, cause))
+    }
+
+    /// Grown up, keeping none yet, with bread to spare at home, and not after choosing not to.
+    pub(super) fn could_begin(&self, world: &World, id: usize) -> bool {
         let rule = &rules().begins;
         let home = self.lives[id].household;
         world.people[id].age(self.day / DAYS_PER_MONTH) >= 16
-            && self.lives[id].traits[KINDNESS] >= rule.kindness
+            && self
+                .customs
+                .declined
+                .is_none_or(|(who, day)| who != id || self.day - day >= rule.asked_days)
             && self.customs.kept.iter().all(|custom| custom.keeper != id)
             && self.purse(home) >= rule.spare_days * self.bread_cost(home)
             && self.homes[home]
@@ -133,7 +163,13 @@ impl Campaign {
         days.find(|day| lost(day.event)).map(|day| day.kind)
     }
 
-    fn begin_custom(&mut self, world: &World, who: usize, kind: CustomKind, cause: usize) {
+    pub(super) fn begin_custom(
+        &mut self,
+        world: &World,
+        who: usize,
+        kind: CustomKind,
+        cause: usize,
+    ) {
         let town = world.people[who].town;
         let about = self.mourned_table(who, town);
         let about = about.filter(|_| kind == CustomKind::TableOfTheDay);
@@ -166,6 +202,7 @@ impl Campaign {
             last: None,
             homes: vec![(self.lives[who].household, 0)],
             fed: 0,
+            refused: Vec::new(),
         });
         self.customs.began.insert(town, self.day);
         self.customs.totals.begun[kind as usize] += 1;

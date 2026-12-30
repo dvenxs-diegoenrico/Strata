@@ -79,6 +79,11 @@ pub enum Concern {
         holding: usize,
         sells: bool,
     },
+    /// A table to begin after what happened to this person, or to take on from them (`takes`).
+    Custom {
+        other: usize,
+        takes: bool,
+    },
     /// From here on, those of childhood: who is ill at home.
     SickParent {
         parent: usize,
@@ -147,6 +152,7 @@ impl Campaign {
             } => Concern::Trade { taken, home, other },
             About::Visit { visitor, quarrel } => Concern::Visit { visitor, quarrel },
             About::Property(ref ask) => self.property_concern(world, ask)?,
+            About::Custom(ask) => self.custom_concern(ask)?,
             // Whether a dare or a fight would end in a wound is not on the card.
             About::Young(what) => what.concern(),
         })

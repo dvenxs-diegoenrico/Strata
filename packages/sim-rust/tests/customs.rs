@@ -1,6 +1,6 @@
 //! Customs (`campaign/customs.rs`) in whole games: they are saved and played back, no coin is lost, and
 //! without them nothing changes.
-use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind};
+use strata_sim::campaign::{CampaignOptions, Difficulty, EventKind, MomentKind};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
 
@@ -87,4 +87,47 @@ fn tables_keep_the_coins_and_a_save_of_the_eve() {
     }
     assert!(world.campaign().unwrap().custom_totals().fed > 0);
     assert_eq!(replay::state_digest(&world), replay::state_digest(&again));
+}
+
+/// With everything left to character, following somebody changes nothing.
+#[test]
+fn a_seat_left_to_character_lives_the_same_history() {
+    let mut seat = game(1, 0, ON);
+    let mut without = game(1, 0, ON);
+    let id = seat.people().find(|(_, person)| person.age(0) == 20);
+    let id = id.unwrap().0;
+    seat.follow(id).unwrap();
+    for kind in seat.campaign().unwrap().moment_kinds() {
+        seat.delegate(id, kind, true).unwrap();
+    }
+    for _ in 0..30 * DAYS {
+        if !seat.alive(id) {
+            break;
+        }
+        if seat.year_due(id) {
+            seat.begin_year(id).unwrap();
+        }
+        seat.advance_day();
+        without.advance_day();
+    }
+    let customs = |world: &World| {
+        let campaign = world.campaign().unwrap();
+        (campaign.custom_totals(), campaign.total_coins())
+    };
+    assert_eq!(customs(&seat), customs(&without));
+}
+
+/// Leaving customs to character is an order a save keeps; without them there is nothing to leave.
+#[test]
+fn leaving_them_to_character_is_saved() {
+    let mut world = game(5, 1, ON);
+    let id = world.people().next().unwrap().0;
+    world.follow(id).unwrap();
+    world.delegate(id, MomentKind::Custom, true).unwrap();
+    let restored = replay::restore(&replay::encode(&world)).unwrap();
+    let campaign = restored.campaign().unwrap();
+    assert!(campaign.delegated(MomentKind::Custom) && !campaign.delegated(MomentKind::Rent));
+    let mut without = game(5, 1, OFF);
+    without.follow(id).unwrap();
+    assert!(without.delegate(id, MomentKind::Custom, true).is_err());
 }

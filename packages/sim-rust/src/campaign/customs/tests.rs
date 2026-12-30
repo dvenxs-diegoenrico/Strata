@@ -1,5 +1,7 @@
 use super::*;
 
+mod asked;
+
 const TOWN: usize = 0;
 const ON: CampaignOptions = CampaignOptions {
     customs: true,

@@ -12,6 +12,8 @@
 //!
 //! Option `deals` adds `Deal` and `Rent` (`data/people/deals.json`), which throw none.
 //!
+//! Option `customs` adds `Custom` (`data/people/tables.json`), without dice either.
+//!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
 //! that option; a promotion throws none); what only a card needs (whose house it was that nobody
 //! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
@@ -25,6 +27,7 @@ mod accusation;
 mod asking;
 mod card;
 mod concern;
+mod custom;
 pub(super) use card::coins as amount;
 mod leaving;
 mod levy;
@@ -74,6 +77,8 @@ pub enum MomentKind {
     Deal,
     /// Rent they are owed, or owe (option `deals`).
     Rent,
+    /// A table to begin, or to take on (option `customs`).
+    Custom,
     /// From here on, those of childhood (option `childhood_surprises`): a parent falls ill.
     SickParent,
     /// A parent thinks they did what a sibling did.
@@ -89,7 +94,7 @@ pub enum MomentKind {
 
 impl MomentKind {
     /// Every kind of a grown life that can be left to character, by position.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Temptation,
         Self::Match,
         Self::Promotion,
@@ -101,6 +106,7 @@ impl MomentKind {
         Self::Visit,
         Self::Deal,
         Self::Rent,
+        Self::Custom,
     ];
 
     /// Those that only come to children, by position after [`Self::ALL`].
@@ -114,22 +120,6 @@ impl MomentKind {
 
     /// How many kinds can be left to character.
     pub const COUNT: usize = Self::ALL.len() + Self::YOUNG.len();
-
-    /// Whether a game has this kind, with or without option `surprises`. Promotions and
-    /// visits can be left to character even where nobody will ask about them: saves made so must load.
-    fn in_a_game(self, surprises: bool, childhood_surprises: bool, deals: bool) -> bool {
-        if matches!(self, Self::Deal | Self::Rent) {
-            return deals;
-        }
-        if Self::YOUNG.contains(&self) {
-            return childhood_surprises;
-        }
-        surprises
-            || matches!(
-                self,
-                Self::Temptation | Self::Match | Self::Promotion | Self::Visit
-            )
-    }
 }
 
 /// Decisions of the followed life, and how many owners were warned by anyone.
@@ -244,10 +234,22 @@ impl Campaign {
 
     /// The kinds of a grown life that this game asks about.
     pub fn moment_kinds(&self) -> Vec<MomentKind> {
-        let (surprises, deals) = (self.surprises_on, self.deals_enabled());
         let mut kinds = MomentKind::ALL.to_vec();
-        kinds.retain(|kind| kind.in_a_game(surprises, false, deals));
+        kinds.retain(|&kind| self.has_kind(kind));
         kinds
+    }
+
+    /// Whether this game has a kind. Promotions and visits can be left to character even where
+    /// nobody will ask about them: saves made so must load.
+    fn has_kind(&self, kind: MomentKind) -> bool {
+        use MomentKind::{Custom, Deal, Match, Promotion, Rent, Temptation, Visit};
+        match kind {
+            Temptation | Match | Promotion | Visit => true,
+            Deal | Rent => self.deals_enabled(),
+            Custom => self.customs_enabled(),
+            kind if MomentKind::YOUNG.contains(&kind) => self.childhood_surprises_enabled(),
+            _ => self.surprises_on,
+        }
     }
 
     /// Whether the player leaves this kind of moment to character.
@@ -416,8 +418,7 @@ impl Campaign {
         if kind == MomentKind::FirstTrade {
             return Err("Eso solo se elige una vez.");
         }
-        let childhood = self.childhood_surprises_enabled();
-        if !kind.in_a_game(self.surprises_on, childhood, self.deals_enabled()) {
+        if !self.has_kind(kind) {
             return Err("Esta partida no tiene esa decisión.");
         }
         if self.delegated(kind) == on {

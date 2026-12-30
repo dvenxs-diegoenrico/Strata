@@ -12,11 +12,15 @@ impl Campaign {
             out.push(custom.about.map_or(u32::MAX, |kind| kind as u32));
             let homes = custom.homes.iter();
             out.extend(homes.flat_map(|&(home, years)| [home as u32, years]));
+            out.extend(custom.refused.iter().map(|&home| home as u32));
         }
         let seen = self.customs.hungry.iter();
         for seen in seen {
             out.extend([seen.person as u32, seen.event as u32, u32::from(seen.died)]);
             out.extend(seen.family.iter().map(|&id| id as u32));
+        }
+        if let Some((id, day)) = self.customs.declined {
+            out.extend([id as u32, day]);
         }
         let began = self.customs.began.iter();
         out.extend(began.flat_map(|(&town, &day)| [town as u32, day]));

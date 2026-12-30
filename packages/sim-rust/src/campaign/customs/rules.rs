@@ -21,6 +21,7 @@ pub(super) struct Begins {
     pub spare_days: u64,
     pub rest_days: u32,
     pub most: usize,
+    pub asked_days: u32,
 }
 
 #[derive(Deserialize)]

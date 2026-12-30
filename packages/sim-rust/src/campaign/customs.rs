@@ -2,6 +2,7 @@
 //! close by lays a table once a year; the homes that think well of them pay for it, and the hungry eat.
 //! The bread is bought at the day's price: coins go from those homes to the market and grain leaves the
 //! store. No dice.
+mod asked;
 mod begin;
 mod rules;
 mod table;
@@ -10,6 +11,7 @@ mod tests;
 mod view;
 
 use super::*;
+pub(super) use asked::Asked;
 use rules::rules;
 #[cfg(test)]
 use table::split;
@@ -54,6 +56,8 @@ pub struct Custom {
     pub homes: Vec<(usize, u32)>,
     /// How many ate the last time.
     pub fed: u32,
+    /// The homes that did not want to take it on, until another does.
+    pub refused: Vec<usize>,
 }
 
 /// What an island's customs have come to, for reports.
@@ -88,6 +92,8 @@ pub(super) struct Customs {
     hungry: Vec<Seen>,
     /// The day each town began its last one.
     began: BTreeMap<usize, u32>,
+    /// The followed life that chose not to begin one, and when.
+    declined: Option<(usize, u32)>,
     /// The tables laid today.
     today: Vec<Table>,
     /// The events of tables laid as every year, in ascending id: they are not news.
