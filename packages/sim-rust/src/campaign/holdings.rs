@@ -341,9 +341,15 @@ impl Campaign {
         self.count_worth();
     }
 
+    /// Where a town stands. The oldest map may have no room for the last one: it takes the first's place.
+    fn town_tile(&self, town: usize) -> usize {
+        let towns = &self.terrain.towns;
+        towns.get(town).unwrap_or(&towns[0]).tile
+    }
+
     /// The plots nearest a town's centre, a few more than its families, in the order they are drawn.
     fn founding_plots(&self, town: usize, families: usize, dice: &mut Rng) -> Vec<usize> {
-        let (centre, width) = (self.terrain.towns[town].tile, self.terrain.width);
+        let (centre, width) = (self.town_tile(town), self.terrain.width);
         let all = &self.holdings.all;
         let mut plots: Vec<usize> = (0..all.len())
             .filter(|&id| all[id].town == town && all[id].kind == HoldingKind::Field)
@@ -371,7 +377,7 @@ impl Campaign {
             .replace("{town}", TOWN_NAMES[town])
             .replace("{ground}", ground);
         let event = self.event_add(EventKind::Holding, Some(town), &heads, None, text);
-        let mut house = Holding::new(HoldingKind::House, town, self.terrain.towns[town].tile);
+        let mut house = Holding::new(HoldingKind::House, town, self.town_tile(town));
         house.parts = shared(&heads);
         house.history.push(event);
         self.holdings.all.push(house);

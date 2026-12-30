@@ -10,7 +10,7 @@ impl Campaign {
         kind: WorkshopKind,
         event: usize,
     ) -> usize {
-        let tile = self.terrain.towns[town].tile;
+        let tile = self.town_tile(town);
         let mut shop = Holding::new(HoldingKind::Workshop(kind), town, tile);
         shop.parts = vec![Part {
             owner: Owner::Town(town),

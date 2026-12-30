@@ -33,6 +33,8 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 - Quien había muerto seguía decidiendo hasta fin de mes sobre quien faltaba, y se decidía también sobre quien ya no trabajaba allí.
 - Los textos dicen «del» y «al», también los de los cargos. `game_bosses.save` se rehizo: nunca llegó a `main`.
 - `survival` y `refuge` llegaron antes a `main` con la orden 232: esta pasa a la 233, y su partida congelada se rehízo otra vez. Lo medido arriba es de antes de juntarlas.
+- La propiedad (`holdings`, ya en `main`) se cerraba de golpe al crear 7 de cada 3 000 islas del mapa antiguo, el fijo de algunos experimentos, donde solo caben cuatro pueblos. En el mapa del juego no pasa en ninguna
+  de 3 000. Ahora el quinto pueblo tiene casas y no tiene tierra.
 - `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
 
 **Sabido**
