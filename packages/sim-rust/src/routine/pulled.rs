@@ -4,6 +4,7 @@ use super::facts::{Stage, Who};
 use super::plan::Plan;
 use super::rules::rules;
 use super::{Because, Doing, Place, DAY_MINUTES};
+use crate::campaign::DayPart;
 
 impl Plan<'_> {
     /// Weddings are held on the plaza, before everybody: the priest comes out to it.
@@ -176,6 +177,53 @@ impl Plan<'_> {
     }
 
     /// A day ends at home, at the hour of their age.
+    /// On a day the town keeps, whoever has a part in it leaves what they are at and comes: to
+    /// the graves while it is mourned, to the plaza once it is a feast.
+    pub(super) fn keep_the_day(&self, day: &mut Day, who: &Who) {
+        let Some(kept) = &self.today.kept else {
+            return;
+        };
+        let Some(&part) = kept.parts.get(&who.id) else {
+            return;
+        };
+        if who.ill.is_some() || who.stage <= Stage::Small || self.today.pulls.contains_key(&who.id)
+        {
+            return;
+        }
+        let [from, until] = rules().hours.remembrance;
+        let place = if kept.feast {
+            Place::Plaza
+        } else {
+            Place::Graveyard
+        };
+        let doing = if kept.leader == Some(who.id) {
+            Doing::Recount
+        } else if kept.feast {
+            Doing::Celebrate
+        } else if part == DayPart::Mourns {
+            Doing::Grieve
+        } else {
+            Doing::Remember
+        };
+        let wish = Wish::new(place, from, until, doing, Because::Event(kept.event));
+        // Not whoever is with somebody then, nor whoever is in bed.
+        let busy = |stop: &super::Stop| {
+            stop.until > from
+                && stop.from < until
+                && (stop.with.is_some() || stop.doing == Doing::Ail)
+        };
+        // Nor whoever spends the night at a post: their day does not end at home.
+        let home = self.home(who);
+        let at_home = |stop: Option<&super::Stop>| stop.is_some_and(|stop| stop.place == home);
+        if day.stops.iter().any(busy) || !at_home(day.stops.first()) || !at_home(day.stops.last()) {
+            return;
+        }
+        // The rest of the day is let go: from the gathering they go home.
+        if day.turn_to(self.ground, wish.least(30)) {
+            *day = self.retire_day(day.clone(), who);
+        }
+    }
+
     pub(super) fn retire_day(&self, day: Day, who: &Who) -> Day {
         let frame = self.town.frame;
         let rule = rules().hours;

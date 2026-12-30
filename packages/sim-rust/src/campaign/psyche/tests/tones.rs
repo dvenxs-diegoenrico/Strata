@@ -77,12 +77,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
             // A workshop that closes on somebody, and one left to whoever learnt there.
             EventKind::Goods if says(&["Cierra "]) => (tone.and(Some(-1)), Some(23)),
             EventKind::Goods if says(&["que aprendió allí con"]) => (Some(2), None),
-            // A place lost, kept or left (`goods/workshops/bosses/tests.rs`: nobody is sacked here), and a trade begun and learnt.
-            EventKind::Work if says(&[" despide a ", " busca a otra persona "]) => (Some(-1), None),
-            EventKind::Work if says(&["no aguanta más a"]) => (Some(-2), None),
-            EventKind::Work if says(&[" su sitio en "]) => (Some(1), None),
-            EventKind::Work if says(&["entra de aprendiz"]) => (Some(2), Some(24)),
-            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(3), Some(25)),
+            // Nothing for whoever is left it that very day (`tests/workshops.rs`).
+            EventKind::Goods if says(&["se hace cargo de"]) => (tone.and(Some(3)), None),
             // Whom the ones above or the town passed over, and who was given a post or lost it.
             EventKind::Career if says(&["tenía más mérito", " no quiso que "]) => {
                 (Some(-2), None)
@@ -139,6 +135,18 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Refuge if says(&["abre su casa", "acoge en su casa"]) => (Some(1), Some(19)),
             EventKind::Refuge if says(&["da de comer"]) => (Some(2), Some(20)),
             EventKind::Refuge if says(&["prefiere salir adelante"]) => (Some(3), None),
+            // Under the boss of a workshop. Few of them have to come in forty years: `tests/work.rs`
+            // has them all, and this list only says what each is told as.
+            EventKind::Work if says(&["busca a otra persona"]) && says(&["está de duelo"]) => {
+                (Some(-2), None)
+            }
+            EventKind::Work if says(&["busca a otra persona"]) => (Some(-1), None),
+            EventKind::Work if says(&["despide a"]) => (Some(-3), None),
+            EventKind::Work if says(&["guarda a"]) => (Some(1), None),
+            EventKind::Work if says(&["para pagar los sueldos"]) => (Some(2), None),
+            EventKind::Work if says(&["entra de aprendiz"]) => (Some(3), Some(24)),
+            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(4), Some(25)),
+            EventKind::Work if says(&["no aguanta más"]) => (Some(5), None),
             // A day of remembrance: kept, a feast, or the last time that anybody has it in mind.
             EventKind::Remembrance
                 if says(&["guarda por primera vez", "recuerda el", "recuerda la"]) =>
