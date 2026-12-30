@@ -8,33 +8,38 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 
 | Día | Quién | Siente |
 |---|---|---|
-| Guardado | perdió a alguien | duelo 40 (un tercio que por un padre, menos que por un amigo), menos cada año (40, 32, 24, 16), y 30 menos de soledad |
-| | lo vivió sin perder a nadie | gratitud 15 |
-| | un niño que lo oye por primera vez | miedo 15 (la cuarta parte que quien vive el golpe) |
+| Guardado | perdió a alguien | duelo 40 (un tercio que por un padre, menos que por un amigo), menos cada año que se guarda ese día (40, 32, 24, 16 y ahí se queda), y 30 menos de soledad |
+| | lo vivió sin perder a nadie | gratitud 15, que se gasta igual (15, 12, 9, 6) |
+| | un niño que lo oye por primera vez | miedo 15, siempre entero (la cuarta parte que quien vive el golpe) |
 | | solo lo sabe de oídas | nada: no es suyo |
-| Fiesta | perdió a alguien | soledad 20 |
-| | los demás | alegría 20 |
-| La última vez | lo vivió | soledad 40 |
+| Fiesta | perdió a alguien | soledad 20, siempre entera |
+| | los demás | alegría 20, siempre entera |
+| La última vez | lo vivió | soledad 40, siempre entera |
 
 - **Se siente y no se recuerda** (`weigh` 0): lo que la gente lleva consigo es la calamidad. Por eso el día no empieza, ahonda ni levanta un duelo, no es un golpe por el que romperse, no culpa a nadie y no quita el sitio a ningún recuerdo.
-- **La ficha lo dice** mientras quede algo de aquel día: «por quienes se llevó el hambre del año 12». Quien lleva un duelo largo sigue de duelo por quien perdió. También en «Últimamente le pesaba».
+- **La ficha lo dice** mientras quede algo de aquel día: «por quienes perdió, al recordar el hambre del año 12». Quien lleva un duelo largo sigue de duelo por quien perdió. También en «Últimamente le pesaba».
+- **Se gasta el día, no la costumbre** (`wears` en la fila). La primera versión lo contaba con la costumbre de toda una vida, común a todos esos días: la última vez, quien perdió a alguien sentía 16 y quien no perdió a nadie 40; la
+  fiesta que llegaba tras años de duelo se quedaba en 8, y el primer aniversario de otra calamidad en 16. Ahora cuenta las veces que ese pueblo ha guardado ese día. `Held` no dice cuándo se perdió a alguien, así que quien pierde a
+  los suyos en una calamidad menor de la misma clase, que se suma a un día viejo, lo empieza ya gastado.
+- **Las palabras valen en cualquier fecha**, también en la ficha de quien ha muerto: ninguna está en presente.
 
 **Corregido de la revisión anterior:** dejar atrás un recuerdo compartido por dos muertes solo levanta el duelo de la que se cuenta (el de la otra, si ya pasó un año); el tope de un extremo es lo que se llegó a sentir, y no la
 suma de dos pérdidas separadas; «sin nadie mayor» en vez de «sin personas mayores».
 
-**Medido** (`GAME` con `psyche`, las mismas islas antes, `385b3d2e`, y después, con los tres arreglos incluidos)
+**Medido** (`GAME` con `psyche`, las mismas islas antes, `385b3d2e`, y después, con todo lo de arriba; el ± es el error típico de la diferencia)
 
 | | antes | después |
 |---|---|---|
-| Ira, % de años de adulto (24 islas, 60 años) | 30,36 | 29,79 (diferencia −0,57 ± 0,41); ninguna isla pasa de 40 |
-| Lo sobrelleva / se recupera / largo (16 islas, 100 años) | 66,16 / 24,43 / 9,41 % | 66,07 / 24,56 / 9,37 % |
-| Extremos | 4,25 % | 4,24 % |
-| Vidas que se rompen | 2,04 % | 2,03 % |
-| Amor: recuerdos / motivos de cambio | 21,1 / 40,8 % | 21,2 / 40,6 % |
-| El final más raro (48 islas) | 10 | 13 |
-| Tiempo de un siglo (2 islas, 3 veces) | 64,9 s | 61,9 s |
+| Ira, % de años de adulto (24 islas, 60 años) | 30,36 | 29,97 (−0,38 ± 0,41); ninguna isla pasa de 40 |
+| Lo sobrelleva / se recupera / largo (48 islas, 100 años) | 66,13 / 24,53 / 9,35 % | 65,78 / 24,75 / 9,46 % (largo: +0,11 ± 0,09) |
+| Extremos (48 islas) | 4,19 % | 4,23 % (+0,04 ± 0,05) |
+| Vidas que se rompen (48 islas) | 2,01 % | 2,07 % (+0,06 ± 0,06) |
+| Amor: recuerdos / motivos de cambio (37 islas) | 21,0 / 40,4 % | 21,1 / 40,5 % |
+| Adultos con duelo muy marcado (37 islas) | 23,7 % | 25,0 % (+1,2 ± 0,3): el día se nota, que es lo que se busca |
+| El final más raro (48 islas, unos 100 000 adultos muertos) | 10 | 14 |
+| Tiempo de un siglo (2 islas, 3 veces; medido antes de contar por el día, sin repetir) | 64,9 s | 61,9 s |
 
-El final más raro subía de 4 a 7 en las 16 primeras islas; en 32 islas nuevas son 6 y 6. Era suerte.
+El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera.
 
 **Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
 

@@ -206,7 +206,9 @@ A master can be respected and feared without affection; a brother loved and envi
   is less alone; whoever only lived it is thankful; the children who hear of it for the first time are a little afraid.
   At a feast whoever lost somebody feels alone among the others' joy, and the last time leaves alone whoever lived it.
   Whoever only knows it from being told feels nothing. It is felt and not remembered: what people carry is the calamity,
-  so the day is never a loss, a comfort, a blow to break over nor a reason to blame somebody else.
+  so the day is never a loss, a comfort, a blow to break over nor a reason to blame somebody else. What wears off is each
+  solemn day by itself, by the times its town has kept it, and not a habit of such days: another calamity starts whole,
+  and so are always a story heard for the first time, a feast and a last time.
 
 ### 7. Life stages
 
