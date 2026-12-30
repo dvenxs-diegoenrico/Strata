@@ -217,7 +217,17 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
         (
             "\"toil\": \"no para",
             "\"work\": \"no para",
-            "view.crises.toil",
+            "view.lines: unknown field `work`",
+        ),
+        (
+            "juró no perdonar a {culpable}",
+            "juró no perdonar a nadie",
+            "mourning.extremes.vow",
+        ),
+        (
+            "no perdonaba a {culpable}",
+            "no perdonaba a nadie",
+            "view.gone.extremes.guilty: {culpable} missing",
         ),
         (
             "\"lifting\": \"Va saliendo del duelo por {otro}\"",

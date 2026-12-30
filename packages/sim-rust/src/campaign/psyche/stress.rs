@@ -77,6 +77,12 @@ impl Campaign {
         if !self.worst_days(world, person) {
             self.break_down(world, person);
         }
+        // Last, so that whoever has come to terms today comes to nothing worse.
+        if !self.psyche.minds[person].griefs.is_empty() && self.go_to_extremes(world, person) {
+            let mind = &mut self.psyche.minds[person];
+            mind.hold_on();
+            tilt = mind.lean();
+        }
         let mind = &mut self.psyche.minds[person];
         if mind.resting > 0 {
             mind.resting -= 1;

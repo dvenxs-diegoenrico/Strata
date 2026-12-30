@@ -49,6 +49,14 @@ pub(super) fn long_mourning(world: &mut World) -> (usize, usize, usize) {
     (person, other, death)
 }
 
+/// Somebody raises the town, and it is told by their name.
+pub(super) fn rises(world: &mut World, by: usize) -> usize {
+    let told = format!("{} levanta el pueblo.", world.people[by].name(by));
+    let war = tell(world, EventKind::War, 0, &[by]);
+    campaign(world).events[war].text = told;
+    war
+}
+
 fn course(set: impl FnOnce(&mut World, usize, usize)) -> Option<Course> {
     let mut world = island(1_100);
     let (person, other) = pair(&mut world);
@@ -114,8 +122,13 @@ fn it_goes_deeper_the_more_they_loved_them_and_the_fewer_they_have() {
             day,
             course: Course::HoldsUp,
             feeling: Feeling::Grief,
+            role: Role::Partner,
+            blame: Blame::Nobody,
+            ruler: None,
             lifted: None,
             extreme: None,
+            guilty: None,
+            most: 0,
         };
         campaign(world).psyche.minds[person].griefs = vec![lost; 2];
     });

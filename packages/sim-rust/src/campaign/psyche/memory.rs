@@ -26,7 +26,9 @@ impl Psyche {
     ) {
         let mind = self.minds.get(person).filter(|mind| mind.names > 0);
         for (peer, opinion) in opinions {
-            let about = |memory: &Memory| memory.blame == Blame::Person(*peer);
+            let about = |memory: &Memory| {
+                memory.blame == Blame::Person(*peer) || memory.sworn == Some(*peer)
+            };
             let wears = warm || *opinion < 0;
             if wears && !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
                 *opinion -= opinion.signum();
@@ -179,7 +181,7 @@ impl Campaign {
             apart: judgement.apart,
             kind,
             settled: false,
-            sworn: false,
+            sworn: None,
             reopened: None,
             latest,
             then,
@@ -278,13 +280,52 @@ impl Mind {
         while self.memories.iter_mut().filter(lasting).count() > rules().memory.most_for_life {
             let grown = self.memories.iter_mut().filter(lasting);
             let Some(lightest) = grown
-                .filter(|memory| !memory.young && !memory.sworn)
+                .filter(|memory| !memory.young && memory.sworn.is_none())
                 .min_by_key(|memory| memory.weight)
             else {
                 return;
             };
             lightest.formative = false;
         }
+    }
+
+    /// Someone they still mourn, whose death had been pushed out, comes back to be laid at
+    /// somebody's door: in the place of the faintest, and as light as a memory can be.
+    pub(super) fn bring_back(&mut self, grief: &super::mourning::Grief, blame: Blame) -> usize {
+        let tuning = &rules().memory;
+        if self.memories.len() >= tuning.most {
+            let faint = (0..self.memories.len()).filter(|&i| !self.memories[i].formative);
+            let faint = faint.min_by_key(|&i| self.memories[i].weight);
+            self.memories.remove(faint.expect("there is room for it"));
+        }
+        self.memories.push(Memory {
+            event: grief.event,
+            day: grief.day,
+            feeling: Feeling::Anger,
+            weight: tuning.keep_from,
+            blame,
+            formative: false,
+            young: false,
+            role: grief.role,
+            dear: None,
+            apart: 0,
+            kind: EventKind::Death,
+            settled: false,
+            sworn: None,
+            reopened: None,
+            latest: Latest {
+                event: grief.event,
+                day: grief.day,
+                blame,
+                amount: tuning.keep_from,
+                role: grief.role,
+                tone: 0,
+            },
+            then: Then::default(),
+            first: false,
+        });
+        self.tally();
+        self.memories.len() - 1
     }
 
     /// A week goes by. Counted from the day of each memory, so its weekly turns fall one in each
@@ -309,7 +350,7 @@ impl Mind {
             if memory.is_wound(from) {
                 wounds |= bit(memory.kind);
             }
-            names += u8::from(named(memory.blame).is_some());
+            names += u8::from(memory.sworn.or(named(memory.blame)).is_some());
         }
         (self.wounds, self.names) = (wounds, names);
     }

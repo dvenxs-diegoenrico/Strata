@@ -35,13 +35,6 @@ impl Coping {
     }
 }
 
-impl Extreme {
-    /// «encierro en el duelo».
-    pub fn name(self) -> &'static str {
-        &sight().extremes[self as usize]
-    }
-}
-
 impl Crisis {
     /// «derrumbe».
     pub fn name(self) -> &'static str {
@@ -97,6 +90,8 @@ pub struct MourningLine {
     pub since: Option<usize>,
     /// What it has come to, and the event that told it.
     pub extreme: Option<(Extreme, usize)>,
+    /// Whom it is against, when they blame somebody and not God.
+    pub guilty: Option<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

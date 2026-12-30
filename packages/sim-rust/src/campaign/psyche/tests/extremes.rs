@@ -149,7 +149,7 @@ fn killed(world: &mut World, by: usize) -> (usize, usize) {
     let (person, other) = super::mourning::pair(world);
     super::mourning::born(world, person, Disposition::Resilience, 60);
     super::mourning::born(world, person, Disposition::Belonging, 200);
-    let war = tell(world, EventKind::War, 0, &[by]);
+    let war = super::mourning::rises(world, by);
     let death = dies(world, other, DeathCause::War, Some(war));
     day_ends(world);
     campaign(world).day += LATER;
@@ -225,7 +225,7 @@ fn whoever_blames_god_loses_the_faith_they_had() {
         make(&mut world, person, Disposition::Devotion, devotion);
         let mind = &mut campaign(&mut world).psyche.minds[person];
         mind.memories[0].feeling = Feeling::Anger;
-        mind.memories[0].latest.blame = Blame::God;
+        mind.griefs[0].blame = Blame::God;
         mind.feelings[Feeling::Anger as usize] = 200;
         week(&mut world, person);
         let found = came_to(&world, person).map(|(extreme, _)| extreme);

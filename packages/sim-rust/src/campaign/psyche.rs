@@ -181,8 +181,8 @@ pub struct Memory {
     kind: EventKind,
     /// They have come to terms with it: remembered, it weighs no more unless it comes back.
     settled: bool,
-    /// They have sworn never to forgive it.
-    sworn: bool,
+    /// Whom they have sworn never to forgive for it.
+    sworn: Option<usize>,
     /// The last day it hurt again, if it is a wound that has.
     reopened: Option<u32>,
     latest: Latest,
@@ -312,6 +312,8 @@ pub(super) struct Psyche {
     mourning: MourningTotals,
     /// By event: what each `EventKind::Feeling` told, marked where it is told.
     news: BTreeMap<usize, InnerNews>,
+    /// By death: who ruled that town when it came, if anybody did. Only until the day is judged.
+    rulers: BTreeMap<usize, usize>,
     /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
     partings: Vec<(usize, usize)>,
     /// Every tone ever given, for the test of the places that give them.

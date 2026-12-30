@@ -5,6 +5,14 @@ use super::rules::rules;
 use super::ties::is_family;
 use super::*;
 
+/// Whether an event names somebody in its text. The number that ends a name could be the start of
+/// another's.
+pub(super) fn says(world: &World, event: &Event, who: usize) -> bool {
+    let name = world.people[who].name(who);
+    let mut after = event.text.split(&name).skip(1);
+    after.any(|rest| !rest.starts_with(|next: char| next.is_ascii_digit()))
+}
+
 impl Campaign {
     /// Of what they know of a wrong (the event itself, what brought it, or the suspicion that came
     /// of the theft behind it), the first that names them both, or else whoever did it. The guards'
@@ -16,13 +24,8 @@ impl Campaign {
         wrong: usize,
         other: usize,
     ) -> Option<usize> {
-        // The number that ends a name could be the start of another's.
-        let says = |event: &Event, who: usize| {
-            let name = world.people[who].name(who);
-            let mut after = event.text.split(&name).skip(1);
-            after.any(|rest| !rest.starts_with(|next: char| next.is_ascii_digit()))
-        };
-        let tells = |event: &&Event| says(event, other) && self.known(person, event.id).is_some();
+        let tells =
+            |event: &&Event| says(world, event, other) && self.known(person, event.id).is_some();
         // A name nobody saw is not learnt by following causes back (`Campaign::blame`).
         let hidden = |event: &Event| matches!(event.kind, EventKind::Crime | EventKind::Choice);
         let next = |event: &&Event| event.cause.map(|cause| &self.events[cause]);
@@ -38,7 +41,7 @@ impl Campaign {
         });
         let told = chain().filter(|event| event.id == wrong || !hidden(event));
         let named: Vec<&Event> = told.chain(talk).filter(tells).collect();
-        let both = named.iter().find(|event| says(event, person));
+        let both = named.iter().find(|event| says(world, event, person));
         both.or(named.first()).map(|event| event.id)
     }
 
@@ -78,6 +81,7 @@ impl Campaign {
                 memory,
                 event: self.that_names(world, person, event, other)?,
                 other: Some(other),
+                mourned: None,
             })
         };
         let turned = self.lives[person].opinions.iter();

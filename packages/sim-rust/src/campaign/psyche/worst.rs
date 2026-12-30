@@ -136,8 +136,15 @@ impl Campaign {
         }
     }
 
-    /// Those they leave feel it as no other death (`appraisals`).
-    pub(in super::super) fn mark_parting(&mut self, death: usize, cause: DeathCause) {
+    /// What will be asked of a death when it is judged: who ruled when it came; and those whom
+    /// somebody leaves by their own hand feel it as no other (`appraisals`).
+    pub(in super::super) fn mark_death(&mut self, town: usize, death: usize, cause: DeathCause) {
+        if !self.psyche.on {
+            return;
+        }
+        if let Some(seat) = self.seat(town) {
+            self.psyche.rulers.insert(death, seat.ruler);
+        }
         if cause == DeathCause::Suicide {
             self.psyche_tone(death, BY_THEIR_OWN);
         }

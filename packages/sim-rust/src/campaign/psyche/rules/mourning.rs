@@ -65,6 +65,7 @@ struct RawExtremes {
     faith_from: u8,
     cools: i8,
     drains: u32,
+    vow: String,
     kinds: BTreeMap<String, RawExtreme>,
 }
 
@@ -130,6 +131,8 @@ pub(in super::super) struct Mourning {
     pub(in super::super) cools: i8,
     /// The percent of the usual that eases in whoever cannot stop.
     pub(in super::super) drains: i32,
+    /// How a vow over a death is told.
+    pub(in super::super) vow: String,
     /// By `Extreme`.
     pub(in super::super) extremes: [Way; Extreme::ALL.len()],
     pub(in super::super) worst: Worst,
@@ -282,6 +285,13 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
             end: row.end,
         });
     }
+    let blame = &extremes[Extreme::Blame as usize].text;
+    for (field, text) in [("vow", &raw.extremes.vow), ("kinds.blame.text", blame)] {
+        both_named(field, text)?;
+        if !text.contains("{culpable}") {
+            return Err(format!("mourning.extremes.{field}: names nobody to blame"));
+        }
+    }
     let worst = raw.worst;
     both_named("mourning.worst.stayed", &worst.stayed)?;
     if !worst.text.contains("{nombre}") {
@@ -312,6 +322,7 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
         faith_from: raw.extremes.faith_from,
         cools: raw.extremes.cools,
         drains,
+        vow: raw.extremes.vow,
         extremes: extremes.try_into().expect("one for each"),
         worst: Worst {
             from_age: worst.from_age,

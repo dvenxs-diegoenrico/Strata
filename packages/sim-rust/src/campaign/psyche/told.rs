@@ -221,7 +221,17 @@ impl Campaign {
             None => line.since,
         };
         let note = match (line.extreme, line.since) {
-            (Some((extreme, _)), _) => extreme.name().to_owned(),
+            (Some((extreme, _)), _) => {
+                let words = match (extreme, line.guilty) {
+                    (Extreme::Blame, Some(_)) => &words.extremes.guilty,
+                    (Extreme::Blame, None) => &words.extremes.blame,
+                    (Extreme::Toil, _) => &words.extremes.toil,
+                    (Extreme::Shut, _) => &words.extremes.shut,
+                };
+                let guilty = line.guilty.and_then(|id| named(world, id));
+                let words = words.replace("{culpable}", &guilty.unwrap_or_default());
+                words.replace("{otro}", &world.people[line.dead].name(line.dead))
+            }
             (None, Some(why)) => {
                 let what = words.event.replace("{suceso}", &self.recalled(person, why));
                 words.since.replace("{texto}", &what)
@@ -252,6 +262,10 @@ impl Campaign {
         };
         let whom = match memory.latest.blame {
             Blame::Person(peer) => fill(words, [named(world, peer), None]),
+            Blame::Ruler if self.has_a_new_ruler(world, person, memory) => {
+                let [now, then] = &sight().lines.former;
+                words.replace(now, then)
+            }
             // Words with a place for it always say why.
             _ if words.contains(MOTIVE) => {
                 let why = self.reason(world, person, memory);
@@ -268,6 +282,14 @@ impl Campaign {
             return whom;
         }
         with(&sight().lines.why, &whom, &reason)
+    }
+
+    /// Whether somebody else has come to rule since: whoever does now has no part in it.
+    fn has_a_new_ruler(&self, world: &World, person: usize, memory: &Memory) -> bool {
+        let town = self.event(memory.latest.event).and_then(|event| event.town);
+        let town = town.or_else(|| Some(world.try_person(person)?.town));
+        let seat = town.and_then(|town| self.seat(town));
+        seat.is_some_and(|seat| seat.since_day > memory.latest.day)
     }
 
     /// What it was the last time.

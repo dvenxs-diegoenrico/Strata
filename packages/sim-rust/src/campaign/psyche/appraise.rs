@@ -111,6 +111,7 @@ impl Campaign {
         self.psyche.tones.clear();
         self.psyche.unnamed.clear();
         self.psyche.before.clear();
+        self.psyche.rulers.clear();
         for turn in turns {
             self.tell_turn(world, &turn);
         }
@@ -144,8 +145,7 @@ impl Campaign {
             age,
         );
         if entry.kind == EventKind::Death && role != Role::Subject && role != Role::Rival {
-            let loss = (judgement.event, judgement.feeling);
-            self.begin_mourning(world, person, role, loss);
+            self.begin_mourning(world, person, role, judgement);
         } else if !self.psyche.minds[person].griefs.is_empty() {
             self.console(world, person, role, (judgement.event, judgement.feeling));
         }
@@ -328,10 +328,13 @@ impl Campaign {
                 Candidate::Group => Some((255 - is(Disposition::Belonging), Blame::Group)),
                 Candidate::Ruler => {
                     let town = self.events[event].town.unwrap_or(world.people[person].town);
-                    self.seat(town)
-                        .filter(|seat| {
-                            seat.ruler != person && world.people[seat.ruler].died.is_none()
-                        })
+                    // A death is held against whoever ruled when it came, not that evening.
+                    let ruler = match self.events[event].kind {
+                        EventKind::Death => self.psyche.rulers.get(&event).copied(),
+                        _ => self.seat(town).map(|seat| seat.ruler),
+                    };
+                    ruler
+                        .filter(|&ruler| ruler != person && world.people[ruler].died.is_none())
                         .map(|_| (255 - is(Disposition::Trust), Blame::Ruler))
                 }
                 Candidate::God => Some((is(Disposition::Devotion), Blame::God)),

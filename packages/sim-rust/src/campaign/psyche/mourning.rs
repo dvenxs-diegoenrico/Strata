@@ -4,6 +4,7 @@
 //! a birth or a wedding at home, a new friend, coming to terms, or many years. What a few of them
 //! come to is in `extremes.rs`, and the rarest end in `worst.rs`. Everything is in the data
 //! (`rules/mourning.rs`).
+use super::appraise::Appraised;
 use super::extremes::Extreme;
 use super::rules::rules;
 use super::ties::Tie;
@@ -32,10 +33,20 @@ pub(super) struct Grief {
     pub(super) course: Course,
     /// Grief, or the anger it became.
     pub(super) feeling: Feeling,
+    /// What they were to the dead.
+    pub(super) role: Role,
+    /// Whom they blamed for this death when it came, and who ruled its town that day: neither what
+    /// they make of another nor whoever comes to rule later changes it.
+    pub(super) blame: Blame,
+    pub(super) ruler: Option<usize>,
     /// When a long one began to lift, and what did it: their death itself when it was the years.
     pub(super) lifted: Option<(u32, usize)>,
     /// What it has come to, and the event that told it.
     pub(super) extreme: Option<(Extreme, usize)>,
+    /// Whom they live for, when it is their blame of somebody.
+    pub(super) guilty: Option<usize>,
+    /// The grief they felt when they came to it, which living for it does not deepen.
+    pub(super) most: u8,
 }
 
 impl Grief {
@@ -62,6 +73,7 @@ impl Grief {
             lifting,
             since: since.filter(|&why| why != self.event),
             extreme: self.extreme.filter(|_| self.lifted.is_none()),
+            guilty: self.guilty,
         }
     }
 
@@ -101,9 +113,15 @@ impl Campaign {
         world: &World,
         person: usize,
         role: Role,
-        (event, feeling): (usize, Feeling),
+        judgement: &Appraised,
     ) {
         let rule = &rules().mourning;
+        let &Appraised {
+            event,
+            feeling,
+            blame,
+            ..
+        } = judgement;
         let Some(&dead) = self.events[event].actors.first() else {
             return;
         };
@@ -127,7 +145,7 @@ impl Campaign {
             _ => Course::HoldsUp,
         };
         self.psyche.mourning.courses[course as usize] += 1;
-        let day = self.day;
+        let (day, ruler) = (self.day, self.psyche.rulers.get(&event).copied());
         let griefs = &mut self.psyche.minds[person].griefs;
         griefs.retain(|grief| !grief.is_past(day));
         if griefs.len() >= MOST {
@@ -141,8 +159,18 @@ impl Campaign {
             day,
             course,
             feeling,
+            role,
+            // What they do not hold against anybody is nobody's.
+            blame: if feeling == Feeling::Anger {
+                blame
+            } else {
+                Blame::Nobody
+            },
+            ruler,
             lifted: None,
             extreme: None,
+            guilty: None,
+            most: 0,
         });
     }
 
@@ -241,7 +269,6 @@ impl Campaign {
                 self.lift(world, person, i, why);
             }
         }
-        self.go_to_extremes(world, person);
     }
 }
 

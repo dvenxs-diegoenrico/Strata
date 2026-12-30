@@ -711,7 +711,7 @@ impl Campaign {
             event,
             self.death_told(&person.name(id), cause),
         );
-        self.mark_parting(death, cause);
+        self.mark_death(town, death, cause);
         self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
         self.grieve(world, id, death);

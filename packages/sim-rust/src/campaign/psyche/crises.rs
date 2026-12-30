@@ -101,10 +101,18 @@ pub(super) struct Over {
     pub(super) event: usize,
     /// Whom it is with, for a vow and a reconciliation.
     pub(super) other: Option<usize>,
+    /// Whose death it is for, when a mourning comes to it (`extremes.rs`).
+    pub(super) mourned: Option<usize>,
 }
 
 /// What the chronicle says of a crisis of the first of these people, with the last.
-fn tell(world: &World, crisis: Crisis, actors: &[usize]) -> String {
+fn tell(world: &World, crisis: Crisis, actors: &[usize], mourned: Option<usize>) -> String {
+    if let (Crisis::Vow, [person, other], Some(dead)) = (crisis, actors, mourned) {
+        let name = |id: usize| world.people[id].name(id);
+        let text = rules().mourning.vow.replace("{nombre}", &name(*person));
+        let text = text.replace("{culpable}", &name(*other));
+        return text.replace("{otro}", &name(dead));
+    }
     let mut text = rules().crises.kinds[crisis as usize].text.clone();
     for (slot, id) in ["{nombre}", "{otro}"].into_iter().zip(actors) {
         text = text.replace(slot, &world.people[*id].name(*id));
@@ -199,6 +207,7 @@ impl Campaign {
                     memory: Some(fresh),
                     event,
                     other: None,
+                    mourned: None,
                 };
                 return (Crisis::Collapse, over);
             }
@@ -215,6 +224,7 @@ impl Campaign {
             memory: Some(memory),
             event: mind.memories[memory].event,
             other: None,
+            mourned: None,
         };
         let fits = match crisis {
             Crisis::Vow => {
@@ -223,6 +233,7 @@ impl Campaign {
                     memory: Some(memory),
                     event,
                     other: Some(other),
+                    mourned: None,
                 });
             }
             Crisis::Reconciliation => return self.estranged(world, person),
@@ -255,7 +266,7 @@ impl Campaign {
         let crises = &rules().crises;
         let kind = &crises.kinds[crisis as usize];
         let actors: Vec<usize> = std::iter::once(person).chain(over.other).collect();
-        let text = tell(world, crisis, &actors);
+        let text = tell(world, crisis, &actors, over.mourned);
         let town = world.people[person].town;
         let news = InnerNews::Crisis(crisis);
         let told = self.tell_inner(news, (town, &actors), Some(over.event), text);
@@ -289,8 +300,11 @@ impl Campaign {
                     self.forgive(person, other, told);
                 } else if let Some(memory) = over.memory {
                     mind.memories[memory].formative = true;
-                    mind.memories[memory].sworn = true;
-                    self.never_forgive(person, other, over.event);
+                    mind.memories[memory].sworn = Some(other);
+                    mind.tally();
+                    // A death does not say who was behind it: the vow over it does.
+                    let why = over.mourned.map_or(over.event, |_| told);
+                    self.never_forgive(person, other, why);
                 }
             }
             Crisis::LossOfFaith => mind.fall.turned = false,
@@ -441,7 +455,7 @@ impl Mind {
 
     pub(super) fn has_sworn(&self, against: usize) -> bool {
         let mut memories = self.memories.iter();
-        memories.any(|memory| memory.sworn && memory.blame == Blame::Person(against))
+        memories.any(|memory| memory.sworn == Some(against))
     }
 
     /// These burdens weigh no more, though they stay remembered.

@@ -325,7 +325,7 @@ fn peace_is_made_with_who_is_there_to_make_it() {
 
     let (mut world, person, other, _) = new(true);
     wronged(&mut world, person, other);
-    campaign(&mut world).psyche.minds[person].memories[1].sworn = true;
+    campaign(&mut world).psyche.minds[person].memories[1].sworn = Some(other);
     assert_eq!(breaks(&mut world, person).0, Crisis::Collapse);
 }
 

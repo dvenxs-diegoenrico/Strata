@@ -137,7 +137,7 @@ fn a_sworn_memory_stays_for_life() {
     let old = tell(&mut world, EventKind::Weather, 0, &[]);
     let kept = rules().memory.most_for_life;
     let mut memories = vec![memory(old, 220, true); kept];
-    (memories[0].weight, memories[0].sworn) = (60, true);
+    (memories[0].weight, memories[0].sworn) = (60, Some(0));
     campaign(&mut world).psyche.minds[person].memories = memories;
     let spouse = neighbours(&world, 0, 2)[1];
     wed(&mut world, [person, spouse]);
