@@ -17,7 +17,7 @@ use strata_sim::calendar::DAYS_PER_MONTH;
 /// first 8 islands do (1, 3, 7 and 8, with the workshops of families, 2026-12-29). Every new rule
 /// writes other histories, so the seed has moved with each: when this test fails after one, look
 /// first for another island that does the same.
-const SEED: u32 = 7;
+const SEED: u32 = 3;
 
 /// What each era puts out and the next takes away, from the first to the sixth.
 const GONE: [[&str; 4]; 6] = [
