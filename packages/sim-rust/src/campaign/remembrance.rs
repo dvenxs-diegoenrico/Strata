@@ -61,6 +61,20 @@ pub struct KeptDay {
     pub last: Option<usize>,
 }
 
+impl Calamity {
+    pub(super) fn title(self, year: u32) -> String {
+        format!("{} del año {year}", self.name())
+    }
+
+    pub(super) fn of_title(self, year: u32) -> String {
+        let title = self.title(year);
+        match title.strip_prefix("el ") {
+            Some(rest) => format!("del {rest}"),
+            None => format!("de {title}"),
+        }
+    }
+}
+
 impl KeptDay {
     /// The year of the calamity, counting from 1.
     pub fn year(&self) -> u32 {
@@ -69,16 +83,12 @@ impl KeptDay {
 
     /// «el hambre del año 12».
     pub fn title(&self) -> String {
-        format!("{} del año {}", self.kind.name(), self.year())
+        self.kind.title(self.year())
     }
 
     /// «del hambre del año 12», «de la guerra del año 40».
     pub fn of_title(&self) -> String {
-        let title = self.title();
-        match title.strip_prefix("el ") {
-            Some(rest) => format!("del {rest}"),
-            None => format!("de {title}"),
-        }
+        self.kind.of_title(self.year())
     }
 
     fn weight(&self) -> u32 {
@@ -151,6 +161,15 @@ impl Campaign {
 
     pub fn remembrance_totals(&self) -> RemembranceTotals {
         self.remembrance.totals
+    }
+
+    /// Nobody holds anything of any day but these people.
+    #[cfg(test)]
+    pub(super) fn test_holds(&mut self, world: &World, holds: &[(usize, Held)]) {
+        self.remembrance.held.clear();
+        for &(person, held) in holds {
+            self.hold(world, person, held);
+        }
     }
 
     #[cfg(test)]

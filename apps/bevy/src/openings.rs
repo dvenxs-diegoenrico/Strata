@@ -3,10 +3,10 @@
 //! door is barred and locked, a sign hangs on it and nothing smokes. The doors and windows are the
 //! ones each model drew (`kit`, `Builder::doorway`), so every era shuts its own. Only drawing:
 //! it reads the plan of the day and writes nothing.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
-use strata_sim::routine::{Place, TownDay};
+use strata_sim::routine::{now, Doing, Now, Place, TownDay};
 use strata_sim::terrain::Terrain;
 
 use crate::kit::buildings::{card, front};
@@ -113,6 +113,21 @@ pub fn doors_of(day: &TownDay, minute: u16) -> Vec<(&'static str, bool)> {
         .collect()
 }
 
+/// The kept buildings with somebody locked inside at a minute.
+pub fn knocking(day: &TownDay, minute: u16) -> Vec<&'static str> {
+    day.people
+        .iter()
+        .filter_map(|(_, stops)| match now(stops, minute) {
+            Some(Now::At(stop)) if stop.doing == Doing::Locked => model_of(stop.place),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The doors being beaten on now, by town and building.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct Knocking(pub BTreeSet<(usize, &'static str)>);
+
 /// Whether it is dark enough for lamps in a month of the year (0 to 11).
 pub fn lamps(month: u32, minute: u16) -> bool {
     let (rise, set) = strata_sim::routine::daylight(month as usize);
@@ -130,6 +145,7 @@ fn follow_plan(
     clock: Option<Res<SimClock>>,
     mut doors: ResMut<Doors>,
     mut dusk: ResMut<Dusk>,
+    mut knocked: ResMut<Knocking>,
 ) {
     let (Some(folk), Some(clock)) = (folk, clock) else {
         return;
@@ -146,6 +162,16 @@ fn follow_plan(
             .collect(),
     );
     doors.set_if_neq(now);
+    knocked.set_if_neq(Knocking(
+        folk.lived
+            .iter()
+            .flat_map(|(&town, lived)| {
+                knocking(&lived.plan, minute)
+                    .into_iter()
+                    .map(move |building| (town, building))
+            })
+            .collect(),
+    ));
     dusk.set_if_neq(Dusk(lamps(sim.world().month() % 12, minute)));
 }
 
@@ -333,6 +359,25 @@ fn ajar(b: &mut Builder, door: Doorway, look: u8, dusk: bool) {
     }
 }
 
+/// The strokes of somebody beating on a shut door from inside, one side and then the other.
+pub(crate) fn knocks(palette: &Palette, front_: &Front, other: bool) -> ReliefMesh {
+    let mut b = Builder::new(palette);
+    let ink = b.color("bone");
+    let door = front_.door;
+    let side = if other { -1.0 } else { 1.0 };
+    let from = door.x + side * (door.width / 2.0 + 0.008);
+    let (y, z) = (door.y + door.height * 0.65, door.z + 0.012);
+    for (rise, long) in [(-0.012, 0.012), (0.0, 0.018), (0.012, 0.012)] {
+        b.beam(
+            [from, y + rise, z],
+            [from + side * long, y + rise * 1.9, z],
+            0.003,
+            ink,
+        );
+    }
+    b.mesh
+}
+
 /// What is laid over a building's front to show it open or shut, in the building's own frame.
 pub(crate) fn dressing(
     palette: &Palette,
@@ -371,6 +416,7 @@ impl Plugin for OpeningsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Doors>()
             .init_resource::<Dusk>()
+            .init_resource::<Knocking>()
             .add_systems(
                 Update,
                 (
@@ -420,6 +466,7 @@ fn show_openings(
     sim: Res<Sim>,
     doors: Res<Doors>,
     dusk: Res<Dusk>,
+    knocked: Res<Knocking>,
     time: Res<Time>,
     matte: Res<Matte>,
     paints: Option<Res<Paints>>,
@@ -477,6 +524,15 @@ fn show_openings(
         if let Some(shape) = shape {
             wanted.push(Copy::at(shape, spot.at, spot.yaw, spot.scale));
         }
+        if !open && knocked.0.contains(&(spot.town, spot.building)) {
+            // Three beats a second, one side of the door and then the other.
+            let other = (step / 4) % 2 == 1;
+            let name = format!("knocks/{}/{other}", spot.model);
+            let shape = library.shape(&mut meshes, &name, || knocks(&paints.0, front, other));
+            if let Some(shape) = shape {
+                wanted.push(Copy::at(shape, spot.at, spot.yaw, spot.scale));
+            }
+        }
     }
     kept.cast
         .show(&mut commands, &OpeningMesh, &matte.0, wanted);
@@ -488,6 +544,34 @@ mod tests {
     use crate::kit::forms::{in_look, LOOKS};
     use crate::kit::{bounds, find};
     use strata_sim::routine::{Closed, Opening, Shut};
+
+    #[test]
+    fn a_door_is_beaten_on_only_while_somebody_is_locked_behind_it() {
+        use strata_sim::campaign::{CampaignOptions, Difficulty};
+        let mut world = strata_sim::demo_world::World::new_seeded_campaign(
+            5,
+            1_100,
+            Difficulty::Gentle,
+            CampaignOptions::GAME,
+        );
+        for _ in 0..40 {
+            world.advance_day();
+        }
+        let day = strata_sim::routine::town_day(&world, 0);
+        for minute in (0..1_440).step_by(10) {
+            let caught = day.people.iter().any(|(_, stops)| {
+                matches!(now(stops, minute), Some(Now::At(stop))
+                    if stop.doing == Doing::Locked && model_of(stop.place).is_some())
+            });
+            assert_eq!(!knocking(&day, minute).is_empty(), caught, "{minute}");
+        }
+        let palette = Palette::load().unwrap();
+        let front = front_of(&palette, "building_library").unwrap();
+        assert_ne!(
+            knocks(&palette, &front, false),
+            knocks(&palette, &front, true)
+        );
+    }
 
     #[test]
     fn every_kept_place_has_a_building_and_every_building_a_way_in() {

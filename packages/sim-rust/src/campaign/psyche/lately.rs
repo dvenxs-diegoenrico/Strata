@@ -47,7 +47,10 @@ impl Campaign {
                 weighs.push(line);
             }
         }
-        if recent.is_empty() && self.day < told.day + DAYS_PER_MONTH {
+        // A day of remembrance is not remembered, and may still have been too much.
+        let day = mind.stirred.filter(|day| !felt.contains(&day.feeling));
+        weighs.extend(day.and_then(|day| day.weighed(told)));
+        if recent.is_empty() && weighs.is_empty() && self.day < told.day + DAYS_PER_MONTH {
             let burdens = rules().stress.burdens.iter().rev();
             // Not what they feel for something that came later, nor what is behind the crisis itself.
             let said = |feeling: Feeling| {

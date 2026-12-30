@@ -3,6 +3,7 @@ use super::super::crises::Crisis;
 use super::super::stress::{Coping, MOST};
 use super::super::ties::Tie;
 use super::super::{Disposition, Feeling};
+use super::about::About;
 use super::appraisals::{candidates, event_kind, feeling, Candidate, Entry};
 use super::by_key;
 use super::strain::{level, Level};
@@ -43,48 +44,6 @@ pub(super) struct RawSight {
 struct RawTrait {
     high: [String; 2],
     low: [String; 2],
-}
-
-/// What a feeling is about, by the kind of event behind it.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(in super::super) struct About {
-    /// For whoever is in the event, and for everyone when there is no `other`.
-    pub(in super::super) own: String,
-    pub(in super::super) other: Option<String>,
-    /// For any feeling but grief, when grief says it otherwise.
-    pub(in super::super) fact: Option<String>,
-    /// For whoever blames themselves.
-    pub(in super::super) fault: Option<String>,
-    /// What everyone but the first of its people remembers, when the chronicle says more than they
-    /// know.
-    pub(in super::super) unseen: Option<String>,
-    /// For whoever is in the event and it did not happen to: the robbed, of the thief's sentence.
-    pub(in super::super) wronged: Option<String>,
-    /// By tone (`Psyche::tones`), when what the event was changes the words: a post lost is not one
-    /// won.
-    #[serde(default)]
-    pub(in super::super) tones: BTreeMap<i8, Toned>,
-    /// When it came to nothing.
-    pub(in super::super) foiled: Option<Foiled>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(in super::super) struct Toned {
-    pub(in super::super) own: String,
-    pub(in super::super) other: String,
-    /// For whoever is in the event and it befell somebody else: the brother who stays with whoever
-    /// wants to live alone.
-    pub(in super::super) wronged: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(in super::super) struct Foiled {
-    pub(in super::super) own: String,
-    /// For whoever blames themselves.
-    pub(in super::super) fault: String,
 }
 
 /// The lines of the page, with their gaps, and the words that go in them. What a line says before
@@ -291,14 +250,14 @@ pub(super) fn sight(raw: RawSight, appraisals: &[Entry]) -> Result<Sight, String
 }
 
 /// Refuses words without one of their gaps: what goes there would not be said.
-fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
+pub(super) fn has(field: &str, words: &str, gaps: &[&str]) -> Result<(), String> {
     match gaps.iter().find(|gap| !words.contains(**gap)) {
         Some(gap) => Err(format!("{field}: {gap} missing")),
         None => Ok(()),
     }
 }
 
-fn not_empty(field: &str, words: &str) -> Result<(), String> {
+pub(super) fn not_empty(field: &str, words: &str) -> Result<(), String> {
     if words.trim().is_empty() {
         return Err(format!("{field}: empty"));
     }
@@ -354,50 +313,6 @@ impl Lines {
             ("and", &self.and, &["{uno}", "{otro}"]),
         ] {
             has(&format!("view.{of}.{field}"), words, gaps)?;
-        }
-        Ok(())
-    }
-}
-
-impl About {
-    /// Whom the words name, to whoever is in the event and to everyone else: what happens to someone
-    /// is said with their name, but for whoever a theft hides.
-    fn check(&self, field: &str, kind: EventKind) -> Result<(), String> {
-        use EventKind::{Birth, Bond, Career, Death, Hunger, Illness, Justice, Marriage};
-        const ONE: &[&str] = &["{nombre}"];
-        const LAST: &[&str] = &["{otro}"];
-        let (own, other): (&[&str], &[&str]) = match kind {
-            Death => (ONE, ONE),
-            Birth => (LAST, LAST),
-            Marriage | Bond => (ONE, &["{nombre}", "{otro}"]),
-            Hunger | Illness | EventKind::Recovery | Justice | Career => (&[], ONE),
-            EventKind::Rumor => (&[], LAST),
-            EventKind::Default => (&[], ONE),
-            _ => (&[], &[]),
-        };
-        // Money can be owed to a treasury or a bank, which are nobody.
-        if let Some(words) = &self.wronged {
-            not_empty(&format!("{field}.wronged"), words)?;
-        }
-        let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
-        let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);
-        for (tone, words) in &self.tones {
-            // Whoever a falling-out is with is named as the one it is against.
-            has(&format!("{field}.tones.{tone}.other"), &words.other, other)?;
-            if let Some(words) = &words.wronged {
-                not_empty(&format!("{field}.tones.{tone}.wronged"), words)?;
-            }
-        }
-        for (name, words, gaps) in [
-            ("own", Some(&self.own), own),
-            ("other", self.other.as_ref(), other),
-            ("fact", self.fact.as_ref(), ONE),
-            ("fault", self.fault.as_ref(), fault),
-            ("foiled.fault", foiled, ONE),
-        ] {
-            if let Some(words) = words {
-                has(&format!("{field}.{name}"), words, gaps)?;
-            }
         }
         Ok(())
     }
