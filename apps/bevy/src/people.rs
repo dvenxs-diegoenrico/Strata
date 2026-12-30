@@ -662,6 +662,8 @@ pub enum Act {
     Dance,
     /// A neighbour of a hamlet, gathered at its well.
     Gather,
+    /// With something of the day's plan in their hands: fish, a sack, bread, books.
+    Bears(crate::kit::carry::Good),
 }
 
 /// One visible person and their day.
@@ -1522,6 +1524,7 @@ pub fn crowd_mesh(
             let mut who = plan.kit.villager(field);
             who.holds = match plan.act {
                 Act::Fetch => cast::Hold::Bucket,
+                Act::Bears(good) => cast::Hold::Good(good),
                 Act::Run | Act::Buy | Act::Dance => cast::Hold::Nothing,
                 _ => cast::Hold::Own,
             };

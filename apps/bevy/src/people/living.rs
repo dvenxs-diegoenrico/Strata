@@ -511,7 +511,10 @@ fn at_stop(
             Act::Plain,
         ),
         Doing::Fetch => (stay(Pose::Idle), Act::Fetch),
-        Doing::Carry | Doing::Queue => (stay(Pose::Carry), Act::Plain),
+        Doing::Carry | Doing::Queue => {
+            let act = stop.carrying.and_then(held).map_or(Act::Plain, Act::Bears);
+            (stay(Pose::Carry), act)
+        }
         Doing::Farm => {
             let a = angle_of(id);
             (
@@ -592,6 +595,23 @@ fn at_stop(
         ),
         Doing::Protest | Doing::Rise => (stay(Pose::Argue), Act::Plain),
         _ => (stay(Pose::Idle), Act::Plain),
+    })
+}
+
+/// What a good of the plan looks like in the hands of whoever carries it across the map. Coin
+/// goes in a purse nobody sees, and water in the bucket of `Act::Fetch`.
+fn held(good: routine::Good) -> Option<crate::kit::carry::Good> {
+    use crate::kit::carry::Good as Held;
+    Some(match good {
+        routine::Good::Beer | routine::Good::Milk => Held::Jug,
+        routine::Good::Grain | routine::Good::Found => Held::Sack,
+        routine::Good::Flour => Held::Flour,
+        routine::Good::Bread => Held::Bread,
+        routine::Good::Fish => Held::FishString,
+        routine::Good::Firewood | routine::Good::Timber => Held::Firewood,
+        routine::Good::Meat => Held::Dish,
+        routine::Good::Book => Held::Books,
+        _ => return None,
     })
 }
 
@@ -749,6 +769,7 @@ pub fn seen(
     };
     let act = match to.carrying {
         Some(routine::Good::Water) => Act::Fetch,
+        Some(good) => held(good).map_or(Act::Plain, Act::Bears),
         // Late, and showing it.
         None if running => Act::Run,
         _ => Act::Plain,
