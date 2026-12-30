@@ -15,10 +15,25 @@ pub enum Bed {
     Birds,
     Crickets,
     Crowd,
+    /// The smith at the anvil, while the smithy is open.
+    Hammer,
+    /// Over the shore by day.
+    Gulls,
+    /// At first light, in a town that keeps hens.
+    Rooster,
 }
 
 impl Bed {
-    pub const ALL: [Bed; 5] = [Bed::Sea, Bed::Wind, Bed::Birds, Bed::Crickets, Bed::Crowd];
+    pub const ALL: [Bed; 8] = [
+        Bed::Sea,
+        Bed::Wind,
+        Bed::Birds,
+        Bed::Crickets,
+        Bed::Crowd,
+        Bed::Hammer,
+        Bed::Gulls,
+        Bed::Rooster,
+    ];
 
     pub fn samples(self) -> Vec<f32> {
         match self {
@@ -27,6 +42,9 @@ impl Bed {
             Bed::Birds => birds(),
             Bed::Crickets => crickets(),
             Bed::Crowd => crowd(),
+            Bed::Hammer => hammer(),
+            Bed::Gulls => gulls(),
+            Bed::Rooster => rooster(),
         }
     }
 }
@@ -156,6 +174,74 @@ fn wind() -> Vec<f32> {
         let gust = sway(t, long, [1.0, 2.0, 4.0]);
         band.pass(noise.next(), 420.0 + 170.0 * gust, 3.0) * (0.6 + 0.4 * gust)
     })
+}
+
+/// A smith at work: runs of ringing blows with a breath between them.
+fn hammer() -> Vec<f32> {
+    let long = 8.0;
+    let mut noise = Noise(0x0A57_0006);
+    let mut out = vec![0.0; seconds(long)];
+    let mut at = 0.4;
+    while at < long - 2.2 {
+        let blows = 3 + (noise.part() * 3.0) as u32;
+        for _ in 0..blows {
+            let (from, loud) = (seconds(at), 0.6 + 0.4 * noise.part());
+            for i in 0..seconds(0.35) {
+                let t = time(i);
+                let ring = (TAU * 1_180.0 * t).sin() + 0.6 * (TAU * 2_740.0 * t).sin();
+                let knock = if t < 0.006 { noise.next() } else { 0.0 };
+                out[from + i] += (ring * (-13.0 * t).exp() + knock) * (t / 0.001).min(1.0) * loud;
+            }
+            at += 0.42;
+        }
+        at += 0.8 + noise.part();
+    }
+    level(out, 0.6)
+}
+
+/// A voice that slides from one pitch to another, rough with its harmonics.
+fn cry(out: &mut [f32], at: f32, long: f32, from: f32, to: f32, loud: f32) {
+    let (start, n) = (seconds(at), seconds(long));
+    let mut turn = 0.0;
+    for i in 0..n {
+        let part = i as f32 / n as f32;
+        turn += (from + (to - from) * part) / RATE as f32;
+        let tone =
+            (turn * TAU).sin() + 0.45 * (turn * 2.0 * TAU).sin() + 0.2 * (turn * 3.0 * TAU).sin();
+        let shape = (part * TAU / 2.0).sin();
+        out[start + i] += tone * shape * loud;
+    }
+}
+
+/// Gulls: falling cries, one bird answering another.
+fn gulls() -> Vec<f32> {
+    let long = 13.0;
+    let mut noise = Noise(0x6011_0007);
+    let mut out = vec![0.0; seconds(long)];
+    let mut at = 0.6;
+    while at < long - 2.5 {
+        let pitch = 1_500.0 + 500.0 * noise.part();
+        let loud = 0.4 + 0.6 * noise.part();
+        for _ in 0..1 + (noise.part() * 3.0) as u32 {
+            cry(&mut out, at, 0.34, pitch * 1.25, pitch * 0.8, loud);
+            at += 0.42;
+        }
+        at += 0.9 + 2.0 * noise.part();
+    }
+    level(out, 0.6)
+}
+
+/// A rooster: the four syllables of a crow, the last one long and falling.
+fn rooster() -> Vec<f32> {
+    let long = 9.0;
+    let mut out = vec![0.0; seconds(long)];
+    for (at, loud) in [(0.3, 1.0), (4.8, 0.55)] {
+        cry(&mut out, at, 0.16, 620.0, 780.0, loud);
+        cry(&mut out, at + 0.22, 0.14, 760.0, 840.0, loud);
+        cry(&mut out, at + 0.42, 0.30, 900.0, 1_050.0, loud);
+        cry(&mut out, at + 0.78, 0.90, 1_080.0, 640.0, loud);
+    }
+    level(out, 0.6)
 }
 
 /// Birds: phrases of quick whistles by three birds that take turns, with silence between them.
