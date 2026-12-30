@@ -111,6 +111,8 @@ fn tool(rule: &str) -> &'static str {
         "landlords" => "prop_bench",
         // What the town lights for those it lost.
         "remembrance" => "prop_stele",
+        // Where the bread is laid out.
+        "customs" => "prop_bench",
         _ => RULE_BOOK,
     }
 }

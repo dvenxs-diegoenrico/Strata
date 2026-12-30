@@ -702,6 +702,7 @@ impl Campaign {
         self.inherit_holdings(world, id, partner, &heirs, death);
         self.note_loss(world, id, death);
         self.note_toll(world, id, cause, death);
+        self.note_starved(world, id, cause, death);
         self.grieve(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);

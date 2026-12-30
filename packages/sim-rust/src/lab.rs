@@ -439,6 +439,12 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "customs",
+        customs,
+        "Costumbres: quien vio pasar hambre pone cada año una mesa, y la pagan las casas que lo aprecian",
+        []
+    ),
+    layer!(
         "lore",
         lore,
         "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
@@ -513,6 +519,7 @@ impl CampaignOptions {
         deals: false,
         landlords: false,
         remembrance: false,
+        customs: false,
         ties: false,
         lore: false,
         codes: false,

@@ -190,8 +190,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // From 18 on only 20, the days of remembrance, is known.
-    for bit in (18..32).filter(|&bit| bit != 20) {
+    // From 18 on only 20, the days of remembrance, and 21, customs, are known.
+    for bit in (18..32).filter(|&bit| bit != 20 && bit != 21) {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

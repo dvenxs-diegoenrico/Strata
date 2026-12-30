@@ -41,12 +41,12 @@ impl Campaign {
 
 ## Tasks
 
-- [ ] **1. The layer, off.** Option, flag, `Lab` row and `tool`, rule file, empty state, `EventKind::Custom` after the last and its matches. Tests in
+- [x] **1. The layer, off.** Option, flag, `Lab` row and `tool`, rule file, empty state, `EventKind::Custom` after the last and its matches. Tests in
   `tests/customs.rs`: `a_save_remembers_the_layer`, `off_nothing_changes`.
-- [ ] **2. Who begins one.** Once a month per town, from the hunger events of the last year: `may_begin(world, town, kind) -> Option<(usize, usize)>` (who,
+- [x] **2. Who begins one.** Once a month per town, from the hunger events of the last year: `may_begin(world, town, kind) -> Option<(usize, usize)>` (who,
   and the event behind it). Tests: only someone of the home of who went hungry, or who thinks well of them; never a home without bread to spare, a child
   or an unkind character; one of a kind and two a town; the first catch only by the sea; the event points at the hunger.
-- [ ] **3. The table.** `lay_tables` in the daily order after everybody has eaten and before `keep_days`. Tests: hungriest first; each ration at the day's
+- [x] **3. The table.** `lay_tables` in the daily order after everybody has eaten and before `keep_days`. Tests: hungriest first; each ration at the day's
   price; coins and grain add up; more homes join a keeper who is liked; who ate thinks better of the keeper up to the limit; succession by years joined,
   then opinion, then id; three missed years end it; and the five of the review focus.
 - [ ] **4. The followed life.** A card to begin one and one to take one on (`MomentKind`, at the end of `ALL`), leaving either to character with tag 217.

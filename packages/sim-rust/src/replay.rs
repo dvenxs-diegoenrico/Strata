@@ -760,6 +760,8 @@ struct Save<'a> {
     landlords: bool,
     /// Days of remembrance; only layout 2 can record it.
     remembrance: bool,
+    /// Customs; only layout 2 can record it.
+    customs: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Lore; only layout 2 can record it.
@@ -940,6 +942,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         deals: false,
         landlords: false,
         remembrance: false,
+        customs: false,
         ties: false,
         lore: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -1007,6 +1010,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         deals,
         landlords,
         remembrance,
+        customs,
         ties,
         lore,
         revision,
@@ -1167,6 +1171,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             deals,
             landlords,
             remembrance,
+            customs,
             ties,
             lore,
         };
@@ -1261,6 +1266,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             hasher.u32(told);
         }
         for told in campaign.what_is_remembered() {
+            hasher.u32(told);
+        }
+        for told in campaign.what_is_customary() {
             hasher.u32(told);
         }
     } else {

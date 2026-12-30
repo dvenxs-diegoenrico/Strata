@@ -61,8 +61,8 @@ part (mourns, attends, hears it for the first time), who told it, and whether it
 
 | Custom | Where it can begin | What is shared |
 |---|---|---|
-| The first catch | a town that lives by the sea, when somebody of a fishing home had a hungry neighbour that year | bread and fish for whoever is hungry, paid by the homes that keep it |
-| The last loaves | any town, in the month before the harvest, after a year in which somebody went hungry beside bread they could not pay | rations for the penniless |
+| The first catch | a home with somebody who works at sea, when one of theirs or somebody dear went hungry that year | bread for whoever is hungry, on the day the boats go out |
+| The last loaves | any town, in the lean weeks before the harvest, after somebody dear **died** of hunger. Hunger alone is not enough: measured, it gave every town this one by year two | bread for whoever is hungry |
 | The table of the day | a town that keeps a day of remembrance of a hunger or an epidemic | a meal for those who mourn and for the hungry, on that same day |
 
 **Who begins one.** A resident, by name, with an event behind it: somebody of their home or somebody they care for went hungry or died of it. They

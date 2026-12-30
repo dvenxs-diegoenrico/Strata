@@ -19,6 +19,21 @@ impl Campaign {
         let Some((kind, event)) = self.calamity_of(cause, death) else {
             return;
         };
+        let near = self.family_left(world, dead);
+        let day = self.day;
+        let spell = self.spell(world.people[dead].town, kind, event);
+        match spell.dead.last_mut() {
+            Some((last, count)) if *last == day => *count += 1,
+            _ => spell.dead.push((day, 1)),
+        }
+        spell.last = day;
+        spell.bereaved.extend(near);
+        spell.bereaved.sort_unstable();
+        spell.bereaved.dedup();
+    }
+
+    /// Those of their home and their family who are alive, in no order and maybe twice.
+    pub(in super::super) fn family_left(&self, world: &World, dead: usize) -> Vec<usize> {
         let mut near: Vec<usize> = self.homes[self.lives[dead].household].members.clone();
         let person = &world.people[dead];
         near.extend(person.partner);
@@ -28,16 +43,7 @@ impl Campaign {
             near.extend(&self.lives[parent].children);
         }
         near.retain(|&id| id != dead && world.people[id].died.is_none());
-        let day = self.day;
-        let spell = self.spell(person.town, kind, event);
-        match spell.dead.last_mut() {
-            Some((last, count)) if *last == day => *count += 1,
-            _ => spell.dead.push((day, 1)),
-        }
-        spell.last = day;
-        spell.bereaved.extend(near);
-        spell.bereaved.sort_unstable();
-        spell.bereaved.dedup();
+        near
     }
 
     /// A disaster has wrecked homes.
