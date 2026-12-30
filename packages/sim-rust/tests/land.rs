@@ -10,6 +10,8 @@ const PLAIN: CampaignOptions = CampaignOptions {
     land: false,
     offices: false,
     lore: false,
+    survival: false,
+    refuge: false,
     ..CampaignOptions::ALL
 };
 const LAND: CampaignOptions = CampaignOptions {

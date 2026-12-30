@@ -433,6 +433,18 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "survival",
+        survival,
+        "Buscarse la vida: lo que cada cual sabe, por don, práctica y carácter, para comer cuando no hay pan en casa",
+        []
+    ),
+    layer!(
+        "refuge",
+        refuge,
+        "Acogida: familia, vecinos y casa del pueblo para quien no tiene quien le mantenga",
+        ["state", "polity"]
+    ),
+    layer!(
         "childhood_surprises",
         childhood_surprises,
         "Sorpresas de la infancia: una enfermedad en casa, una culpa ajena, un reto, quien se burla y un amigo que se va",
@@ -514,6 +526,8 @@ impl CampaignOptions {
         landlords: false,
         bosses: false,
         ties: false,
+        survival: false,
+        refuge: false,
         lore: false,
         codes: false,
     };
@@ -577,6 +591,8 @@ impl CampaignOptions {
         bosses: true,
         posts: true,
         ties: true,
+        survival: true,
+        refuge: true,
         land: true,
         offices: true,
         lore: true,

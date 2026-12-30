@@ -75,6 +75,8 @@ fn a_growing_town_overfishes_closes_its_grounds_and_sees_the_fish_return() {
         land: false,
         offices: false,
         lore: false,
+        survival: false,
+        refuge: false,
         landlords: false,
         ..ON
     };

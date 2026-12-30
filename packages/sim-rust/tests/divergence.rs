@@ -19,7 +19,11 @@ const CHECKPOINTS: [u32; 2] = [50, 100];
 /// Each check and the number of the 24 seeds that must pass it, at every checkpoint unless it says.
 /// Population is checked at year 50 only since indexation (2026-12-27, agreed with the user): at
 /// year 100 it rewarded towns that collapse, and fewer do. It was 17 of 24 at both years.
-const POPULATION_SEEDS_PASSING: usize = 23;
+///
+/// Since 2026-12-29 (agreed with the user, docs/PROGRESS.md) it runs on 48 islands and asks for 44: on
+/// 24 it hung on one lucky island. The game passes 45 of 48 with fending and shelter and without them.
+const POPULATION_SEEDS_PASSING: usize = 44;
+const POPULATION_SEEDS: std::ops::RangeInclusive<u32> = 1..=48;
 const WEALTH_SEEDS_PASSING: usize = 23;
 const PROFILE_SEEDS_PASSING: usize = 22;
 const LIVING_SEEDS_PASSING: usize = 23;
@@ -31,8 +35,7 @@ const LIVING_SETS: usize = 5;
 /// What one seed's century shows.
 struct Run {
     seed: u32,
-    /// Range of population and of wealth per head over the inhabited towns, per checkpoint.
-    population: [u64; 2],
+    /// Range of wealth per head over the inhabited towns, per checkpoint.
     wealth: [u64; 2],
     /// Different (statutes, techniques) profiles over the inhabited towns, per checkpoint.
     profiles: [usize; 2],
@@ -58,7 +61,6 @@ fn simulate(seed: u32) -> Run {
         World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, CampaignOptions::ALL);
     let mut run = Run {
         seed,
-        population: [0; 2],
         wealth: [0; 2],
         profiles: [0; 2],
         seen: 0,
@@ -82,7 +84,6 @@ fn simulate(seed: u32) -> Run {
             );
         }
         if let Some(at) = CHECKPOINTS.iter().position(|&c| c == year) {
-            run.population[at] = range_permille(inhabited.iter().map(|&t| u64::from(people(t))));
             run.wealth[at] = range_permille(
                 inhabited
                     .iter()
@@ -130,11 +131,36 @@ fn at_least(passing: usize, what: &str, fails: impl Fn(&Run) -> Option<String>) 
     );
 }
 
+/// The range of population between the inhabited towns after fifty years.
+fn population_range(seed: u32) -> u64 {
+    let mut world =
+        World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, CampaignOptions::ALL);
+    while world.tick() < 50 * HOURS_PER_YEAR {
+        world.advance_day();
+    }
+    let people = world.towns().iter().map(|town| u64::from(town.population));
+    range_permille(people.filter(|&people| people > 0))
+}
+
 #[test]
-fn towns_differ_in_population_at_year_50_and_in_wealth_at_years_50_and_100() {
-    at_least(POPULATION_SEEDS_PASSING, "population", |run| {
-        (run.population[0] < RANGE_PERMILLE).then(|| format!("range {:?} ‰", run.population))
+fn towns_differ_in_population_at_year_50() {
+    let ranges: Vec<_> = std::thread::scope(|scope| {
+        let runs = POPULATION_SEEDS.map(|seed| scope.spawn(move || (seed, population_range(seed))));
+        let runs: Vec<_> = runs.collect();
+        runs.into_iter().map(|run| run.join().unwrap()).collect()
     });
+    let alike: Vec<_> = ranges
+        .iter()
+        .filter(|(_, range)| *range < RANGE_PERMILLE)
+        .collect();
+    assert!(
+        ranges.len() - alike.len() >= POPULATION_SEEDS_PASSING,
+        "too alike, (seed, range ‰): {alike:?}"
+    );
+}
+
+#[test]
+fn towns_differ_in_wealth_at_years_50_and_100() {
     at_least(WEALTH_SEEDS_PASSING, "wealth per head", |run| {
         run.wealth
             .iter()

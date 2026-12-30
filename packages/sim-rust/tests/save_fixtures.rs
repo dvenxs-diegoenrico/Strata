@@ -169,6 +169,8 @@ fn childhood(seed: u32) -> Option<World> {
         deals: false,
         landlords: false,
         bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -208,6 +210,34 @@ fn childhood(seed: u32) -> Option<World> {
 
 /// Twelve years of someone who talks to whoever they can, picks whom to see often and in the end
 /// leaves the visits to character.
+/// Sixty years of the game as it starts, following a child who decides how to find food and to live
+/// alone, on an island with every kind of shelter and a town that keeps a house.
+fn fending(seed: u32) -> Option<World> {
+    use strata_sim::campaign::Fend;
+    let options = CampaignOptions {
+        bosses: false,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    world.advance_day();
+    let id = world
+        .residents(0)
+        .find(|&id| world.person(id).age(world.month()) == 9)?;
+    world.follow(id).ok()?;
+    world.fend(id, Fend::Way(1)).ok()?;
+    world.fend(id, Fend::Alone).ok()?;
+    while world.month() < 60 * 12 {
+        world.advance_day();
+    }
+    let campaign = world.campaign()?;
+    let taken = campaign.refuge_totals();
+    let whole = campaign.survival_totals().grown > 0
+        && taken.family > 0
+        && taken.neighbours > 0
+        && taken.kept > 0;
+    whole.then_some(world)
+}
+
 fn ties(seed: u32) -> Option<World> {
     let options = CampaignOptions {
         choices: true,
@@ -221,6 +251,8 @@ fn ties(seed: u32) -> Option<World> {
         deals: false,
         landlords: false,
         bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -288,6 +320,8 @@ fn childhood_surprises(seed: u32) -> Option<World> {
         deals: false,
         landlords: false,
         bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -338,6 +372,8 @@ fn whole_game(seed: u32, property: bool, deals: bool, landlords: bool) -> Option
         deals,
         landlords,
         bosses: false,
+        survival: false,
+        refuge: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -636,6 +672,9 @@ fn write_save_fixtures() {
         let options = CampaignOptions {
             era_steps: true,
             ties: false,
+            survival: false,
+            refuge: false,
+            bosses: false,
             holdings: false,
             posts: false,
             ..CampaignOptions::GAME
@@ -715,6 +754,8 @@ fn write_save_fixtures() {
             deals: false,
             landlords: false,
             bosses: false,
+            survival: false,
+            refuge: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(21, 1_100, Difficulty::Gentle, options);
@@ -809,6 +850,11 @@ fn write_save_fixtures() {
             .expect("a life asked as a child and as an adult");
         worlds.push((name, replay::encode(&world)));
     }
+    // Children who fend for themselves, and those somebody takes in.
+    let world = (1..=30)
+        .find_map(fending)
+        .expect("a life that decides, on an island that shelters");
+    worlds.push(("game_refuge", replay::encode(&world)));
     let world = (1..=30).find_map(bosses).expect("a boss who is asked");
     worlds.push(("game_bosses", replay::encode(&world)));
     // These files keep the seed they were made with: another set of rules may need another.
