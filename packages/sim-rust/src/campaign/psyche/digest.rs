@@ -67,6 +67,7 @@ impl Psyche {
             tones,
             unnamed,
             before,
+            opined,
             mourning,
             news,
             rulers,
@@ -92,6 +93,10 @@ impl Psyche {
         hash.u32(before.len() as u32);
         for (&(person, peer), &opinion) in before {
             hash.u32(person as u32).u32(peer as u32).u32(opinion as u32);
+        }
+        hash.u32(opined.len() as u32);
+        for &event in opined {
+            hash.u32(event as u32);
         }
         mourning.write(hash);
         hash.u32(news.len() as u32);

@@ -20,6 +20,7 @@ fn full() -> (World, usize) {
     psyche.tones.insert(death, 1);
     psyche.unnamed.insert(death, (vec![person], vec![other]));
     psyche.before.insert((person, other), 40);
+    psyche.opined.insert(death);
     psyche.news.insert(death, InnerNews::Change);
     psyche.rulers.insert(death, other);
     psyche.partings.push((person, death));
@@ -92,6 +93,7 @@ const CHANGES: &[(&str, Alter)] = &[
     ("rulers", |c, _| {
         *c.psyche.rulers.values_mut().next().unwrap() += 1
     }),
+    ("opined", |c, _| c.psyche.opined.clear()),
     ("partings", |c, _| c.psyche.partings.clear()),
     ("courses", |c, _| c.psyche.mourning.courses[0] += 1),
     ("extremes", |c, _| c.psyche.mourning.extremes[2] += 1),

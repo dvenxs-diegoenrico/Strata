@@ -70,7 +70,7 @@ impl Campaign {
     }
 }
 
-/// A workshop bought or sold is business: what working in one leaves is not felt yet.
+/// A workshop bought or sold is business: what working in one leaves is told by its own layer.
 fn tone_of(kind: HoldingKind) -> Option<i8> {
     match kind {
         HoldingKind::House => Some(HOME),

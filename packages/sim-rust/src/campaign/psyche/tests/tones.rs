@@ -44,7 +44,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     for &(event, tone) in &campaign.psyche.given {
         given.entry(event).or_default().push(tone);
     }
-    let mut seen = [0; 23];
+    let mut seen = [0; 25];
     for event in campaign.events() {
         let tones = given.get(&event.id).map_or(&[][..], |tones| tones);
         let tone = tones.first().copied();
@@ -125,6 +125,18 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Refuge if says(&["abre su casa", "acoge en su casa"]) => (Some(1), Some(19)),
             EventKind::Refuge if says(&["da de comer"]) => (Some(2), Some(20)),
             EventKind::Refuge if says(&["prefiere salir adelante"]) => (Some(3), None),
+            // Under the boss of a workshop. Few of them have to come in forty years: `tests/work.rs`
+            // has them all, and this list only says what each is told as.
+            EventKind::Work if says(&["busca a otra persona"]) && says(&["está de duelo"]) => {
+                (Some(-2), None)
+            }
+            EventKind::Work if says(&["busca a otra persona"]) => (Some(-1), None),
+            EventKind::Work if says(&["despide a"]) => (Some(-3), None),
+            EventKind::Work if says(&["guarda a"]) => (Some(1), None),
+            EventKind::Work if says(&["para pagar los sueldos"]) => (Some(2), None),
+            EventKind::Work if says(&["entra de aprendiz"]) => (Some(3), Some(23)),
+            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(4), Some(24)),
+            EventKind::Work if says(&["no aguanta más"]) => (Some(5), None),
             // A day of remembrance: kept, a feast, or the last time that anybody has it in mind.
             EventKind::Remembrance
                 if says(&["guarda por primera vez", "recuerda el", "recuerda la"]) =>

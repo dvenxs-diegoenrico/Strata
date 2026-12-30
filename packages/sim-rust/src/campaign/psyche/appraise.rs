@@ -90,6 +90,7 @@ impl Campaign {
         self.psyche.tones.clear();
         self.psyche.unnamed.clear();
         self.psyche.before.clear();
+        self.psyche.opined.clear();
         self.psyche.rulers.clear();
         self.psyche.days.clear();
         for turn in turns {

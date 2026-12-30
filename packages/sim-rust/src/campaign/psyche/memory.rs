@@ -207,11 +207,30 @@ impl Campaign {
         Some((weight.into(), false))
     }
 
-    /// Whoever is blamed or thanked by name is thought the worse or the better of.
+    /// Whoever tells an event has already moved by `change` what `person` thinks of `peer`: it is the
+    /// reason, and judging it moves nothing more. Nothing with the layer off.
+    pub(in super::super) fn psyche_opined(
+        &mut self,
+        person: usize,
+        peer: usize,
+        event: usize,
+        change: i8,
+    ) {
+        if self.psyche.on {
+            self.give_reason(person, peer, event, change);
+            self.psyche.opined.insert(event);
+        }
+    }
+
+    /// Whoever is blamed or thanked by name is thought the worse or the better of, unless the layer
+    /// that told of it has seen to that.
     pub(super) fn hold_to_account(&mut self, judgement: &Appraised, thanks: bool) {
         let Blame::Person(peer) = judgement.blame else {
             return;
         };
+        if self.psyche.opined.contains(&judgement.event) {
+            return;
+        }
         // An opinion goes no further than 100, and so no single change.
         let change = (judgement.amount / rules().memory.opinion_per).min(100);
         if change == 0 {
