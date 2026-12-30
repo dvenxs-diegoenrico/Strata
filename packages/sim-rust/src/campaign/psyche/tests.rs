@@ -50,6 +50,7 @@ mod view;
 mod vows;
 mod weight;
 mod work;
+mod work_home;
 mod work_page;
 mod workshops;
 mod worst;

@@ -54,6 +54,7 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 - **Pesa menos que una enfermedad (60), con una excepción querida:** las traiciones son lo que más pesa, así que perder el puesto por alguien querido pesa más (102 en cama, 119 de duelo), y siempre menos que la ayuda que niega la pareja (121). Se recuerda, nunca para siempre.
 - **La opinión se mueve una sola vez.** Los talleres ya la movían al perder o guardar un puesto y al despedir (-25, +10, -12): ahora lo dicen (`psyche_opined`), y juzgar el suceso da el motivo y no mueve nada más.
 - Lo bueno (puesto guardado, sueldos pagados, aprendizaje) y haber dejado a un jefe se cuentan aparte: nada de eso acostumbra a nadie a que lo echen. `MOST_KINDS` pasa de 36 a 44 (se usan 43, con el primer taller y hacerse cargo de uno).
+- **Quien manda no es «su casa».** Si el jefe vive con quien pierde o guarda el puesto, o con quien lo releva, no siente lo que siente la casa: el suceso lo nombra y solo es eso (`sparesNamed` en las filas `Work` -3, -2, -1 y 1 y `Goods` 3; las demás filas siguen igual).
 - Quien responde como jefe en una carta causa lo mismo que un residente: es el mismo camino.
 
 **Medido antes de la ronda 1 de revisión** (sin el miedo en casa de quien pierde el puesto en cama o de duelo, sin la gratitud en casa por el puesto guardado, y con el puesto guardado y la marcha sin contar aparte; no se ha vuelto a medir). `GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia.
@@ -231,7 +232,7 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
 - El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia. Lo de quien trabaja y quien manda (`Work`) se escribió a la vez en dos
   ramas: queda la versión de la tarea 8j (arriba, con sus tonos y sus números). Lo del taller en sí queda como se hizo aquí: comprar el primero, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio
-  y no se siente; hacerse cargo de un taller alegra (35, por mérito propio; 10 en su casa) y a quien lo llevaba no le toca nada; si ese mismo día se lo dejan en herencia, solo se siente la herencia. Los tonos llegan ahora a 7.
+  y no se siente; hacerse cargo de un taller alegra (35, por mérito propio; 10 en su casa) y a quien lo llevaba no le toca nada; si se lo dejó en herencia el dueño que lo llevaba, sea cual sea el día del mes, solo se siente la herencia (un copropietario que no hereda nada sí se alegra). Los tonos llegan ahora a 7.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
