@@ -1079,14 +1079,16 @@ fn mill(b: &mut Builder, look: u8) {
 /// The wind turbine that gives a town its current in the last eras: a village one, 17 m to the
 /// hub and 22 to the tip of a blade, so it is the one thing that stands over the lighthouse.
 fn turbine(b: &mut Builder) {
-    let (wall, trim, _) = stuff(b, 3);
+    // Pale all over, as they are painted: in grey, so thin a thing is only its ink from afar and
+    // reads as a dead tree.
+    let (wall, trim) = (b.color("bone"), b.color("rock_light"));
     let hub = [0.0, 0.75, 0.03];
     Drum::new([0.0; 3], [0.045, 0.045], 0.016, 12).draw(b, trim, Some(trim));
-    Drum::new([0.0; 3], [0.026, 0.013], hub[1], 12).draw(b, wall, Some(trim));
+    Drum::new([0.0; 3], [0.036, 0.022], hub[1], 12).draw(b, wall, Some(trim));
     b.block(
         [0.0, hub[1] - 0.016, 0.0],
         0.0,
-        [0.034, 0.034, 0.08],
+        [0.046, 0.044, 0.09],
         trim,
         Some(wall),
     );
@@ -1094,7 +1096,7 @@ fn turbine(b: &mut Builder) {
     ball(
         b,
         [0.0, hub[1], front_of],
-        [0.014, 0.014, 0.012],
+        [0.02, 0.02, 0.014],
         0.0,
         [trim; 3],
     );
@@ -1113,11 +1115,11 @@ fn turbine(b: &mut Builder) {
         card(
             b,
             &[
-                at(0.01, -0.006),
-                at(0.06, -0.016),
-                at(0.236, -0.003),
-                at(0.236, 0.003),
-                at(0.01, 0.006),
+                at(0.01, -0.012),
+                at(0.06, -0.032),
+                at(0.236, -0.008),
+                at(0.236, 0.006),
+                at(0.01, 0.012),
             ],
             wall,
         );
@@ -1131,7 +1133,7 @@ fn turbine(b: &mut Builder) {
         wall,
         Some(panel),
     );
-    front(b, [-0.01, 0.01], [0.016, 0.06], 0.0275, panel);
+    front(b, [-0.01, 0.01], [0.016, 0.06], 0.0375, panel);
     let lit = if b.wave(0.0) > 0.0 {
         b.color("pale_gold")
     } else {
