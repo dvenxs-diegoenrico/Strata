@@ -131,7 +131,7 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                             assert!(step as u8 == before[town] as u8 + 1, "one step at a time");
                         }
                         changes += usize::from(step != before[town] && !empty && !settled_again);
-                        deserted[town] = empty;
+                        deserted[town] = empty || eve[town];
                         before[town] = step;
                         if step == GoodsStep::Workshops {
                             reached[town].get_or_insert(month);

@@ -203,6 +203,9 @@ pub struct CampaignOptions {
     /// Offers and late rent (`data/people/deals.json`, needs `holdings` and `choices`): the followed
     /// life is asked about them. Nobody else's days change.
     pub deals: bool,
+    /// Days of remembrance (`data/world/remembrance.json`): a town keeps the day of its worst calamities
+    /// while somebody remembers them.
+    pub remembrance: bool,
     /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
     /// would go on waiting ends it as they are and as they have lived.
     pub landlords: bool,
@@ -303,6 +306,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        remembrance: true,
         bosses: true,
         posts: true,
         ties: true,
@@ -622,6 +626,7 @@ impl World {
             campaign.drive_on = options.drive;
             campaign.era_steps_on = options.era_steps && options.discoveries;
             campaign.ties.on = options.ties;
+            campaign.remembrance.on = options.remembrance;
             campaign.lore_on =
                 options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;

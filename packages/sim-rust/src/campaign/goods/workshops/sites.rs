@@ -316,14 +316,32 @@ impl Campaign {
                 &first.map_or_else(|| "quien sepa".to_owned(), name),
             );
         let cause = site.order.or(self.goods.places[town].event);
-        let event = self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
+        let opened = self.event_add(EventKind::Goods, Some(town), &actors, cause, text.clone());
+        self.psyche_tone(opened, 1);
         if self.bosses_enabled() {
-            let holding = self.own_shop(town, kind, event);
+            let holding = self.own_shop(town, kind, opened);
             let mut shops = self.goods.shops.open[town].iter_mut();
             if let Some(shop) = shops.find(|shop| shop.kind == kind) {
                 shop.holding = Some(holding);
             }
         }
         world.log(text);
+    }
+
+    /// Somebody opens a mill today, however little their town knows.
+    #[cfg(test)]
+    pub(in super::super::super) fn test_opens_a_mill(&mut self, world: &mut World, leader: usize) {
+        let site = Site {
+            town: world.people[leader].town,
+            kind: WorkshopKind::Mill,
+            chest: 0,
+            leader,
+            crew: Vec::new(),
+            days: 0,
+            day_pay: 1,
+            began: self.day,
+            order: None,
+        };
+        self.finish_site(world, site);
     }
 }

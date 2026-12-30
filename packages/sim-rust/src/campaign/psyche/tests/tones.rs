@@ -32,10 +32,16 @@ fn the_emit_sites_tell_good_news_from_bad() {
     for _ in 0..40 * DAYS_PER_YEAR {
         world.advance_day();
     }
+    let dropped = world.campaign().unwrap().psyche.tones.is_empty();
+    assert!(dropped, "judged, and dropped");
+    // One island in twelve opens a workshop in forty years: here somebody does.
+    let somebody = neighbours(&world, 0, 1)[0];
+    with(&mut world, |campaign, world| {
+        campaign.test_opens_a_mill(world, somebody)
+    });
     let campaign = world.campaign().unwrap();
-    assert!(campaign.psyche.tones.is_empty(), "judged, and dropped");
     let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 9];
+    let mut seen = [0; 21];
     for event in campaign.events() {
         let tone = given.get(&event.id).copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
@@ -45,6 +51,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Bond if says(&["amistad"]) => (Some(1), Some(2)),
             EventKind::Bond => (Some(-1), None),
             EventKind::Justice => (Some(-1), Some(3)),
+            // What the guards stopped; what was taken has no tone.
+            EventKind::Crime if says(&["intentó llevarse"]) => (Some(-1), None),
             // Comfort is the only talk that is told: given, or put off to whoever asked for it.
             EventKind::Talk if says(&["consoló"]) => (Some(1), None),
             EventKind::Talk => (Some(-1), None),
@@ -55,12 +63,105 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Epidemic if says(&["Brote"]) => (Some(-1), Some(7)),
             // Whom a default names first is the debtor, unless nobody is left in that home.
             EventKind::Default if !says(&["Un hogar"]) => (Some(-1), Some(8)),
+            // The seat of a town, and not its laws or its gifts; a workshop opened by someone.
+            EventKind::Politics if says(&[" gobierna "]) => (Some(2), Some(9)),
+            EventKind::Goods
+                if says(&["abre su molino", "abre su horno", "abre su cervecería"]) =>
+            {
+                (Some(1), Some(10))
+            }
+            // Whom the ones above or the town passed over, and who was given a post or lost it.
+            EventKind::Career if says(&["tenía más mérito", " no quiso que "]) => {
+                (Some(-2), None)
+            }
+            EventKind::Politics if says(&["queda al frente"]) => (Some(1), None),
+            EventKind::Politics if says(&["deja de estar al frente"]) => (Some(-1), None),
+            EventKind::Politics if says(&["se quedó sin el cargo"]) => (Some(-2), None),
+            // What someone did to another: helped or not, let down, seen off or dared.
+            EventKind::Choice if says(&[" no ayudó a "]) => (Some(-1), None),
+            EventKind::Choice if says(&["siguió con lo suyo mientras", " no salió a"]) => {
+                (Some(-3), None)
+            }
+            // The truth of who fought, told at home.
+            EventKind::Death if says(&["se quitó la vida"]) => (Some(-1), None),
+            EventKind::Feeling if says(&["no se apartó de"]) => (Some(1), None),
+            // Bread given, a warning, a debt never paid and a wedding that was not to be.
+            EventKind::Choice if says(&[" nunca pagó a "]) => (Some(-3), None),
+            EventKind::Choice if says(&[" dio ", " avisó a "]) => (Some(1), None),
+            EventKind::Choice if says(&["no quiso casarse"]) => (Some(-5), None),
+            // Property: a sale only when it is somebody's first or takes what they used.
+            EventKind::Holding if says(&["levantar casa propia"]) => (Some(1), None),
+            EventKind::Holding if says(&["vende una casa"]) => (tone.and(Some(1)), Some(11)),
+            EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
+            EventKind::Holding if says(&["heredan"]) => (Some(3), None),
+            EventKind::Holding if says(&["perdona a", "da por perdida"]) => (Some(4), None),
+            EventKind::Holding if says(&["arreglan una deuda"]) => (Some(5), Some(14)),
+            // Only the followed life asks for time; everybody else is given it without a word.
+            EventKind::Holding if says(&[" da tiempo a "]) => (Some(6), None),
+            EventKind::Holding if says(&["no da más tiempo"]) => (Some(-4), None),
+            EventKind::Holding if says(&["debe tres meses"]) => (Some(-1), None),
+            EventKind::Holding if says(&["echa de casa"]) => (Some(-2), Some(13)),
+            EventKind::Holding if says(&["no pagó la herencia"]) => (Some(-3), None),
+            EventKind::Choice if says(&["quien se peleó"]) => (Some(-4), None),
+            EventKind::Choice if says(&["se quedó a cuidar", "cargó con la culpa"]) => {
+                (Some(1), None)
+            }
+            EventKind::Choice if says(&[" salió a despedir", "prometieron escribirse"]) => {
+                (Some(2), None)
+            }
+            EventKind::Choice if says(&["aceptó un reto", "plantó cara a"]) => (Some(3), None),
+            // Children alone, a home short of bread, and coming of age with nobody.
+            EventKind::Survival if says(&["Sin nadie mayor"]) => (Some(-1), Some(15)),
+            EventKind::Survival if says(&["no alcanza"]) => (Some(-2), Some(16)),
+            EventKind::Survival => (Some(1), None),
+            // Whom nobody could take in, whom the town sent, and who found a door, a parent or bread.
+            EventKind::Refuge if says(&["Nadie puede acoger"]) => (Some(-1), Some(17)),
+            EventKind::Refuge if says(&["El pueblo manda"]) => (Some(-2), None),
+            EventKind::Refuge if says(&["le queda de sus padres"]) => (Some(4), Some(18)),
+            EventKind::Refuge if says(&["abre su casa", "acoge en su casa"]) => (Some(1), Some(19)),
+            EventKind::Refuge if says(&["da de comer"]) => (Some(2), Some(20)),
+            EventKind::Refuge if says(&["prefiere salir adelante"]) => (Some(3), None),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
         if let Some(index) = expected.1 {
             seen[index] += 1;
         }
+    }
+    assert!(seen.iter().all(|&count| count > 0), "{seen:?}");
+}
+
+/// So do the layers that name, choose and ask, which a new game does not start with yet.
+#[test]
+fn what_people_decide_about_others_is_told_as_news() {
+    let options = CampaignOptions {
+        promotions: true,
+        posts: true,
+        choices: true,
+        surprises: true,
+        ..ON
+    };
+    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, options);
+    for _ in 0..40 * DAYS_PER_YEAR {
+        world.advance_day();
+    }
+    let campaign = world.campaign().unwrap();
+    let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
+    let mut seen = [0; 6];
+    for event in campaign.events() {
+        let says = |words: &str| event.text.contains(words);
+        let (tone, index) = match event.kind {
+            EventKind::Career if says("tenía más mérito") => (Some(-2), 0),
+            EventKind::Politics if says("queda al frente") => (Some(1), 1),
+            EventKind::Politics if says("se quedó sin el cargo") => (Some(-2), 2),
+            EventKind::Politics if says(" gobierna ") => (Some(2), 3),
+            EventKind::Choice if says(" no ayudó a ") => (Some(-1), 4),
+            EventKind::Choice if says(" dio ") && says(", que no podía") => (Some(1), 5),
+            _ => continue,
+        };
+        let told = given.get(&event.id).copied();
+        assert_eq!(told, tone, "{}", event.text);
+        seen[index] += 1;
     }
     assert!(seen.iter().all(|&count| count > 0), "{seen:?}");
 }

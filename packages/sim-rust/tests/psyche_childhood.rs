@@ -54,7 +54,7 @@ fn a_life_followed_from_birth_grows_a_mind_and_breaks_only_when_older() {
     let mut played = 0;
     let mut felt = 0;
     for event in campaign.events() {
-        if campaign.crisis_told(&world, event.id).is_some() {
+        if campaign.crisis_told(event.id).is_some() {
             let age = (event.day / 28) as i32 - world.person(event.actors[0]).born;
             assert!(age >= 13 * 12, "a crisis at {age} months: {}", event.text);
             crises += 1;

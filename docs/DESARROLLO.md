@@ -45,6 +45,8 @@ De quién es cada campo y cada casa, quién vive de alquiler, la mayor hacienda 
 `cargo run --release -p strata-sim --bin strata-report -- --juego --holdings`. En el juego `N` pinta la tierra por dueños y un clic en una casa o en un campo abre su página;
 en una captura: `--duenos si`, `--panel hacienda` o `--panel campo`.
 
+Qué días guarda cada pueblo, por qué, cuántos los recuerdan y cuáles son ya una fiesta: `cargo run --release -p strata-sim --bin strata-report -- --juego --remembrance`.
+
 Quién muele, hornea y hace cerveza, desde qué año, y cuánto gastan las casas en ello: `cargo run --release -p strata-sim --bin strata-report -- --juego --goods`.
 
 Para ver si lo que se elige cada año cambia una vida: `cargo run --release -p strata-sim --bin strata-report -- --juego --choices --live 16 --seed 1` (unos dos minutos por semilla).

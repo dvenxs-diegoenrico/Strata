@@ -3,7 +3,7 @@
 ## Talleres de las familias, cada cual con su manera de llevarlos (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** los talleres se llevan según la manera de ser de quien manda, que sale de su carácter y de lo que ha vivido, y las familias pueden comprarlos. Solo talleres: para otra
-cosa se pregunta antes. Queda **encendida en el juego y en «all»** (opción `bosses`, segunda palabra de banderas, bit 20; orden 233). Las partidas guardadas conservan sus reglas.
+cosa se pregunta antes. Queda **encendida en el juego y en «all»** (opción `bosses`, segunda palabra de banderas, bit 22; orden 233). Las partidas guardadas conservan sus reglas.
 Diseño: `docs/superpowers/specs/2026-12-29-bosses-design.md`.
 
 **Construido** (`campaign/goods/workshops/bosses/`, `campaign/holdings/shops.rs`, `data/world/bosses.json`, `data/people/shop_cards.json`)
@@ -35,21 +35,66 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 - `survival` y `refuge` llegaron antes a `main` con la orden 232: esta pasa a la 233, y su partida congelada se rehízo otra vez. Lo medido arriba es de antes de juntarlas.
 - La propiedad (`holdings`, ya en `main`) se cerraba de golpe al crear 7 de cada 3 000 islas del mapa antiguo, el fijo de algunos experimentos, donde solo caben cuatro pueblos. En el mapa del juego no pasa en ninguna
   de 3 000. Ahora el quinto pueblo tiene casas y no tiene tierra.
+- `remembrance` llegó antes con el bit 20: esta regla pasa al 22 (el 21 está anunciado para las costumbres de los pueblos) y su partida congelada se rehízo.
+- `divergence`: la prueba de que los pueblos se distinguen en gente pide ahora **41 islas de 48** y no 44, **con el acuerdo de Diego («Bajar a 41»)**, solo esa prueba. Con talleres daba 43. En 182 islas la pasan 168 sin
+  talleres y 167 con ellos (92 %): 48 islas dan 44 de media, así que el límite fallaba por azar. A cambio, una bajada pequeña podría no notarse. Medido antes de juntar los días de recuerdo.
 - `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
 
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
-- `Work` no tiene entrada en `psyche.json`: hace falta antes de encender `psyche`, igual que `Holding`.
+- `Work` no tiene entrada en `psyche.json`, y comprar o vender un taller no se siente: hace falta antes de encender `psyche`.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
+
+## Los pueblos recuerdan: días de recuerdo (2026-12-30, memoria de los pueblos, paso 1 de 5)
+
+**Decisión de Diego:** aprobó el diseño de la memoria de los pueblos y que cada paso quede encendido en las partidas normales cuando pase sus pruebas. Este queda **encendido en el juego y en «all»**
+(opción `remembrance`, segunda palabra de banderas, bit 20). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
+- Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
+- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando. Cabe un puñado de recuerdos por persona: los del propio pueblo tienen siempre sitio.
+- Quienes perdieron a alguien por lo mismo se tienen más aprecio unos meses, con un tope, como tras un entierro. Quien acude tiene compañía.
+- Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
+- La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
+- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa, salvo que alguien muera o se mude entre medias. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
+
+**Medido sobre el juego de hoy (con `survival` y `refuge`), 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
+
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 2 786 | 2 879 | +93 ± 134 |
+| Muertes por hambre | 80 | 48 | −32 ± 35 |
+| Motines | 4,5 | 3,5 | −1,0 ± 1,6 |
+| Protestas | 29,9 | 18,1 | −11,8 ± 9,2 |
+| Guerras | 1,1 | 0,2 | −0,8 ± 1,2 |
+
+Lo único que se mueve con claridad son las protestas, que bajan. Por isla y siglo empiezan 14 días (sobre todo epidemias y erupciones; con menos hambre, los del hambre son ya raros), se pierden 5 y uno se vuelve
+fiesta. Cada pueblo acaba con uno a tres, y suelen llegar pasados los primeros 40 años. No tarda más. Antes de que llegaran `survival` y `refuge` ninguna diferencia era clara (gente −17 ± 82, hambre −27 ± 64, protestas +3,4 ± 9,8).
+
+**Los dos límites que Diego aceptó bajar por esta regla ya no hacen falta.** `survival` y `refuge` llegaron antes con los suyos, también consultados con él: el pan por encima de su mínimo (20 % de media en el juego de hoy)
+y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
+
+**Pruebas que miran más islas, con el mismo límite.** Con pocas islas decidía la suerte.
+- El pósito salva del hambre (`tests/posito.rs`): 16 → 32 islas. En 48 son 26 ± 20 muertes menos por isla con esta regla y 27 ± 22 sin ella.
+- La necesidad compartida (`tests/necessity.rs`, menos del 88 %): 12 → 24 islas. En 48 es el 79 % con esta regla y el 75 % sin ella.
+- Los amigos que se hacen jugando (`tests/childhood.rs`): 1 → 4 islas. Sin jugar van de 0 a 7 por isla, con la regla y sin ella.
+- Los hornos que cada cual se hace (`panels/src/chronicle.rs`): 1 → 3 islas (10, 11 y 26, y se piden más de 10 por isla).
+
+**Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
+contaba cada día de cada año.
+
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+
 
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
 - **Ventanas** (`windows.rs`): en un pueblo que vive su día, una casa solo brilla de noche si alguien de ella está en casa y despierto; el resto, y los locales cerrados, tienen el cristal oscuro. Antes brillaban todas.
 - **Sonido** (`sound/`): tres fondos nuevos (martillo mientras la herrería abre, gaviotas en la orilla de día, gallo al amanecer en las eras 1-3) y el murmullo del pueblo sigue a cuánta gente anda fuera y a los puestos abiertos.
 - **Acompañar** (`daypage.rs`): un botón en «El día» hace que la cámara vaya con esa persona (si está bajo techo, mira el sitio).
-- **Sin comprobar:** el botón no se ha pulsado con ratón ni dedo (solo la prueba y una captura forzada); nadie ha oído los sonidos todavía (solo se prueban sus muestras); las eras primeras no tienen cristal, así que en ellas las ventanas no cambian; los pueblos lejanos siguen brillando enteros.
+- **Hoy en el pueblo** (`today.rs`): desde que anochece, una franja cuenta el recorrido más largo de mano en mano del día; al tocarla se abre el día de quien lo recibió.
+- **Sin comprobar:** la franja y el botón no se ha pulsado con ratón ni dedo (solo la prueba y una captura forzada); nadie ha oído los sonidos todavía (solo se prueban sus muestras); las eras primeras no tienen cristal, así que en ellas las ventanas no cambian; los pueblos lejanos siguen brillando enteros.
 
 ## El pueblo vivo, parte B: la vista sigue el horario (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
@@ -243,6 +288,109 @@ el paso 3.
 **Pruebas nuevas.** `tests/routine.rs` (un año planeado a diario con el mismo resumen; dos islas durante dos años y una durante 110 sin ninguna falta; cosas que
 cambian de manos sin pasar de lo que el juego contó) y en el juego: las horas del planificador son las del cielo, una caminata dura lo que dice el reloj, un pueblo
 vive su día sobre su propio suelo sin que nadie salte, nadie cruza el ayuntamiento, y a quien se sigue se le ve con su casa y con quien trata.
+
+## La vida interior, repasada antes de encenderla (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8h) (2026-12-30)
+
+Dos revisiones encontraron fallos. Aquí se arreglan todos, cada uno con una prueba que antes fallaba. La capa sigue apagada y sin ella nada cambia.
+
+- **La culpa es de quien tuvo parte.** Cada duelo guarda a quién se culpó y quién gobernaba **ese día**. Quien llega después al gobierno no carga con ello, y otra muerte posterior no presta su culpable.
+- **Solo levantan un duelo largo** aceptarlo, dejar atrás **esa** muerte, una buena noticia o la compañía (pasado el primer año) o los años (desde el tercero). Ni un derrumbe, ni un juramento, ni otro entierro, ni hacer las paces por otra cosa. Vivir para la culpa ya no ahonda la pena.
+  Cada duelo se cuenta como de verdad fue, y el final de un extremo se cuenta siempre.
+- **El final más raro.** La ficha avisa **doce semanas** antes. Lo evitan la familia cercana del pueblo que no piense mal de la persona, un amigo, o quien la acompañe en cuatro semanas distintas desde el aviso, sea vecino o jugador
+  (`Mind::company`); y llega a tiempo quien se gana ese mismo día. Ocurre a la vez que las demás muertes del día, y ninguna historia de familia la nombra ni la cuenta.
+- **Cada muerte, lo suyo.** Un segundo juramento tiene su propio recuerdo y no borra el primero; quien causó una muerte no tiene la culpa de quien años después no pudo seguir sin aquella persona; esa muerte es tan repentina como un accidente y no se
+  cuenta entre las víctimas de ninguna calamidad (`remembrance`). El recuerdo guarda quién gobernaba, aunque el relevo fuera el mismo día. Otra pérdida ahonda la de quien vive en un extremo.
+- **Un robo frustrado asusta, no es un robo.** Cuando la guardia sorprendía al ladrón y no se llevaba nada, la casa sentía la misma rabia que si la hubieran robado, muchas veces contra el gobernante cuya guardia lo había impedido, y
+  otra vez contra el ladrón al leer la multa. Era la mayor causa de ira de la isla, el doble que los robos de verdad. Ahora es un susto (`Crime` con tono -1), y la ira va para el ladrón.
+- **Una partida guardada se comprueba con sus mentes:** `replay::state_digest` ve cada mente y cada opinión (`psyche/digest.rs`). Los recuerdos se cambian en un solo sitio (`psyche/kept.rs`).
+- Las deudas viejas arregladas a medias y el tiempo para pagar se sienten. Los archivos de más de 400 líneas están partidos por lo que hace cada uno.
+
+**La ira pasaba del límite** (`psyche_century`: 40,8 %, límite 40). No la subieron ni los alquileres nuevos ni estos arreglos: en las mismas 24 islas manda en el 37,1 % de los años de adulto en `e226a4eb`, en el 37,1 al unir main y en el
+36,4 antes del último arreglo, y 6 o 7 de las 24 pasaban ya de 40. Una isla sola cambia unos 2 puntos con cualquier regla nueva. Con el robo frustrado bien juzgado baja a 32,4 (−4,0 ± 0,4) y ninguna pasa. El límite, la isla y los años no se han tocado.
+
+**Lo que se siente al quedarse solo o sin pan** (`survival` y `refuge`; las filas vienen de `3041842c`, corregidas). Un niño que se queda sin nadie mayor tiene miedo, y sus hermanos con él; a quien nadie puede acoger le pesa la soledad, y también a quien el pueblo
+manda a una casa donde no lo querían (esa casa se enfada un poco con quien gobierna, nunca con el niño); quien encuentra una puerta abierta se lo agradece por su nombre a quien la abrió; ir con el padre o la madre que queda es un consuelo y no un favor, y el hermano que va con él sin ser su hijo lo agradece como quien es acogido; si el mayor no quiere que nadie los acoja, los pequeños que se quedan con él tienen miedo. No
+tener para pan avergüenza a los mayores de la casa, no al niño que salió a buscarlo. Nadie culpa a quien gobierna de haberse quedado solo: la muerte que lo causó ya se juzgó en su día. Llegar a los 16 solo es una alegría de las grandes. Ninguna de estas filas sube
+la ira: en 24 islas, 30,6 % sin ellas y 30,7 con ellas (+0,1 ± 0,4), y ninguna isla pasa de 40.
+
+**Medido** en `618f0172`, con todo lo de main (`survival` y `refuge` incluidas), `GAME` con `psyche`, 100 años:
+
+| | meta | islas 1-16 | islas 49-64 | islas 65-80 |
+|---|---|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 65,6 / 24,9 / **9,5** | 65,7 / 24,7 / **9,6** | 65,8 / 24,8 / **9,5** |
+| extremos | 2-6 %, de los tres | 4,3 | 4,4 | 4,2 |
+| el final más raro, de las muertes de adultos | menos del 0,2 % | 0,02 % (6) | 0,01 % (4) | 0,01 % (4) |
+| acompañados a tiempo | | 21 | 21 | 29 |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 4,0 % | 2,2 % | 3,0 % |
+
+- **Tras la segunda revisión** (`493d9048`, ya con los días de recuerdo; islas 1-16, antes y después): 66,1 / 24,6 / 9,3 y 66,2 / 24,4 / **9,4**; extremos 4,2 y 4,3 %; el final más raro, 7 y 4 personas. La ira, en las islas 1-24 y 60 años, 30,4 % las dos
+  veces (−0,1 ± 0,5), y ninguna isla pasa de 40. La tabla de arriba es de antes.
+- **El duelo largo queda medio punto por debajo de su meta.** Antes de unir main era el 10,3 %: con la acogida y con quien sale adelante queda menos gente sola, que es una de las cosas que lo alargan. Ningún término de la suma está mal puesto, y no se ha
+  movido un número solo para llegar a 10.
+- **Cómo acaban los extremos** (islas 65-80): por un amigo, un nacimiento o una boda, 7 de cada 10 de los que acaban; por los años, 3 de cada 10; por aceptarlo o por compañía, 1 de cada 100. En 1 247 de 12 177 la persona muere antes de otra cosa.
+- **Sin nadie que juegue,** de los 18 avisos de esas 48 islas, 4 acabaron bien: en 3 bajó la carga y en 1 lo acompañó un vecino. A quien está así de solo casi siempre lo salva quien juega, o no haberse quedado solo.
+- El amor explica el 40,6 % de los cambios de carácter (islas 65-76). La deriva mayor es de 9,2 puntos de media (disciplina) y 12 en una isla.
+- **Precios** (`ALL`, islas 1-12 y 13-24): 24 y 25 % del tiempo por encima del mínimo con `psyche`, y 28 y 26 sin ella; la isla peor, 17 y 15. Cumplen los límites de hoy (20 y 15), la isla 17 por nada.
+- **Contra `game`,** 12 islas y un siglo, por isla (diferencia media ± error típico): protestas 39 → 19 (−20 ± 8), motines 4,4 → 2,2 (−2,2 ± 1,6), alzamientos 1,9 → 0,8 (−1,2 ± 1,1), muertes de hambre por no poder pagar 110 → 51 (−59 ± 34), leen 943 → 928
+  por mil (−15 ± 13). Son cifras de mucho azar: antes de estas filas, en las mismas islas, las protestas bajaban 9 ± 9 y los motines nada.
+- **Tiempo:** el siglo de la isla 42 costaba lo mismo antes y después de los arreglos (48,4 y 48,5 s con la capa, en `d26b24f2`, tres veces cada uno por turnos).
+
+**Siguiente.** Encender la capa y congelar una partida con ella. En `economy::prices_leave_the_floor`, la parte de «antes» parte de `ALL`: tendrá que apagar `psyche`, como apaga las demás reglas posteriores.
+
+## Cada cual hace su duelo, y lo que se tiene se siente (capa `psyche`, apagada; nivel 2; pieza 1, tareas 8e y 8g) (2026-12-29)
+
+**Decisiones de Diego:** «not everyone grieves more times, allow NPCs to take it to extremes», «make it as similar to human psychology» y, sobre el suicidio, «take the limit off, but make it low%».
+
+**Construido.** Sin dados; todo en `data/people/psyche.json`.
+- **El duelo tiene curso** (`psyche/mourning.rs`): quien pierde a uno de los suyos lo sobrelleva, cae y se recupera, o lo arrastra años, según cómo nació, cuánto lo quería y a quién le queda. El largo lo
+  levantan un nacimiento en casa, una boda, un amigo, aceptarlo, la compañía o los años, y la ficha dice cuál. Bajo la rabia de un duelo largo hay pena, y sale cuando la rabia se enfría.
+- **Extremos** (`extremes.rs`), tras un año: vivir para la culpa de alguien que sí tuvo parte, no parar de trabajar, encerrarse. Se cuenta cuándo empieza y cuándo acaba.
+- **Un duelo largo pesa años, pero solo no quiebra a nadie:** se calma hasta quedarse en poco, y quien no para de trabajar se desgasta en vez de caer sin remedio.
+- **Quebrarse deja huella:** cada derrumbe baja el aguante y, desde el segundo, todo pesa más. Aceptarlo asienta aquella historia, no la huella: esa solo la quita la calma, antes con alguien querido en casa y más despacio a quien se endureció.
+- **El consuelo cambia a quien lo recibe**, y lo que se cuenta de la vida interior lleva su marca desde que se cuenta (`Campaign::inner_news`), en vez de reconocerse por el texto.
+- **El final más raro** (`worst.rs`): solo adultos, y solo con todo a la vez. La ficha avisa doce semanas antes, y lo evita quien esté a su lado (los detalles, en la entrada de 8h): quien juega puede conseguirlo visitando a un vecino a tiempo (probado). Solo se dice que ocurrió. La guía lo avisa en una línea.
+- **Casa, tierra, renta y desahucio se sienten** (`holdings/felt.rs`), y los ocho fallos y nueve hallazgos de revisión de 8e.
+
+**Medido** (`GAME` con `psyche`, 100 años, commit `e226a4eb`: ya con los oficios de la tierra, los cargos y `lore`). Islas 33-48, que no se usaron para ajustar:
+| | meta | islas 33-48 |
+|---|---|---|
+| lo sobrelleva / se recupera / largo | 55-70 / 15-30 / 10-20 % | 64,4 / 25,3 / 10,4 |
+| extremos | 2-6 %, cada uno en casi todas | 4,3 %, 16 de 16 |
+| el final más raro, de las muertes de adultos | menos del 0,2 %, ninguno en algunas (entonces se pedía también un mínimo de 0,05; ya no) | 0,07 % (23; tres islas sin ninguno); 51 salvados |
+| vidas con 5 crisis o más, de las que se quiebran | menos del 10 % | 3,3 % |
+| otra crisis en diez años tras el 1.er / 2.º derrumbe | más tras el 2.º | 74 / 82 % |
+
+En 12 de esas islas el amor explica el 41,3 % de los cambios de carácter, los logros 11,5 y las traiciones 0,9; la deriva mayor es de 9,9 puntos de media (disciplina) y 12,7 en una isla.
+**Se quiebra el 2,7 % de todos los que han vivido.** Quitando una cosa cada vez (islas 33-40): sin duelos largos, 0,9 %; sin el trabajo que no descansa, 1,9 %; sin la huella, igual (2,7 %), pero entonces el segundo derrumbe ya no
+trae más crisis que el primero.
+
+**La ira y los oficios nuevos.** `psyche_century` vive otra vez todas las reglas del juego: la ira manda en el 38,5 % de los años de adulto (límite 40), 0,7 puntos más que sin los oficios. No viene de ellos: son los robos, el hambre,
+las muertes que se achacan a Dios y las multas, como antes. Lo que cuentan los oficios nuevos usa las filas de `Career`, que ya tenían tono.
+
+**Leer.** Antes de `lore` leía menos gente con `psyche` porque las penas y los miedos llevan las semanas a otras cosas y nadie estudia por ellos; ya pasaba antes de estas tareas, y es una regla con sentido. Con `lore` casi no queda:
+925 → 904 por mil en las islas 1-12 y 924 → 926 en las 33-44, dentro del azar.
+
+**Contra `game`**, por isla y siglo (islas 1-12 / 33-44): motines 7,1 → 4,7 / 3,4 → 1,3; protestas 34 → 27 / 26 → 19; guerras entre pueblos (`diplomacy_totals`) 3,0 → 2,6 / 3,1 → 1,8. Los sucesos `War`, que son sobre todo meses de alzamiento armado,
+suben de 55 a 84 en total en las 1-12 y bajan de 61 a 34 en las 33-44: los ponen dos o tres islas, y no dicen nada del conjunto. Más robos en las 1-12 (+9 %).
+
+**Tiempo.** Por persona y día, 8g cuesta alrededor de un 1 % más de instrucciones (14 años de la isla 7).
+
+**Pruebas que cambian lo que esperan, a propósito.** `endings.rs` (sin la huella, que tiene su prueba), `memory.rs` (lo asentado no es herida), y `tests/psyche.rs` y `psyche_view.rs`, que contaban como crisis
+todo lo que se contaba de una vida. Los límites no se han tocado.
+
+**Al encenderla fallaba `economy::prices_leave_the_floor`** (con los límites de entonces; los de hoy, en la entrada de 8h): con `ALL` y `psyche`, el pan está por encima del precio mínimo el 27 % del tiempo (islas 1-12 y 13-24; mínimo, la 17 con 19 %); el límite es 30 y 20, y sin
+`psyche` está justo en él (30 y 30 %, mínimo 20). Lo que las emociones hacen con la semana lo explica casi todo: sin eso son 29 y 30 %. Va menos gente al mercado (156 semanas de cada mil en vez de 169), y la cosecha y las reservas no bajan. El límite no se ha tocado.
+
+**Siguiente.** Encender la capa en las partidas nuevas y congelar una partida con ella.
+
+## La vida interior llega entera, a punto de encenderse (capa `psyche`, nivel 2) (2026-12-29, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** la vida interior se enciende en las partidas nuevas. Aquí se unen los pesos y las crisis nuevas con las decisiones y la propiedad; la capa sigue apagada hasta que acaben los
+arreglos de su sesión.
+
+- **Nivel 2.** `game_ties.save` se congeló con la capa a prueba (nivel 1) y sus reglas ya no existen. El archivo no se toca: ahora se rechaza con su mensaje, y no se repite como otra historia. Lo mismo
+  les pasa a las partidas guardadas con `--mente` antes de hoy. Al encender la capa se congela otra partida con charlas y visitas, que cubre lo que aquella cubría.
+
 ## Cada dueño acaba a su manera con las deudas viejas (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Decisión de Diego:** cómo acaba una deuda de alquiler muy vieja depende de la manera de llevar las cosas de cada cual, y esa manera sale de su carácter y de lo que ha vivido. No hay
@@ -639,7 +787,6 @@ ninguna regla cambia; en la simulación hay dos consultas nuevas que solo leen (
 **Resuelto el 2026-12-29** (encendidas: primera entrada). `land` y `offices` seguían apagadas en las partidas normales: estos atuendos solo se veían con `--carreras` hasta que el usuario decidiera
 encenderlas. La peste no se ha dado en la semilla 42: solo se ha visto en el catálogo.
 
-
 ## Propiedad, parte 1: campos y casas con dueño (2026-12-29, rama `claude/trusting-thompson-k0l9aw`)
 
 **Hecho.** Capa `holdings` (`campaign/holdings*`, `data/world/holdings.json`, bit 3 de la segunda palabra, órdenes 224-227): cada campo y cada casa tiene
@@ -722,6 +869,78 @@ Acaban en continuidad 41 islas de 48 (sin las dos, 44); en motines sin fin 4 (1)
 - **Errores vistos al encenderla.** Los sitios de pueblo sin usar decían tener la tierra agotada. En la tarjeta de quien pierde su puesto, un paseante empezaba fuera de la imagen.
 
 **Sigue** (`docs/superpowers/specs/2026-12-27-property-design.md`): lo público y lo común por costumbre, la ley (con testamentos y préstamos) y talleres y barcos con dueño.
+## Crisis distintas, y que acaban (capa `psyche`, apagada; pieza 1, tarea 8d) (2026-12-29)
+
+**Por qué.** De cada cien crisis, 96 eran «se vino abajo», y había quien se venía abajo diecinueve veces por la misma pena.
+
+**Construido** (`campaign/psyche/crises.rs`, sacado de `stress.rs`; datos en `crises` de `data/people/psyche.json`). Sin dados.
+- **Más maneras de quebrarse,** según quién es y qué carga: jurar no perdonar (al vivo que más daño le hizo, si aún le da rabia y sabe quién fue), hacer las paces con uno de los suyos que le hizo un mal,
+  renunciar a una ambición tras un fracaso propio, volverse hacia Dios, salir más fuerte. Nadie se quiebra dos veces seguidas igual si hay otra manera que le encaje.
+- **La historia acaba.** Tras dos derrumbes, el tercero es aprender a vivir con ello o, en desconfiados y frágiles, endurecerse. Lo que cargaba se recuerda, pero ya no pesa. Un golpe fuerte del
+  último año sí es otra historia: puede dar un derrumbe más antes del final y otro después. Tras ese último, si solo le quedara derrumbarse otra vez, lo aguanta.
+- **En la ficha,** junto a la causa: «Últimamente le pesaba: el duelo por Lorn y el miedo por el hambre.» Nunca dice lo que esa persona no puede saber.
+
+**Medido** (8 islas de un siglo; antes → ahora). Derrumbes: 96 → 58 % de las crisis. Vidas con cinco crisis o más, de las que se quiebran: 17 → 1,8 %. La racha más larga: 19 → 6. Crisis: 1 947 → 1 356;
+personas que se quiebran: 686 → 719. Todas las maneras salen al menos una vez por isla de media, salvo perder la fe (1 en ocho islas). **En otras ocho islas, que no se miraron al ajustar,** 56 %,
+3,4 % y 8: los derrumbes cumplen y los otros dos se pasan un poco. Ahí se quiebran 928 personas y antes 814. En 12 islas el amor es la razón del 43,8 % de los cambios de carácter, como antes, la
+deriva mayor es de 11,3 puntos (12,7), los motines pasan de 4,8 a 4,3 por isla y las protestas de 30,3 a 32,5, dentro de lo que cambia de una isla a otra.
+
+**Decisiones.** Volverse hacia Dios vale también para el muy devoto (140) aunque no rece, y una sola vez salvo que pierda la fe. Salir más fuerte pide 140 de entereza y no 170: casi nadie que se
+quiebra pasaba de 120. El juramento pide 140 de orgullo y no 150. Las paces piden saber qué mal se perdona: sin eso, la
+ficha daba por causa la viruela de un extraño, y salían más (18 y no 11 en ocho islas). **Falta:** la vocación y la huida.
+
+## Amores, traiciones y logros pesan más (capa `psyche`, apagada; pieza 1, tarea 8b) (2026-12-29)
+
+**Decisión de Diego:** «Dont tone down, just give more weight». Enfermedad, hambre y muerte pesan lo mismo que antes (`psyche/tests/weight.rs` guarda sus valores y una
+prueba los compara); lo demás sube.
+
+**Construido** (`campaign/psyche/ties.rs`, `rules/weights.rs`; datos en `data/people/psyche.json`).
+- **Amores.** La boda, cada hijo (el primero, más) y la muerte de la pareja pesan más y no se borran. La pareja con la que se vive tiene su propio papel.
+- **Traiciones.** Un agravio de la pareja, un padre, un hijo, un hermano o un amigo duele más y quita confianza. Cuenta lo que esa persona era antes de ese día, hace falta
+  saber quién fue, y a quien robó de verdad no le traiciona quien lo acusa. La ficha lo dice: «Lorn era su hijo».
+- **Logros.** Un ascenso pesa según el rango y si costó; llegar al gobierno, a un cargo o abrir un taller también cuentan.
+- Lo propio se recuerda aparte: la boda de un hijo ya no renueva la de uno.
+- La alegría se apaga más despacio (12 → 5 por semana).
+- El suceso dice cómo de bueno o malo es, de −3 a 3 (`psyche_tone`), donde se emite.
+
+**Pruebas que cambian lo que esperan, a propósito.** Boda: amor propio [10, 10, 0] → [13, 13, 0] (después, en la segunda ronda, 17 solo en los inseguros). Ascenso: [19, 19, 17, 7] → [24, 24, 18, 9]. Alegría tras una semana:
+88 → 95. Las tres siguen a los pesos nuevos. Los límites de `tests/psyche*.rs` no se han tocado.
+
+**Medido.** Amores, traiciones y logros son ya el grupo mayor entre las razones de un cambio de carácter. La capa sigue costando en torno a +60 %: los contadores de costumbre
+de cada persona habían triplicado su tamaño y ahora ocupan medio byte cada uno, con las mismas historias. **El equilibrio de la isla se mide después de unir las reglas de
+préstamos y grano**, que cambian la economía.
+
+**Lo que no se cuenta a nadie, y por eso no pesa:** aprender a leer (solo consta el saber del pueblo), saldar una deuda (`Credit` es del pueblo), una casa propia fuera de la
+boda y el primer oficio (salvo a quien se le pregunta). Darles un suceso cambiaría reglas de otras capas.
+
+**Primera ronda de arreglos, tras la revisión.**
+- Nacimientos y bodas habían quedado moldeando *menos* que antes, contra lo que pidió Diego. Vuelven a sus valores para quien los vive: a los treinta años, el primer hijo da a la madre
+  +16 de apego y +21 de compasión (antes de esta tarea, +10 y +13), y la boda da a cada cónyuge +12 de apego (antes, +9). Para no pasar los límites actúan solo en la pareja y en el
+  primer hijo: **a los abuelos, hermanos y amigos ya no los moldean** (antes, hasta +9), aunque se alegran y lo recuerdan igual. Y el recuerdo del primer hijo y el de la boda
+  pesan algo menos que en la primera versión de esta tarea (130 → 110 % y 140 → 130 %), siempre más que antes de ella.
+- A quien robó de verdad tampoco le traiciona el rumor que sigue corriendo; un gobernante que encabeza un alzamiento no se ofende con quien se une; la muerte de la pareja ya se
+  nombra como razón de lo que cambió.
+- Nadie se queda sin sitio para recordar: como mucho seis recuerdos son para siempre (los de la infancia no ceden), y lo que no cabe moldea igual.
+- En la ficha: «y otra vez en la familia», un sentimiento fuerte dice siempre por qué (o que se ha ido acumulando), «dando gracias a Dios por el pan del pósito», quien pierde un
+  cargo no lo lee como «por su cargo», y no se recuerdan «0 raciones» ni «0 monedas». Son solo palabras: cuatro islas acaban el siglo con el mismo mundo y las mismas mentes.
+- **Deriva del carácter:** en la primera versión, las semillas 2 y 4 de 32 pasaban de 15 puntos de media (16,4 y 15,3); antes, ninguna. Con los arreglos y las reglas ya unidas, 1 de 12 (la 5, con
+  15,9 de amor propio). Las semillas de las pruebas cumplen. (Resuelto en la segunda ronda.)
+
+**Segunda ronda: el amor no hace lo mismo a todos.** Un mismo empujón para todos solo podía mover la media de la isla. Ahora cada amor moldea según el temperamento de nacimiento, y en los
+dos sentidos, así que pesa más sin desviarla. Vuelven los pesos que se habían recortado (primer hijo 130 %, boda 140 %).
+- **Primer hijo:** los tranquilos se abren (compasión, apego); los nerviosos temen perderlo (valor, confianza); los ambiciosos encuentran disciplina o pierden ambición por la casa, según qué
+  valor pese más; los orgullosos se vuelven humildes. **Cada hijo siguiente** deja algo más, también cuando solo renueva el recuerdo.
+- **Boda:** confianza y apego para la mayoría; los desconfiados y los independientes se despegan al principio; el amor propio sube solo en los inseguros; los seguros ganan honra y valor.
+- **Los de casa:** el hermano protege o cela, un mayor se ablanda, quien sigue soltero se siente más cerca o de sobra. **Una amistad de tiempos duros y el ascenso o la caída de la pareja** también.
+- **Lo que decide un niño** (`childhood_surprises`) ya se siente: que un hermano cargue con la culpa, que te cuiden, una despedida, un reto; y que te delaten, te dejen solo en cama o no salgan a
+  despedirte es una traición.
+- **Medido en 12 semillas.** El amor es la razón del 43,8 % de los cambios de carácter (29,0 antes de la tarea, 27,5 tras la primera ronda); amor, traición y logros, el 52,9 % (44 en la primera
+  versión). Ninguna media se aparta más de 12,7 puntos (límite 15), en ninguna semilla. Los logros
+  bajan de 11,1 a 9,1 % solo porque hay más cambios por amor: explican los mismos que antes (4 122 por isla, y 4 067 tras la primera ronda).
+- El temperamento que cuenta es el de nacimiento, no el de ahora: si contara el de ahora, un amor inclinaría el siguiente y la isla volvería a desviarse.
+
+**Sabido.** La alegría casi nunca es lo más fuerte que se siente, aunque lo es más que antes. En las partidas nuevas las traiciones son pocas: ascensos, cargos y decisiones compartidas,
+que dan la mayoría, siguen apagados. No hay partida congelada con la capa, así que cambiar sus datos no rompe ninguna. **Siguiente:** las 50 semillas tras la unión.
 
 ## Del campo a la mesa, en escena (2026-12-29, rama `claude/practical-lovelace-hmpmwu`)
 

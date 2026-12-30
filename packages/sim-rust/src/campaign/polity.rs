@@ -155,6 +155,7 @@ impl Campaign {
             cause,
             format!("{name} gobierna {} {how}.", TOWN_NAMES[town]),
         );
+        self.psyche_tone(event, 2);
         if old.is_some_and(|seat| seat.levy_permille != law) {
             self.polity_totals.law_changes += 1;
             self.event_add(

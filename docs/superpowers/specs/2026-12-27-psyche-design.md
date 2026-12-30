@@ -170,6 +170,14 @@ Past a person's breaking point a **crisis** happens: a visible event with its ca
 collapse (a season without work), a turn to God or the loss of faith, a vocation, a vow of revenge, a reconciliation,
 running away, giving up an ambition, and a second wind after surviving. Crises are thresholds, not dice.
 
+**Built in piece 1:** collapse, turn to God, loss of faith, vow (never to forgive somebody alive who wronged them, while it
+still angers them), reconciliation (with family or an old friend whose wrong had
+turned them against that one), giving up an ambition (from the
+age of 30, after a failure of their own) and second wind. The first that fits, in the order of the data, and not the same
+twice in a row if another fits. Two more end a story of collapses in place of the third: **coming to terms** and, for the
+distrustful and the frail, **hardening**. From then on the old burdens never break them; a new heavy blow can. The page says
+beside the cause what weighed on them that year. **Not yet:** a vocation and running away, which need other pieces.
+
 ### 6. Bonds
 
 The opinion number stays (other rules read it). On top, each person holds up to 8 **bonds** with the people who matter
@@ -186,6 +194,13 @@ A master can be respected and feared without affection; a brother loved and envi
   admire most, who need not be a parent. This is how ways of thinking pass along and drift between towns.
 - **Loss.** Grief is proportional to the bond. Loneliness rises with few or broken bonds. Long grief with loneliness
   becomes melancholy: less effort and more illness (a multiplier on the existing risk, no new dice).
+  *As built (tasks 8g and 8h):* each loss takes a course from who they were born, whom they lost and whom they have
+  left. Most hold up, some recover, one in ten carries it for years. Of what they go through only coming to terms ends
+  a long one, or leaving that very death behind (never another matter, even when their story of collapses has ended);
+  so do, after its first year, a birth or a wedding at home, a new friend and company, and years, from the third on. A few come to an extreme (blame, toil, shutting themselves away), and it is told how each ends. The
+  rarest end asks for all of it at once and is only for adults: their page says it twelve weeks before, and family in
+  town, a friend or whoever keeps coming in those weeks prevents it. It has an upper limit (0.2 % of the deaths of
+  adults) and no lower one.
 
 ### 7. Life stages
 

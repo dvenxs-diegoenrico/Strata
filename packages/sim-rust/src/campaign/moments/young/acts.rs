@@ -42,7 +42,8 @@ impl Campaign {
                 if option != CARE {
                     self.move_opinion(parent, child, rule.neglect_opinion);
                     let text = format!("{name}{WENT_ON}{its} estaba en cama.");
-                    self.told(world, &[child, parent], cause, text);
+                    let event = self.told(world, &[child, parent], cause, text);
+                    self.psyche_tone(event, FAILED);
                     return;
                 }
                 let life = &mut self.lives[parent];
@@ -53,7 +54,8 @@ impl Campaign {
                 self.move_need(child, ENERGY, rule.care_energy);
                 self.move_need(child, COMPANY, rule.care_company);
                 let text = format!("{name}{CARED}{its}.");
-                self.told(world, &[child, parent], cause, text);
+                let event = self.told(world, &[child, parent], cause, text);
+                self.psyche_tone(event, KINDNESS);
             }
             Young::Blamed {
                 sibling,
@@ -78,7 +80,12 @@ impl Campaign {
                         format!("{name}{TOOK_IT}{its} con {mate}.")
                     }
                 };
-                self.told(world, &[child, sibling], None, text);
+                let event = self.told(world, &[child, sibling], None, text);
+                match option {
+                    TELL => self.psyche_tone(event, TOLD_ON),
+                    QUIET => {}
+                    _ => self.psyche_tone(event, KINDNESS),
+                }
             }
             Young::Dare { mate, hurt } => {
                 let rule = &young().dare;
@@ -91,6 +98,7 @@ impl Campaign {
                 self.move_opinion(mate, child, rule.accept_opinion);
                 let text = format!("{name}{ACCEPTED}{its}.");
                 let event = self.told(world, &[child, mate], None, text);
+                self.psyche_tone(event, DARED);
                 self.hurt_child(world, child, hurt, event, "en el reto");
             }
             Young::Bully { rival, hurt } => self.act_bully(world, child, [rival, option], hurt),
@@ -120,7 +128,9 @@ impl Campaign {
                     }
                 };
                 let cause = self.leaving_event(friend);
-                self.told(world, &[child, friend], cause, text);
+                let event = self.told(world, &[child, friend], cause, text);
+                let went = matches!(option, BYE | WRITE);
+                self.psyche_tone(event, if went { GOODBYE } else { FAILED });
             }
         }
     }
@@ -139,12 +149,14 @@ impl Campaign {
             FACE if hurt.is_none() => {
                 self.move_opinion(rival, child, rule.face_opinion);
                 let text = format!("{name} plantó cara a {its}, que se lo respeta.");
-                self.told(world, &who, None, text);
+                let event = self.told(world, &who, None, text);
+                self.psyche_tone(event, DARED);
             }
             FACE => {
                 self.move_opinion(rival, child, rule.lose_opinion);
                 let text = format!("{name} plantó cara a {its} y salió perdiendo.");
                 let event = self.told(world, &who, None, text);
+                self.psyche_tone(event, DARED);
                 self.hurt_child(world, child, hurt, event, "en la pelea");
             }
             TELL_HOME => {

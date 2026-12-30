@@ -50,5 +50,11 @@ pub fn sheet() -> Sheet {
     ] {
         sheet.right.push(Item::Line(text.into(), Tone::Muted));
     }
+    sheet.right.push(Item::Gap);
+    sheet.right.push(Item::Heading("Antes de jugar".into()));
+    sheet.right.push(Item::Line(
+        "Este juego habla del duelo y, rara vez, del suicidio.".into(),
+        Tone::Muted,
+    ));
     sheet
 }

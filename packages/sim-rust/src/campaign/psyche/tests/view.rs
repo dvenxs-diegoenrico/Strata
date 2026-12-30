@@ -1,6 +1,7 @@
 //! What the page of a mind says (`view.rs`): true to the state, with its causes, and readable for
 //! anyone who ever lived.
 use super::memory::memory;
+use super::reach::subjects;
 use super::stress::{carry, feel, week};
 use super::*;
 
@@ -18,6 +19,29 @@ pub(super) fn name(world: &World, person: usize) -> String {
     world.people[person].name(person)
 }
 
+/// Who someone was in an event, their closest kin taken to be of their home.
+fn role_in(world: &World, person: usize, event: &Event) -> Role {
+    let mut all = rules().appraisals.iter();
+    let entry = all.find(|entry| entry.kind == event.kind);
+    if event.actors.contains(&person) {
+        let subject = entry.is_some_and(|entry| subjects(entry, event).contains(&person));
+        return if subject { Role::Subject } else { Role::Other };
+    }
+    let near = |&id: &usize| {
+        let of = |child: usize, parent: usize| {
+            world.people[child]
+                .parents
+                .is_some_and(|parents| parents.contains(&parent))
+        };
+        of(person, id) || of(id, person)
+    };
+    if event.actors.iter().any(near) {
+        Role::Household
+    } else {
+        Role::Town
+    }
+}
+
 /// Puts a memory of `event` in someone's mind.
 pub(super) fn remembers(
     world: &mut World,
@@ -26,6 +50,7 @@ pub(super) fn remembers(
     feeling: Feeling,
     blame: Blame,
 ) {
+    let role = role_in(world, person, &world.campaign().unwrap().events[event]);
     let campaign = campaign(world);
     let (kind, day) = (campaign.events[event].kind, campaign.events[event].day);
     let mind = &mut campaign.psyche.minds[person];
@@ -34,11 +59,15 @@ pub(super) fn remembers(
         blame,
         kind,
         day,
+        role,
         latest: Latest {
             event,
             day,
             blame,
+            ruler: None,
             amount: 120,
+            role,
+            tone: 0,
         },
         ..memory(event, 120, false)
     });
@@ -161,10 +190,10 @@ fn the_strongest_four_feelings_come_first() {
             (Feeling::Envy, 60)
         ]
     );
-    // Nothing they remember is behind them.
-    assert!(felt
-        .iter()
-        .all(|line| line.about.is_empty() && line.event.is_none()));
+    // Nothing they remember is behind them: the great ones have built up.
+    assert!(felt.iter().all(|line| line.event.is_none()));
+    let built: Vec<bool> = felt.iter().map(|line| !line.about.is_empty()).collect();
+    assert_eq!(built, [true, true, true, false]);
 }
 
 #[test]
@@ -267,21 +296,21 @@ fn the_first_patient_lived_the_epidemic_as_the_town_did() {
     assert_eq!(pushed(Disposition::Devotion, true), None);
 }
 
-/// A crisis is known by what the chronicle says of it, long after another has taken its place.
+/// A crisis is known by the mark it was told with, whatever its words, and long after another has
+/// taken its place.
 #[test]
 fn a_crisis_can_be_told_from_a_change() {
     let mut world = island(1_100);
     let person = neighbours(&world, 0, 1)[0];
-    let kind = |world: &World, event| world.campaign().unwrap().crisis_told(world, event);
-    for (text, crisis) in [
-        ("se vino abajo.", Some(Crisis::Collapse)),
-        ("se volvió hacia Dios.", Some(Crisis::TurnToGod)),
-        ("se ha vuelto más valiente.", None),
-    ] {
-        let event = tell(&mut world, EventKind::Feeling, 0, &[person]);
-        let text = format!("{} {text}", name(&world, person));
-        campaign(&mut world).events[event].text = text;
-        assert_eq!(kind(&world, event), crisis);
-    }
-    assert_eq!(kind(&world, usize::MAX), None);
+    let campaign = campaign(&mut world);
+    let mut told =
+        |news: InnerNews| campaign.tell_inner(news, (0, &[person]), None, "Lo que sea.".into());
+    let first = told(InnerNews::Crisis(Crisis::Collapse));
+    let second = told(InnerNews::Crisis(Crisis::Hardening));
+    let others = [InnerNews::Change, InnerNews::Mourning, InnerNews::Stayed].map(&mut told);
+    assert_eq!(campaign.crisis_told(first), Some(Crisis::Collapse));
+    assert_eq!(campaign.crisis_told(second), Some(Crisis::Hardening));
+    assert_eq!(others.map(|event| campaign.crisis_told(event)), [None; 3]);
+    assert_eq!(campaign.inner_news(others[1]), Some(InnerNews::Mourning));
+    assert_eq!(campaign.inner_news(usize::MAX), None);
 }

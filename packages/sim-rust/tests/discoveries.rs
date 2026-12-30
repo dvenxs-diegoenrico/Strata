@@ -47,6 +47,7 @@ const ON: CampaignOptions = CampaignOptions {
     ties: false,
     survival: false,
     refuge: false,
+    remembrance: false,
     ..CampaignOptions::ALL
 };
 

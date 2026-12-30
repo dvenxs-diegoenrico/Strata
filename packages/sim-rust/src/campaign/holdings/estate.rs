@@ -1,5 +1,6 @@
 //! What becomes of holdings when an owner dies, what the dead owed the town for them, and the turn
 //! of the year in a riot.
+use super::felt::{LEFT, SEIZED};
 use super::*;
 
 #[derive(Deserialize)]
@@ -103,6 +104,9 @@ impl Campaign {
             .replace("{count}", &self::estate_count(theirs.len()));
         let actors: Vec<usize> = std::iter::once(dead).chain(heirs.iter().copied()).collect();
         let event = self.event_add(EventKind::Holding, Some(town), &actors, Some(cause), text);
+        if !heirs.is_empty() {
+            self.psyche_tone(event, LEFT);
+        }
         for id in theirs {
             let town = self.holdings.all[id].town;
             let mut left = 0;
@@ -227,6 +231,7 @@ impl Campaign {
             .replace("{name}", &world.people[head].name(head))
             .replace("{town}", TOWN_NAMES[town]);
         let event = self.event_add(EventKind::Holding, Some(town), &[head], None, text);
+        self.psyche_tone(event, SEIZED);
         self.holdings.all[id].tell(event);
     }
 

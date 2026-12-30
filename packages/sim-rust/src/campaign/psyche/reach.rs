@@ -11,8 +11,10 @@ pub enum Role {
     Subject,
     /// Named in the event, but it happened to someone else.
     Other,
+    /// Whoever shares a home and a life with the subject.
+    Partner,
     Household,
-    /// Parents, children and partner of the subject.
+    /// Parents and children of the subject, and a partner under another roof.
     Kin,
     Friend,
     Rival,
@@ -20,9 +22,10 @@ pub enum Role {
 }
 
 impl Role {
-    pub(super) const ALL: [Self; 7] = [
+    pub(super) const ALL: [Self; 8] = [
         Self::Subject,
         Self::Other,
+        Self::Partner,
         Self::Household,
         Self::Kin,
         Self::Friend,
@@ -34,7 +37,7 @@ impl Role {
     pub(super) fn is_close(self) -> bool {
         matches!(
             self,
-            Self::Subject | Self::Other | Self::Household | Self::Kin
+            Self::Subject | Self::Other | Self::Partner | Self::Household | Self::Kin
         )
     }
 
@@ -43,6 +46,7 @@ impl Role {
         [
             "subject",
             "other",
+            "partner",
             "household",
             "kin",
             "friend",
@@ -131,10 +135,10 @@ impl Campaign {
         let unnamed = self.psyche.unnamed.get(&event);
         let event = &self.events[event];
         let (named, subjects) = match unnamed {
-            Some(people) => (&people[..], &people[..]),
-            None => (&event.actors[..], subjects(entry, event)),
+            Some((people, others)) => ([&people[..], others].concat(), &people[..]),
+            None => (event.actors.clone(), subjects(entry, event)),
         };
-        let mut near = self.near(world, named, subjects, &around.acquaintances);
+        let mut near = self.near(world, &named, subjects, &around.acquaintances);
         near.retain(|link| entry.reaches(link.role) && world.people[link.person].died.is_none());
         // A stable sort: of two subjects a person is as close to, the first named counts.
         near.sort_by_key(|link| (link.person, link.role as usize));
@@ -181,8 +185,8 @@ impl Campaign {
         for &person in named {
             let (role, subject) = match subjects.first() {
                 _ if subjects.contains(&person) => (Role::Subject, person),
-                Some(&subject) => (Role::Other, subject),
-                None => continue,
+                // Of what befell nobody in particular, each is there for themselves.
+                first => (Role::Other, first.copied().unwrap_or(person)),
             };
             near.push(Link {
                 person,
@@ -214,6 +218,9 @@ impl Campaign {
                 tie(child, Role::Kin);
             }
             if let Some(partner) = person.partner {
+                if self.lives[partner].household == self.lives[subject].household {
+                    tie(partner, Role::Partner);
+                }
                 tie(partner, Role::Kin);
             }
             let first = acquaintances.partition_point(|link| link.subject < subject);

@@ -16,7 +16,8 @@ fn a_wound_opens_when_its_kind_strikes_the_town() {
             feeling: Feeling::Grief,
             kind: EventKind::Fire,
             ..memory(old, weight, false)
-        }];
+        }]
+        .into();
         campaign(&mut world).psyche.minds[person].tally();
     }
     // The blow itself is not its own wound, nor what else comes that day.
