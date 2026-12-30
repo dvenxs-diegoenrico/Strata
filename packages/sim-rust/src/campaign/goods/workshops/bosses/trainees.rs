@@ -21,11 +21,8 @@ impl Campaign {
                 Some(id) if self.years(world, id) >= rule.to_age => {
                     self.goods.shops.open[town][index].apprentice = None;
                     self.goods.shops.bosses.learnt.insert(id, master);
-                    let names = [("{boss}", master), ("{name}", id)];
-                    let line = &bossing().learnt;
-                    let event =
-                        self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
-                    self.psyche_tone(event, felt::LEARNT);
+                    let (line, tone) = (&bossing().learnt, felt::LEARNT);
+                    self.tell_work(world, (town, kind), line, [master, id], None, tone);
                 }
                 Some(id) => {
                     let skill = match kind.skill() {
@@ -48,11 +45,8 @@ impl Campaign {
                     };
                     self.goods.shops.open[town][index].apprentice = Some(id);
                     self.goods.shops.bosses.totals.apprentices += 1;
-                    let names = [("{boss}", master), ("{name}", id)];
-                    let line = &bossing().begins;
-                    let event =
-                        self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
-                    self.psyche_tone(event, felt::BEGINS);
+                    let (line, tone) = (&bossing().begins, felt::BEGINS);
+                    self.tell_work(world, (town, kind), line, [master, id], None, tone);
                 }
             }
         }
@@ -137,7 +131,7 @@ impl Campaign {
             &names,
             Some(cause),
         );
-        self.psyche_tone(event, felt::LEFT_TO);
+        self.left_to(event, heir);
         self.goods.shops.bosses.totals.heirs += 1;
         Some(heir)
     }

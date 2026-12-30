@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte (visto antes de la ronda 1 de revisión y de unir las dos versiones; lo añadido después solo toca la capa, que apagada no hace nada).
+
+**Construido.** Lo que cuentan los talleres de familia (`Work`) se siente (`goods/workshops/bosses/felt.rs` dice el tono, filas `Work` de `data/people/psyche.json`):
+
+| Qué pasa | Quien trabaja | Quien manda |
+|---|---|---|
+| Pierde el puesto en cama | rabia 42 contra el jefe (73 y traición si era alguien querido); en su casa, miedo 20 | nada: lo cree justo, como el dueño que desahucia |
+| Lo pierde de duelo | rabia 49 (85 y traición si era alguien querido); en su casa, miedo 20 | nada |
+| Le guardan el puesto | gratitud 60; en su casa, gratitud 20 | nada |
+| Despido en un mal mes | miedo 35 (rabia si puede más el orgullo que la entereza); en su casa, miedo 20 | culpa 20 |
+| Deja a un jefe que no aguanta | alivio (esperanza 30) | vergüenza 25, o rabia si puede más el orgullo |
+| Entra de aprendiz | esperanza 30; en su casa, alegría 15 | alegría 10 |
+| Termina su aprendizaje | alegría 60, por mérito propio o gracias a quien enseñó | alegría 25 |
+| El dueño paga los sueldos de su casa | gratitud 30 de quienes cobran y no son de la casa; la crónica sigue nombrando solo al dueño | nada |
+
+- **Pesa menos que una enfermedad (60), con una excepción querida:** las traiciones son lo que más pesa, así que perder el puesto por alguien querido pesa más (102 en cama, 119 de duelo), y siempre menos que la ayuda que niega la pareja (121). Se recuerda, nunca para siempre.
+- **La opinión se mueve una sola vez.** Los talleres ya la movían al perder o guardar un puesto y al despedir (-25, +10, -12): ahora lo dicen (`psyche_opined`), y juzgar el suceso da el motivo y no mueve nada más.
+- Lo bueno (puesto guardado, sueldos pagados, aprendizaje) y haber dejado a un jefe se cuentan aparte: nada de eso acostumbra a nadie a que lo echen. `MOST_KINDS` pasa de 36 a 44 (se usan 43, con el primer taller y hacerse cargo de uno).
+- Quien responde como jefe en una carta causa lo mismo que un residente: es el mismo camino.
+
+**Medido antes de la ronda 1 de revisión** (sin el miedo en casa de quien pierde el puesto en cama o de duelo, sin la gratitud en casa por el puesto guardado, y con el puesto guardado y la marcha sin contar aparte; no se ha vuelto a medir). `GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia.
+
+| | antes | después |
+|---|---|---|
+| Ira, % de años de adulto | 28,75 | 28,00 (−0,75 ± 0,31) |
+| Crisis por isla | 188,5 | 182,3 (−6,2 ± 6,5) |
+| Puesto perdido en cama / de duelo | 3 / 7 | 5 / 6 |
+| Puesto guardado | 35 | 30 |
+| Despidos | 7 | 13 |
+| Dejan al jefe | 130 | 151 |
+| Entran / terminan de aprendices | 1559 / 1212 | 1641 / 1292 |
+| Meses pagados por el dueño | 193 | 146 |
+
+En esa medida la ira no sube. La bajada es pequeña y son solo doce islas: no se afirma que la causen estas filas. Perder el puesto es raro (menos de uno por isla en 60 años).
+
+**Queda.** Sin medir: los cambios de la ronda 1, un siglo, más islas y el tiempo de cálculo.
+
 ## El pueblo vivo: animales, la hora de cada era, tumbas, barcas y lo que se lleva (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
 Todo lee el plan del día y la partida; no cambia la simulación ni los archivos del horario.
@@ -156,9 +195,9 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
   un error; el gravamen la cuenta como riqueza. Hay que mirarlo si se repite en más islas.
-- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia: perder el puesto, que lo guarden, irse por no aguantar a quien manda,
-  empezar y terminar de aprender un oficio, comprar el primer taller, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio y no se siente. Poner dinero de casa para los sueldos y hacerse cargo de un
-  taller se cuentan, pero no se sienten. Los tonos llegan ahora a 7 y las clases de suceso que se juzgan a 40.
+- El trabajo ya se siente (2026-12-30, `goods/workshops/bosses/felt.rs`, `psyche.json`), aunque `psyche` sigue apagada y el juego no cambia. Lo de quien trabaja y quien manda (`Work`) se escribió a la vez en dos
+  ramas: queda la versión de la tarea 8j (arriba, con sus tonos y sus números). Lo del taller en sí queda como se hizo aquí: comprar el primero, heredarlo de quien enseñó y que cierre. Comprar el segundo es negocio
+  y no se siente; hacerse cargo de un taller alegra (35, por mérito propio; 10 en su casa) y a quien lo llevaba no le toca nada; si ese mismo día se lo dejan en herencia, solo se siente la herencia. Los tonos llegan ahora a 7.
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
