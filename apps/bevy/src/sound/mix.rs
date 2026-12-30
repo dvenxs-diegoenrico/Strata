@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use strata_sim::campaign::EventKind;
 use strata_sim::demo_world::World;
+use strata_sim::routine::{now, Doing, Now, Place, TownDay};
 use strata_sim::terrain::Terrain;
 
 use super::synth::{Bed, Cue};
@@ -21,6 +22,51 @@ pub struct Ear {
     pub sun: f32,
     /// How far the nearest town hall is, and how many live there.
     pub town: Option<(f32, u32)>,
+    /// What that town is doing now, when it lives its day by the hour.
+    pub hour: Option<Hubbub>,
+}
+
+/// What can be heard of a town at a minute of its day.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hubbub {
+    pub minute: u16,
+    /// When the sun comes up today.
+    pub dawn: u16,
+    /// The share of its people out of doors and about.
+    pub out: f32,
+    pub smithy: bool,
+    pub stalls: usize,
+    /// The eras that still keep hens by the house.
+    pub roosters: bool,
+}
+
+/// Reads the plan of the day at a minute.
+pub fn hubbub(day: &TownDay, minute: u16, dawn: u16, roosters: bool) -> Hubbub {
+    let about = day
+        .people
+        .iter()
+        .filter(|(_, stops)| {
+            matches!(now(stops, minute), Some(Now::At(stop))
+                if stop.doing != Doing::Sleep && !matches!(stop.place, Place::Home(_)))
+                || matches!(now(stops, minute), Some(Now::Between { .. }))
+        })
+        .count();
+    let stalls: BTreeSet<usize> = day
+        .openings
+        .iter()
+        .filter_map(|opening| match opening.place {
+            Place::Stall(who) if day.open(opening.place, minute).is_some() => Some(who),
+            _ => None,
+        })
+        .collect();
+    Hubbub {
+        minute,
+        dawn,
+        out: about as f32 / day.people.len().max(1) as f32,
+        smithy: day.open(Place::Smithy, minute).is_some(),
+        stalls: stalls.len(),
+        roosters,
+    }
 }
 
 pub type Levels = [f32; Bed::ALL.len()];
@@ -58,16 +104,32 @@ pub fn levels(terrain: &Terrain, season: Season, ear: Ear) -> Levels {
         Season::Harvest => (0.12, 0.5, 0.7),
         Season::Winter => (0.35, 0.12, 0.0),
     };
-    let crowd = ear.town.map_or(0.0, |(far, people)| {
-        let size = (people as f32 / 500.0).min(1.0).sqrt();
-        (1.0 - smooth(4.0, 20.0, far)) * size * (0.25 + 0.75 * day)
+    let by_town = ear
+        .town
+        .map_or(0.0, |(far, _)| 1.0 - smooth(4.0, 20.0, far));
+    // By the hour the murmur is of whoever is about; without it, of the light.
+    let stir = ear.hour.map_or(0.25 + 0.75 * day, |hour| {
+        let stalls = if hour.stalls > 0 { 0.1 } else { 0.0 };
+        (0.15 + 0.75 * (hour.out / 0.4).min(1.0) + stalls).min(1.0)
     });
+    let crowd = ear.town.map_or(0.0, |(_, people)| {
+        by_town * (people as f32 / 500.0).min(1.0).sqrt() * stir
+    });
+    let smithy = ear.hour.is_some_and(|hour| hour.smithy);
+    let first_light = ear.hour.is_some_and(|hour| {
+        hour.roosters && (hour.dawn.saturating_sub(30)..hour.dawn + 45).contains(&hour.minute)
+    });
+    // Gulls keep to where land and water meet.
+    let coast = smooth(0.05, 0.25, wet) * (1.0 - smooth(0.75, 0.95, wet));
     Bed::ALL.map(|bed| match bed {
         Bed::Sea => 0.40 * (1.0 - near) + near * (0.06 + 0.60 * wet),
         Bed::Wind => 0.16 + cold + 0.22 * (1.0 - near),
         Bed::Birds => 0.5 * birds * day * land * near,
         Bed::Crickets => 0.35 * crickets * (1.0 - day) * land * near,
         Bed::Crowd => 0.55 * crowd * near,
+        Bed::Hammer => 0.3 * by_town * near * f32::from(u8::from(smithy)),
+        Bed::Gulls => 0.35 * coast * day * near,
+        Bed::Rooster => 0.4 * by_town * near * f32::from(u8::from(first_light)),
     })
 }
 
@@ -155,6 +217,7 @@ mod tests {
 
     fn ear(at: [f32; 2]) -> Ear {
         Ear {
+            hour: None,
             at,
             far: 12.0,
             sun: 0.6,
@@ -208,6 +271,7 @@ mod tests {
             let ear = Ear {
                 town,
                 far,
+                hour: None,
                 ..ear([0.0, 0.0])
             };
             level(levels(terrain, Season::Spring, ear), Bed::Crowd)
@@ -218,6 +282,80 @@ mod tests {
         assert_eq!(crowd(Some((30.0, 600)), 12.0), 0.0);
         assert_eq!(crowd(Some((2.0, 600)), 105.0), 0.0);
         assert_eq!(crowd(None, 12.0), 0.0);
+    }
+
+    #[test]
+    fn the_town_is_heard_at_what_it_is_doing() {
+        let world = world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (inland, _) = inland_and_offshore(terrain);
+        let at = |hour| {
+            let ear = Ear {
+                town: Some((2.0, 500)),
+                hour,
+                ..ear(inland)
+            };
+            levels(terrain, Season::Spring, ear)
+        };
+        let noon = Hubbub {
+            minute: 720,
+            dawn: 360,
+            out: 0.6,
+            smithy: true,
+            stalls: 4,
+            roosters: true,
+        };
+        let shut = Hubbub {
+            smithy: false,
+            stalls: 0,
+            out: 0.02,
+            ..noon
+        };
+        assert!(level(at(Some(noon)), Bed::Hammer) > 0.1);
+        assert_eq!(level(at(Some(shut)), Bed::Hammer), 0.0);
+        assert_eq!(level(at(None), Bed::Hammer), 0.0);
+        assert!(level(at(Some(noon)), Bed::Crowd) > 2.0 * level(at(Some(shut)), Bed::Crowd));
+        // The rooster has the first of the day and only that.
+        let dawn = Hubbub {
+            minute: 370,
+            ..shut
+        };
+        assert!(level(at(Some(dawn)), Bed::Rooster) > 0.1);
+        assert_eq!(level(at(Some(noon)), Bed::Rooster), 0.0);
+        let later = Hubbub {
+            roosters: false,
+            ..dawn
+        };
+        assert_eq!(level(at(Some(later)), Bed::Rooster), 0.0);
+    }
+
+    #[test]
+    fn gulls_cry_over_the_water_by_day() {
+        let world = world();
+        let terrain = world.campaign().unwrap().terrain();
+        let (inland, offshore) = inland_and_offshore(terrain);
+        assert_eq!(
+            level(levels(terrain, Season::Spring, ear(inland)), Bed::Gulls),
+            0.0
+        );
+        let coast = (0..terrain.tiles.len())
+            .map(|i| relief::center(terrain, i % terrain.width, i / terrain.width))
+            .find(|&at| (0.3..0.7).contains(&shore(terrain, at)))
+            .unwrap();
+        let by_day = level(levels(terrain, Season::Spring, ear(coast)), Bed::Gulls);
+        let night = Ear {
+            sun: -0.5,
+            ..ear(coast)
+        };
+        assert!(by_day > 0.1);
+        assert_eq!(
+            level(levels(terrain, Season::Spring, night), Bed::Gulls),
+            0.0
+        );
+        assert_eq!(
+            level(levels(terrain, Season::Spring, ear(offshore)), Bed::Gulls),
+            0.0
+        );
     }
 
     #[test]
@@ -233,6 +371,14 @@ mod tests {
             for step in 0..200 {
                 let n = step as f32;
                 let ear = Ear {
+                    hour: (step % 2 == 0).then_some(Hubbub {
+                        minute: (step * 37 % 1_440) as u16,
+                        dawn: 360,
+                        out: (n * 0.11).fract(),
+                        smithy: step % 4 == 0,
+                        stalls: (step % 5) as usize,
+                        roosters: step % 3 == 0,
+                    }),
                     at: [n - 100.0, 60.0 - n * 0.6],
                     far: 4.0 + n,
                     sun: (n * 0.37).sin(),

@@ -44,6 +44,13 @@ manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guar
 
 **Por decidir:** horarios, puestos de mercado y clientela fija quedan para después; y si esta manera de ser debe guiar otras cosas.
 
+## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
+
+- **Ventanas** (`windows.rs`): en un pueblo que vive su día, una casa solo brilla de noche si alguien de ella está en casa y despierto; el resto, y los locales cerrados, tienen el cristal oscuro. Antes brillaban todas.
+- **Sonido** (`sound/`): tres fondos nuevos (martillo mientras la herrería abre, gaviotas en la orilla de día, gallo al amanecer en las eras 1-3) y el murmullo del pueblo sigue a cuánta gente anda fuera y a los puestos abiertos.
+- **Acompañar** (`daypage.rs`): un botón en «El día» hace que la cámara vaya con esa persona (si está bajo techo, mira el sitio).
+- **Sin comprobar:** el botón no se ha pulsado con ratón ni dedo (solo la prueba y una captura forzada); nadie ha oído los sonidos todavía (solo se prueban sus muestras); las eras primeras no tienen cristal, así que en ellas las ventanas no cambian; los pueblos lejanos siguen brillando enteros.
+
 ## El pueblo vivo, parte B: la vista sigue el horario (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
 
 **Construido**, todo leyendo el mismo plan con el que anda la gente (`people.rs`, `Folk::lived`):

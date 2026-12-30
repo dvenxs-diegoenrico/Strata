@@ -42,6 +42,9 @@ struct Words {
     open: String,
     no_chain: String,
     whole: String,
+    ride: String,
+    stop_riding: String,
+    camera: String,
     gone: String,
 }
 
@@ -56,6 +59,21 @@ fn words() -> &'static Words {
 /// One sentence, which the front end breaks to the width it has.
 fn say(out: &mut Vec<Item>, text: &str, tone: Tone) {
     out.push(Item::Line(text.to_owned(), tone));
+}
+
+/// The button that has the camera go with them, or stop.
+pub fn ride_row(page: &mut Sheet, riding: bool) {
+    let w = words();
+    let text = if riding { &w.stop_riding } else { &w.ride };
+    page.left.insert(
+        0,
+        Item::Row {
+            lead: w.camera.clone(),
+            text: text.clone(),
+            action: Action::Ride,
+            selected: riding,
+        },
+    );
 }
 
 /// The page of `person` at `minute`, from the plan given or else one made now.
@@ -216,6 +234,25 @@ mod tests {
         assert_eq!(page, sheet(&world, *id, 600, Some(&day)));
         // Without a plan in hand it makes the same one itself.
         assert_eq!(page, sheet(&world, *id, 600, None));
+    }
+
+    #[test]
+    fn a_button_follows_them_with_the_camera_and_lets_them_go() {
+        let world = world();
+        let day = town_day(&world, 0);
+        let id = day.people[0].0;
+        let mut view = crate::View::new(crate::Kind::Day, 0);
+        view.open = Some(id);
+        view.plan = Some(Plan(Arc::new(day.clone())));
+        view.minute = 600;
+        let page = view.sheet(&world);
+        assert!(words(&page).contains("Acompañar"), "{}", words(&page));
+        assert!(view.press(Action::Ride, &page));
+        assert!(view.riding);
+        let page = view.sheet(&world);
+        assert!(words(&page).contains("Dejar de acompañar"));
+        assert!(view.press(Action::Ride, &page));
+        assert!(!view.riding);
     }
 
     #[test]
