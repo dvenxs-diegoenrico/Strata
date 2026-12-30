@@ -262,6 +262,17 @@ pub(super) fn keepers(town: &Town) -> Keepers {
             .find(|who| who.post == Some(Post::Treasury) && pick.free(who));
         let mut line: Vec<&Who> = holder.into_iter().collect();
         line.extend(pick.ladder(Track::Collector, 1));
+        // The town's grain is never left without hands: a clerk, a guard, whoever works.
+        line.extend(pick.ladder(Track::Clerk, 1));
+        line.extend(pick.ladder(Track::Guard, 1));
+        let mut hands: Vec<&Who> = town
+            .who
+            .iter()
+            .filter(|who| who.paid && who.able() && pick.free(who) && !who.rules)
+            .filter(|who| who.post.is_none() && who.shop.is_none() && who.track.is_none())
+            .collect();
+        hands.sort_by_key(|who| (std::cmp::Reverse(who.age), who.id));
+        line.extend(hands.into_iter().take(1));
         pick.give(Place::Granary, &line, |left, _| {
             left.post == Some(Post::Treasury)
         });

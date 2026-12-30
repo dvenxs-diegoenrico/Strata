@@ -119,6 +119,13 @@ fn main() -> ExitCode {
         .map_or(options.town, |person| person.town)
         .min(world.town_count() - 1);
     let plan = town_day(&world, town);
+    // What a plan costs: the game makes one a day for each town under the eye.
+    let started = std::time::Instant::now();
+    let rounds = 20;
+    for _ in 0..rounds {
+        std::hint::black_box(town_day(&world, town));
+    }
+    let each = started.elapsed().as_secs_f64() * 1_000.0 / f64::from(rounds);
     let calendar = world.calendar();
     let town_name = TOWN_NAMES.get(town).copied().unwrap_or("pueblo");
     println!(
@@ -217,6 +224,7 @@ fn main() -> ExitCode {
         println!("  {:<20} {}", what.name(), cells.join(" "));
     }
 
+    println!("\nPlanear este día: {each:.2} ms");
     let found = faults(&world, &plan, &Paces);
     println!("\nFaltas del plan: {}", found.len());
     for fault in found.iter().take(10) {

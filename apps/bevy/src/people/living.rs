@@ -15,8 +15,16 @@ use crate::relief::scatter;
 use crate::scenery::{Houses, Point};
 use crate::seasons::Climate;
 
+/// How many times the common pace people cover ground at when their day is lived by the hour.
+/// At 1 a tile is an hour and a half of the game's day, and a town's day is mostly walking; a
+/// day seen in three minutes can bear a quicker step. Kept at the pace of every other speed
+/// until the user says otherwise (PROGRESS, 2026-12-30).
+pub const STRIDE: f32 = 1.0;
 /// Game minutes it takes to walk one map unit: a day is `DAY_SECONDS` long at the living speed.
-pub const MINUTES_PER_UNIT: f32 = 1_440.0 / crate::sky::DAY_SECONDS / PACE;
+pub const MINUTES_PER_UNIT: f32 = 1_440.0 / crate::sky::DAY_SECONDS / (PACE * STRIDE);
+/// A building farther than this from the plaza is where things are stored, not where people
+/// are served: the town's grain is handed out by the hall instead.
+const SERVED_WITHIN: f32 = 1.0;
 /// The row out to where the boats fish, in game minutes: nobody is seen on the water.
 const ROW_OUT: u16 = 20;
 /// How far apart the stalls of a town stand round the plaza, in radians.
@@ -61,8 +69,10 @@ pub struct Spots {
     doors: BTreeMap<usize, Point>,
     /// The wells of the town's hamlets, in their order.
     hamlets: Vec<Point>,
-    /// The drawn fields nearest the hall, nearest first.
+    /// The drawn fields nearest the hall, nearest first, and the one each holding is worked at:
+    /// the nearest to the homes of those who work it.
     fields: Vec<Point>,
+    worked: BTreeMap<usize, Point>,
     country: super::Country,
     /// Buildings that stand in the town: where people stand at them, and what they face.
     built: BTreeMap<&'static str, (Point, Point)>,
@@ -125,12 +135,34 @@ impl Spots {
         }
         let mut fields = places.fields[town].clone();
         fields.sort_by(|a, b| flat(*a, hall).total_cmp(&flat(*b, hall)));
-        // Nobody walks half a day to a furrow: the nearer half of the fields, three at least.
+        // Which drawn field stands for a holding is the view's to say: the one nearest the
+        // first of its workers' doors, so that those who share a holding share a field and
+        // nobody walks half a day to a furrow.
+        let mut worked = BTreeMap::new();
+        for id in world.residents(town) {
+            let (Some(field), Some(life)) = (campaign.field_of(id), campaign.life(id)) else {
+                continue;
+            };
+            let Some(&door) = homes.get(&life.household) else {
+                continue;
+            };
+            worked.entry(field).or_insert_with(|| {
+                let nearest = fields
+                    .iter()
+                    .copied()
+                    .min_by(|a, b| flat(*a, door).total_cmp(&flat(*b, door)));
+                nearest.unwrap_or(hall)
+            });
+        }
+        // For whoever works no holding of their own: the nearer half of the fields, three at least.
         fields.truncate((fields.len() / 2).max(3));
         let mut built = BTreeMap::new();
         for (key, model) in BUILDINGS {
             if let Some((at, _)) = crate::yard::stand(terrain, climate, houses, yards, town, model)
             {
+                if key == "granary" && flat(at, hall) > SERVED_WITHIN {
+                    continue;
+                }
                 built.insert(key, (toward(at, hall, 0.2), at));
             }
         }
@@ -158,6 +190,7 @@ impl Spots {
             doors: homes,
             hamlets: hamlets.into_iter().map(|(well, _)| well).collect(),
             fields,
+            worked,
             country: places.country[town],
             built,
             biers,
@@ -188,9 +221,10 @@ impl Spots {
                 (door, hall)
             }
             Place::Field(field) => {
-                let at = match self.fields.len() {
-                    0 => around(hall, edge + 0.3, 1.0),
-                    count => self.fields[field % count],
+                let at = match (self.worked.get(&field), self.fields.len()) {
+                    (Some(&at), _) => at,
+                    (None, 0) => around(hall, edge + 0.3, 1.0),
+                    (None, count) => self.fields[field % count],
                 };
                 (at, toward(at, hall, -0.2))
             }
@@ -299,6 +333,7 @@ pub fn cast(day: &TownDay, followed: Option<usize>, home: &[usize], limit: usize
             .of(id)
             .into_iter()
             .flatten()
+            .filter(|stop| !matches!(stop.because, routine::Because::With(_)))
             .filter_map(|stop| stop.with)
             .collect();
         for handover in &day.handovers {
@@ -335,7 +370,12 @@ pub fn cast(day: &TownDay, followed: Option<usize>, home: &[usize], limit: usize
                 .iter()
                 .filter(|stop| matches!(stop.doing, Doing::Locked | Doing::Wait))
                 .count();
-            let met = stops.iter().filter(|stop| stop.with.is_some()).count();
+            // (A child carried about all day meets nobody of their own.)
+            let carried = |stop: &&Stop| matches!(stop.because, routine::Because::With(_));
+            let met = stops
+                .iter()
+                .filter(|stop| stop.with.is_some() && !carried(stop))
+                .count();
             let hands = day
                 .handovers
                 .iter()
@@ -637,8 +677,10 @@ fn along(way: [Point; 3], part: f32) -> (Point, Point) {
 }
 
 /// How a resident is drawn at a minute of their day (with its fraction): at a stop, on the way
-/// between two, or not at all. On the way they stay where they were until it is time to leave,
-/// then walk at the common pace and arrive on the minute.
+/// to the next, or not at all. They stay where they are until it is time to leave, then walk at
+/// the common pace and arrive on the minute. When the next place is a step farther than the
+/// plan allowed for (each stands a little aside of the place itself), they set off that much
+/// before the stop ends rather than run.
 pub fn seen(
     spots: &Spots,
     stops: &[Stop],
@@ -647,73 +689,47 @@ pub fn seen(
     minute: f32,
 ) -> Option<(Errand, Act)> {
     let whole = (minute.max(0.0) as u16).min(routine::DAY_MINUTES - 1);
-    match routine::now(stops, whole)? {
-        Now::At(stop) => {
-            // Somebody who turns to another without leaving the place steps over to them.
-            let before = stops
-                .iter()
-                .position(|other| std::ptr::eq(other, stop))
-                .and_then(|at| at.checked_sub(1))
-                .map(|at| &stops[at])
-                .filter(|before| before.place == stop.place && before.until == stop.from);
-            if let Some(before) = before {
-                let from = post(spots, stops, before, id, f32::from(before.until));
-                let to = post(spots, stops, stop, id, f32::from(stop.from));
-                if let (Some(from), Some(to)) = (from, to) {
-                    let far = flat(from, to);
-                    let takes =
-                        (far * MINUTES_PER_UNIT).min(f32::from(stop.until - stop.from) / 2.0);
-                    let into = minute - f32::from(stop.from);
-                    if far > 0.02 && into < takes {
-                        let t = (into / takes).clamp(0.0, 1.0);
-                        let at = [
-                            from[0] + (to[0] - from[0]) * t,
-                            from[1] + (to[1] - from[1]) * t,
-                            from[2] + (to[2] - from[2]) * t,
-                        ];
-                        let heading = [to[0] - from[0], 0.0, to[2] - from[2]];
-                        let pose = Pose::Walk;
-                        return Some((Errand::Goes { at, heading, pose }, Act::Plain));
-                    }
-                }
-            }
-            at_stop(spots, stops, stop, id, kit, minute)
-        }
-        Now::Between { from, to, .. } => {
-            let start = post(spots, stops, from, id, f32::from(from.until));
-            let end = post(spots, stops, to, id, f32::from(to.from));
-            // Out at sea, or bound for it: they are seen as far as the shore.
-            let shore = spots.at(Place::Shore).map(|(at, _)| at);
-            let (start, end) = (start.or(shore)?, end.or(shore)?);
-            let way = way(spots.hall, start, end);
-            let far = flat(way[0], way[1]) + flat(way[1], way[2]);
-            let gap = f32::from(to.from - from.until).max(1.0);
-            let walk = (far * MINUTES_PER_UNIT).min(gap);
-            let left = f32::from(to.from) - minute;
-            if left > walk {
-                // Not yet time to go: still where they were, at what they were doing.
-                return at_stop(
-                    spots,
-                    stops,
-                    from,
-                    id,
-                    kit,
-                    minute.min(f32::from(from.until)),
-                );
-            }
-            let (at, heading) = along(way, 1.0 - left / walk.max(1e-3));
-            let pose = if to.carrying.is_some() {
-                Pose::Carry
-            } else {
-                Pose::Walk
-            };
-            let act = match to.carrying {
-                Some(routine::Good::Water) => Act::Fetch,
-                _ => Act::Plain,
-            };
-            Some((Errand::Goes { at, heading, pose }, act))
-        }
-    }
+    let at = stops
+        .partition_point(|stop| stop.from <= whole)
+        .checked_sub(1)?;
+    let (from, next) = (&stops[at], stops.get(at + 1));
+    let leg = next.and_then(|to| {
+        let start = post(spots, stops, from, id, f32::from(from.until));
+        let end = post(spots, stops, to, id, f32::from(to.from));
+        // Out at sea, or bound for it: they are seen as far as the shore.
+        let shore = spots.at(Place::Shore).map(|(at, _)| at);
+        let way = way(spots.hall, start.or(shore)?, end.or(shore)?);
+        let far = flat(way[0], way[1]) + flat(way[1], way[2]);
+        // Never before half the stop is done: it was come to for something.
+        let half = f32::from(from.from) + f32::from(from.until - from.from) / 2.0;
+        let arrive = f32::from(to.from);
+        let depart = (arrive - far * MINUTES_PER_UNIT)
+            .max(half)
+            .min(arrive - 1e-3);
+        (far > 0.02 && minute >= depart).then_some((to, way, (minute - depart) / (arrive - depart)))
+    });
+    let Some((to, way, part)) = leg else {
+        // Not yet time to go, or nowhere to go: where they are, at what they are doing.
+        return at_stop(
+            spots,
+            stops,
+            from,
+            id,
+            kit,
+            minute.min(f32::from(from.until)),
+        );
+    };
+    let (at, heading) = along(way, part);
+    let pose = if to.carrying.is_some() {
+        Pose::Carry
+    } else {
+        Pose::Walk
+    };
+    let act = match to.carrying {
+        Some(routine::Good::Water) => Act::Fetch,
+        _ => Act::Plain,
+    };
+    Some((Errand::Goes { at, heading, pose }, act))
 }
 
 /// One town's day as the view holds it: the plan, where its places are, and who is shown.
@@ -748,6 +764,131 @@ impl Lived {
             .map(|id| (id, Kit::of(world, id)))
             .collect();
         Some(Self { plan, spots, cast })
+    }
+
+    /// The town's day in words, for whoever reads a capture: what is open and shut, the longest
+    /// chain of hands a thing went through, and what each person shown is at this minute
+    /// (set `STRATA_DIA` to have it printed when a day is planned).
+    pub fn told(&self, world: &World, minute: f32) -> String {
+        use std::fmt::Write;
+        let name = |id: usize| {
+            world
+                .try_person(id)
+                .map_or_else(|| format!("#{id}"), |person| person.name(id))
+        };
+        let mut text = format!(
+            "== Pueblo {} · día {} · {} · {} vecinos, {} a la vista\n",
+            self.plan.town + 1,
+            self.plan.day,
+            routine::clock(minute as u16),
+            self.plan.people.len(),
+            self.cast.len()
+        );
+        for open in &self.plan.openings {
+            let _ = writeln!(
+                text,
+                "  abre {} · {} · {}-{}",
+                open.place.told(world),
+                name(open.keeper),
+                routine::clock(open.from),
+                routine::clock(open.until)
+            );
+        }
+        for closed in &self.plan.closed {
+            let keeper = closed.keeper.map_or_else(|| "nadie".to_owned(), name);
+            let _ = writeln!(
+                text,
+                "  cerrado {} · {}",
+                closed.place.told(world),
+                closed.why.told(&keeper)
+            );
+        }
+        for place in [
+            Place::Granary,
+            Place::Chapel,
+            Place::Smithy,
+            Place::Mill,
+            Place::Bakery,
+            Place::Brewery,
+            Place::School,
+            Place::Library,
+            Place::Shore,
+            Place::Woods,
+            Place::Pasture,
+            Place::Field(0),
+        ] {
+            let _ = writeln!(
+                text,
+                "  de la plaza a {}: {} min",
+                place.told(world),
+                self.spots.minutes(Place::Plaza, place)
+            );
+        }
+        let mut homes: Vec<u16> = self
+            .spots
+            .doors
+            .keys()
+            .map(|&home| self.spots.minutes(Place::Plaza, Place::Home(home)))
+            .collect();
+        homes.sort_unstable();
+        if !homes.is_empty() {
+            let _ = writeln!(
+                text,
+                "  de la plaza a las casas: {} min la más cercana, {} la del medio, {} la más lejana",
+                homes[0],
+                homes[homes.len() / 2],
+                homes[homes.len() - 1]
+            );
+        }
+        // How much of the waking day goes in walking.
+        let (mut walking, mut awake) = (0u32, 0u32);
+        for (_, stops) in &self.plan.people {
+            for pair in stops.windows(2) {
+                walking += u32::from(pair[1].from - pair[0].until);
+            }
+            let asleep: u32 = stops
+                .iter()
+                .filter(|stop| stop.doing == Doing::Sleep)
+                .map(|stop| u32::from(stop.until - stop.from))
+                .sum();
+            awake += 1_440 - asleep;
+        }
+        let _ = writeln!(
+            text,
+            "  de cada cien minutos despiertos, {} son de camino (paso × {STRIDE})",
+            walking * 100 / awake.max(1)
+        );
+        let longest = (0..self.plan.handovers.len()).max_by_key(|&at| self.plan.trace(at).len());
+        for step in longest.map(|at| self.plan.trace(at)).unwrap_or_default() {
+            let _ = writeln!(
+                text,
+                "  de mano en mano {} · {}: {} → {} en {}",
+                routine::clock(step.minute),
+                step.good.name(),
+                name(step.from),
+                name(step.to),
+                step.place.told(world)
+            );
+        }
+        let whole = (minute.max(0.0) as u16).min(routine::DAY_MINUTES - 1);
+        for &(id, _) in &self.cast {
+            let line = match self
+                .plan
+                .of(id)
+                .and_then(|stops| routine::now(stops, whole))
+            {
+                Some(Now::At(stop)) => format!("{} {}", stop.told(world), stop.because.told(world)),
+                Some(Now::Between { to, .. }) => format!(
+                    "De camino a {} (llega a las {}). {}",
+                    to.place.told(world),
+                    routine::clock(to.from),
+                    to.because.told(world)
+                ),
+                None => continue,
+            };
+            let _ = writeln!(text, "  {} · {line}", name(id));
+        }
+        text
     }
 
     /// Everyone shown of this town at a minute, as plans the crowd can draw.
@@ -842,12 +983,16 @@ mod tests {
 
     #[test]
     fn a_town_lives_its_day_on_its_own_ground() {
-        let (world, towns) = lived(4, 2 * 336 + 10);
-        assert!(!towns.is_empty());
+        // Two islands: one young, one with workshops, stalls and readers.
+        let young = lived(4, 2 * 336 + 10);
+        let grown = lived(9, 9 * 336 + 27);
         let mut walked = 0;
-        for lived in &towns {
+        for (world, lived) in [&young, &grown]
+            .into_iter()
+            .flat_map(|(world, towns)| towns.iter().map(move |lived| (world, lived)))
+        {
             // The plan holds on the real distances: time for every walk, keepers at their doors.
-            let faults = routine::faults(&world, &lived.plan, &lived.spots);
+            let faults = routine::faults(world, &lived.plan, &lived.spots);
             assert!(
                 faults.is_empty(),
                 "town {}: {:#?}",

@@ -1889,8 +1889,17 @@ impl Folk {
 const LIVED_FROM: usize = 18;
 const LIVED_TOWNS: usize = 2;
 const LIVED_CLOSE: usize = 40;
+/// How long one day is watched at the faster speeds before a later one is taken, in seconds.
+const GLIMPSE: f32 = 20.0;
 /// The minute people are seen at where nothing keeps the hour.
 const NOON: f32 = 600.0;
+
+/// `STRATA_UN_RECADO=1` leaves every town with one errand a person, as before the living day:
+/// for measuring what the day costs (`examples/medir.rs`).
+fn one_errand() -> bool {
+    static OFF: OnceLock<bool> = OnceLock::new();
+    *OFF.get_or_init(|| std::env::var_os("STRATA_UN_RECADO").is_some())
+}
 
 /// The eye of a camera, for a window of `height` screen pixels.
 pub fn eye_of(camera: &bevy::prelude::Transform, height: f32) -> Eye {
@@ -1956,21 +1965,24 @@ pub fn show_people(
     // The towns under the eye live their day by the hour; the rest keep one errand each.
     let gaze = crate::library::Gaze::of(orbit);
     let near: Vec<usize> = (0..world.town_count())
-        .filter(|_| per_town >= LIVED_FROM)
+        .filter(|_| per_town >= LIVED_FROM && !one_errand())
         .filter(|&town| folk.places.hall[town].is_some_and(|hall| gaze.holds(hall)))
         .take(LIVED_TOWNS)
         .collect();
     folk.lived.retain(|town, _| near.contains(town));
     let living = clock.as_deref().is_some_and(|clock| clock.living());
+    let missing = near.iter().any(|town| !folk.lived.contains_key(town));
     let stale = near.iter().any(|town| {
         let lived = folk.lived.get(town);
         lived.is_none_or(|lived| lived.plan.day != campaign.day())
     });
-    // At the faster speeds days go by many a second: a new plan at most twice in one.
+    // At the faster speeds days go by many a second and each plan would last a blink: one day
+    // is held for a while and lived at the sky's hour, then a later one is taken. A glimpse.
     let due = living
+        || missing
         || folk
             .planned
-            .is_none_or(|(at, shown)| seconds - at >= 0.5 || seconds < at || shown != per_town);
+            .is_none_or(|(at, shown)| seconds - at >= GLIMPSE || seconds < at || shown != per_town);
     if stale && due {
         let yards = crate::yard::Yards::of(world);
         let land = (campaign.terrain(), &shown.climate, &shown.houses);
@@ -1987,6 +1999,12 @@ pub fn show_people(
         }
         folk.planned = Some((seconds, per_town));
         folk.drawn_at = None;
+        if std::env::var_os("STRATA_DIA").is_some() {
+            let minute = clock.as_deref().map_or(NOON, |clock| clock.hour * 60.0);
+            for lived in folk.lived.values() {
+                println!("{}", lived.told(world, minute));
+            }
+        }
     }
     let step = (seconds * STEPS).floor() as i64;
     let p = eye.position;

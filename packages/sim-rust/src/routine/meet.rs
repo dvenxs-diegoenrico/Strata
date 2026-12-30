@@ -7,7 +7,7 @@ use super::facts::{Stage, Who};
 use super::goods::Errand;
 use super::plan::Plan;
 use super::rules::rules;
-use super::{Because, Doing, Good, Place, Stop, DAY_MINUTES};
+use super::{Because, Doing, Good, Place, Stop};
 use crate::campaign::{Act, Activity, Lender};
 
 /// Two people together for a while: the first goes to the second.
@@ -80,7 +80,8 @@ impl Plan<'_> {
                 }
                 let walk = self.ground.minutes(own.place, there.place);
                 // Not for a moment only: there is a while before and after.
-                let from = (there.from + 1).max(own.from + walk + 10).max(meet.after);
+                // (And whoever is called on has had time to settle where they are.)
+                let from = (there.from + 20).max(own.from + walk + 10).max(meet.after);
                 let until = (there.until - 1).min(own.until.saturating_sub(walk + 10));
                 // Nobody calls on someone inside a place whose door is shut.
                 let shut =
@@ -150,6 +151,7 @@ impl Plan<'_> {
 
     pub fn gather(&mut self) {
         self.ceremonies();
+        self.nursing();
         self.rounds();
         self.lendings();
         self.comforts();
@@ -201,6 +203,42 @@ impl Plan<'_> {
                     carrying: None,
                 };
                 self.meet(friend, birth.mother, meet);
+            }
+        }
+    }
+
+    /// Whoever lies ill has one of their home at the bedside for a while, when one is in.
+    fn nursing(&mut self) {
+        let len = rules().hours.visit;
+        let ill: Vec<&Who> = self
+            .town
+            .who
+            .iter()
+            .filter(|who| who.ill.is_some())
+            .collect();
+        for patient in ill {
+            let Some(illness) = patient.ill else {
+                continue;
+            };
+            let nurses: Vec<usize> = self
+                .town
+                .members(patient.home)
+                .iter()
+                .filter_map(|&id| self.town.get(id))
+                .filter(|who| who.id != patient.id && who.age >= 10 && who.able())
+                .map(|who| who.id)
+                .collect();
+            let meet = Meet {
+                doing: (Doing::Nurse, Doing::Ail),
+                because: (Because::Tends(patient.id), Because::Ill(illness)),
+                len,
+                after: self.town.frame.start,
+                carrying: None,
+            };
+            for nurse in nurses {
+                if self.meet(nurse, patient.id, meet).is_some() {
+                    break;
+                }
             }
         }
     }
@@ -560,7 +598,8 @@ impl Plan<'_> {
                     if there.place != own.place || !receives(there) || there.with.is_some() {
                         continue;
                     }
-                    let from = own.from.max(there.from) + 2;
+                    // Once both have been there a while: time to notice each other and step over.
+                    let from = own.from.max(there.from) + 25;
                     let until = own.until.min(there.until).saturating_sub(2);
                     let shut = self.kept(own.place) && !self.open_for(own.place, from, from + chat);
                     if !shut && from + chat <= until {
@@ -664,186 +703,5 @@ impl Plan<'_> {
                 day.stops = stops;
             }
         }
-    }
-
-    /// Weddings are held on the plaza, before everybody: the priest comes out to it.
-    fn wedding_place(&self) -> Place {
-        Place::Plaza
-    }
-
-    /// The day of a burial for those the game names at it.
-    pub fn burial_day(&mut self, who: &Who, at: usize) -> Day {
-        let rule = rules().hours;
-        let frame = self.town.frame;
-        let burial = self.today.burials[at].clone();
-        let why = Because::Event(burial.event);
-        let [from, until] = rule.burial;
-        let home = self.home(who);
-        if burial.priest == Some(who.id) && !burial.cast.contains(&who.id) {
-            // The priest leaves the chapel for the grave, and its door is shut meanwhile.
-            let mut day = self.keeper_day_of(who);
-            let words = Wish::new(Place::Graveyard, from, until, Doing::Preach, why);
-            if let Some(at) = day.stops.iter().position(|stop| {
-                stop.place == Place::Chapel && stop.from < from && until < stop.until
-            }) {
-                day.leave(self.ground, at, words);
-            }
-            return self.retire_day(day, who);
-        }
-        // The body lies where it died: at home, or on its bier in the plaza after a disaster.
-        let unburied = self
-            .town
-            .campaign
-            .casualties()
-            .iter()
-            .any(|casualty| casualty.person == burial.dead && casualty.town == self.town.town);
-        let wake_place = if unburied {
-            Place::Bier(burial.dead)
-        } else {
-            let dead_home = self
-                .town
-                .campaign
-                .life(burial.dead)
-                .map(|life| life.household);
-            dead_home.map_or(home, Place::Home)
-        };
-        let mut day = self.rise_day(who, frame.wake);
-        let gather = from.saturating_sub(self.walk(wake_place, Place::Graveyard) + 40);
-        let wake = Wish::new(
-            wake_place,
-            gather,
-            from,
-            Doing::Grieve,
-            Because::Mourns(burial.dead),
-        );
-        day.then(self.ground, wake.least(10));
-        let grave = Wish::new(Place::Graveyard, from, until, Doing::Bury, why);
-        day.then(self.ground, grave.least(10));
-        let back = day.after(self.ground, home);
-        let after = Wish::new(
-            home,
-            back,
-            frame.end,
-            Doing::Grieve,
-            Because::Mourns(burial.dead),
-        );
-        day.then(self.ground, after.least(10).free());
-        self.retire_day(day, who)
-    }
-
-    /// The day a child is born: the mother keeps to the house, and so does her home.
-    pub fn birth_day(&mut self, who: &Who, at: usize, mother: bool) -> Day {
-        let frame = self.town.frame;
-        let birth = self.today.births[at];
-        let why = Because::Event(birth.event);
-        let home = self.home(who);
-        let mut day = self.rise_day(who, frame.wake);
-        let doing = if mother {
-            Doing::Rest
-        } else {
-            Doing::Celebrate
-        };
-        let stay = Wish::new(home, frame.wake + rules().hours.meal, frame.end, doing, why);
-        day.then(self.ground, stay.least(10).free());
-        self.retire_day(day, who)
-    }
-
-    /// The day two people marry: together at the chapel, or the plaza where there is none.
-    pub fn wedding_day(&mut self, who: &Who, at: usize) -> Day {
-        let rule = rules().hours;
-        let frame = self.town.frame;
-        let wedding = self.today.weddings[at];
-        let why = Because::Event(wedding.event);
-        let [from, until] = rule.gathering;
-        if wedding.priest == Some(who.id) && !wedding.pair.contains(&who.id) {
-            // The priest leaves the chapel to marry them on the plaza; its door is shut meanwhile.
-            let mut day = self.keeper_day_of(who);
-            let words = Wish::new(self.wedding_place(), from, until, Doing::Preach, why);
-            if let Some(at) = day.stops.iter().position(|stop| {
-                stop.place == Place::Chapel && stop.from < from && until < stop.until
-            }) {
-                day.leave(self.ground, at, words);
-            }
-            return self.retire_day(day, who);
-        }
-        let other = wedding.pair[usize::from(wedding.pair[0] == who.id)];
-        // Whoever marries from a sickbed is not on the plaza.
-        let up = self
-            .town
-            .get(other)
-            .is_some_and(|other| other.ill.is_none());
-        let home = self.home(who);
-        let place = self.wedding_place();
-        let mut day = self.rise_day(who, frame.wake);
-        let ready = Wish::new(home, frame.wake + rule.meal, from, Doing::Rest, why);
-        day.then(self.ground, ready.least(10).free());
-        let mut vows = Wish::new(place, from, until, Doing::Celebrate, why);
-        vows.with = up.then_some(other);
-        day.then(self.ground, vows.least(10));
-        let back = day.after(self.ground, home);
-        let feast = Wish::new(home, back, frame.end, Doing::Celebrate, why);
-        day.then(self.ground, feast.least(10).free());
-        self.retire_day(day, who)
-    }
-
-    /// In the plaza with the others, the day of a protest, a riot or a rising.
-    pub fn crowd_day(&mut self, who: &Who) -> Day {
-        let frame = self.town.frame;
-        let crowd = self.today.crowd.clone().expect("a crowd today");
-        let why = Because::Event(crowd.event);
-        let [from, until] = rules().hours.crowd;
-        let doing = if crowd.rising {
-            Doing::Rise
-        } else {
-            Doing::Protest
-        };
-        let mut day = self.rise_day(who, frame.wake);
-        let stand = Wish::new(Place::Plaza, from, until, doing, why);
-        day.then(self.ground, stand.least(30));
-        self.retire_day(day, who)
-    }
-
-    /// The first days after a death: those of the home keep to it, or stand by the body.
-    pub fn vigil(&mut self, who: &Who, dead: usize) -> Day {
-        let frame = self.town.frame;
-        let why = Because::Mourns(dead);
-        let home = self.home(who);
-        let [noon, after] = rules().hours.midday;
-        let on_bier = self
-            .town
-            .campaign
-            .unburied(self.town.town)
-            .any(|casualty| casualty.person == dead);
-        let mut day = self.rise_day(who, frame.wake);
-        if on_bier && who.stage >= Stage::Youth {
-            let stand = Wish::new(Place::Bier(dead), frame.start, noon, Doing::Grieve, why);
-            day.then(self.ground, stand.least(20));
-            let eat = Wish::new(
-                home,
-                noon + self.walk(Place::Bier(dead), home),
-                after + 30,
-                Doing::Eat,
-                Because::Meal,
-            );
-            day.then(self.ground, eat.least(10));
-        }
-        let from = day
-            .after(self.ground, home)
-            .max(frame.wake + rules().hours.meal);
-        let keep = Wish::new(home, from, frame.end, Doing::Grieve, why);
-        day.then(self.ground, keep.least(10).free());
-        self.retire_day(day, who)
-    }
-
-    /// A day ends at home, at the hour of their age.
-    fn retire_day(&self, day: Day, who: &Who) -> Day {
-        let frame = self.town.frame;
-        let rule = rules().hours;
-        let bed = match who.stage {
-            Stage::Baby | Stage::Small => frame.bed.saturating_sub(rule.small_bed),
-            Stage::Child => frame.bed.saturating_sub(rule.child_bed),
-            _ => frame.bed,
-        };
-        self.close(day, who, bed.max(frame.end + 30).min(DAY_MINUTES - 30))
     }
 }

@@ -168,6 +168,12 @@ impl Day {
                 .from
                 .saturating_sub(ground.minutes(Place::Plaza, next.place));
             if from + 10 <= until {
+                // What they are killing time for: the next thing they do, past any wait at a door.
+                let because = self.stops[at + 1..]
+                    .iter()
+                    .map(|later| later.because)
+                    .find(|why| !matches!(why, Because::Opens { .. } | Because::LockedIn { .. }))
+                    .unwrap_or(stop.because);
                 let idle = Stop {
                     from,
                     until,
@@ -175,7 +181,7 @@ impl Day {
                     doing: Doing::Loaf,
                     with: None,
                     carrying: stop.carrying,
-                    because: next.because,
+                    because,
                 };
                 self.stops.insert(at + 1, idle);
                 self.least.insert(at + 1, 1);
