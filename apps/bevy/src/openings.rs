@@ -97,6 +97,8 @@ pub fn open_at(day: &TownDay, place: Place, minute: u16) -> Option<bool> {
 pub(crate) struct Front {
     pub door: Doorway,
     pub windows: Vec<Doorway>,
+    /// How far the building reaches from its middle, x and z.
+    pub half: [f32; 2],
 }
 
 /// The widest way in the model drew, or else the middle of its front face: an open hall or a
@@ -129,6 +131,7 @@ pub(crate) fn front_of(palette: &Palette, model: &str) -> Option<Front> {
     Some(Front {
         door: moved(door),
         windows: b.windows.into_iter().map(moved).collect(),
+        half: [(high[0] - low[0]) / 2.0, (high[2] - low[2]) / 2.0],
     })
 }
 

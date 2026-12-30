@@ -72,6 +72,12 @@ pub const WORKS: [(&str, &str); 14] = [
     ("letters.synthesis", "works_observatory"),
 ];
 
+/// Whether a town with these techniques has a library: the one place to change when the living
+/// day gives the rule as a function of its own.
+pub fn has_library(held: &[&str]) -> bool {
+    LIBRARY.iter().any(|kept| held.contains(kept))
+}
+
 /// From this rank up a person is a master of their trade, and the trade has a building.
 pub const MASTER: u8 = 3;
 /// Days of grain a town must have put by before it raises a granary.
@@ -367,7 +373,7 @@ impl Yards {
                 yard.still = WorkshopKind::ALL.map(|kind| !campaign.shop_works(town, kind));
             }
             yard.school = held.contains(&SCHOOLS);
-            yard.library = LIBRARY.iter().any(|kept| held.contains(kept));
+            yard.library = has_library(&held);
             yard.lighthouse = held.contains(&CHARTS);
             yard.works = works_of(&held);
             if let Some(month) = month {

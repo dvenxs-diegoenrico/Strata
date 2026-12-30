@@ -543,20 +543,24 @@ fn robot(b: &mut Builder, dye: Color) -> f32 {
             light,
         );
     }
-    // Its flag of color, so that a buyer finds whose it is.
+    // A banner of the owner's color hung from an arm, so that a buyer finds whose it is: a flag
+    // would fly against the island's wind whichever way the stall stands.
     b.beam(
         [-0.07, COUNTER, -0.028],
         [-0.07, 0.122, -0.028],
         0.004,
         trim,
     );
-    let wave = 0.003 * b.wave(0.3);
+    b.beam([-0.07, 0.12, -0.028], [-0.034, 0.12, -0.028], 0.003, trim);
+    let stir = 0.003 * b.wave(0.3);
     card(
         b,
         &[
-            [-0.07, 0.122, -0.028],
-            [-0.03, 0.115 + wave, -0.028],
-            [-0.07, 0.1, -0.028],
+            [-0.066, 0.12, -0.026],
+            [-0.038, 0.12, -0.026],
+            [-0.038, 0.09, -0.026 + stir],
+            [-0.052, 0.082, -0.026 + stir],
+            [-0.066, 0.09, -0.026 + stir],
         ],
         dye,
     );
