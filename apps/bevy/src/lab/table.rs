@@ -243,7 +243,7 @@ pub fn land(terrain: &Terrain, palette: &Palette, climate: &Climate, frame: &Fra
     let towns: Vec<Vec3> = towns.collect();
     let winter = climate.season == Season::Winter;
     let (mut stock, mut groves) = (scenery::Stock::new(palette), BTreeMap::new());
-    for (index, tile) in terrain.tiles.iter().enumerate() {
+    for index in 0..terrain.tiles.len() {
         let away = |town: &Vec3| town.distance(flat(index));
         let nearest = (0..towns.len()).min_by(|&a, &b| away(&towns[a]).total_cmp(&away(&towns[b])));
         let near_town = || nearest.is_some_and(|town| away(&towns[town]) < CLEARING);
@@ -252,7 +252,8 @@ pub fn land(terrain: &Terrain, palette: &Palette, climate: &Climate, frame: &Fra
             continue;
         }
         let hash = scatter(index);
-        let (plant, count) = scenery::plants(tile.biome, hash as usize, false, winter);
+        let (plant, count) =
+            scenery::plants(climate.biome(terrain, index), hash as usize, false, winter);
         // One tree of the model stands for a few, so that the ground shows between them.
         if count == 0 || !scenery::is_tree(plant.model) || !(hash >> 4).is_multiple_of(TREES) {
             continue;

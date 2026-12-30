@@ -148,12 +148,14 @@ pub fn scatter(index: usize) -> u32 {
 pub fn is_field(terrain: &Terrain, index: usize, climate: &Climate) -> Option<usize> {
     let tile = &terrain.tiles[index];
     let town = usize::from(tile.town.checked_sub(1)?);
-    let open = matches!(tile.biome, 5 | 9) && height(terrain, index) > SHORE;
+    let biome = climate.biome(terrain, index);
+    let open = matches!(biome, 5 | 9) && height(terrain, index) > SHORE;
     (climate.settled.get(town) == Some(&true)
         && tile.elevation > terrain.sea_level
         && tile.freshwater == Freshwater::None
         && open
-        && tile.fertility > FIELD_FERTILITY
+        // What a town has cleared it sows, poor as the soil of a wood is.
+        && (tile.fertility > FIELD_FERTILITY || biome != tile.biome)
         && !terrain.towns.iter().any(|site| site.tile == index)
         && !climate.is_cleared(index)
         && scatter(index) % 7 < 2)
@@ -218,6 +220,7 @@ fn paint_land(
     field: Option<usize>,
 ) -> Paint {
     let tile = &terrain.tiles[index];
+    let biome = climate.biome(terrain, index);
     let top = height(terrain, index);
     let town = terrain
         .towns
@@ -230,7 +233,7 @@ fn paint_land(
         sprite: BEACH,
         kind: BARE,
     };
-    let Some(ground) = palette.biome(tile.biome) else {
+    let Some(ground) = palette.biome(biome) else {
         return beach(&palette.beach);
     };
     if town.is_some_and(|town| !climate.paved[town]) {
@@ -257,12 +260,8 @@ fn paint_land(
             kind: WATER,
         };
     }
-    if (whole && top <= SHORE && !palette.wetland(tile.biome)) || tile.biome == 4 {
-        return beach(if tile.biome == 4 {
-            ground
-        } else {
-            &palette.beach
-        });
+    if (whole && top <= SHORE && !palette.wetland(biome)) || biome == 4 {
+        return beach(if biome == 4 { ground } else { &palette.beach });
     }
     let owner = usize::from(tile.town).checked_sub(1);
     let share = |of: &[u8; MAX_TOWNS]| owner.and_then(|t| of.get(t)).copied().unwrap_or(0);
@@ -296,7 +295,7 @@ fn paint_land(
             kind: if burnt { BARE } else { TILLED },
         };
     }
-    let sprite = match tile.biome {
+    let sprite = match biome {
         1..=3 => SCREE,
         6 | 8 => FORESTS[scatter(index) as usize % 2],
         7 => MARSH,
