@@ -131,8 +131,8 @@ fn write(
                         font_size: FontSize::Px(if named.town { 18.0 } else { 15.0 }),
                         ..default()
                     },
-                    TextColor(Color::srgb(0.96, 0.93, 0.86)),
-                    BackgroundColor(Color::srgba(0.07, 0.06, 0.09, 0.72)),
+                    TextColor(crate::theme::TEXT),
+                    BackgroundColor(crate::theme::VEIL),
                     Node {
                         padding: UiRect::axes(px(7), px(2)),
                         ..default()

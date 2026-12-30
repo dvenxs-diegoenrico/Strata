@@ -11,19 +11,23 @@ use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
+mod asked;
 mod choices;
 mod estate;
 mod felt;
 mod fields;
 mod homes;
+mod landlords;
 mod rent;
 #[cfg(test)]
 mod tests;
 mod trade;
 mod view;
 
+pub(super) use asked::Ask;
 pub use fields::Standing;
 pub use homes::Roof;
+pub use landlords::Ending;
 pub use rent::Mercy;
 pub use trade::rent_limits;
 pub use view::Owing;
@@ -152,6 +156,10 @@ fn rules() -> &'static Rules {
 #[derive(Debug, Clone, Default)]
 pub(super) struct Holdings {
     pub(super) on: bool,
+    /// Whether the followed household is asked about offers and rent (option `deals`).
+    deals: bool,
+    asked: asked::Asked,
+    landlords: landlords::Landlords,
     all: Vec<Holding>,
     /// Where each person works, by id.
     toil: Vec<fields::Toil>,

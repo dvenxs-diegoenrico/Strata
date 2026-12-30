@@ -21,17 +21,9 @@ use crate::game::Game;
 use crate::hud::UiFont;
 use crate::people::Folk;
 use crate::sim::{Call, Sim, SimClock};
-
-pub const PANEL: Color = Color::srgb_u8(24, 36, 35);
-pub(crate) const EDGE: Color = Color::srgb_u8(55, 72, 63);
-pub(crate) const TEXT: Color = Color::srgb_u8(244, 235, 207);
-pub(crate) const MUTED: Color = Color::srgb_u8(180, 194, 176);
-pub(crate) const GOLD: Color = Color::srgb_u8(240, 190, 103);
-pub(crate) const ALARM: Color = Color::srgb_u8(220, 90, 70);
-const GOOD: Color = Color::srgb_u8(151, 203, 142);
-const BAR_BACK: Color = Color::srgb_u8(30, 26, 22);
-const HOVER: Color = Color::srgba_u8(82, 112, 87, 110);
-const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.68);
+pub use crate::theme::PANEL;
+pub(crate) use crate::theme::{ALARM, EDGE, GOLD, MUTED, TEXT};
+use crate::theme::{BAR_BACK, GOOD, HOVER, SHADE};
 
 /// What a drawn panel was drawn for: the view (or the guide's welcome), the day, the world and
 /// how many people are on the watched list.

@@ -15,6 +15,7 @@ fn game(seed: u32) -> World {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        deals: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -182,9 +183,12 @@ fn coin_is_conserved_and_answers_replay() {
         for day in 0..10 * DAYS {
             id = keep_following(&mut world, id);
             if world.moment(id).is_some() {
-                world
-                    .answer(id, [Some(0), Some(1), Some(2), None][answers % 4])
-                    .unwrap();
+                let answer = [Some(0), Some(1), Some(2), None][answers % 4];
+                if let Err(why) = world.answer(id, answer) {
+                    // What a home cannot pay is refused, and only that: then character answers.
+                    assert_eq!(why, "En casa no alcanza el dinero.");
+                    world.answer(id, None).unwrap();
+                }
                 answers += 1;
                 assert_eq!(world.campaign().unwrap().total_coins(), coins);
             }

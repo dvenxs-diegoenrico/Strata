@@ -152,6 +152,12 @@ const TALK_TAG: u8 = 228;
 const SEE_TAG: u8 = 229;
 /// `person << 1 | on`: visits, whose kind does not fit in the tags above.
 const DELEGATE_VISIT_TAG: u8 = 230;
+/// The same for offers and rents, `person << 4 | place << 1 | on`: the place counts from `Deal`.
+const DELEGATE_DEAL_TAG: u8 = 231;
+const DEAL_KINDS: [crate::campaign::MomentKind; 2] = [
+    crate::campaign::MomentKind::Deal,
+    crate::campaign::MomentKind::Rent,
+];
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
 const BAN_TAG: u8 = 219;
@@ -430,6 +436,10 @@ fn parts(world: &World) -> Parts {
                     if *kind == crate::campaign::MomentKind::Visit {
                         let order = (*person as u32) << 1 | u32::from(*on);
                         return (*tick, DELEGATE_VISIT_TAG, order);
+                    }
+                    if let Some(place) = DEAL_KINDS.iter().position(|known| known == kind) {
+                        let order = (place as u32) << 1 | u32::from(*on);
+                        return (*tick, DELEGATE_DEAL_TAG, (*person as u32) << 4 | order);
                     }
                     let young = crate::campaign::MomentKind::YOUNG;
                     if let Some(place) = young.iter().position(|known| known == kind) {
@@ -746,6 +756,8 @@ struct Save<'a> {
     /// Era steps; only layout 2 can record it.
     era_steps: bool,
     holdings: bool,
+    deals: bool,
+    landlords: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Lore; only layout 2 can record it.
@@ -923,6 +935,8 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         drive: false,
         era_steps: false,
         holdings: false,
+        deals: false,
+        landlords: false,
         ties: false,
         lore: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
@@ -987,6 +1001,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         drive,
         era_steps,
         holdings,
+        deals,
+        landlords,
         ties,
         lore,
         revision,
@@ -1055,6 +1071,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || hands && !(justice && polity && ecology)
         || posts && !hands
         || holdings && !(hands && building)
+        || deals && !(holdings && choices)
+        || landlords && !holdings
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1142,6 +1160,8 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             drive,
             era_steps,
             holdings,
+            deals,
+            landlords,
             ties,
             lore,
         };

@@ -4,6 +4,7 @@ use crate::kit::ailments;
 use crate::scenery::Builder;
 
 mod bakehouse;
+mod coin;
 mod hearth;
 mod home;
 mod realm;
@@ -13,6 +14,8 @@ mod tables;
 
 use bakehouse::{boiler, casks, hand_mill, millstones, oven, rack, trough, tub};
 pub use bakehouse::{CELLAR, RACK, RISING};
+use coin::{bank_front, bench, counter, deeds, tallies, vault};
+pub use coin::{DEEDS, TALLIES};
 use hearth::{hanging, hearth};
 use home::{bed, chest, cradle, rug, shelf};
 use realm::{books, lore, map, peak, tide};
@@ -105,6 +108,18 @@ pub enum Thing {
     Platform,
     /// The volcano, as it is seen from the houses.
     Peak,
+    /// Where a loan is agreed, over notched sticks or over papers with their seals.
+    Loans(bool),
+    /// A notched stick for each home that owes, up to `TALLIES`.
+    Tallies(u8),
+    /// A paper for each home that owes, up to `DEEDS`.
+    Deeds(u8),
+    /// The counter of a bank.
+    Counter,
+    /// Its safe, from 0 (bare shelves) to 3 (no room for more).
+    Vault(u8),
+    /// The bank from the street, shut with boards or open.
+    BankFront(bool),
 }
 
 /// How high tables and beds are.
@@ -266,6 +281,12 @@ impl Thing {
                 }
             }
             Thing::Peak => peak(b),
+            Thing::Loans(papers) => bench(b, &make, papers),
+            Thing::Tallies(count) => tallies(b, &make, count),
+            Thing::Deeds(count) => deeds(b, &make, count),
+            Thing::Counter => counter(b, &make),
+            Thing::Vault(full) => vault(b, &make, full),
+            Thing::BankFront(shut) => bank_front(b, &make, shut),
             Thing::Lore(field, full) => lore(b, &make, field, full),
         }
     }

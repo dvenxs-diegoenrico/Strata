@@ -25,11 +25,13 @@ use crate::look::ToonMaterial;
 use crate::panels::{Panels, Pointed};
 use crate::seasons::Season;
 use crate::sim::Sim;
-use crate::{lab, Paints};
+use crate::{lab, wind, Paints};
 
 mod act;
 mod caption;
 pub mod choice;
+pub mod coffer;
+pub mod company;
 pub mod farewell;
 pub mod furniture;
 pub mod ground;
@@ -124,6 +126,8 @@ pub struct Stage {
     tales: (Option<u32>, Vec<Story>),
     /// The card that is open, or has just been answered.
     question: Option<choice::Question>,
+    /// What the player is about to do, or has just done, with someone the life knows.
+    company: company::Company,
     /// The town's page from the field to the table is open: only its scenes take turns.
     pantry: bool,
     /// Who the start menu has put on, and in which scene (`cover`).
@@ -340,6 +344,7 @@ fn open_and_close(
         stage.reel.clear();
         stage.tales = default();
         stage.question = None;
+        stage.company = default();
         stage.on = None;
         stage.held = false;
         stage.seen = None;
@@ -645,6 +650,9 @@ fn direct_life(
     let Some(seen) = Seen::of(isle, who) else {
         return;
     };
+    if company::direct(stage, &seen, view, pointed, passed, library) {
+        return;
+    }
     if choice::direct_year(stage, &seen, view, pointed, passed, library) {
         return;
     }
@@ -737,8 +745,10 @@ fn put_on(
     if turned {
         stage.eye = None;
     }
-    if turned || stage.set.as_ref().is_none_or(|old| !same_parts(old, &set)) {
-        stage.last.clear();
+    let changed = |old: &Set| !same_parts(old, &set);
+    if turned || stage.set.as_ref().is_none_or(changed) {
+        let old = stage.set.as_ref().filter(|_| !turned);
+        stage.last = old.map_or(Vec::new(), |old| set::carried(old, &stage.last, &set));
         if stage.made > KEPT {
             stage.made = 0;
             library.tidy();
@@ -762,9 +772,12 @@ fn same_parts(a: &Set, b: &Set) -> bool {
             .all(|(a, b)| a.who == b.who && a.gesture == b.gesture)
 }
 
-/// Whether no snow lies on a prop: under the roof of a scene indoors, or water.
+/// Whether no snow lies on a prop: under the roof of a scene indoors, water, or an animal.
 fn sheltered(set: &Set, prop: &Prop) -> bool {
     if matches!(prop.what, What::Thing(furniture::Thing::Tide, _)) {
+        return true;
+    }
+    if matches!(prop.what, What::Kit(id) if crate::dressing::troupe::alive(id)) {
         return true;
     }
     set.indoors
@@ -833,7 +846,14 @@ fn draw(
         }) else {
             continue;
         };
-        let mut place = on_stage(prop.at, prop.yaw, prop.scale);
+        // A scene has the wind of the island, whichever way its things are set.
+        let yaw = match prop.what {
+            What::Smoke | What::Kit("disaster_smoke" | "disaster_smoulder") => -wind::plume(n),
+            What::Kit("prop_flag") => -wind::yaw(),
+            What::Kit("era6_power") => -wind::facing(),
+            _ => prop.yaw,
+        };
+        let mut place = on_stage(prop.at, yaw, prop.scale);
         if set::stands(&prop.what) {
             place.scale.y *= opening(stage.since, n);
         }
@@ -862,11 +882,8 @@ fn draw(
         let (at, yaw) = actor.place(clock);
         let mut place = on_stage(at, yaw, 1.0);
         place.scale *= opening(stage.since, 2 + n);
-        if set.indoors {
-            inside.push(Copy { shape, place });
-        } else {
-            outside.push(Copy { shape, place });
-        }
+        // No snow settles on whoever moves.
+        inside.push(Copy { shape, place });
     }
     stage.casts[0].show(&mut commands, &Staged, &open, outside);
     stage.casts[1].show(&mut commands, &Staged, &dry, inside);

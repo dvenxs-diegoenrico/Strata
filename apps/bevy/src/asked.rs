@@ -35,6 +35,8 @@ pub enum Ask {
     Door {
         quarrel: bool,
     },
+    /// A card about a field, a house or a rent, by what it is about.
+    Property(Matter),
     /// A card of need: whoever has it is followed.
     Need(Matter),
     /// The seat waits for a birth, or the birth has come.
@@ -74,6 +76,10 @@ impl Ask {
             "visita" => Self::Kind(MomentKind::Visit),
             "consuelo" => Self::Door { quarrel: false },
             "rival" => Self::Door { quarrel: true },
+            "inquilinos" => Self::Property(Matter::LateRent),
+            "alquiler" => Self::Property(Matter::OwedRent),
+            "comprador" => Self::Property(Matter::Bid),
+            "en-venta" => Self::Property(Matter::Bargain),
             _ => return None,
         })
     }
@@ -129,6 +135,9 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             let about = match sim.world().concern(id) {
                 Some(Concern::Seat { .. }) => Some(Ask::Seat),
                 Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
+                Some(concern @ (Concern::Deal { .. } | Concern::Rent { .. })) => {
+                    Some(Ask::Property(Matter::of(&concern)))
+                }
                 _ if ask == Ask::Back && kind == MomentKind::Plea => {
                     remembers(sim.world(), id).then_some(Ask::Back)
                 }
@@ -161,6 +170,12 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         }
         if ask == Ask::Kind(MomentKind::Levy) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
             follow(sim, richest(sim.world()));
+        }
+        if let Ask::Property(matter) = ask {
+            // Asked on the first day of a month.
+            if (sim.world().tick() / 24 + 1).is_multiple_of(MONTH) {
+                follow(sim, about_property(sim.world(), matter));
+            }
         }
         if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
             follow(sim, about_to_quarrel(sim.world()));
@@ -394,6 +409,41 @@ impl Whose {
 
 fn follow(sim: &mut Sim, id: Option<usize>) -> bool {
     id.is_some_and(|id| Command::Follow(id).run(sim.world_mut()).is_ok())
+}
+
+/// Who would be asked this about property tonight: a copy of the island is lived for each head of a
+/// home that owns, owes or could buy, few enough to be quick.
+fn about_property(world: &World, matter: Matter) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let homes = (0..).map_while(|home| campaign.household(home).map(|_| home));
+    let heads = homes.filter_map(|home| {
+        let id = campaign.head_of(world, home)?;
+        let coins = campaign.household(home)?.coins;
+        let fits = match matter {
+            Matter::LateRent | Matter::Bid => !campaign.household_holdings(id).is_empty(),
+            Matter::OwedRent => campaign.owed(home) > 0,
+            _ => coins > 0,
+        };
+        fits.then_some((std::cmp::Reverse(coins), id))
+    });
+    let mut heads: Vec<_> = heads.collect();
+    if matter == Matter::LateRent {
+        heads.retain(|&(_, id)| {
+            let mut theirs = campaign.household_holdings(id).into_iter();
+            theirs.any(|house| !campaign.owing(house).is_empty())
+        });
+    }
+    heads.sort_unstable();
+    heads.truncate(8);
+    heads.into_iter().map(|(_, id)| id).find(|&id| {
+        let mut night = world.clone();
+        if night.follow(id).is_err() {
+            return false;
+        }
+        night.advance_day();
+        let concern = night.concern(id);
+        concern.is_some_and(|concern| Matter::of(&concern) == matter)
+    })
 }
 
 /// The first of those who rank highest in their trade, with years ahead.

@@ -114,8 +114,11 @@ impl World {
     }
 }
 
+// More rules than bits would come out as others.
+const _: () = assert!(LAYERS.len() <= 128);
+
 /// A rule set as bits, in the order of [`LAYERS`], to hand it to another process.
-pub fn rule_bits(options: &CampaignOptions) -> u64 {
+pub fn rule_bits(options: &CampaignOptions) -> u128 {
     LAYERS
         .iter()
         .enumerate()
@@ -123,7 +126,7 @@ pub fn rule_bits(options: &CampaignOptions) -> u64 {
         .fold(0, |bits, (at, _)| bits | 1 << at)
 }
 
-pub fn rules_from_bits(bits: u64) -> CampaignOptions {
+pub fn rules_from_bits(bits: u128) -> CampaignOptions {
     let mut options = CampaignOptions::NONE;
     for (at, layer) in LAYERS.iter().enumerate() {
         (layer.set)(&mut options, bits >> at & 1 == 1);

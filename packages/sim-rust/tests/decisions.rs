@@ -1,5 +1,5 @@
 //! New games ask the followed life what it does (options `choices`, `surprises`, `promotions`,
-//! `childhood` and `childhood_surprises`, on in the game since 2026-12-29), and nobody else.
+//! `childhood`, `childhood_surprises` and `deals`, on in the game since 2026-12-29), and nobody else.
 use strata_sim::campaign::{CampaignOptions, Difficulty, MomentKind};
 use strata_sim::demo_world::World;
 use strata_sim::replay;
@@ -16,10 +16,10 @@ fn adult(world: &World) -> usize {
 }
 
 #[test]
-fn all_five_are_in_the_game_and_in_all() {
+fn all_six_are_in_the_game_and_in_all() {
     for options in [CampaignOptions::GAME, CampaignOptions::ALL] {
         assert!(options.choices && options.surprises && options.promotions);
-        assert!(options.childhood && options.childhood_surprises);
+        assert!(options.childhood && options.childhood_surprises && options.deals);
         assert!(!options.psyche);
     }
 }

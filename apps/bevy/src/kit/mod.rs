@@ -40,6 +40,7 @@ pub mod works;
 use crate::palette::Palette;
 use crate::relief::ReliefMesh;
 pub(crate) use crate::scenery::{Builder, Point};
+use crate::surface::{leafy, Finish};
 
 /// One model of the kit.
 pub struct Model {
@@ -388,7 +389,12 @@ pub fn centre(mesh: &mut ReliefMesh) {
 pub fn repaint(mesh: &mut ReliefMesh, palette: &Palette, pairs: &[(&str, &str)]) {
     let swaps: Vec<([f32; 4], [f32; 4])> = pairs
         .iter()
-        .filter_map(|(from, to)| Some((palette.get(from)?.linear(), palette.get(to)?.linear())))
+        .filter_map(|(from, to)| {
+            let turned = palette.get(to)?.linear();
+            let leaf = Finish::of(from) == Finish::Leaf && Finish::of(to) != Finish::Wood;
+            let to = if leaf { leafy(turned) } else { turned };
+            Some((palette.get(from)?.linear(), to))
+        })
         .collect();
     for color in &mut mesh.colors {
         if let Some((_, to)) = swaps.iter().find(|(from, _)| from == color) {

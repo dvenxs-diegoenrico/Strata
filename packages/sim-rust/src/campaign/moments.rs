@@ -10,6 +10,8 @@
 //!
 //! Option `ties` adds `Visit` (`data/people/visits.json`), with the dice of `campaign.ties`.
 //!
+//! Option `deals` adds `Deal` and `Rent` (`data/people/deals.json`), which throw none.
+//!
 //! What residents do needs the dice of `campaign.choices` (`campaign.surprises` for the kinds of
 //! that option; a promotion throws none); what only a card needs (whose house it was that nobody
 //! robbed) those of `campaign.seat`, so holding a seat moves no other stream.
@@ -29,6 +31,7 @@ mod levy;
 mod matches;
 mod plea;
 mod promotion;
+mod property;
 mod rising;
 mod rules;
 mod stakes;
@@ -77,6 +80,10 @@ pub enum MomentKind {
     Rising,
     /// Someone at the door (option `ties`).
     Visit,
+    /// An offer for something of theirs, or something on sale (option `deals`).
+    Deal,
+    /// Rent they are owed, or owe (option `deals`).
+    Rent,
     /// From here on, those of childhood (option `childhood_surprises`): a parent falls ill.
     SickParent,
     /// A parent thinks they did what a sibling did.
@@ -92,7 +99,7 @@ pub enum MomentKind {
 
 impl MomentKind {
     /// Every kind of a grown life that can be left to character, by position.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::Temptation,
         Self::Match,
         Self::Promotion,
@@ -102,6 +109,8 @@ impl MomentKind {
         Self::Leaving,
         Self::Rising,
         Self::Visit,
+        Self::Deal,
+        Self::Rent,
     ];
 
     /// Those that only come to children, by position after [`Self::ALL`].
@@ -118,7 +127,10 @@ impl MomentKind {
 
     /// Whether a game has this kind, with or without option `surprises`. Promotions and
     /// visits can be left to character even where nobody will ask about them: saves made so must load.
-    fn in_a_game(self, surprises: bool, childhood_surprises: bool) -> bool {
+    fn in_a_game(self, surprises: bool, childhood_surprises: bool, deals: bool) -> bool {
+        if matches!(self, Self::Deal | Self::Rent) {
+            return deals;
+        }
         if Self::YOUNG.contains(&self) {
             return childhood_surprises;
         }
@@ -238,6 +250,14 @@ impl Campaign {
 
     pub fn choice_totals(&self) -> ChoiceTotals {
         self.moments.totals
+    }
+
+    /// The kinds of a grown life that this game asks about.
+    pub fn moment_kinds(&self) -> Vec<MomentKind> {
+        let (surprises, deals) = (self.surprises_on, self.deals_enabled());
+        let mut kinds = MomentKind::ALL.to_vec();
+        kinds.retain(|kind| kind.in_a_game(surprises, false, deals));
+        kinds
     }
 
     /// Whether the player leaves this kind of moment to character.
@@ -406,13 +426,18 @@ impl Campaign {
         if kind == MomentKind::FirstTrade {
             return Err("Eso solo se elige una vez.");
         }
-        if !kind.in_a_game(self.surprises_on, self.childhood_surprises_enabled()) {
+        let childhood = self.childhood_surprises_enabled();
+        if !kind.in_a_game(self.surprises_on, childhood, self.deals_enabled()) {
             return Err("Esta partida no tiene esa decisión.");
         }
         if self.delegated(kind) == on {
             return Err("Ya se decide así.");
         }
         self.moments.delegated[kind as usize] = on;
+        // An order of theirs no longer keeps character from their property.
+        if on && kind == MomentKind::Deal {
+            self.leave_property_to_character(person);
+        }
         if on {
             let (now, rest) = std::mem::take(&mut self.moments.waiting)
                 .into_iter()

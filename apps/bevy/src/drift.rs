@@ -14,7 +14,7 @@ use crate::scenery::Builder;
 use crate::seasons::Season;
 use crate::seats::Stage;
 use crate::sim::Sim;
-use crate::{ground, Matte, Paints, Shown};
+use crate::{ground, wind, Matte, Paints, Shown};
 
 /// How many there are in the air at once.
 const COUNT: usize = 90;
@@ -57,8 +57,8 @@ fn place(season: Season, n: usize, seconds: f32, eye: Vec2) -> Vec3 {
     let fall = fall * (0.75 + 0.5 * chance(n, 3));
     let up = HIGH * (1.0 - (seconds * fall / HIGH + chance(n, 4)).fract());
     let sway = (seconds * (1.1 + chance(n, 5)) + chance(n, 6) * 6.0).sin() * swing;
-    let x = chance(n, 1) * SPAN + seconds * blown + sway;
-    let z = chance(n, 2) * SPAN + seconds * blown * 0.35 + sway * 0.6;
+    let x = chance(n, 1) * SPAN + seconds * blown * wind::TO[0] + sway;
+    let z = chance(n, 2) * SPAN + seconds * blown * wind::TO[1] + sway * 0.6;
     let near = |v: f32, eye: f32| eye + (v - eye + SPAN / 2.0).rem_euclid(SPAN) - SPAN / 2.0;
     Vec3::new(near(x, eye.x), up, near(z, eye.y))
 }
@@ -69,7 +69,7 @@ fn shape(season: Season, turn: u32, palette: &Palette) -> ReliefMesh {
     let (color, wide, long) = match season {
         Season::Spring => ("cloth_madder_light", 0.017, 0.021),
         Season::Summer => ("cloth_ochre_light", 0.011, 0.011),
-        Season::Harvest => ("terracotta", 0.020, 0.030),
+        Season::Harvest => ("cloth_ochre_dark", 0.020, 0.030),
         Season::Winter => ("water_foam", 0.015, 0.015),
     };
     let color = b.color(color);
@@ -91,7 +91,7 @@ pub(crate) fn show_drift(
     shown: Res<Shown>,
     paints: Res<Paints>,
     matte: Res<Matte>,
-    time: Res<Time<Real>>,
+    time: Res<Time>,
     mut library: ResMut<Library>,
     mut meshes: ResMut<Assets<Mesh>>,
     cameras: Query<&Orbit>,

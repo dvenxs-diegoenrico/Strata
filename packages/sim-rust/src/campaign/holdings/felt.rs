@@ -104,7 +104,8 @@ impl Campaign {
         end: Option<Mercy>,
     ) {
         let Some(mercy) = end else {
-            let event = self.tell_rent(world, home, house, &rules().rents.owes, None, OWES);
+            let line = &rules().rents.owes;
+            let event = self.tell_rent(world, home, house, line, None, Some(OWES));
             let mut owed = rent::Arrears::default();
             (owed.event, owed.house) = (Some(event), house);
             self.holdings.arrears.insert(home, owed);

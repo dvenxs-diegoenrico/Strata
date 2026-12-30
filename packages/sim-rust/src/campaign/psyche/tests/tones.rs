@@ -28,7 +28,8 @@ fn an_alarm_frightens_nobody_and_the_strike_does() {
 /// The kinds that can be good or bad news say which where they happen, and only they do.
 #[test]
 fn the_emit_sites_tell_good_news_from_bad() {
-    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, ON);
+    // An island where everything below happens: few open a workshop in forty years.
+    let mut world = World::new_seeded_campaign(11, 1_100, Difficulty::Historical, ON);
     for _ in 0..40 * DAYS_PER_YEAR {
         world.advance_day();
     }
@@ -86,7 +87,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Holding if says(&["vende una casa"]) => (tone.and(Some(1)), Some(11)),
             EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
             EventKind::Holding if says(&["heredan"]) => (Some(3), None),
-            EventKind::Holding if says(&["perdona a"]) => (Some(4), None),
+            EventKind::Holding if says(&["perdona a", "da por perdida"]) => (Some(4), None),
             EventKind::Holding if says(&["debe tres meses"]) => (Some(-1), None),
             EventKind::Holding if says(&["echa de casa"]) => (Some(-2), Some(13)),
             EventKind::Holding if says(&["no pagó la herencia"]) => (Some(-3), None),

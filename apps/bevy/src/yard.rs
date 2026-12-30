@@ -477,7 +477,11 @@ fn laid(
     let mut raise = |into: usize, form: Form, tile: usize| {
         // The footing is that of the building at rest: turning sails do not move it.
         let span = kit::bounds(stock.get(form.model, "", &[]));
-        let yaw = turn(tile);
+        // A building looks where its plot does, and a turbine into the wind.
+        let yaw = match form.model {
+            "era6_power" => crate::wind::facing(),
+            _ => turn(tile),
+        };
         // A single point goes through `found` in the building's place: where it comes out is
         // where the building stands, and what is laid under it is the footing.
         let point = ReliefMesh {

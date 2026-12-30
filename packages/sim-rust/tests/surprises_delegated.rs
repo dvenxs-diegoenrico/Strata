@@ -45,7 +45,7 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
         std::thread::spawn(move || {
             let (mut seat, mut none) = (new_game(seed, ON), new_game(seed, ON));
             let id = follow_young(&mut seat);
-            for kind in MomentKind::ALL {
+            for kind in seat.campaign().unwrap().moment_kinds() {
                 seat.delegate(id, kind, true).unwrap();
             }
             for _ in 0..20 * DAYS {
@@ -83,7 +83,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
     let (mut seat, mut none) = (new_game(7, options), new_game(7, options));
     let id = seat.residents(1).find(young(&seat)).unwrap();
     seat.follow(id).unwrap();
-    for kind in MomentKind::ALL {
+    for kind in seat.campaign().unwrap().moment_kinds() {
         seat.delegate(id, kind, true).unwrap();
     }
     live(&mut seat, 20 * DAYS);
