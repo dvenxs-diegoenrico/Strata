@@ -99,6 +99,8 @@ struct Capture {
     charters: bool,
     /// Look at this tile of the island instead of a town (`--casilla`).
     tile: Option<usize>,
+    /// Another island than the one the game opens with (`--semilla`).
+    seed: Option<u32>,
     panel: Option<Kind>,
     /// Live on until the followed life is asked this (`--panel anio`, `momento` or a kind).
     ask: Option<Ask>,
@@ -220,7 +222,9 @@ fn main() -> AppExit {
         StrataPlugin {
             title: capture.is_none(),
             mind,
-            ..default()
+            seed: (capture.as_ref())
+                .and_then(|capture| capture.seed)
+                .unwrap_or(strata_bevy::SEED),
         },
         LookPlugin,
         Hd2dPlugin,
@@ -295,6 +299,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     then: 0,
                     charters: false,
                     tile: None,
+                    seed: None,
                     panel: None,
                     ask: None,
                     hands: false,
@@ -537,7 +542,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     .ok_or("--sigue espera un oficio: Comercio, Pesca, Judicatura, Milicia...")?;
                 target.calling = Some(named);
             }
-            "--cuadros" | "--distancia" | "--pueblo" | "--dias" | "--luego" => {
+            "--cuadros" | "--distancia" | "--pueblo" | "--dias" | "--luego" | "--semilla" => {
                 let target = capture.as_mut().ok_or("usa --captura antes")?;
                 let number = |message| value.parse::<u32>().map_err(|_| message);
                 match arg.as_str() {
@@ -548,6 +553,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
                     }
                     "--dias" => target.days = number("--dias espera un número")?,
                     "--luego" => target.then = number("--luego espera un número")?,
+                    "--semilla" => target.seed = Some(number("--semilla espera un número")?),
                     _ => {
                         target.distance =
                             Some(value.parse().map_err(|_| "--distancia espera un número")?)
@@ -556,7 +562,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G]",
+                    "opciones: [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--mirar G] [--rumbo G] [--semilla N]",
                 )
             }
         }
