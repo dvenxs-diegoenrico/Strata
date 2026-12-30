@@ -57,12 +57,37 @@ impl Campaign {
         self.psyche_between(event, paid, vec![owner]);
     }
 
-    /// Somebody runs from now on what another ran: their own merit, unless it was left to them that same
-    /// day, which is the better news of the two.
-    pub(super) fn takes_over(&mut self, event: usize, new: usize) {
-        if self.psyche_waits(EventKind::Goods, LEFT_TO, new).is_none() {
+    /// Somebody runs from now on what another ran: their own merit, unless it was left to them, which
+    /// was the good news.
+    pub(super) fn takes_over(&mut self, event: usize, shop: Option<usize>, [old, new]: [usize; 2]) {
+        let left = shop.is_some_and(|holding| self.left_by(holding, old, new));
+        if !left && self.psyche_waits(EventKind::Goods, LEFT_TO, new).is_none() {
             self.psyche_tone(event, TAKES_OVER);
         }
+    }
+
+    /// Whether what somebody owns came to them, or a part of it, when its owner died: as family, or as
+    /// whoever learnt with them.
+    fn left_by(&self, holding: usize, dead: usize, heir: usize) -> bool {
+        let of_the_dead = |&&event: &&usize| {
+            let event = &self.events[event];
+            let death = event.cause.map(|cause| self.events[cause].kind);
+            event.kind == EventKind::Holding
+                && event.actors.first() == Some(&dead)
+                && death == Some(EventKind::Death)
+        };
+        let mut history = self.holdings()[holding].history.iter();
+        let Some(&estate) = history.rfind(of_the_dead) else {
+            return false;
+        };
+        let day = self.events[estate].day;
+        let that_day = self.events[estate..].iter();
+        // The family is named in the estate itself, and whoever learnt there in what it brought.
+        let named = that_day
+            .take_while(|event| event.day == day)
+            .filter(|event| event.id == estate || event.cause == Some(estate))
+            .any(|event| event.actors.contains(&heir));
+        named && self.owners_of(holding).contains(&heir)
     }
 
     /// An owner without family leaves the workshop to whoever learnt it with them.
@@ -129,6 +154,20 @@ impl Campaign {
         self.goods.shops.bosses.learnt.insert(heir, owner);
         let holding = self.shop_holding(town, MILL).unwrap();
         self.shop_heir(world, holding, owner, 0)
+    }
+
+    /// Somebody may have learnt with the owner of the mill, and somebody else may own a part of it.
+    pub(in super::super::super::super) fn test_mill_of(
+        &mut self,
+        owner: usize,
+        learnt: Option<usize>,
+        with: Option<usize>,
+    ) {
+        if let Some(id) = learnt {
+            self.goods.shops.bosses.learnt.insert(id, owner);
+        }
+        let holding = self.shop_holding(0, MILL).unwrap();
+        self.test_owners(holding, [Some(owner), with].into_iter().flatten());
     }
 
     pub(in super::super::super::super) fn test_also_works(&mut self, town: usize, id: usize) {
