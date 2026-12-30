@@ -49,10 +49,7 @@ fn app_on_menu(seed: u32) -> App {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,
         )))
-        .add_plugins(StrataPlugin {
-            seed,
-            title: true,
-        });
+        .add_plugins(StrataPlugin { seed, title: true });
     app
 }
 
