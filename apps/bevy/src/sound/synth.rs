@@ -60,10 +60,24 @@ pub enum Cue {
     Chime,
     /// A step up in the trade: two notes.
     Rise,
+    /// The town's bell at six, noon and six.
+    Toll,
+    /// The works whistle at the change of shift.
+    Whistle,
+    /// The pips of a public clock.
+    Pips,
 }
 
 impl Cue {
-    pub const ALL: [Cue; 4] = [Cue::Bell, Cue::Drum, Cue::Chime, Cue::Rise];
+    pub const ALL: [Cue; 7] = [
+        Cue::Bell,
+        Cue::Drum,
+        Cue::Chime,
+        Cue::Rise,
+        Cue::Toll,
+        Cue::Whistle,
+        Cue::Pips,
+    ];
 
     pub fn samples(self) -> Vec<f32> {
         match self {
@@ -71,6 +85,9 @@ impl Cue {
             Cue::Drum => drum(),
             Cue::Chime => notes(&[523.25, 659.25, 783.99, 1046.5], 0.13, 0.9),
             Cue::Rise => notes(&[392.0, 523.25], 0.16, 0.7),
+            Cue::Toll => notes(&[587.33, 587.33, 587.33], 0.5, 1.1),
+            Cue::Whistle => blast(),
+            Cue::Pips => notes(&[987.77, 987.77, 987.77, 1318.5], 0.28, 0.22),
         }
     }
 }
@@ -361,6 +378,21 @@ fn drum() -> Vec<f32> {
         .map(|t| (beat(t) + 0.8 * beat(t - 0.42)) * ((1.5 - t) / 0.2).min(1.0))
         .collect();
     level(out, 0.8)
+}
+
+/// A steam whistle: two high pipes not quite in tune, coming up and dying away.
+fn blast() -> Vec<f32> {
+    let long = 1.4;
+    let mut noise = Noise(0x57EA_0009);
+    let out = (0..seconds(long))
+        .map(time)
+        .map(|t| {
+            let pipes = (TAU * 622.0 * t).sin() + (TAU * 740.0 * t).sin();
+            let shape = (t / 0.12).min(1.0) * ((long - t) / 0.3).min(1.0);
+            (pipes + 0.3 * noise.next()) * shape
+        })
+        .collect();
+    level(out, 0.5)
 }
 
 /// Struck notes one after another, `apart` seconds, ringing for `ring`.

@@ -674,6 +674,10 @@ impl Plugin for YardPlugin {
             .add_plugins(crate::openings::OpeningsPlugin)
             .add_plugins(crate::windows::WindowsPlugin)
             .add_plugins(crate::today::TodayPlugin)
+            .add_plugins(crate::carried::CarriedPlugin)
+            .add_plugins(crate::habits::HabitsPlugin)
+            .add_plugins(crate::afar::AfarPlugin)
+            .add_plugins(crate::timekeeper::TimekeeperPlugin)
             .add_plugins(crate::market::MarketPlugin)
             .add_systems(Update, show_yards);
     }
