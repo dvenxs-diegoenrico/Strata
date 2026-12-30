@@ -102,6 +102,12 @@ impl Plan<'_> {
             return false;
         };
         let place = Place::Stall(keeper);
+        // Whoever has the day to themselves waits for it past noon if they must.
+        let by = if !done && !who.paid {
+            by.max(back + 2 + rule.call)
+        } else {
+            by
+        };
         let (from, _) = self.errand_hours(day, place, by, done);
         let from = from.max(back + 2);
         let wish = Wish::new(
@@ -152,7 +158,8 @@ impl Plan<'_> {
             return;
         };
         for (turn, deal) in bought.iter().enumerate() {
-            let minute = (from + 1 + turn as u16).min(until - 1);
+            // Each stallholder in turn along the quay.
+            let minute = (from + 1 + (who.id % 6) as u16 * 2 + turn as u16).min(until - 1);
             let ends = (deal.seller, who.id);
             let fish = self.sale(minute, ends, Place::Dock, (deal.tenths, deal.coins), None);
             self.goods.fish_stock.entry(who.id).or_insert((fish, back));
