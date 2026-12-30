@@ -299,6 +299,7 @@ pub fn cast(day: &TownDay, followed: Option<usize>, home: &[usize], limit: usize
             .of(id)
             .into_iter()
             .flatten()
+            .filter(|stop| !matches!(stop.because, routine::Because::With(_)))
             .filter_map(|stop| stop.with)
             .collect();
         for handover in &day.handovers {
@@ -335,7 +336,12 @@ pub fn cast(day: &TownDay, followed: Option<usize>, home: &[usize], limit: usize
                 .iter()
                 .filter(|stop| matches!(stop.doing, Doing::Locked | Doing::Wait))
                 .count();
-            let met = stops.iter().filter(|stop| stop.with.is_some()).count();
+            // (A child carried about all day meets nobody of their own.)
+            let carried = |stop: &&Stop| matches!(stop.because, routine::Because::With(_));
+            let met = stops
+                .iter()
+                .filter(|stop| stop.with.is_some() && !carried(stop))
+                .count();
             let hands = day
                 .handovers
                 .iter()
@@ -748,6 +754,76 @@ impl Lived {
             .map(|id| (id, Kit::of(world, id)))
             .collect();
         Some(Self { plan, spots, cast })
+    }
+
+    /// The town's day in words, for whoever reads a capture: what is open and shut, the longest
+    /// chain of hands a thing went through, and what each person shown is at this minute
+    /// (set `STRATA_DIA` to have it printed when a day is planned).
+    pub fn told(&self, world: &World, minute: f32) -> String {
+        use std::fmt::Write;
+        let name = |id: usize| {
+            world
+                .try_person(id)
+                .map_or_else(|| format!("#{id}"), |person| person.name(id))
+        };
+        let mut text = format!(
+            "== Pueblo {} · día {} · {} · {} vecinos, {} a la vista\n",
+            self.plan.town + 1,
+            self.plan.day,
+            routine::clock(minute as u16),
+            self.plan.people.len(),
+            self.cast.len()
+        );
+        for open in &self.plan.openings {
+            let _ = writeln!(
+                text,
+                "  abre {} · {} · {}-{}",
+                open.place.told(world),
+                name(open.keeper),
+                routine::clock(open.from),
+                routine::clock(open.until)
+            );
+        }
+        for closed in &self.plan.closed {
+            let keeper = closed.keeper.map_or_else(|| "nadie".to_owned(), name);
+            let _ = writeln!(
+                text,
+                "  cerrado {} · {}",
+                closed.place.told(world),
+                closed.why.told(&keeper)
+            );
+        }
+        let longest = (0..self.plan.handovers.len()).max_by_key(|&at| self.plan.trace(at).len());
+        for step in longest.map(|at| self.plan.trace(at)).unwrap_or_default() {
+            let _ = writeln!(
+                text,
+                "  de mano en mano {} · {}: {} → {} en {}",
+                routine::clock(step.minute),
+                step.good.name(),
+                name(step.from),
+                name(step.to),
+                step.place.told(world)
+            );
+        }
+        let whole = (minute.max(0.0) as u16).min(routine::DAY_MINUTES - 1);
+        for &(id, _) in &self.cast {
+            let line = match self
+                .plan
+                .of(id)
+                .and_then(|stops| routine::now(stops, whole))
+            {
+                Some(Now::At(stop)) => format!("{} {}", stop.told(world), stop.because.told(world)),
+                Some(Now::Between { to, .. }) => format!(
+                    "De camino a {} (llega a las {}). {}",
+                    to.place.told(world),
+                    routine::clock(to.from),
+                    to.because.told(world)
+                ),
+                None => continue,
+            };
+            let _ = writeln!(text, "  {} · {line}", name(id));
+        }
+        text
     }
 
     /// Everyone shown of this town at a minute, as plans the crowd can draw.

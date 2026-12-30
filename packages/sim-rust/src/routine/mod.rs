@@ -25,6 +25,7 @@ use crate::campaign::{Activity, Area, Condition, Post, WorkshopKind};
 use crate::demo_world::World;
 
 mod build;
+mod calling;
 mod check;
 mod days;
 mod events;
@@ -32,8 +33,11 @@ mod facts;
 mod goods;
 mod ground;
 mod keepers;
+mod keeping;
+mod leisure;
 mod meet;
 mod plan;
+mod pulled;
 mod rules;
 mod words;
 

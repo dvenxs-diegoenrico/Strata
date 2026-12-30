@@ -50,6 +50,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   The fifteen land and office ladders are dressed by one table, `kit/callings.rs` (`dress(trade, era)`: hat, cloth, tool, extras), which
   `figures.rs` reads up close and `wardrobe.rs` far away; a new ladder needs a `Trade`, a row there and a place in `seats/life/callings.rs`
   (tested) and a way of working in `kit/labors.rs` (`labor(trade, era)`: key poses of a loop, shared by scenes and map). Every new game has those ladders; `--sigue Judicatura` makes a capture follow one. Each illness has its look in `kit/ailments.rs`.
+  The slow day: `sim::SPEEDS[LIVING]` (key `0`, button «Vivir el día») lives a day in `sky::DAY_SECONDS`. `SimClock.hour` is the one hour of what is
+  seen: the sky follows it at every speed, and at the living speed the calendar does too (one day lived at midnight; a waiting card is shown at 07:00).
+  `people/living.rs` plans the towns near the eye once a day on their real distances (`Spots` is where each `routine::Place` stands and the
+  `Ground`), picks who is shown so both ends of an errand are on screen (`cast`) and draws each where their day has them at that minute (`seen`);
+  `Folk.lived` holds those plans for whoever draws places or answers a click. Towns seen from afar keep one errand each (`plans`). Nobody is drawn
+  asleep indoors or out at sea. `STRATA_DIA=1` prints a town's day when it is planned; `--captura f.png --vivir si --hora 14.5` shows an hour of it.
   Motion: `drift.rs` is what the season puts in the air near the camera (never indoors), `streets.rs` gives finished, kept buildings a flag or vane and
   settles a house that goes up a stage, `seats::opening` pops a scene up, `panels::slide_in` slides a panel in. All read the clock and store nothing in the game.
   Seats (`seats/`): the stage that shows what the player plays up close, beside the panel. A scene is a function returning a `Set`
@@ -191,6 +197,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   with their young (`herd`). No save flag of its own: by itself it must never change a person, a coin, an event or
   another stream's rolls; the three layers above are what give it cost.
   `strata-report --scene` prints it.
+- The living day (`src/routine/`, `data/people/routines.json`, design `docs/superpowers/specs/2026-12-29-living-day-design.md`): read-only like
+  `stories/`. `routine::town_day_on(world, town, &ground)` lays out the day the campaign has just lived: for each resident a list of
+  `Stop { from, until, place, doing, with, carrying, because }` (minutes 0-1440; the gap between two is the walk, measured by the `Ground` the
+  view passes), the `Opening`s (a place is open while its keeper is there), what is `Closed` and why, and `Handover`s of real goods between named
+  people (`TownDay::trace` follows one back). Keepers are residents picked by stated rules (`keepers.rs`); `TownDay::has(place)` is the one rule for
+  whether a town has a library, a school or a stall. Truth rule: it may choose the hour and which resident handed which part of a real figure of
+  that day; never a motive, a total or an event, never an unseen thief. `routine::faults` checks a plan (nobody in two places, time for every walk,
+  keepers at their doors, both hands at a handover, every `because` real) and `tests/routine.rs` that a year planned daily keeps its digest.
+  `campaign/onlooker.rs` keeps what the game decides and forgets the same day (whom a week was spent with, who played with whom, who told whom
+  a tale, what the dead did): like `scene.rs`, no flag, no dice, never read by a rule. A new kind of day goes in `days.rs`/`keeping.rs`/
+  `leisure.rs`/`pulled.rs`, a meeting in `meet.rs`, a thing changing hands in `goods.rs`; hours by era in the data. `strata-day` prints a town's day.
 - Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
@@ -470,10 +487,13 @@ change tick semantics.
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
   `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
+- `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
+  [--everyone] [--trace] [--busiest] [--historical]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
+  cost of planning it, faults) and a person's day by the number after their name.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.
 - `strata-audit`: `cargo run --release -p strata-sim --bin strata-audit -- [--seeds 50] [--seed-start 1] [--years 100]
   [--rules all|game|game,psyche] [--revision N] [--map juego|original] [--parallel] [--verify-determinism] [--json audit_report.json]`
   (exit 1 if determinism breaks). `--map juego` (default) is the generated map new games use; `original` is the Lab's fixed
   map, which every baseline before 2026-12-23 used.
-- In the game: `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories, `N` the land by owner.
+- In the game: `0` lives the day (three minutes a day), `1`-`4` the faster speeds, `F` linage panel (descent tree, stats), `C` chronicle, `P` census, `S` followed, `G` guide, `O` government, `H` stories, `N` the land by owner.
