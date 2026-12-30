@@ -598,7 +598,9 @@ fn those_who_lost_somebody_grow_closer_and_forget_nobody_for_it() {
 /// What is said the evening before is what happens, whatever becomes of the day.
 #[test]
 fn what_will_be_kept_is_what_is_kept() {
-    let shapes: [fn(usize) -> Option<(bool, u8)>; 4] = [
+    /// Whether whoever stands at this place in the town lived it, and how firmly they hold it.
+    type Shape = fn(usize) -> Option<(bool, u8)>;
+    let shapes: [Shape; 4] = [
         // Everybody lived it.
         |_| Some((true, 60)),
         // Told, some just at the edge of coming: a feast.
