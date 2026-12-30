@@ -15,6 +15,25 @@ pub fn button(world: &World, person: usize) -> Option<(String, Action)> {
     on.then(|| ("Salir adelante".into(), Action::Fend))
 }
 
+/// What a life's page says first when there is no bread at home: they go out for food, how, with what
+/// chance, and that the player can choose the way.
+pub fn notice(world: &World, person: usize) -> Option<[String; 2]> {
+    let campaign = world.campaign()?;
+    if !campaign.must_fend(world, person) {
+        return None;
+    }
+    let odds = campaign.survival_way(world, person);
+    let (way, chance) = (way_name(odds.way), odds.permille / 10);
+    let choose = match campaign.chosen_way(person) {
+        Some(_) => "Lo elegiste tú: se cambia en «Salir adelante».",
+        None => "Puedes elegir tú cómo en «Salir adelante».",
+    };
+    Some([
+        format!("Sin pan en casa, sale a {way}: {chance} % cada día."),
+        choose.into(),
+    ])
+}
+
 pub fn sheet(world: &World, person: usize) -> Sheet {
     let who = world.person(person);
     let name = who.name(person);
@@ -206,6 +225,47 @@ mod tests {
         // What the player can do beforehand is on the page too.
         let learning = |word: &String| word.contains("Cómo se aprende");
         assert!(sheet.words().iter().any(learning));
+    }
+
+    #[test]
+    fn a_child_with_no_bread_is_told_what_can_be_done() {
+        // Nobody is followed until then, so nothing waits for an answer.
+        let options = CampaignOptions::GAME;
+        let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
+        world.advance_day();
+        let hungry = |world: &World| {
+            let campaign = world.campaign().unwrap();
+            let child = |id: &usize| (5..16).contains(&world.person(*id).age(world.month()));
+            let all = (0..5).flat_map(|town| world.residents(town).collect::<Vec<_>>());
+            all.filter(child).find(|&id| campaign.must_fend(world, id))
+        };
+        let id = loop {
+            assert!(
+                world.month() < 20 * 12,
+                "no child went without in twenty years"
+            );
+            if let Some(id) = hungry(&world) {
+                break id;
+            }
+            world.advance_day();
+        };
+        world.follow(id).unwrap();
+        let mut view = View::new(Kind::Life, 0);
+        let words = |view: &View, world: &World| view.sheet(world).words().join("|");
+        let page = words(&view, &world);
+        assert!(page.contains("Sin pan en casa, sale a "), "{page}");
+        assert!(page.contains("Puedes elegir tú cómo"), "{page}");
+
+        assert!(view.run(&mut world, Command::Fend(id, Fend::Way(2))));
+        let page = words(&view, &world);
+        assert!(page.contains("sale a hacer recados: "), "{page}");
+        assert!(page.contains("Lo elegiste tú"), "{page}");
+
+        // Somebody with bread at home is told nothing.
+        let campaign = world.campaign().unwrap();
+        let mut others = (0..5).flat_map(|town| world.residents(town).collect::<Vec<_>>());
+        let fed = others.find(|&id| !campaign.must_fend(&world, id)).unwrap();
+        assert_eq!(notice(&world, fed), None);
     }
 
     #[test]

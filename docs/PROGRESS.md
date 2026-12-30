@@ -10,6 +10,62 @@ Todo lee el plan del día y la partida; no cambia la simulación ni los archivos
 - **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
 - **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
 
+## Las deudas que frenan un ascenso, y qué puede hacer quien no tiene pan (2026-12-30, rama `claude/eager-bell-i2dk8m`)
+
+**Decisión de Diego:** las dos («build both»). Solo cambian lo que se lee: ninguna regla, ningún dado, ninguna partida guardada.
+
+- **Deudas.** Dejar de pagar baja la reputación en el pueblo y el tiempo no la devuelve. Por debajo de lo que pide un rango no se asciende, y la página solo decía el número. Ahora dice por qué:
+  «Reputación en el pueblo 0 (tiene -5): le pesa una deuda que no devolvió en el año 3» (`Campaign::next_gate`).
+- **Hambre.** La carta de hambre es solo desde los 16. Un niño ya podía recolectar, poner trampas, hacer recados o pedir (`survival`), pero nada lo decía. Cuando en casa no hay para pan, la página de su
+  vida dice qué sale a hacer, con qué probabilidad, y que se puede elegir en «Salir adelante» (`Campaign::must_fend`, `panels/src/fend.rs`). Vale para cualquier edad desde los 5. Es la misma
+  condición con la que la simulación manda salir a buscar: se separó en `goes_out` y las dos preguntan lo mismo.
+
+**Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
+que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
+
+## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada el informe de la isla 42 a 60 años sale idéntico, byte a byte.
+
+**Construido.** El día que un pueblo guarda por una calamidad (`remembrance`) lo vive cada cual según lo que fue para él, por lo que dice el propio día (`psyche/anniversary.rs`, filas `Remembrance` de `data/people/psyche.json`):
+
+| Día | Quién | Siente |
+|---|---|---|
+| Guardado | perdió a alguien | duelo 40 (un tercio que por un padre, menos que por un amigo), menos cada año que se guarda ese día (40, 32, 24, 16 y ahí se queda), y 30 menos de soledad |
+| | lo vivió sin perder a nadie | gratitud 15, que se gasta igual (15, 12, 9, 6) |
+| | un niño que lo oye por primera vez | miedo 15, siempre entero (la cuarta parte que quien vive el golpe) |
+| | solo lo sabe de oídas | nada: no es suyo |
+| Fiesta | perdió a alguien | soledad 20, siempre entera |
+| | los demás | alegría 20, siempre entera |
+| La última vez | lo vivió | soledad 40, siempre entera |
+
+- **Se siente y no se recuerda** (`weigh` 0): lo que la gente lleva consigo es la calamidad. Por eso el día no empieza, ahonda ni levanta un duelo, no es un golpe por el que romperse, no culpa a nadie y no quita el sitio a ningún recuerdo.
+- **La ficha lo dice** mientras quede algo de aquel día: «por quienes perdió, al recordar el hambre del año 12». Quien lleva un duelo largo sigue de duelo por quien perdió. También en «Últimamente le pesaba».
+- **Se gasta el día, no la costumbre** (`wears` en la fila). La primera versión lo contaba con la costumbre de toda una vida, común a todos esos días: la última vez, quien perdió a alguien sentía 16 y quien no perdió a nadie 40; la
+  fiesta que llegaba tras años de duelo se quedaba en 8, y el primer aniversario de otra calamidad en 16. Ahora cuenta las veces que ese pueblo ha guardado ese día. `Held` no dice cuándo se perdió a alguien, así que quien pierde a
+  los suyos en una calamidad menor de la misma clase, que se suma a un día viejo, lo empieza ya gastado.
+- **Las palabras valen en cualquier fecha**, también en la ficha de quien ha muerto: ninguna está en presente.
+
+**Corregido de la revisión anterior:** dejar atrás un recuerdo compartido por dos muertes solo levanta el duelo de la que se cuenta (el de la otra, si ya pasó un año); el tope de un extremo es lo que se llegó a sentir, y no la
+suma de dos pérdidas separadas; «sin nadie mayor» en vez de «sin personas mayores».
+
+**Medido** (`GAME` con `psyche`, las mismas islas antes, `385b3d2e`, y después, con todo lo de arriba; el ± es el error típico de la diferencia)
+
+| | antes | después |
+|---|---|---|
+| Ira, % de años de adulto (24 islas, 60 años) | 30,36 | 29,97 (−0,38 ± 0,41); ninguna isla pasa de 40 |
+| Lo sobrelleva / se recupera / largo (48 islas, 100 años) | 66,13 / 24,53 / 9,35 % | 65,78 / 24,75 / 9,46 % (largo: +0,11 ± 0,09) |
+| Extremos (48 islas) | 4,19 % | 4,23 % (+0,04 ± 0,05) |
+| Vidas que se rompen (48 islas) | 2,01 % | 2,07 % (+0,06 ± 0,06) |
+| Amor: recuerdos / motivos de cambio (37 islas) | 21,0 / 40,4 % | 21,1 / 40,5 % |
+| Adultos con duelo muy marcado (37 islas) | 23,7 % | 25,0 % (+1,2 ± 0,3): el día se nota, que es lo que se busca |
+| El final más raro (48 islas, unos 100 000 adultos muertos) | 10 | 14 |
+| Tiempo de un siglo (2 islas, 3 veces; medido antes de contar por el día, sin repetir) | 64,9 s | 61,9 s |
+
+El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera.
+
+**Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
+
 ## El día vivo: paso doble, prisa de quien llega tarde, y la biblioteca en su edificio (2026-12-30, rama `claude/charming-maxwell-8azqm3`)
 
 **Por qué.** Medido: al paso de siempre un tercio del día despierto se iba en caminar. Preguntado, el usuario respondió: «Depends on if they are on a rush or not,
@@ -114,7 +170,7 @@ y los pueblos de distinto tamaño (44 de 48 islas). Se quedan esos.
 **Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
 contaba cada día de cada año.
 
-**Por decidir:** nada. Con la vida interior (`psyche`) encendida hará falta que ese día se sienta: la fila de sus sentimientos entra en el mismo cambio que la encienda.
+**Por decidir:** nada. Con la vida interior (`psyche`) encendida, ese día se siente (tarea 8i, arriba).
 
 
 ## El pueblo vivo, extras: ventanas y sonido según la hora (2026-12-30, rama `claude/beautiful-albattani-6bvgvd`)
