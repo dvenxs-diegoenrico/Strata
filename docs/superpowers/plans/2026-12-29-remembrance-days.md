@@ -44,13 +44,13 @@ impl Campaign {
 
 ## Tasks
 
-- [ ] **1. The layer, off.** Option, flag bit 20, `Lab` row and `tool`, rule file, empty state, event kind and its matches. Tests
+- [x] **1. The layer, off.** Option, flag bit 20, `Lab` row and `tool`, rule file, empty state, event kind and its matches. Tests
   (`tests/remembrance.rs`): `a_save_remembers_the_layer`; `off_nothing_changes` (three years, digest against `NONE` of the field).
-- [ ] **2. The toll.** `note_toll(world, person, cause)` from `die`; `note_homes(town, homes, event)` from the flood; `close_spells` monthly. Tests in
+- [x] **2. The toll.** `note_toll(world, person, cause)` from `die`; `note_homes(town, homes, event)` from the flood; `close_spells` monthly. Tests in
   the module: a spell too small leaves nothing; the worst week gives the date; one kind once per town, the heavier wins; the fourth
   enters only by weight; who lost somebody holds it firmly, a child under five does not hold it.
-- [ ] **3. The day.** `keep_day` in the daily order after `scene_day` and before `turn_year`. Tests: children hear it at home from the firmest and
+- [x] **3. The day.** `keep_day` in the daily order after `scene_day` and before `turn_year`. Tests: children hear it at home from the firmest and
   keep who told them; told is weaker than lived and fades; mourners of one calamity grow closer up to the limit; feast; end; coin kept.
-- [ ] **4. What can be asked and seen.** `view.rs`, «Memoria» on the town page, chronicle, `strata-report --remembrance`.
+- [x] **4. What can be asked and seen.** `view.rs`, «Memoria» on the town page, chronicle, `strata-report --remembrance`.
 - [ ] **5. Measure, judge, switch on.** `examples` outside the repo: 24 islands with and without. Then `GAME` and `ALL`, tests bound to one island,
   CLAUDE.md, PROGRESS, REPERCUSIONES, DESARROLLO, full checks, review by a fresh reader, push.

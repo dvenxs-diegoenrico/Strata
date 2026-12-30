@@ -7,11 +7,11 @@
 
 **Construido** (`campaign/remembrance/`, `data/world/remembrance.json`)
 - Cuando un hambre, una epidemia, una guerra, un incendio, una erupción o una crecida mata a bastante gente o deja a muchos sin casa, el pueblo **guarda ese día cada año**. Uno por clase, tres como mucho.
-- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando.
-- Quienes perdieron a alguien por lo mismo se acercan unos a otros. Quien acude tiene compañía.
+- El recuerdo es de las personas. Quien lo vivió no lo olvida; los niños lo oyen una vez en casa, de quien más lo tiene presente, y a ellos se les va borrando. Cabe un puñado de recuerdos por persona: los del propio pueblo tienen siempre sitio.
+- Quienes perdieron a alguien por lo mismo se tienen más aprecio unos meses, con un tope, como tras un entierro. Quien acude tiene compañía.
 - Cuando quedan pocos que lo vivieran, el día se vuelve **fiesta**; cuando casi nadie lo recuerda, **se pierde**.
 - La página del pueblo tiene «Memoria»: el próximo día, qué costó, cuántos lo recuerdan y cuántos lo vivieron. La crónica cuenta la primera vez, los cambios y una de cada diez.
-- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
+- Otras partes del juego pueden preguntar quién acudirá y con qué papel (`will_keep`); lo que contesta es lo que pasa, salvo que alguien muera o se mude entre medias. Sin dados y sin mover monedas. Partida congelada nueva: `game_remembrance.save`.
 
 **Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
 
