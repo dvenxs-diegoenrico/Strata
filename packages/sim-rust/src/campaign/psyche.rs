@@ -19,6 +19,7 @@ mod appraise;
 mod character;
 mod crises;
 mod extremes;
+mod kept;
 mod lately;
 mod memory;
 mod mourning;
@@ -35,6 +36,7 @@ mod wrongs;
 use character::birth_character;
 pub use crises::{Crisis, InnerNews};
 pub use extremes::Extreme;
+pub use kept::Memories;
 pub use mourning::MourningTotals;
 use reach::Role;
 use rules::rules;
@@ -205,7 +207,7 @@ impl Campaign {
         for &person in people {
             let mind = &mut self.psyche.minds[person];
             mind.feelings = [0; 10];
-            mind.memories.clear();
+            mind.memories = Memories::default();
             self.lives[person].traits[4] = 50;
         }
         self.psyche.seen = self.events.len();
@@ -251,12 +253,7 @@ pub struct Mind {
     fall: crises::Fall,
     /// Weeks of rest a collapse still asks for.
     resting: u8,
-    pub memories: Vec<Memory>,
-    /// The kinds of the memories that are wounds, a bit for each `EventKind`, and how many memories
-    /// name someone: most people are passed over by these without a look at the rest
-    /// (`Mind::tally`).
-    wounds: u128,
-    names: u8,
+    pub memories: Memories,
     /// Those close to them they have lost of late, or still mourn.
     griefs: Vec<mourning::Grief>,
     /// Since when they can bear no more and have nobody (`worst.rs`).
@@ -281,9 +278,7 @@ impl Mind {
             crisis: None,
             fall: crises::Fall::default(),
             resting: 0,
-            memories: Vec::new(),
-            wounds: 0,
-            names: 0,
+            memories: Memories::default(),
             griefs: Vec::new(),
             alone_since: None,
             reasons: Vec::new(),

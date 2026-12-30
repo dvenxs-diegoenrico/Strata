@@ -299,9 +299,10 @@ impl Campaign {
                     mind.settle(theirs);
                     self.forgive(person, other, told);
                 } else if let Some(memory) = over.memory {
-                    mind.memories[memory].formative = true;
-                    mind.memories[memory].sworn = Some(other);
-                    mind.tally();
+                    mind.memories.change(|memories| {
+                        memories[memory].formative = true;
+                        memories[memory].sworn = Some(other);
+                    });
                     // A death does not say who was behind it: the vow over it does.
                     let why = over.mourned.map_or(over.event, |_| told);
                     self.never_forgive(person, other, why);
@@ -312,8 +313,8 @@ impl Campaign {
             Crisis::TurnToGod | Crisis::SecondWind => {
                 mind.fall.turned |= crisis == Crisis::TurnToGod;
                 if let Some(memory) = over.memory {
-                    mind.memories[memory].settled = true;
-                    mind.tally();
+                    mind.memories
+                        .change(|memories| memories[memory].settled = true);
                 }
             }
         }
@@ -472,9 +473,10 @@ impl Mind {
 
     /// These burdens weigh no more, though they stay remembered.
     fn settle(&mut self, of: impl Fn(&Memory) -> bool) {
-        for memory in &mut self.memories {
-            memory.settled |= memory.is_burden() && of(memory);
-        }
-        self.tally();
+        self.memories.change(|memories| {
+            for memory in memories {
+                memory.settled |= memory.is_burden() && of(memory);
+            }
+        });
     }
 }

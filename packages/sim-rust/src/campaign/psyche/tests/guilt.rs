@@ -161,7 +161,7 @@ fn a_vow_has_a_memory_to_be_sworn_on_and_is_sworn_once() {
         if full {
             (other.kind, other.formative, other.young) = (EventKind::Fire, true, true);
             (other.event, other.latest.event) = (0, 0);
-            mind_.memories = vec![other; rules().memory.most];
+            mind_.memories = vec![other; rules().memory.most].into();
         }
         later(&mut world, DAYS_PER_YEAR);
         week(&mut world, person);

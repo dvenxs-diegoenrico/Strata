@@ -84,7 +84,7 @@ fn a_full_mind_is_not_bent_whole_every_time() {
                     young: true,
                     ..memory(old, 200, true)
                 };
-                campaign(&mut world).psyche.minds[people[0]].memories = vec![child; 12];
+                campaign(&mut world).psyche.minds[people[0]].memories = vec![child; 12].into();
             }
             let mut far = 0;
             for turn in 0..10 {
@@ -138,7 +138,7 @@ fn a_sworn_memory_stays_for_life() {
     let kept = rules().memory.most_for_life;
     let mut memories = vec![memory(old, 220, true); kept];
     (memories[0].weight, memories[0].sworn) = (60, Some(0));
-    campaign(&mut world).psyche.minds[person].memories = memories;
+    campaign(&mut world).psyche.minds[person].memories = memories.into();
     let spouse = neighbours(&world, 0, 2)[1];
     wed(&mut world, [person, spouse]);
     let memories = &mind(&world, person).memories;

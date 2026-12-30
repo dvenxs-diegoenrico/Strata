@@ -253,14 +253,15 @@ impl Mind {
         let Some(place) = self.death_memory(grief) else {
             return self.bring_back(grief, blame);
         };
-        let memory = &mut self.memories[place];
-        if memory.event == grief.event {
-            memory.blame = blame;
-        }
-        if memory.latest.event == grief.event {
-            memory.latest.blame = blame;
-        }
-        self.tally();
+        self.memories.change(|memories| {
+            let memory = &mut memories[place];
+            if memory.event == grief.event {
+                memory.blame = blame;
+            }
+            if memory.latest.event == grief.event {
+                memory.latest.blame = blame;
+            }
+        });
         place
     }
 
