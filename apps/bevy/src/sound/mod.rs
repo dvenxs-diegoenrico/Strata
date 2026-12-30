@@ -12,7 +12,7 @@ use crate::hud::UiFont;
 use crate::panels::{self, Base, Panels};
 use crate::people::Folk;
 use crate::seasons::Season;
-use crate::sim::Sim;
+use crate::sim::{Sim, SimClock};
 use crate::sky::SkyClock;
 
 pub mod mix;
@@ -41,7 +41,7 @@ mod speakers {
     pub fn plug(_: &mut bevy::prelude::App) {}
 }
 
-use mix::{levels, Ear, Levels, Listener};
+use mix::{hubbub, levels, Ear, Levels, Listener};
 use synth::{Bed, Cue};
 
 /// How fast a bed comes and goes, in parts of the way a second.
@@ -51,7 +51,7 @@ const REST: f64 = 1.5;
 /// How close a staged scene is heard.
 const SCENE: f32 = 14.0;
 /// What sounds behind the start menu.
-const MENU: Levels = [0.30, 0.10, 0.0, 0.0, 0.0];
+const MENU: Levels = [0.30, 0.10, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
 
 /// What the speakers have to play now.
 #[derive(Resource, Debug)]
@@ -118,6 +118,7 @@ pub fn listen(
     folk: Res<Folk>,
     panels: Res<Panels>,
     sky: Option<Res<SkyClock>>,
+    clock: Option<Res<SimClock>>,
     cameras: Query<&Orbit>,
     mut sound: ResMut<Sound>,
     mut ears: Local<Listener>,
@@ -141,14 +142,23 @@ pub fn listen(
                 let hall = (*hall)?;
                 let far = Vec2::new(hall[0] - at[0], hall[2] - at[1]).length();
                 let people = world.towns().get(town)?.population;
-                Some((far, people))
+                Some((far, people, town))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0));
+        // What the nearest town is doing, if it is living its day.
+        let hour = town.zip(clock).and_then(|((_, _, town), clock)| {
+            let lived = folk.lived.get(&town)?;
+            let month = (world.month() % 12) as usize;
+            let (dawn, _) = strata_sim::routine::daylight(month);
+            let look = crate::scenery::look_shown(campaign.era_index());
+            Some(hubbub(&lived.plan, clock.minute(), dawn, look <= 2))
+        });
         let ear = Ear {
             at,
             far,
             sun: sky.map_or(1.0, |sky| sky.sky().sun.y),
-            town,
+            town: town.map(|(far, people, _)| (far, people)),
+            hour,
         };
         levels(campaign.terrain(), Season::at(world.month()), ear)
     };
