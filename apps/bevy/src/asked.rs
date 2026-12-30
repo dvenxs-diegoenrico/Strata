@@ -39,6 +39,10 @@ pub enum Ask {
     },
     /// A card about a field, a house or a rent, by what it is about.
     Property(Matter),
+    /// A table to begin, or to take on.
+    Table {
+        takes: bool,
+    },
     /// A card of need: whoever has it is followed.
     Need(Matter),
     /// The seat waits for a birth, or the birth has come.
@@ -83,6 +87,8 @@ impl Ask {
             "alquiler" => Self::Property(Matter::OwedRent),
             "comprador" => Self::Property(Matter::Bid),
             "en-venta" => Self::Property(Matter::Bargain),
+            "mesa" => Self::Table { takes: false },
+            "mesa-heredada" => Self::Table { takes: true },
             _ => return None,
         })
     }
@@ -140,6 +146,7 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         if let Some(kind) = sim.world().moment_kind(id) {
             let about = match sim.world().concern(id) {
                 Some(Concern::Seat { .. }) => Some(Ask::Seat),
+                Some(Concern::Custom { takes, .. }) => Some(Ask::Table { takes }),
                 Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
                 Some(concern @ (Concern::Deal { .. } | Concern::Rent { .. })) => {
                     Some(Ask::Property(Matter::of(&concern)))
@@ -182,6 +189,14 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             if (sim.world().tick() / 24 + 1).is_multiple_of(MONTH) {
                 follow(sim, about_property(sim.world(), matter));
             }
+        }
+        if let Ask::Table { takes } = ask {
+            let next = if takes {
+                next_keeper(sim.world())
+            } else {
+                about_to_be_asked(sim.world(), MomentKind::Custom)
+            };
+            follow(sim, next);
         }
         if ask == (Ask::Door { quarrel: true }) && (sim.world().tick() / 24).is_multiple_of(MONTH) {
             follow(sim, about_to_quarrel(sim.world()));
@@ -536,6 +551,15 @@ fn about_to_be_asked(world: &World, kind: MomentKind) -> Option<usize> {
         let mut gone = told.filter(|event| event.kind == EventKind::Relocation);
         return gone.find_map(|event| event.actors.first().copied().filter(|&id| grown(id)));
     }
+    if kind == MomentKind::Custom {
+        let mut begun = told.filter(|event| event.kind == EventKind::Custom);
+        let begun = begun.find(|event| {
+            campaign
+                .customs(event.town.unwrap())
+                .any(|c| c.event == event.id)
+        });
+        return begun.and_then(|event| event.actors.first().copied());
+    }
     let at_peace = |town: usize| {
         world
             .campaign()
@@ -549,6 +573,14 @@ fn about_to_be_asked(world: &World, kind: MomentKind) -> Option<usize> {
     ];
     let mut lives = night.residents(town);
     lives.find(|&id| grown(id) && !chosen.contains(&Some(id)))
+}
+
+/// Whoever would take on a table that is laid the day after tomorrow and has lost its keeper.
+fn next_keeper(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let tables = (0..world.town_count()).filter_map(|town| campaign.next_table(world, town));
+    let mut waits = tables.filter(|(table, to)| *to == 2 && table.handed_on);
+    waits.next().map(|(table, _)| table.custom.keeper)
 }
 
 #[cfg(test)]

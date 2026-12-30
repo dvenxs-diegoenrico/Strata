@@ -13,6 +13,7 @@ pub(in crate::seats) mod board;
 mod deals;
 mod door;
 mod need;
+mod tables;
 mod town;
 mod trades;
 mod visit;
@@ -47,10 +48,12 @@ pub enum Matter {
     OwedRent,
     Bid,
     Bargain,
+    Table,
+    Heir,
 }
 
 impl Matter {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 26] = [
         Self::Hunger,
         Self::Illness,
         Self::Fall,
@@ -75,6 +78,8 @@ impl Matter {
         Self::OwedRent,
         Self::Bid,
         Self::Bargain,
+        Self::Table,
+        Self::Heir,
     ];
 
     pub fn of(concern: &Concern) -> Self {
@@ -103,6 +108,8 @@ impl Matter {
             Concern::Rent { .. } => Self::OwedRent,
             Concern::Deal { sells: true, .. } => Self::Bid,
             Concern::Deal { .. } => Self::Bargain,
+            Concern::Custom { takes: true, .. } => Self::Heir,
+            Concern::Custom { .. } => Self::Table,
         }
     }
 
@@ -267,6 +274,14 @@ impl Matter {
                 "en-venta",
                 &["En venta", "Comprar", "Ofrecer menos", "Dejarlo pasar"],
             ),
+            Self::Table => (
+                "mesa",
+                &["Una mesa cada año", "Empezar la costumbre", "No empezarla"],
+            ),
+            Self::Heir => (
+                "mesa-heredada",
+                &["Una mesa sin dueño", "Seguir con ella", "Dejarla a otros"],
+            ),
         }
     }
 
@@ -369,6 +384,8 @@ pub fn set(seen: &Seen, concern: &Concern, option: Option<usize>) -> Set {
             sells: true,
         } => deals::bid(seen, other, holding, option),
         Concern::Deal { other, holding, .. } => deals::bargain(seen, other, holding, option),
+        Concern::Custom { takes: true, .. } => tables::take(seen, option),
+        Concern::Custom { other, .. } => tables::begin(seen, other, option),
     }
 }
 

@@ -307,6 +307,7 @@ impl CampaignOptions {
         deals: true,
         landlords: true,
         remembrance: true,
+        customs: true,
         posts: true,
         ties: true,
         survival: true,

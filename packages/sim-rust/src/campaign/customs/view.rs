@@ -39,18 +39,22 @@ impl Campaign {
         today.find(|table| table.custom.town == town)
     }
 
+    /// How many days there are to the next time a custom's day comes, one at least.
+    pub fn days_to_table(&self, custom: &Custom) -> u32 {
+        let of_year = self.day_of_table(custom).unwrap_or(0);
+        let to = (of_year + DAYS_PER_YEAR - self.day % DAYS_PER_YEAR) % DAYS_PER_YEAR;
+        if to == 0 {
+            DAYS_PER_YEAR
+        } else {
+            to
+        }
+    }
+
     /// The next table to come as it would be with things as they stand, and the days there are to it.
     pub fn next_table(&self, world: &World, town: usize) -> Option<(Table, u32)> {
-        let to = |custom: &Custom| {
-            let of_year = self.day_of_table(custom).unwrap_or(0);
-            let to = (of_year + DAYS_PER_YEAR - self.day % DAYS_PER_YEAR) % DAYS_PER_YEAR;
-            if to == 0 {
-                DAYS_PER_YEAR
-            } else {
-                to
-            }
-        };
-        let customs = self.customs(town).map(|custom| (custom, to(custom)));
+        let customs = self
+            .customs(town)
+            .map(|custom| (custom, self.days_to_table(custom)));
         let (custom, to) = customs.min_by_key(|(_, to)| *to)?;
         Some((self.laying(world, custom), to))
     }
