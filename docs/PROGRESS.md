@@ -49,6 +49,9 @@ y 23 viviendo solos.
 - `economy`: el pan por encima del mínimo sigue en 30 % de media y 20 % por isla con las reglas de antes; en el juego de hoy, 20 % y 15 %, por la misma respuesta.
 - Viven sin estas capas porque sus islas o sus límites son de antes: `price_signal`, `posito`, `ecology` (una de las dos partidas), `land`, `era_steps`, `psyche_seeds`, `hands`, `story_lives` y las de sorpresas.
 - `stories`: las cadenas de desastre y socorro se buscan en islas del juego. En el mapa fijo, donde hay pocos pactos, bajan de 51 a 18 (16 islas de 60 años); en el juego no (356 y 377).
+- `goods`: un pueblo que se vacía y se vuelve a poblar el último día del mes retoma su oficio sin noticia, y la prueba no lo reconocía; ahora mira también la víspera.
+- `visit`: en la isla 4 hay un alzamiento, y de qué lado se pone solo se cuenta de la persona que sigues. Las dos historias se comparan sin esa línea.
+- Otra isla, con lo mismo pedido: `years` (de la 3 a la 1) y el gravamen devuelto de `surprises_delegated` (empieza en la 34). `economy_series` sigue en la 42.
 - `childhood` y `surprises_levy` buscan ellas mismas una isla que cumpla lo que piden. Un gobernante que sigues espera tus órdenes, y por eso solo ahí se separan las dos historias.
 
 **Pendiente**
