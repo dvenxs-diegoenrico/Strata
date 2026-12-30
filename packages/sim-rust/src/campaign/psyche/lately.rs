@@ -1,6 +1,6 @@
 //! What weighed on somebody when they broke, for the line beside a crisis.
+use super::about::about;
 use super::rules::rules;
-use super::told::about;
 use super::view::sight;
 use super::*;
 

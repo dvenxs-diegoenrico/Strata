@@ -7,15 +7,18 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 mod appraisals;
+mod crises;
 mod memories;
 mod mourning;
 mod sight;
 mod strain;
 mod weights;
+mod worst;
 pub(super) use appraisals::{Blow, Candidate, Entry, Subject, Tuning, MOST_KINDS, USED};
+pub(super) use crises::Breaking;
 pub(super) use memories::Bend;
 pub(super) use sight::{About, Lines, Sight};
-pub(super) use strain::{Breaking, Level, Tilts};
+pub(super) use strain::{Level, Tilts};
 pub(super) use weights::{Mark, Weighing};
 
 const GENES: usize = 7;
@@ -36,7 +39,7 @@ struct Raw {
     bends: memories::RawBends,
     marked: memories::RawMarked,
     stress: strain::RawStress,
-    crises: strain::RawCrises,
+    crises: crises::RawCrises,
     mourning: mourning::RawMourning,
     view: sight::RawSight,
 }
@@ -79,7 +82,7 @@ pub(super) struct Rules {
     pub(super) bends: memories::Bends,
     pub(super) marked: memories::Marked,
     pub(super) stress: strain::Strain,
-    pub(super) crises: strain::Crises,
+    pub(super) crises: crises::Crises,
     pub(super) mourning: mourning::Mourning,
     pub(super) view: sight::Sight,
 }
@@ -136,7 +139,7 @@ fn parse(text: &str) -> Result<Rules, String> {
         bends: memories::bends(raw.bends)?,
         marked: memories::marked(raw.marked)?,
         stress: strain::strain(raw.stress)?,
-        crises: strain::crises(raw.crises)?,
+        crises: crises::crises(raw.crises)?,
         mourning: mourning::mourning(raw.mourning)?,
     })
 }

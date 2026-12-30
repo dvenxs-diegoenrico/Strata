@@ -15,11 +15,14 @@
 //! saves replay as they did.
 use super::*;
 
+mod about;
 mod appraise;
+mod burdens;
 mod character;
 mod crises;
 mod digest;
 mod extremes;
+mod habits;
 mod kept;
 mod lately;
 mod memory;
@@ -266,7 +269,7 @@ pub struct Mind {
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
     told: u32,
     /// How often they have judged each (kind of event, role).
-    habits: appraise::Habits,
+    habits: habits::Habits,
 }
 
 impl Mind {
@@ -287,7 +290,7 @@ impl Mind {
             company: Vec::new(),
             reasons: Vec::new(),
             told: 0,
-            habits: appraise::Habits::default(),
+            habits: habits::Habits::default(),
         }
     }
 }

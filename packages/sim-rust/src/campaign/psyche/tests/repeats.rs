@@ -1,7 +1,8 @@
 //! What comes again to somebody who already remembers something like it, or whose mind has no room:
 //! a love still bends them, and the same thing over and over does not go on doing it whole.
-use super::loves::{bent, born, couple, is_born, wed};
+use super::loves::couple;
 use super::memory::memory;
+use super::tempers::{bent, born, is_born, wed};
 use super::view::view;
 use super::*;
 

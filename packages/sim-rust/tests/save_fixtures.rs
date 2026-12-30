@@ -751,7 +751,7 @@ fn write_save_fixtures() {
     }));
     worlds.push(("game_one_flag_word", {
         // Two years of the game, frozen before any save had a second word of flags:
-        // `tests/psyche.rs` checks that a save without those layers keeps every byte.
+        // `tests/psyche/saves.rs` checks that a save without those layers keeps every byte.
         let options = CampaignOptions {
             credit: false,
             necessity: false,

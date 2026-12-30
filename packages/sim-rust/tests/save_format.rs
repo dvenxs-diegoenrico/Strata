@@ -151,7 +151,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
         Some("La partida pertenece a otra versión de la simulación.")
     );
     // An unknown flag in the second word is refused too. Bits 0 necessity, 1 hands, 2 posts, 3
-    // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche.rs`), 6 promotions, 7
+    // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche/saves.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
     // 13 temper, 14 ties, 15 lore, 16 deals and 17 landlords are known.
     for bit in 18..32 {

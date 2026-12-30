@@ -2,8 +2,9 @@
 //! by who they were in them, how used to it they are, and whom they hold answerable. The judgement,
 //! and not the event, says what they feel. Every weight is in the data (`rules/appraisals.rs`).
 use super::character::{Lesson, Turn};
+use super::habits::slot;
 use super::reach::{Reached, Role};
-use super::rules::{rules, Blow, Candidate, Entry, Tuning, MOST_KINDS, USED};
+use super::rules::{rules, Blow, Candidate, Entry, Tuning};
 use super::ties::Tie;
 use super::*;
 
@@ -379,48 +380,4 @@ impl Mind {
         let level = &mut self.character[moved as usize];
         *level = level.saturating_add(by);
     }
-
-    /// One more of a kind of event in a role; says how many that makes.
-    pub(super) fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
-        self.habits.once_more(slot(entry, role))
-    }
-}
-
-/// How often someone has judged each kind of event of the data in each role, up to `USED`: after a
-/// few times nothing changes any more. Two to a byte, for every event of a town asks everyone in it.
-/// Together by role, so that a town's news finds all of a person's habits of it side by side.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Habits([u8; (Role::ALL.len() * MOST_KINDS).div_ceil(2)]);
-
-impl Default for Habits {
-    fn default() -> Self {
-        Self([0; (Role::ALL.len() * MOST_KINDS).div_ceil(2)])
-    }
-}
-
-impl Habits {
-    pub(super) fn bytes(&self) -> &[u8] {
-        &self.0
-    }
-
-    #[cfg(test)]
-    pub(super) fn bytes_mut(&mut self) -> &mut [u8] {
-        &mut self.0
-    }
-
-    fn times(&self, slot: usize) -> u8 {
-        self.0[slot / 2] >> (slot % 2 * 4) & USED
-    }
-
-    fn once_more(&mut self, slot: usize) -> u8 {
-        let times = self.times(slot);
-        if times < USED {
-            self.0[slot / 2] += 1 << (slot % 2 * 4);
-        }
-        self.times(slot)
-    }
-}
-
-fn slot(entry: &Entry, role: Role) -> usize {
-    role as usize * MOST_KINDS + entry.habit
 }
