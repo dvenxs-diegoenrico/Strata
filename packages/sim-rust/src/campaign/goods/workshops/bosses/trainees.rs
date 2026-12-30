@@ -122,7 +122,7 @@ impl Campaign {
             .map(|(&id, _)| id)?;
         let names = [("{old}", dead), ("{name}", heir)];
         let line = &bossing().heir;
-        self.tell_shop(
+        let event = self.tell_shop(
             world,
             town,
             kind,
@@ -131,6 +131,7 @@ impl Campaign {
             &names,
             Some(cause),
         );
+        self.psyche_tone(event, felt::LEFT_TO);
         self.goods.shops.bosses.totals.heirs += 1;
         Some(heir)
     }

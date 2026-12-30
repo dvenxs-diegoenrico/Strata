@@ -51,6 +51,7 @@ mod vows;
 mod weight;
 mod work;
 mod work_page;
+mod workshops;
 mod worst;
 mod wounds;
 mod years;

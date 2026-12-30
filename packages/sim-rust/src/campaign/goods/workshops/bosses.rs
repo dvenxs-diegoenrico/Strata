@@ -495,6 +495,8 @@ impl Campaign {
         if let Some(boss) = shop.boss {
             self.live_work(boss, bossing().closed);
         }
+        let owners = shop.holding.map(|holding| self.owners_of(holding));
+        self.shop_mourned(event, &shop.workers, owners.unwrap_or_default());
         if let Some(holding) = shop.holding {
             self.lose_shop(holding, event);
         }

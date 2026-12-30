@@ -44,7 +44,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     for &(event, tone) in &campaign.psyche.given {
         given.entry(event).or_default().push(tone);
     }
-    let mut seen = [0; 25];
+    let mut seen = [0; 27];
     for event in campaign.events() {
         let tones = given.get(&event.id).map_or(&[][..], |tones| tones);
         let tone = tones.first().copied();
@@ -74,6 +74,9 @@ fn the_emit_sites_tell_good_news_from_bad() {
             {
                 (Some(1), Some(10))
             }
+            // A workshop that closes on somebody, and one left to whoever learnt there.
+            EventKind::Goods if says(&["Cierra "]) => (tone.and(Some(-1)), Some(23)),
+            EventKind::Goods if says(&["que aprendió allí con"]) => (Some(2), None),
             // Whom the ones above or the town passed over, and who was given a post or lost it.
             EventKind::Career if says(&["tenía más mérito", " no quiso que "]) => {
                 (Some(-2), None)
@@ -97,6 +100,11 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Holding if says(&["levantar casa propia"]) => (Some(1), None),
             EventKind::Holding if says(&["vende una casa"]) => (tone.and(Some(1)), Some(11)),
             EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
+            EventKind::Holding
+                if says(&["vende el molino", "vende el horno", "vende la cervecería"]) =>
+            {
+                (tone.and(Some(7)), Some(26))
+            }
             EventKind::Holding if says(&["heredan"]) => (Some(3), None),
             EventKind::Holding if says(&["perdona a", "da por perdida"]) => (Some(4), None),
             EventKind::Holding if says(&["arreglan una deuda"]) => (Some(5), Some(14)),
@@ -134,8 +142,8 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Work if says(&["despide a"]) => (Some(-3), None),
             EventKind::Work if says(&["guarda a"]) => (Some(1), None),
             EventKind::Work if says(&["para pagar los sueldos"]) => (Some(2), None),
-            EventKind::Work if says(&["entra de aprendiz"]) => (Some(3), Some(23)),
-            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(4), Some(24)),
+            EventKind::Work if says(&["entra de aprendiz"]) => (Some(3), Some(24)),
+            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(4), Some(25)),
             EventKind::Work if says(&["no aguanta más"]) => (Some(5), None),
             // A day of remembrance: kept, a feast, or the last time that anybody has it in mind.
             EventKind::Remembrance

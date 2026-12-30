@@ -1,6 +1,6 @@
-//! What work under a boss is to people (`psyche.rs`): which of its news is good or bad, and for whom.
-//! It only says so: no rule of workshops reads it, and with the inner life off nothing here does
-//! anything but tell and move opinions, as ever.
+//! What a workshop is to those who work in it, run it or own it (`psyche.rs`): which of its news is good
+//! or bad, and for whom. It only says so: no rule of workshops reads it, and with the inner life off
+//! nothing here does anything but tell and move opinions, as ever.
 use super::*;
 
 /// The tones of `EventKind::Work` (`data/people/psyche.json`).
@@ -12,6 +12,9 @@ const PAID: i8 = 2;
 pub(super) const BEGINS: i8 = 3;
 pub(super) const LEARNT: i8 = 4;
 pub(super) const LEAVES: i8 = 5;
+/// Those of `EventKind::Goods`, besides a workshop that somebody opens.
+pub(super) const LEFT_TO: i8 = 2;
+const CLOSED: i8 = -1;
 
 impl Campaign {
     /// What losing the place is to somebody, by why they are away.
@@ -51,6 +54,22 @@ impl Campaign {
         let paid = paid.filter(|&id| !self.of_the_house(shop, id)).collect();
         self.psyche_tone(event, PAID);
         self.psyche_between(event, paid, vec![owner]);
+    }
+
+    /// A workshop closed: who worked there loses a wage, and whose it was loses it.
+    pub(in super::super::super::super) fn shop_mourned(
+        &mut self,
+        event: usize,
+        workers: &[usize],
+        owners: Vec<usize>,
+    ) {
+        let workers = workers.iter().copied();
+        let workers: Vec<usize> = workers.filter(|id| !owners.contains(id)).collect();
+        if workers.is_empty() && owners.is_empty() {
+            return;
+        }
+        self.psyche_tone(event, CLOSED);
+        self.psyche_between(event, workers, owners);
     }
 }
 
