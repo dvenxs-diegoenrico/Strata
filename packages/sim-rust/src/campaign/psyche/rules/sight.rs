@@ -105,6 +105,8 @@ pub(in super::super) struct Lines {
     pub(in super::super) grief: String,
     pub(in super::super) mourns: [String; 3],
     pub(in super::super) lifting: String,
+    /// What lifts it when nothing else has.
+    pub(in super::super) by_years: String,
     pub(in super::super) worst: [String; 2],
     pub(in super::super) extremes: Extremes,
     pub(in super::super) pull: String,
@@ -310,6 +312,7 @@ impl Lines {
 
     fn check(&self, of: &str) -> Result<(), String> {
         not_empty(&format!("view.{of}.built"), &self.built)?;
+        not_empty(&format!("view.{of}.byYears"), &self.by_years)?;
         not_empty(&format!("view.{of}.former"), &self.former[0])?;
         for (field, words, gaps) in [
             ("now", &self.now, &["{texto}"][..]),

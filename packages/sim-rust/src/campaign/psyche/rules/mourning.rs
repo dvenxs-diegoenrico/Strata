@@ -27,6 +27,7 @@ pub(super) struct RawMourning {
     long_weeks: u32,
     faded_under: u8,
     years: u32,
+    faded_years: u32,
     lift_after_days: u32,
     lifts: Vec<RawLift>,
     extremes: RawExtremes,
@@ -113,8 +114,10 @@ pub(in super::super) struct Mourning {
     pub(in super::super) settles_at: u8,
     /// From there it loses one point every so many weeks.
     pub(in super::super) long_weeks: u32,
-    /// A long mourning is over when so little is left of it, or after so many years.
+    /// A long mourning is over after so many years, or from `faded_years` on when so little is left
+    /// of it.
     pub(in super::super) faded_under: u8,
+    pub(in super::super) faded_years: u32,
     pub(in super::super) years: u32,
     /// Nothing consoles before so many days.
     pub(in super::super) lift_after: u32,
@@ -239,8 +242,11 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
     if raw.settles_at <= raw.faded_under {
         return Err("mourning.settlesAt: over fadedUnder, or none lasts".into());
     }
-    if raw.long_weeks == 0 || raw.years == 0 {
-        return Err("mourning.longWeeks, mourning.years: at least 1".into());
+    if raw.long_weeks == 0 {
+        return Err("mourning.longWeeks: at least 1".into());
+    }
+    if raw.faded_years < 3 || raw.years < raw.faded_years {
+        return Err("mourning.fadedYears: at least 3, and no more than years".into());
     }
     if raw.extremes.cools < 1 {
         return Err("mourning.extremes.cools: at least 1".into());
@@ -312,6 +318,7 @@ pub(super) fn mourning(raw: RawMourning) -> Result<Mourning, String> {
         settles_at: raw.settles_at,
         long_weeks: raw.long_weeks,
         faded_under: raw.faded_under,
+        faded_years: raw.faded_years,
         years: raw.years,
         lift_after: raw.lift_after_days,
         lifts,

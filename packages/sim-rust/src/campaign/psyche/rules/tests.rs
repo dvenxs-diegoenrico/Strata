@@ -194,6 +194,16 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
         ),
         ("\"longWeeks\": 4", "\"longWeeks\": 0", "mourning.longWeeks"),
         (
+            "\"fadedYears\": 3",
+            "\"fadedYears\": 1",
+            "mourning.fadedYears",
+        ),
+        (
+            "\"byYears\": \"con los años\"",
+            "\"byYears\": \"\"",
+            "view.lines.byYears: empty",
+        ),
+        (
             "encerró en su duelo por {otro}",
             "encerró en su duelo",
             "mourning.extremes.kinds.shut",

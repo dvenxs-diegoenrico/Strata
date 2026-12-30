@@ -72,6 +72,7 @@ impl Grief {
             years,
             lifting,
             since: since.filter(|&why| why != self.event),
+            by_years: since == Some(self.event),
             extreme: self.extreme.filter(|_| self.lifted.is_none()),
             guilty: self.guilty,
         }
@@ -139,8 +140,11 @@ impl Campaign {
             return;
         };
         let sum = self.grief_sum(world, person, dead, (tie, opinion));
+        // So little is felt of it that there is nothing to last.
+        let felt = &self.psyche.minds[person].feelings;
+        let light = felt[feeling as usize].max(felt[Feeling::Grief as usize]) < rule.faded_under;
         let course = match sum {
-            sum if sum >= rule.long_from => Course::Long,
+            sum if sum >= rule.long_from && !light => Course::Long,
             sum if sum >= rule.recovers_from => Course::Recovers,
             _ => Course::HoldsUp,
         };
@@ -149,8 +153,11 @@ impl Campaign {
         let griefs = &mut self.psyche.minds[person].griefs;
         griefs.retain(|grief| !grief.is_past(day));
         if griefs.len() >= MOST {
-            // The oldest of those that weigh the least now; never a mourning they are still in.
-            let least = (0..griefs.len()).min_by_key(|&i| griefs[i].now(day));
+            // The oldest of those that weigh the least now; never a mourning they are still in while
+            // there is another, nor what one has come to: its end would go untold.
+            let weighs =
+                |grief: &Grief| (grief.now(day), grief.is_long() && grief.extreme.is_some());
+            let least = (0..griefs.len()).min_by_key(|&i| weighs(&griefs[i]));
             griefs.remove(least.expect("there are some"));
         }
         griefs.push(Grief {
@@ -247,13 +254,19 @@ impl Campaign {
         let grief = &mut self.psyche.minds[person].griefs[grief];
         grief.lifted = Some((self.day, why));
         let grief = *grief;
+        // Over within the year, it went as those who recover go.
+        if self.day < grief.day + DAYS_PER_YEAR {
+            let courses = &mut self.psyche.mourning.courses;
+            courses[Course::Long as usize] -= 1;
+            courses[Course::Recovers as usize] += 1;
+        }
         self.psyche.mourning.lifted[place] += 1;
         if let Some((extreme, _)) = grief.extreme {
             self.end_extreme(world, person, &grief, extreme, why);
         }
     }
 
-    /// A week of whoever mourns: the years lift it in the end, or that so little of it is left.
+    /// A week of whoever mourns: the years lift it in the end, sooner when little of it is left.
     pub(super) fn mourn(&mut self, world: &World, person: usize) {
         let rule = &rules().mourning;
         for i in 0..self.psyche.minds[person].griefs.len() {
@@ -262,7 +275,7 @@ impl Campaign {
             // All of it: what is still anger and what has turned to grief.
             let mut felt = [grief.feeling, Feeling::Grief].into_iter();
             let little = felt.all(|feeling| mind.feelings[feeling as usize] < rule.faded_under);
-            let over = self.day >= grief.day + rule.lift_after && little
+            let over = self.day >= grief.day + rule.faded_years * DAYS_PER_YEAR && little
                 || self.day >= grief.day + rule.years * DAYS_PER_YEAR;
             if grief.is_long() && over {
                 let why = (grief.event, LIFTED_BY_YEARS);
@@ -308,19 +321,41 @@ impl Mind {
         }
     }
 
-    /// Under the anger of a long mourning there is grief: as the one cools, the other comes out.
+    /// Under the anger of a long mourning there is grief: as the one cools, the other comes out. Not
+    /// the anger that whoever lives for it feeds again the same week (`hold_on`), nor beyond the grief
+    /// they had when they came to an extreme: only another loss takes it further.
     pub(super) fn turn_to_grief(&mut self, lost: &[u8; 10]) {
-        let least = rules().mourning.faded_under;
+        let rule = &rules().mourning;
+        let extreme = self
+            .extreme()
+            .map(|(extreme, grief, _)| (extreme, grief.most));
         let mut long = self.griefs.iter_mut().filter(|grief| grief.is_long());
         let Some(grief) = long.find(|grief| grief.feeling != Feeling::Grief) else {
             return;
         };
         let from = grief.feeling as usize;
-        if self.feelings[from] < least {
+        let left = self.feelings[from];
+        if left < rule.faded_under {
             grief.feeling = Feeling::Grief;
         }
+        let fed = matches!(extreme, Some((Extreme::Blame, _))) && from == Feeling::Anger as usize;
+        let kept = if fed { left.max(rule.anger) } else { left };
+        let gone = (left + lost[from]).saturating_sub(kept);
         let felt = &mut self.feelings[Feeling::Grief as usize];
-        *felt = felt.saturating_add(lost[from]);
+        let turned = felt.saturating_add(gone);
+        *felt = match extreme {
+            Some((_, most)) => turned.min(most.max(*felt)),
+            None => turned,
+        };
+    }
+
+    /// Something eases a feeling. A long mourning goes on when the day is over: it does not take its
+    /// grief below where it settles.
+    pub(super) fn ease(&mut self, feeling: Feeling, amount: u8) {
+        let long = feeling == Feeling::Grief && self.griefs.iter().any(Grief::is_long);
+        let felt = &mut self.feelings[feeling as usize];
+        let least = if long { rules().mourning.settles_at } else { 0 };
+        *felt = felt.saturating_sub(amount).max(least.min(*felt));
     }
 
     /// The grief a page tells of: the longest course, and of those the oldest.

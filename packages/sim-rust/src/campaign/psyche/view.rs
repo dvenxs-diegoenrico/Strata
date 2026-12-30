@@ -88,6 +88,8 @@ pub struct MourningLine {
     /// It is lifting, and what began to lift it, when it was a long one that something lifted.
     pub lifting: bool,
     pub since: Option<usize>,
+    /// Nothing did but the years.
+    pub by_years: bool,
     /// What it has come to, and the event that told it.
     pub extreme: Option<(Extreme, usize)>,
     /// Whom it is against, when they blame somebody and not God.

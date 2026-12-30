@@ -321,8 +321,20 @@ impl Campaign {
         if mind.fall.ended {
             mind.settle(|_| true);
         }
-        // They have come to terms with whom they lost.
-        if mourned && !mind.carries_a_death() {
+        // They have come to terms with whom they lost: with everything, or with that death. Whoever
+        // only broke, or feels less, has not, though it breaks them no more.
+        let terms = match crisis {
+            Crisis::Acceptance => true,
+            Crisis::SecondWind | Crisis::TurnToGod | Crisis::Reconciliation => {
+                mourned && !mind.carries_a_death()
+            }
+            Crisis::Collapse
+            | Crisis::LossOfFaith
+            | Crisis::Vow
+            | Crisis::GivingUp
+            | Crisis::Hardening => false,
+        };
+        if terms {
             self.lift_mourning(world, person, told, LIFTED_BY_TERMS, 0);
         }
         told

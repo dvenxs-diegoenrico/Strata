@@ -236,6 +236,7 @@ impl Campaign {
                 let what = words.event.replace("{suceso}", &self.recalled(person, why));
                 words.since.replace("{texto}", &what)
             }
+            _ if line.by_years => words.by_years.clone(),
             _ => String::new(),
         };
         Told {

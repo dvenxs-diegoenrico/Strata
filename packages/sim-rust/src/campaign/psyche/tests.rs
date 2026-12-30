@@ -33,6 +33,7 @@ mod view;
 mod weight;
 mod worst;
 mod wounds;
+mod years;
 
 const ON: CampaignOptions = CampaignOptions {
     psyche: true,

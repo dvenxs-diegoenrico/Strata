@@ -93,8 +93,7 @@ impl Campaign {
                     self.reopen_wounds(reached.person, event);
                 }
                 if let Some((feeling, amount)) = effect.ease {
-                    let felt = &mut self.psyche.minds[reached.person].feelings[feeling as usize];
-                    *felt = felt.saturating_sub(amount);
+                    self.psyche.minds[reached.person].ease(feeling, amount);
                 }
                 if let Some(blow) = &effect.blow {
                     let amount = self.amount(entry, event, &reached, blow);
