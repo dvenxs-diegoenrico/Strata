@@ -14,18 +14,25 @@ Diseño: `docs/superpowers/specs/2026-12-29-bosses-design.md`.
 - **Cuatro cartas** para quien se sigue: cómo llevarlo, alguien falta, un mal mes y un sitio libre. Cada una con su escena: `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
 - Los paneles dicen de quién es, quién lo lleva, cómo y quién aprende. Sin dados. Quien lo deja todo a su carácter vive como si nadie mirara (`tests/bosses.rs`). Partida congelada: `game_bosses.save`.
 
-**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (medias por isla)
+**Medido, 24 islas de 50 años, las mismas con la regla y sin ella** (diferencia media ± error de 95 %)
 
-| | sin | con |
-|---|---|---|
-| Gente al final | 1 778 | 1 785 |
-| Muertes que nombran el hambre | 141 | 143 |
-| Motines y protestas | 15,0 | 14,2 |
-| Meses malos de taller | 29 | 24 |
-| Meses de taller abierto | 1 347 | 1 402 |
+| | sin | con | diferencia |
+|---|---|---|---|
+| Gente al final | 1 808 | 1 785 | −24 ± 61 |
+| Muertes que nombran el hambre | 141 | 143 | +2 ± 7 |
+| Motines y protestas | 15,7 | 14,2 | −1,5 ± 2,5 |
+| Meses malos de taller | 28 | 24 | −4 ± 5 |
+| Meses de taller abierto | 1 379 | 1 402 | +23 ± 92 |
 
-Las diferencias son pequeñas: no se ha calculado su error, así que no se afirma ninguna mejora. Más de la mitad del tiempo (745 meses de 1 402) los talleres son de una familia: 222 meses con manera dura, 339
-corriente y 184 amable. Por isla se van cinco personas, se guarda el sitio a 1,7 y se sustituye a 0,5. Heredar por ser aprendiz es muy raro: casi ninguno en cincuenta años.
+Ninguna diferencia es clara: la regla cambia de quién son los talleres y cómo se vive en ellos, no cómo le va a la isla. Más de la mitad del tiempo (745 meses de 1 402) son de una familia: 222 meses con
+manera dura, 339 corriente y 184 amable. Por isla se van cinco personas, se guarda el sitio a 1,7 y se sustituye a 0,5. Nadie heredó por ser aprendiz en estas islas.
+
+**Lo que encontraron las pruebas y una revisión aparte,** arreglado antes de llegar a `main`
+- Una partida guardada con propiedad y sin esta regla se repetía distinta: quien trabajaba en un taller contaba como si quisiera comprarlo.
+- Al dar un sitio libre, la misma persona podía quedarse con dos. Quien lleva el taller de otra familia podía poner dinero de esa familia. Un mal mes se perdía si, al preguntar, algo había cambiado.
+- Quien había muerto seguía decidiendo hasta fin de mes sobre quien faltaba, y se decidía también sobre quien ya no trabajaba allí.
+- Los textos dicen «del» y «al», también los de los cargos. `game_bosses.save` se rehizo: nunca llegó a `main`.
+- `era_crossing` pasa a la isla 7: con esta regla, la 4 pierde una era mientras se reconstruye. Lo hacen bien 4 de las 8 primeras (1, 3, 7 y 8).
 
 **Sabido**
 - Un taller puede hacer muy rica a una familia: en la isla 4, la única cervecería del pueblo más próspero deja unas 6 500 monedas al mes hacia el año 48. Es el margen de siempre sobre mucha clientela, no
