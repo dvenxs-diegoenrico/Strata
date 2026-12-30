@@ -388,8 +388,8 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
 
 #[test]
 fn a_save_with_choices_alone_keeps_its_digest() {
-    // The game this digest was taken from had no necessity, credit, drive, hands, goods or land and
-    // office careers: `GAME` turned them, and ties, on afterwards.
+    // The game this digest was taken from had no necessity, credit, drive, hands, goods, land and
+    // office careers or remembrance: `GAME` turned them, and ties, on afterwards.
     let options = CampaignOptions {
         necessity: false,
         credit: false,

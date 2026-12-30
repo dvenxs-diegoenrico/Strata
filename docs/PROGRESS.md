@@ -100,6 +100,10 @@ Ninguna diferencia es clara: da historia sin inclinar la isla. Por isla y siglo 
   ser azar. Ninguna isla puede bajar del 20 %, como antes. Probado sin la compañía del día (+1,6 ± 1,6 puntos frente a la regla entera) y sin el aprecio (+0,9 ± 1,0): no hay una causa clara, y no se han retocado las reglas para pasar.
 - Los pueblos de distinto tamaño en el año 50 (`tests/divergence.rs`): de 23 a **22 islas de 24**. Fallan la 4 y la 5. En 72 islas la distancia media no baja (611 ‰ con la regla, 586 sin ella; +25 ± 40) y se quedan cortas 3, y 1 sin ella.
 
+**Dos pruebas que miran más islas, con el mismo límite.** Con pocas islas decidía la suerte.
+- El pósito salva del hambre (`tests/posito.rs`): 16 → 32 islas. En 48 son 26 ± 20 muertes menos por isla con esta regla y 27 ± 22 sin ella.
+- La necesidad compartida (`tests/necessity.rs`, menos del 88 %): 12 → 24 islas. En 48 es el 79 % con esta regla y el 75 % sin ella.
+
 **Corregido antes de encenderlo:** dos pueblos con la misma guerra se confundían el día; a los mayores se les contaba como a niños; lo que alguien olvidaba se le volvía a contar cada año; la crónica
 contaba cada día de cada año.
 
