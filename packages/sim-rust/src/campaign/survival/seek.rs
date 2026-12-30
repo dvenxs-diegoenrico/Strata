@@ -25,12 +25,30 @@ impl Campaign {
             };
             let woods = |per_ration: u32| left(wood / per_ration, self.forest(town));
             let sea = left(fish / rule.sea_per_ration, self.fish_stock(town));
+            debug_assert_eq!(sea, self.sea_rations(town));
             [
                 woods(rule.wood_per_ration),
                 sea + woods(rule.trap_wood_per_ration),
                 (self.firm_to_spare(town) / self.indexed(rule.firm_per_errand)) as u32,
             ]
         })
+    }
+
+    /// What the sea gives a town's lines in a day, in rations: the sea's part of `wild_today`,
+    /// for whoever watches (`onlooker.rs`).
+    fn sea_rations(&self, town: usize) -> u32 {
+        let fish = self
+            .terrain
+            .towns
+            .get(town)
+            .map_or(0, |site| site.yields.fish);
+        let most = fish / rules().sea_per_ration;
+        let (left, full) = self.fish_stock(town);
+        if self.ecology_enabled() && full > 0 {
+            (u64::from(most) * left.min(full) / full) as u32
+        } else {
+            most
+        }
     }
 
     /// The town has no grain left to sell to this home: coins are no use and only the wild can feed them.
@@ -42,15 +60,19 @@ impl Campaign {
     /// Nobody gives this home its bread, it cannot buy it and somebody in it is already hungry: as
     /// things stand, everyone in it goes out for food.
     fn goes_out(&self, home: usize) -> bool {
-        let town = self.homes[home].town;
-        let provided = self.homes[home].coins >= self.bread_cost(home)
-            || self.ration_orders[town].is_some()
-            || self.state && self.treasury[town] >= u64::from(self.markets[town].price)
-            || self.posito_on && self.day < self.posito_open[town] && self.posito[town] > 0;
         let hungry = |&id: &usize| self.lives[id].hunger >= rules().seek_from;
         self.survival.on
-            && (!provided || self.nothing_to_buy(home))
+            && (!self.bread_provided(home) || self.nothing_to_buy(home))
             && self.homes[home].members.iter().any(hungry)
+    }
+
+    /// The home can pay its bread, or the town gives it.
+    fn bread_provided(&self, home: usize) -> bool {
+        let town = self.homes[home].town;
+        self.homes[home].coins >= self.bread_cost(home)
+            || self.ration_orders[town].is_some()
+            || self.state && self.treasury[town] >= u64::from(self.markets[town].price)
+            || self.posito_on && self.day < self.posito_open[town] && self.posito[town] > 0
     }
 
     /// Whether this person will have to look for food tomorrow, as things stand. Read-only.
@@ -72,6 +94,11 @@ impl Campaign {
             return 0;
         }
         let empty = self.nothing_to_buy(home);
+        // For whoever watches the day (`onlooker.rs`), and read by no rule: where they went out,
+        // whether only for want of grain to buy, and whether the sea gives anything today.
+        let town = self.homes[home].town;
+        let dearth = self.bread_provided(home);
+        let shore = self.sea_rations(town) > 0;
         let mut found = 0;
         for id in self.homes[home].members.clone() {
             if world.people[id].age(world.month) < rules().from_age {
@@ -90,6 +117,17 @@ impl Campaign {
             let lucky = roll(rng.expect("survival stream"), 1_000) < odds.permille;
             let feeds = 1 + u32::from(self.survival_skill(id)[odds.way]) / rules().feeds_per_skill;
             let won = lucky && self.bring_home(world, id, odds.way, feeds, wild, &mut found);
+            self.onlooker.saw_fend(FendSeen {
+                day: self.day,
+                town,
+                person: id,
+                way: odds.way as u8,
+                won,
+                dearth,
+                shore,
+                giver: None,
+                coins: 0,
+            });
             self.after_the_day(world, id, odds.way, won);
         }
         found
@@ -140,6 +178,7 @@ impl Campaign {
                 self.markets[town].firm -= pay;
                 self.homes[home].coins += pay;
                 self.survival.totals.earned += pay;
+                self.onlooker.fend_paid(None, pay);
                 true
             }
             _ => {
@@ -153,6 +192,7 @@ impl Campaign {
                 let again = self.day + rules().giver_rests;
                 self.survival.gave.insert(giver, again);
                 self.survival.totals.given += pay;
+                self.onlooker.fend_paid(Some(giver), pay);
                 true
             }
         }
