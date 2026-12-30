@@ -7,10 +7,11 @@ use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::routine::{clock, faults, town_day, Doing, Paces, TownDay};
 
-const USAGE: &str = "strata-day [--seed 42] [--years 30] [--days 0] [--town 1] [--person ID] [--everyone] [--trace] [--busiest] [--historical]
+const USAGE: &str = "strata-day [--seed 42] [--years 30] [--days 0] [--town 1] [--person ID] [--everyone] [--trace] [--busiest] [--historical] [--kept]
   The rules are those of a new game. --town counts from 1. --person takes the number after a
   name (L212 is 212), prints that resident's day and picks their town; --everyone prints every day; --trace follows the longest chain of
-  handovers back to its source; --busiest prints the day of whoever meets most people.";
+  handovers back to its source; --busiest prints the day of whoever meets most people;
+  --kept goes on until the town keeps a day of remembrance.";
 
 struct Options {
     seed: u32,
@@ -22,6 +23,8 @@ struct Options {
     trace: bool,
     busiest: bool,
     historical: bool,
+    /// Goes on, a year at most, until the town keeps one of its days of remembrance.
+    kept: bool,
 }
 
 fn options() -> Result<Options, String> {
@@ -35,6 +38,7 @@ fn options() -> Result<Options, String> {
         trace: false,
         busiest: false,
         historical: false,
+        kept: false,
     };
     let mut args = env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -55,6 +59,7 @@ fn options() -> Result<Options, String> {
             "--trace" => options.trace = true,
             "--busiest" => options.busiest = true,
             "--historical" => options.historical = true,
+            "--kept" => options.kept = true,
             other => return Err(format!("unknown option {other}")),
         }
     }
@@ -112,6 +117,22 @@ fn main() -> ExitCode {
     );
     for _ in 0..options.years * 336 + options.days {
         world.advance_day();
+    }
+    if options.kept {
+        let keeps = |world: &World| {
+            let campaign = world.campaign().expect("a campaign");
+            campaign.special_day(options.town).is_some()
+        };
+        let mut more = 0;
+        while !keeps(&world) && more < 336 {
+            world.advance_day();
+            more += 1;
+        }
+        println!(
+            "--kept: {} días más (para una captura: --dias {})",
+            more,
+            options.years * 336 + options.days + more
+        );
     }
     let town = options
         .person
