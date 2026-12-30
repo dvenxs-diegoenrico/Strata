@@ -450,6 +450,22 @@ fn frozen(name: &str) -> bool {
     dir().join(format!("{name}.save")).exists()
 }
 
+/// A new game where the fish has an owner, lived for 45 years: boats that sell at the landing, towns
+/// that take up the stalls and one that went back to the shore.
+fn fish_trade(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        fish_trade: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    for _ in 0..45 * DAYS + 100 {
+        world.advance_day();
+    }
+    let totals = world.campaign()?.fish_totals();
+    let whole = totals.at_stalls > 0 && totals.closed > 0 && totals.given > totals.shared;
+    whole.then_some(world)
+}
+
 /// A new game where somebody who runs a workshop of their family's answers whatever it asks for eight
 /// years, leaves it to character and takes it back.
 fn bosses(seed: u32) -> Option<World> {
@@ -890,6 +906,12 @@ fn write_save_fixtures() {
     }
     let world = (1..=30).find_map(bosses).expect("a boss who is asked");
     worlds.push(("game_bosses", replay::encode(&world)));
+    // Fish with an owner, saved in year 46: every town sells its fish at the stalls by then.
+    if !frozen("game_fish_trade") {
+        let world = (1..=30).find_map(fish_trade);
+        let world = world.expect("an island that sells its fish at the stalls");
+        worlds.push(("game_fish_trade", replay::encode(&world)));
+    }
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {
         let world = (1..=30).find_map(ties).expect("an island with visits");
