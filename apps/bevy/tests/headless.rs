@@ -52,7 +52,6 @@ fn app_on_menu(seed: u32) -> App {
         .add_plugins(StrataPlugin {
             seed,
             title: true,
-            ..default()
         });
     app
 }
@@ -1110,7 +1109,6 @@ fn begun(presses: usize) -> App {
     let mut app = app_with(StrataPlugin {
         seed: 3,
         title: true,
-        ..default()
     });
     app.update();
     for _ in 0..presses {
