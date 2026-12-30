@@ -94,7 +94,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `market.rs` draws the plaza's stalls, `daypage.rs` opens `panels/src/day.rs` on a click, `seats/hour.rs` is the followed life this minute
   (`--panel vida --escena ahora`, `--panel dia`, `--puertas abiertas|cerradas|tarde`). `windows.rs` leaves dark every house with nobody awake and every shut kept place,
   `today.rs` is the strip of nightfall (`day::today`), `daypage::ride` keeps the camera on one person, and `sound/mix.rs` takes the hour of
-  the nearest lived town (`Hubbub`).
+  the nearest lived town (`Hubbub`). `carried.rs` puts the plan's goods in hands, `habits.rs` brings out gulls, a cat and a dog, `timekeeper.rs`
+  stands the era's timepiece (`kit/clocks.rs`), `afar.rs` draws boats on painted water (`ground::water`) and graves at `graveyard_spot`.
 - `tools/strata` the `cargo strata` launcher: play, test, simulate, package, art pipeline.
 - `data/` game content as JSON (`world/`, `people/`, `art/`). Never hard-code content in Rust.
 - `assets/` packed art (`raw_generated/` and `packed/` are pipeline output; `hand_refined/<id>.png`
@@ -385,7 +386,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `Psyche::rulers`): nobody who came to rule later is guilty of it (a memory keeps it too, `Latest::ruler`), nor whoever caused an earlier death of a later one. Each vow is sworn on a memory of that death alone. The rarest end (`worst.rs`, `DeathCause::Suicide`) needs everything at once, never under 18, comes with the other deaths of the day (`psyche_partings`, right after `health`), is
   warned of on the page twelve weeks before (`warnDays`) and prevented by close family in town that does not think ill of them, by a friend, or by whoever keeps them company from then on (`Mind::company`: a talk, comfort or a gift
   in `visits` different weeks, by a resident or by a player's orders); family or a friend won over that very day is in time. It is no calamity's victim (`remembrance/toll.rs`). A family's story neither names nor counts it. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
-  mentioned. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.
+  mentioned. A day of remembrance is felt by what it is to each (`psyche/anniversary.rs`, by the parts of `Keeping` and what they hold) and never remembered (`weigh` 0): it begins, deepens and lifts no mourning,
+  breaks nobody and blames nobody. It is no habit: a row with `wears` loses strength by the times the town had kept that very day (`day`) or never does (`never`: a story, a feast, a last time). `Mind::stirred` only gives a page its words. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.
   `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
   learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only inside `Memories::change`
   (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or

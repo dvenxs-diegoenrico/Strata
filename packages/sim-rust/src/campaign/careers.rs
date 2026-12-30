@@ -367,6 +367,9 @@ fn ceil_share(members: usize, permille: u32) -> usize {
     (members * permille as usize + 500) / 1_000
 }
 
+/// How the line about a person's standing in town begins, in what a rank asks for.
+const NAME: &str = "Reputación en el pueblo";
+
 impl Campaign {
     pub fn careers_enabled(&self) -> bool {
         self.careers
@@ -539,7 +542,36 @@ impl Campaign {
         }
         let group = self.group(world, world.people[person].town, job.track);
         let target = usize::from(job.rank) + 1;
-        Some(self.gate_failures(world, person, job, target, &group))
+        let mut missing = self.gate_failures(world, person, job, target, &group);
+        if let Some(debts) = self.debts_behind(world, person) {
+            for line in missing.iter_mut().filter(|line| line.starts_with(NAME)) {
+                line.push_str(&debts);
+            }
+        }
+        Some(missing)
+    }
+
+    /// The debts this person did not pay back, for whoever reads why their name is not good enough. No
+    /// time clears one: it takes a rise or some good deed.
+    fn debts_behind(&self, world: &World, person: usize) -> Option<String> {
+        let name = format!("{} ", world.people[person].name(person));
+        // A home with nobody left at its head is told of with its lenders alone.
+        let told = self.events.iter().filter(|event| {
+            event.kind == EventKind::Default
+                && event.actors.first() == Some(&person)
+                && event.text.starts_with(&name)
+        });
+        let (times, last) = told.fold((0, 0), |(times, _), event| (times + 1, event.day));
+        let year = last / DAYS_PER_YEAR + 1;
+        match times {
+            0 => None,
+            1 => Some(format!(
+                ": le pesa una deuda que no devolvió en el año {year}"
+            )),
+            _ => Some(format!(
+                ": le pesan {times} veces que no devolvió lo que debía, la última en el año {year}"
+            )),
+        }
     }
 
     pub(super) fn group(&self, world: &World, town: usize, track: u8) -> Vec<(usize, Job)> {
@@ -599,7 +631,7 @@ impl Campaign {
         let standing = i32::from(self.standing(person)[1]);
         if standing < rung.min_town_standing {
             missing.push(format!(
-                "Reputación en el pueblo {} (tiene {standing})",
+                "{NAME} {} (tiene {standing})",
                 rung.min_town_standing
             ));
         }
@@ -1170,6 +1202,53 @@ mod tests {
                 .any(|reason| reason.starts_with("Reputación")),
             "{missing:?}"
         );
+    }
+
+    #[test]
+    fn a_name_spoiled_by_debts_says_so() {
+        let mut world = settled(42);
+        let person = holder(&world, 4);
+        let other = *world.living.iter().find(|&&id| id != person).unwrap();
+        let name = world.people[person].name(person);
+        let line = |world: &World| {
+            let missing = world.campaign().unwrap().next_gate(world, person);
+            let mut lines = missing.unwrap().into_iter();
+            lines.find(|line| line.starts_with(NAME))
+        };
+        let fail = |world: &mut World, actors: &[usize], text: &str, year: u32| {
+            let campaign = world.campaign.as_mut().unwrap();
+            let id = campaign.event_add(EventKind::Default, Some(0), actors, None, text.into());
+            campaign.events[id].day = (year - 1) * DAYS_PER_YEAR;
+        };
+        let campaign = world.campaign.as_mut().unwrap();
+        campaign.standing.insert(person, [0, -5]);
+        assert_eq!(
+            line(&world).unwrap(),
+            "Reputación en el pueblo 0 (tiene -5)"
+        );
+
+        // What others failed at says nothing of them, nor what a home with no head owed them.
+        fail(&mut world, &[other, person], "Otro no pudo devolver.", 2);
+        fail(&mut world, &[person], "Un hogar no pudo devolver.", 2);
+        assert!(!line(&world).unwrap().contains("devolvió"));
+
+        fail(&mut world, &[person, other], &format!("{name} no pudo."), 3);
+        let one = line(&world).unwrap();
+        assert!(
+            one.ends_with("le pesa una deuda que no devolvió en el año 3"),
+            "{one}"
+        );
+        fail(&mut world, &[person, other], &format!("{name} no pudo."), 5);
+        let two = line(&world).unwrap();
+        assert!(
+            two.contains("2 veces") && two.ends_with("la última en el año 5"),
+            "{two}"
+        );
+
+        // With a good name again there is nothing to say.
+        let campaign = world.campaign.as_mut().unwrap();
+        campaign.standing.insert(person, [0, 1]);
+        assert_eq!(line(&world), None);
     }
 
     #[test]
