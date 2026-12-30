@@ -145,6 +145,7 @@ impl Campaign {
         let kind = EventKind::Remembrance;
         let told = self.event_add(kind, Some(before.town), &who, Some(cause), text);
         kept.day.last = Some(told);
+        self.psyche_keeps(world, told, &kept);
         let times = kept.day.times;
         let worth_telling =
             kept.ends || kept.turns || times == 1 || times.is_multiple_of(rule.day.told_every);

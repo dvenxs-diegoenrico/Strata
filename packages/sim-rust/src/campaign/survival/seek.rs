@@ -33,6 +33,33 @@ impl Campaign {
         })
     }
 
+    /// The town has no grain left to sell to this home: coins are no use and only the wild can feed them.
+    fn nothing_to_buy(&self, home: usize) -> bool {
+        let mouths = self.homes[home].members.len() as u32;
+        self.markets[self.homes[home].town].grain < mouths * GRAIN_PER_DAY
+    }
+
+    /// Nobody gives this home its bread, it cannot buy it and somebody in it is already hungry: as
+    /// things stand, everyone in it goes out for food.
+    fn goes_out(&self, home: usize) -> bool {
+        let town = self.homes[home].town;
+        let provided = self.homes[home].coins >= self.bread_cost(home)
+            || self.ration_orders[town].is_some()
+            || self.state && self.treasury[town] >= u64::from(self.markets[town].price)
+            || self.posito_on && self.day < self.posito_open[town] && self.posito[town] > 0;
+        let hungry = |&id: &usize| self.lives[id].hunger >= rules().seek_from;
+        self.survival.on
+            && (!provided || self.nothing_to_buy(home))
+            && self.homes[home].members.iter().any(hungry)
+    }
+
+    /// Whether this person will have to look for food tomorrow, as things stand. Read-only.
+    pub fn must_fend(&self, world: &World, person: usize) -> bool {
+        world.people[person].died.is_none()
+            && world.people[person].age(world.month) >= rules().from_age
+            && self.goes_out(self.lives[person].household)
+    }
+
     /// Everyone of a home that cannot pay today's bread goes out for it. Coins go to the home's
     /// purse; what comes back is how many people the food of the wild will feed.
     pub(in super::super) fn seek_food(
@@ -41,22 +68,10 @@ impl Campaign {
         home: usize,
         wild: &mut Wild,
     ) -> u32 {
-        let town = self.homes[home].town;
-        let price = u64::from(self.markets[town].price);
-        if !self.survival.on {
+        if !self.goes_out(home) {
             return 0;
         }
-        // With nothing to buy, coins are no use and only the wild can feed them.
-        let mouths = self.homes[home].members.len() as u32;
-        let empty = self.markets[town].grain < mouths * GRAIN_PER_DAY;
-        let provided = self.homes[home].coins >= self.bread_cost(home)
-            || self.ration_orders[town].is_some()
-            || self.state && self.treasury[town] >= price
-            || self.posito_on && self.day < self.posito_open[town] && self.posito[town] > 0;
-        let hungry = |&id: &usize| self.lives[id].hunger >= rules().seek_from;
-        if provided && !empty || !self.homes[home].members.iter().any(hungry) {
-            return 0;
-        }
+        let empty = self.nothing_to_buy(home);
         let mut found = 0;
         for id in self.homes[home].members.clone() {
             if world.people[id].age(world.month) < rules().from_age {

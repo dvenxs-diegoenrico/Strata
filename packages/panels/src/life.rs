@@ -233,6 +233,9 @@ pub fn sheet(world: &World, followed: Option<usize>, draft: &Draft) -> Sheet {
         ),
         Tone::Muted,
     );
+    for text in crate::fend::notice(world, id).into_iter().flatten() {
+        sheet.line(text, Tone::Accent);
+    }
     if let Some(text) = crate::cradle::cared_by(world, id) {
         sheet.line(text, Tone::Accent);
     }

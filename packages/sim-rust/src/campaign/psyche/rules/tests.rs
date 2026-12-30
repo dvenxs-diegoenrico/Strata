@@ -62,6 +62,26 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "appraisals.Marriage.reach.rival",
         ),
         (
+            "\"wears\": \"day\"",
+            "\"wears\": \"week\"",
+            "appraisals.Remembrance.wears",
+        ),
+        (
+            "\"kind\": \"Fire\"",
+            "\"wears\": \"day\", \"kind\": \"Fire\"",
+            "appraisals.Fire.wears",
+        ),
+        (
+            "\"kind\": \"Fire\"",
+            "\"wears\": \"never\", \"kind\": \"Fire\"",
+            "appraisals.Fire.wears: what is remembered",
+        ),
+        (
+            "\"wears\": \"day\"",
+            "\"wears\": \"day\", \"countedApart\": true",
+            "appraisals.Remembrance.wears: what is remembered",
+        ),
+        (
             "\"amount\": 160",
             "\"amount\": 260",
             "appraisals.Death.reach.household.amount",

@@ -3,6 +3,7 @@
 //! from the state and the chronicle, for anyone who ever lived; it changes nothing and no rule
 //! reads it. What it shows and its words are in the data (`rules/sight.rs`); how they are put
 //! together is in `told.rs`.
+use super::anniversary::left;
 use super::character::{plasticity, pulls, Lesson};
 use super::rules::{rules, Level, Sight};
 use super::*;
@@ -153,16 +154,20 @@ impl Campaign {
                 let whom = source.and_then(towards);
                 let same = sources.iter().flatten().filter(|of| towards(of) == whom);
                 let why = whom.is_some() && (level >= sight.built_from || same.count() > 1);
+                let day = self.day_behind(person, feeling, *source, until);
+                let event = day.as_ref().map(|&(_, event)| event);
                 FeelingLine {
                     feeling,
                     level,
-                    about: match source {
-                        Some(memory) => self.about(world, person, memory, why),
+                    about: match (day, source) {
+                        (Some((words, _)), _) => words,
+                        (_, Some(memory)) => self.about(world, person, memory, why),
                         // Great, and nothing they remember is behind it.
-                        None if level >= sight.built_from => words.built.clone(),
-                        None => String::new(),
+                        _ if level >= sight.built_from => words.built.clone(),
+                        _ => String::new(),
                     },
-                    event: source.and_then(|memory| self.known(person, memory.latest.event)),
+                    event: event
+                        .or_else(|| source.and_then(|of| self.known(person, of.latest.event))),
                 }
             });
         let of = |side: Disposition| i16::from(mind.character[side as usize]);
@@ -284,21 +289,12 @@ impl Mind {
     /// last time, or gave back when its wound last opened. All lose the same each week, so which one
     /// it is does not change with the days.
     fn source_of(&self, feeling: Feeling) -> Option<&Memory> {
-        let fade = i64::from(rules().stress.fade[feeling as usize]);
-        let since =
-            |amount: u32, day: u32| i64::from(amount * DAYS_PER_WEEK) + fade * i64::from(day);
-        let left = |memory: &&Memory| {
-            let Latest { day, amount, .. } = memory.latest;
-            let back = u32::from(memory.weight) * rules().memory.wound_percent / 100;
-            let opened = memory.reopened.map(|day| since(back, day));
-            opened.max(Some(since(amount.into(), day)))
-        };
         // From the end: the oldest of two with as much.
         let of = self
             .memories
             .iter()
             .filter(|memory| memory.feeling == feeling);
-        of.rev().max_by_key(left)
+        of.rev().max_by_key(|memory| memory.left(0))
     }
 
     /// Of the pairs whose two sides are strong, the one whose weaker side is the strongest.
@@ -319,4 +315,15 @@ impl Mind {
 fn age_at(world: &World, person: usize, day: u32) -> u32 {
     let born = world.try_person(person).map_or(0, |person| person.born);
     (((day / DAYS_PER_MONTH) as i32 - born) / 12).max(0) as u32
+}
+
+impl Memory {
+    /// What is left that day of the feeling it stirred the last time or gave back (`anniversary.rs`).
+    pub(super) fn left(&self, today: u32) -> i64 {
+        let Latest { day, amount, .. } = self.latest;
+        let left = |amount: u32, day: u32| left(self.feeling, amount, day, today);
+        let back = u32::from(self.weight) * rules().memory.wound_percent / 100;
+        let opened = self.reopened.map(|day| left(back, day));
+        opened.unwrap_or(i64::MIN).max(left(amount.into(), day))
+    }
 }

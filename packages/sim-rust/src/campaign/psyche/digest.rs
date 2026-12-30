@@ -1,6 +1,7 @@
 //! The inner life in the summary of a world (`replay::state_digest`), so that a load which reaches
 //! other minds is another history. Everything is taken apart by its fields, with nothing left out by
 //! name: a field that is added and not written here does not compile without a warning.
+use super::anniversary::{Remembered, Stirred};
 use super::crises::{Fall, InnerNews};
 use super::memory::Reason;
 use super::mourning::Grief;
@@ -69,6 +70,7 @@ impl Psyche {
             mourning,
             news,
             rulers,
+            days,
             partings,
             #[cfg(test)]
                 given: _,
@@ -104,6 +106,23 @@ impl Psyche {
         hash.u32(rulers.len() as u32);
         for (&death, &ruler) in rulers {
             hash.u32(death as u32).u32(ruler as u32);
+        }
+        hash.u32(days.len() as u32);
+        for (
+            &event,
+            Remembered {
+                kind,
+                year,
+                before,
+                hears,
+            },
+        ) in days
+        {
+            hash.u32(event as u32)
+                .u32(*kind as u32)
+                .u32(*year)
+                .u32(*before);
+            all(hash, hears);
         }
         hash.u32(partings.len() as u32);
         for &(person, loss) in partings {
@@ -143,6 +162,7 @@ impl Mind {
             griefs,
             alone_since,
             company,
+            stirred,
             reasons,
             told,
             habits,
@@ -164,6 +184,22 @@ impl Mind {
             grief.write(hash);
         }
         maybe(hash, *alone_since);
+        hash.u32(u32::from(stirred.is_some()));
+        if let Some(stirred) = stirred {
+            let Stirred {
+                event,
+                day,
+                feeling,
+                amount,
+                role,
+                tone,
+                kind,
+                year,
+            } = *stirred;
+            hash.u32(event as u32).u32(day).u32(feeling as u32);
+            hash.u32(amount.into()).u32(role as u32).u32(tone as u32);
+            hash.u32(kind as u32).u32(year);
+        }
         hash.u32(company.len() as u32);
         for &Company { who, times, day } in company {
             hash.u32(who as u32).u32(times).u32(day);
