@@ -219,6 +219,9 @@ pub struct CampaignOptions {
     /// before it pays wages, whoever is well works when the home starves, and no rent of a field takes
     /// the day's bread.
     pub daily_bread: bool,
+    /// Thrift (`data/world/thrift.json`): a town whose people and business hold little coin buys no grain
+    /// and owes none unless it is hungry. Needs provision.
+    pub thrift: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
@@ -637,6 +640,7 @@ impl World {
                 campaign.necessity_turn_on();
             }
             campaign.daily_bread_on = options.daily_bread;
+            campaign.thrift_on = options.thrift && campaign.provision_enabled();
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;

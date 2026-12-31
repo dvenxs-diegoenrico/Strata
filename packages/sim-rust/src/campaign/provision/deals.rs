@@ -126,6 +126,9 @@ impl Campaign {
             .saturating_sub(self.markets[town].grain + coming)
             .min(room);
         let hungry = days < rule.hungry_days;
+        if !hungry && self.purse_short(world, town) {
+            return;
+        }
         let mut purse: Option<Purse> = None;
         let offers = self.offers(world, town);
         let mut helped = false;

@@ -421,6 +421,12 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "thrift",
+        thrift,
+        "Ahorro: un pueblo cuya gente y negocio juntan menos de un mes de pan en moneda no compra grano ni se endeuda, salvo que pase hambre",
+        ["provision"]
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -557,6 +563,7 @@ impl CampaignOptions {
         remembrance: false,
         bosses: false,
         daily_bread: false,
+        thrift: false,
         customs: false,
         ties: false,
         survival: false,

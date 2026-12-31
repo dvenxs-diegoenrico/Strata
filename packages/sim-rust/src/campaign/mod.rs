@@ -81,6 +81,7 @@ mod shipping;
 mod spoilage;
 mod state;
 mod survival;
+mod thrift;
 mod ties;
 mod trade;
 mod traits;
@@ -809,6 +810,8 @@ pub struct Campaign {
     necessity_on: bool,
     /// Wages, work and rents that put the day's bread first (`daily_bread.rs`).
     daily_bread_on: bool,
+    /// Thrift (`thrift.rs`): a town short of coin buys grain only when hungry.
+    thrift_on: bool,
     /// Drive (`drive.rs`): the purse, not comfort, says what people do.
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
@@ -1064,6 +1067,7 @@ impl Campaign {
             moments: moments::Moments::default(),
             necessity_on: false,
             daily_bread_on: false,
+            thrift_on: false,
             drive_on: false,
             era_steps_on: false,
             lore_on: false,

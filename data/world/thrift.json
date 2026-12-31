@@ -1,0 +1,4 @@
+{
+  "note": "Ahorro (capa thrift, necesita provision; bit 26 de la segunda palabra de banderas): un pueblo cuyos hogares y negocio juntan menos de coinDays días de pan por vecino, al precio del mercado, no compra grano ni se endeuda salvo que le queden menos días de grano que hungryDays (provision.json). Sin dados; ninguna moneda se crea ni se mueve.",
+  "coinDays": 30
+}
