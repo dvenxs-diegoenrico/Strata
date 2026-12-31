@@ -78,15 +78,16 @@ fn every_hunger_death_is_classified_once() {
         daily_bread: false,
         ..CampaignOptions::ALL
     };
+    // A century: with coin struck for whoever is hungry fewer than fifty starve in forty years.
     let mut all = 0;
     for seed in [42, 7] {
         let mut world = World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, options);
-        run(&mut world, 40);
+        run(&mut world, 100);
         let campaign = world.campaign().unwrap();
         let starved = (0..world.people().len())
             .filter(|&id| campaign.life(id).unwrap().death == Some(DeathCause::Hunger))
             .count() as u32;
-        let by_town: u32 = (0..TOWN_COUNT)
+        let by_town: u32 = (0..world.town_count())
             .map(|t| campaign.town_deaths(t).hunger)
             .sum();
         let classified = campaign.hunger_deaths();

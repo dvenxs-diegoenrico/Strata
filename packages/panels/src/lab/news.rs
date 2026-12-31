@@ -303,6 +303,11 @@ mod tests {
                 offices: false,
                 lore: false,
                 daily_bread: false,
+                // Nor the rules of 2026-12-30: with them these twelve years pass without a rising.
+                charters: false,
+                districts: false,
+                mint: false,
+                era_rules: false,
                 ..CampaignOptions::GAME
             },
         };

@@ -478,6 +478,31 @@ fn frozen(name: &str) -> bool {
     dir().join(format!("{name}.save")).exists()
 }
 
+/// Today's whole game, lived until a town has chartered another and a ruler has struck coin, and a
+/// year more: in the save there are more towns than were founded.
+fn new_towns(seed: u32) -> Option<World> {
+    let mut world =
+        World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    let came = |world: &World| {
+        let mut events = world.campaign().unwrap().events();
+        let minted = events.any(|event| event.kind == EventKind::Mint);
+        minted && world.town_count() > strata_sim::demo_world::TOWN_COUNT
+    };
+    for _ in 0..40 {
+        for _ in 0..DAYS {
+            world.advance_day();
+        }
+        if came(&world) {
+            for _ in 0..DAYS {
+                world.advance_day();
+            }
+            return Some(world);
+        }
+    }
+    None
+}
+
 /// A new game where the fish has an owner, lived for 45 years: boats that sell at the landing, towns
 /// that take up the stalls and one that went back to the shore.
 fn fish_trade(seed: u32) -> Option<World> {
@@ -960,19 +985,30 @@ fn write_save_fixtures() {
         }
         worlds.push(("game_daily_bread", replay::encode(&world)));
     }
-    // Forty years of the game of 2026-12-31: every town tells of somebody, and children who were told
-    // have grown up and tell it in turn.
+    // The game of 2026-12-31, saved in the year when every founding town tells of somebody and a child
+    // who was told has grown up and told it in turn.
     if !frozen("game_fame") {
         let mut world =
             World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
-        for _ in 0..40 * DAYS {
-            world.advance_day();
-        }
-        let campaign = world.campaign().unwrap();
-        assert!((0..TOWN_COUNT).all(|town| campaign.fames(town).count() > 0));
-        let totals = campaign.fame_totals();
-        assert!(totals.told > 1_000 && totals.passed_on.iter().sum::<u32>() > 0);
+        let told = |world: &World| {
+            let campaign = world.campaign().unwrap();
+            let everywhere = (0..TOWN_COUNT).all(|town| campaign.fames(town).count() > 0);
+            let totals = campaign.fame_totals();
+            everywhere && totals.told > 1_000 && totals.passed_on.iter().sum::<u32>() > 0
+        };
+        let year = (1..=80).find(|_| {
+            for _ in 0..DAYS {
+                world.advance_day();
+            }
+            told(&world)
+        });
+        year.expect("stories that go from one to another");
         worlds.push(("game_fame", replay::encode(&world)));
+    }
+    if !frozen("game_new_towns") {
+        let world = (1..=30).find_map(new_towns);
+        let world = world.expect("an island that charters a town and strikes coin");
+        worlds.push(("game_new_towns", replay::encode(&world)));
     }
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {

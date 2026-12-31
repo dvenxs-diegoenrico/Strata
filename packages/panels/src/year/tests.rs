@@ -256,6 +256,8 @@ fn a_turn_does_not_run_past_the_birthday() {
         land: false,
         offices: false,
         lore: false,
+        // And a house for sale would be offered to them in the days the turn goes through.
+        deals: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);

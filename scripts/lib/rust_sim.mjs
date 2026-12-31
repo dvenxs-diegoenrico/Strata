@@ -44,7 +44,8 @@ export function rustDryRun(bin, file, { seeds = 3, years = 25, seed = 42 } = {})
     const run = runReport(bin, [...common, '--era-bundle', resolve(file)]);
     if (run.refused) return { refused: run.refused };
     candidate.push(run);
-    baseline.push(runReport(bin, common));
+    // New games have the embedded laws of the eras: the baseline is the game without any.
+    baseline.push(runReport(bin, [...common, '--without', 'era-rules']));
   }
   return { seeds, years, seed, candidate, baseline };
 }

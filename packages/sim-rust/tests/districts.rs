@@ -10,6 +10,7 @@ const DAYS: u32 = 336;
 const CHARTERS: CampaignOptions = CampaignOptions {
     charters: true,
     ties: false,
+    districts: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {
@@ -35,13 +36,19 @@ fn war_sides(text: &str) -> Option<(usize, usize)> {
 }
 
 #[test]
-fn districts_are_out_of_the_game_and_need_charters() {
-    const { assert!(!CampaignOptions::GAME.districts && !CampaignOptions::ALL.districts) };
+fn districts_are_in_the_game_and_need_charters() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    const { assert!(CampaignOptions::GAME.districts && CampaignOptions::ALL.districts) };
     let alone = CampaignOptions {
+        charters: false,
         districts: true,
         ..CampaignOptions::GAME
     };
-    let (with, without) = (game(42, 20, alone), game(42, 20, CampaignOptions::GAME));
+    let neither = CampaignOptions {
+        districts: false,
+        ..alone
+    };
+    let (with, without) = (game(42, 20, alone), game(42, 20, neither));
     assert!(!with.campaign().unwrap().districts_enabled());
     assert_eq!(with.towns(), without.towns());
     assert!(with
@@ -77,7 +84,7 @@ fn no_town_makes_war_inside_its_district_and_only_mother_towns_declare() {
     }
     assert!(declared > 0, "wars still happen between districts");
     // Without the layer, daughters do declare wars: the rule is doing something.
-    let plain = game(3, 100, CHARTERS);
+    let plain = game(42, 100, CHARTERS);
     let daughters = plain
         .campaign()
         .unwrap()
@@ -87,7 +94,7 @@ fn no_town_makes_war_inside_its_district_and_only_mother_towns_declare() {
         .count();
     assert!(
         daughters > 0,
-        "seed 3 without districts has a daughter town at war"
+        "seed 42 without districts has a daughter town at war"
     );
 }
 

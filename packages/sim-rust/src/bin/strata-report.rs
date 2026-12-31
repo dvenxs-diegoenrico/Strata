@@ -15,7 +15,7 @@ use strata_sim::terrain::Freshwater;
 /// `run` lists the rules after it, by their names in `lab::LAYERS`.
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--<regla>] [--live N [--islands M]] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--minors-list] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--<regla>] [--without REGLA] [--live N [--islands M]] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--minors-list] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -113,6 +113,13 @@ fn options() -> Result<Option<Options>, String> {
                 {
                     layer.switch(&mut options.rules, true);
                 }
+            }
+            // One rule of the game left out, to compare against (`--juego --without era-rules`).
+            "--without" => {
+                let name = value()?;
+                rule_named(&format!("--{name}"))
+                    .ok_or_else(|| format!("Regla desconocida: {name}."))?
+                    .switch(&mut options.rules, false)
             }
             "--series" => options.series = true,
             "--stats" => options.stats = true,

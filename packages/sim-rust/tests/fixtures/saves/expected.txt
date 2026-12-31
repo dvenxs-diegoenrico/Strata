@@ -69,4 +69,5 @@ game_customs.save 35 afc45c34f8577a0e
 game_daily_bread.save 35 277ba1141691d4b9
 game_psyche.save 35 7db85134134e1323
 game_surprises_2.save 35 84e7a2b9a224fa5c
-game_fame.save 35 d67a20713f54d1b6
+game_new_towns.save 35 a1408448a34e28c6
+game_fame.save 35 7fa9b658be07ebff

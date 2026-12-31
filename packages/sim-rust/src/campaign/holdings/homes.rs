@@ -82,6 +82,14 @@ impl Holdings {
 }
 
 impl Campaign {
+    pub fn lodgers_enabled(&self) -> bool {
+        self.holdings.lodgers
+    }
+
+    pub(in super::super) fn lodgers_turn_on(&mut self) {
+        self.holdings.lodgers = true;
+    }
+
     pub fn roof(&self, household: usize) -> Roof {
         self.holdings.roof(household)
     }
@@ -241,8 +249,14 @@ impl Campaign {
                         roof.house()
                             .is_some_and(|house| street.households(house) == 0)
                     }) {
-                        *street.lived.entry(house).or_default() -= 1;
-                        *street.lived.entry(own).or_default() += 1;
+                        // Whoever lodges with them goes along, and takes up room there too.
+                        let lodges = |&&other: &&usize| self.roof(other) == Roof::Lodging(home);
+                        let moved = match self.holdings.lodgers {
+                            true => 1 + homes.iter().filter(lodges).count(),
+                            false => 1,
+                        };
+                        *street.lived.entry(house).or_default() -= moved;
+                        *street.lived.entry(own).or_default() += moved;
                         self.holdings.set_roof(home, Roof::Own(own));
                     }
                 }
