@@ -170,7 +170,7 @@ impl Campaign {
     ) {
         let person = judgement.person;
         // Asked only of what is remembered: most of a town's news is not.
-        let light = judgement.is_light();
+        let light = self.psyche.minds[person].lets_go(judgement, entry.kind);
         let month = self.day / DAYS_PER_MONTH;
         let age = || world.people[person].age(month);
         let then = if light {

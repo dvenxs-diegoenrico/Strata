@@ -168,6 +168,15 @@ pub(super) fn counts_agree(mind: &Mind, when: &str) -> [u32; 2] {
         names += u8::from(blamed || memory.sworn.is_some());
     }
     assert_eq!(mind.memories.counts(), (wounds, names), "{when}");
+    for kind in mind.memories.iter().map(|memory| memory.kind) {
+        assert!(mind.memories.may_have(kind), "{when}");
+    }
+    let whom = |memory: &Memory| match memory.blame {
+        Blame::Person(peer) if memory.sworn != Some(peer) => [memory.sworn, Some(peer)],
+        _ => [memory.sworn, None],
+    };
+    let whom: Vec<usize> = mind.memories.iter().flat_map(whom).flatten().collect();
+    assert_eq!(mind.memories.named(), whom, "{when}");
     // The weeks in which one of them loses weight, over a whole turn of them; and the days they came
     // are not among those: none has begun to fade yet.
     let memories = || mind.memories.iter();

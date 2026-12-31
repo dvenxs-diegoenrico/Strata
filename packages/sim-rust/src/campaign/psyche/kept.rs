@@ -1,6 +1,8 @@
 //! What somebody remembers, with the counts that let most people be passed over without a look
-//! at it. A memory only changes inside `Memories::change`, which counts them anew: outside the tests
-//! there is no other way to one that can be written.
+//! at it. A memory only changes here: inside `Memories::change`, which counts them anew, or by what
+//! knows which counts it leaves as they were (`fade`, `reopen`). Outside the tests there is no other
+//! way to one that can be written. The counts come from the list, and are neither saved nor in the
+//! digest.
 use super::memory::{bit, named};
 use super::rules::rules;
 use super::*;
@@ -8,10 +10,12 @@ use super::*;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Memories {
     list: Vec<Memory>,
-    /// The kinds of those that are wounds, a bit for each `EventKind`.
+    /// The kinds there are, a bit for each `EventKind`.
+    kinds: u128,
+    /// And those of the wounds.
     wounds: u128,
-    /// How many name someone.
-    names: u8,
+    /// Whom they blame or have sworn against, once for each memory that does.
+    named: Vec<usize>,
     /// The days that those not for life began on, a bit for each of the days it takes one to fade.
     begun: u64,
 }
@@ -33,14 +37,17 @@ impl Memories {
 
     fn count(&mut self) {
         let from = rules().memory.wound_from;
-        (self.wounds, self.names, self.begun) = (0, 0, 0);
+        (self.kinds, self.wounds) = (0, 0);
+        self.begun = 0;
+        self.named.clear();
         let turn = turn();
         for memory in &self.list {
+            self.kinds |= bit(memory.kind);
             if memory.is_wound(from) {
                 self.wounds |= bit(memory.kind);
             }
-            let who = memory.sworn.or(named(memory.blame));
-            self.names += u8::from(who.is_some());
+            let blamed = named(memory.blame).filter(|&who| memory.sworn != Some(who));
+            self.named.extend(memory.sworn.into_iter().chain(blamed));
             if memory.weight == 0 {
                 self.begun = u64::MAX;
             } else if !memory.formative {
@@ -57,6 +64,30 @@ impl Memories {
         let mut is_one =
             begun.map(|day| self.begun.checked_shr(day).is_none_or(|days| days & 1 != 0));
         self.begun != 0 && is_one.any(|is_one| is_one)
+    }
+
+    /// A week goes by. Counted from the day of each memory, so its weekly turns fall one in each
+    /// week it has lasted.
+    pub(super) fn fade(&mut self, day: u32) {
+        if !self.may_fade(day) {
+            return;
+        }
+        let tuning = &rules().memory;
+        let mut counts = true;
+        self.list.retain_mut(|memory| {
+            let weeks = (day - memory.day) / DAYS_PER_WEEK;
+            if !memory.formative && weeks > 0 && weeks.is_multiple_of(tuning.fade_weeks) {
+                let hurt = memory.is_wound(tuning.wound_from);
+                memory.weight = memory.weight.saturating_sub(1);
+                counts &= hurt == memory.is_wound(tuning.wound_from);
+            }
+            counts &= memory.weight > 0;
+            memory.weight > 0
+        });
+        // Mostly nothing that is counted has changed.
+        if !counts {
+            self.count();
+        }
     }
 
     /// Marks those that `hurts` says as open again on this day, and tells `felt` of each. No count
@@ -80,13 +111,19 @@ impl Memories {
         self.wounds & bit(kind) != 0
     }
 
-    pub(super) fn name_someone(&self) -> bool {
-        self.names > 0
+    /// Whether there may be one of this kind: never no when there is.
+    pub(super) fn may_have(&self, kind: EventKind) -> bool {
+        self.kinds & bit(kind) != 0
+    }
+
+    /// Everyone they lay something at the door of.
+    pub(super) fn named(&self) -> &[usize] {
+        &self.named
     }
 
     #[cfg(test)]
     pub(super) fn counts(&self) -> (u128, u8) {
-        (self.wounds, self.names)
+        (self.wounds, self.named.len() as u8)
     }
 }
 
