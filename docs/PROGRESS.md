@@ -35,6 +35,56 @@ de antes (`fish_trade: false`). En la isla 3: de 13 426 ventas en la orilla se v
 
 **Hecho al encenderla.** Las pruebas que daban por hecho que empezaba apagada dicen ahora lo contrario y guardan el caso «sin ella» por su nombre. La partida congelada
 `game_fish_trade.save` ya era el juego con la regla. Quitado `STRATA_PESCA` (ya no hace falta para verla).
+
+## Los menores y la ley, etapa A: roban poco, por algo que se cuenta, y se les juzga por su edad (capa `minors`, apagada) (2026-12-31, rama `minors-a`)
+
+Diseño: `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md` (partes 1, 4, 9, 12 y 15). **Apagada en el juego y fuera de «all»** hasta la etapa D. Opción `minors`, segunda palabra de banderas, **bit 25**
+(el 24 lo tomó antes `daily_bread`); necesita `rumors`. Dados propios (`campaign.minors`).
+
+**Construido** (`campaign/minors.rs` + `minors/`, `data/world/minors.json`)
+- **Por qué roba un menor de 7 a 15 años:** hambre, hambre de un pequeño de casa, el ejemplo de alguien de casa ya condenado, un mal momento (solo con `psyche`), el reto de un amigo o porque se le antojó. A lo sumo 60 monedas. La razón se guarda y se cuenta.
+- **La ley:** de 7 a 11 años, un aviso; de 12 a la mayoría de edad, la mitad de la multa si su casa puede pagarla entera **con lo que le sobra del pan de hoy** (haya o no `daily_bread`), y si no de 2 a 6 semanas de trabajo para aquel a quien quiso robar; desde la mayoría de edad, como siempre.
+- **Semanas de trabajo:** van antes que el plan del año y que una orden, que se cuenta como perdida; la enfermedad va antes que las dos. Se acaban si alguno muere, se va o comparten casa. En el día vivo se ve al menor en casa de esa persona, y dice por qué: la mañana, como una semana de tareas en la suya; luego come en su casa y la tarde es suya. Esa semana no va a la escuela.
+- **Borrón y cuenta nueva** el día de la mayoría de edad: se van los casos, lo que debía y el respeto que le quitaron las condenas. El pueblo devuelve solo lo que quitó la ley: lo que costaron los rumores es cosa de la gente, y se queda.
+- **Rumores:** se puede sospechar de cualquiera, también de un recién nacido (decisión de Diego). De quien no tiene 7 años nadie repite nada; de un menor se cree la mitad a quien fue robado, y una sola vez: quien lo oye lo pasa como cualquier otro rumor.
+- Los casos de menores están en la historia de cada vida y no en la crónica de la isla. `strata-report --minors --minors-list` los lista y los cuenta.
+- **Historias:** el hurto de un menor no hace una «Traición» ni un «Robo de ida y vuelta» (los dos hurtos han de ser de adultos). «El inocente señalado» sigue contando a quien culparon, pero no dice quién fue si era un menor, ni de qué familia.
+
+**Medido** con el pan del día ya encendido y **sin `psyche`** (por eso nadie roba por «un mal momento»): un siglo de `game` contra `game,minors`. Se pidieron 12 islas (1 a 12). Los hurtos de adultos salían en el borde del azar, así que se añadieron otras 12 (13 a 24). Ningún ajuste de las probabilidades.
+Las islas 1 a 12 son de las reglas finales. **Las 13 a 24 son de antes** de que los rumores se redujeran una sola vez y de que la media multa dejara el pan en casa.
+Después de todas estas cifras, y sin volver a medir, los rumores que ningún oyente conservaría dejaron de gastar turnos: solo cambia qué rumor se cuenta cada semana, o que no se cuente ninguno.
+
+| Sin `psyche` | Meta | Islas 1-12 | Islas 13-24 (reglas anteriores) |
+|---|---|---|---|
+| Robaron antes de los 16, de quienes llegaron a esa edad | 3 a 10 % | **5,8 %** (de 5,0 a 7,1) | **5,6 %** (de 4,8 a 6,2) |
+| Motivos: hambre / de un pequeño / ejemplo / reto / antojo | hambre la primera | **1 373** / 270 / 693 / 234 / 342 | **1 366** / 277 / 685 / 220 / 310 |
+| Casos juzgados por 100 personas y año | 1 como mucho | **0,087** | **0,080** |
+| Avisos / medias multas / a trabajar | | 1 277 / 330 / 418 | 1 242 / 334 / 453 |
+| Hurtos de adultos por isla, sin y con | no peor que el azar | 7 219 y 7 547 (+328 ± 205) | 8 068 y 8 152 (+83 ± 272) |
+| Hurtos de adultos por 1 000 personas y año, sin y con | no peor que el azar | 36,4 y 38,8 (+2,4 ± 1,2) | 38,0 y 38,7 (+0,7 ± 1,1) |
+| Motines por isla, sin y con | no peor que el azar | 5,4 y 4,7 (−0,8 ± 0,4) | 1,2 y 1,7 (+0,5 ± 0,7) |
+| Muertes de hambre por isla, sin y con | | 62 y 74 (+12 ± 15) | 6,7 y 6,8 |
+
+(± es un error estándar de la diferencia media por isla. La tasa por 1 000 personas y año se calcula en cada isla, y lo escrito es la media de esas tasas y de sus diferencias.)
+
+**Hurtos de adultos: meta sin decidir.** En las 24 islas juntas (con las dos versiones de las reglas) la diferencia va de unos −130 a +540 por isla (−2 a +7 %), y por 1 000 personas y año de −0,1 a +3,1 sobre 37,2 (0 a +8 %), contando dos errores estándar a cada lado.
+La tasa apunta hacia arriba y no queda plana: ni se descarta el azar ni se descarta una subida pequeña. Entre una isla y la misma con la capa la diferencia va de −1 307 a +1 678.
+
+**Tiempo: dentro del ruido.** Con las probabilidades a cero la historia es la misma y solo se añade el trabajo de la capa: alrededor de +2 % (islas 1, 4 y 7, tres turnos), pero entre turnos iguales hay hasta un 20 %. No se ve un coste grande, y no se puede decir que cumpla la meta del 3 %. Es de antes de los últimos cambios y no cuenta los pocos robos en sí. Comparar las series no sirve: son historias distintas.
+
+**Leídos como los leería un jugador** los casos de las islas 4 y 5. Corregido: «como había visto hacer en casa» podía ser falso (la condena pudo ser antes de vivir juntos), y ahora dice de quién sigue el ejemplo, que es público; «porque pasaba hambre y nadie lo vio» parecía dar dos razones, y ahora son dos frases; el robo por antojo no decía ninguna razón y ahora la dice.
+
+**Unida a la rama principal con la vida interior ya encendida.** Apagada, la partida de hoy es la misma byte a byte (islas 42 y 7, 60 años). La prueba del menor que paga con trabajo mira 30 años de la isla 5 en vez de 20: con la vida interior
+en 20 solo había 28 días de trabajo, y pide más de 30; se ven todos.
+
+**Pendiente**
+- **Medir otra vez con la vida interior encendida** (`psyche`): motivos, proporciones y hurtos de adultos. Con ella aparece «un mal momento», que tiene más peso que un reto o un antojo.
+- **El tono de una condena a los 12 años:** para la mente media multa pesa como la condena de un adulto, y antes de los 13 una vergüenza así se queda para toda la vida, cuando el pueblo olvida a los 16. Hay que darle un tono propio (etapa C) antes de que las dos capas estén juntas en el juego.
+- Con una mayoría de edad de 18 (etapa C), alguien de 16 o 17 con hambre seria en casa trabajaría para quien quiso robar y no por un jornal: hay que decidir qué va antes.
+- Las semanas de trabajo nunca pasan de 3 en esta etapa: 60 monedas a 20 por semana.
+- Un rumor sobre un menor sí sale en la crónica, como los demás.
+- Etapas B (la gente de alrededor), C (la mente y la ley de cada pueblo) y D (preguntas y paneles).
+
 ## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)
 
 **Encendida en el juego y en «all»**, como pidió Diego. Todos tienen sentimientos, recuerdos y un carácter que cambia, y la ficha de la vida seguida tiene siempre la pestaña «Mente». `--mente` se acepta y no hace nada. Las partidas

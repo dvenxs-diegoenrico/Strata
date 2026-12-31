@@ -51,6 +51,10 @@ pub(super) fn thefts(world: &World, campaign: &Campaign, out: &mut Vec<Story>) {
                 continue;
             };
             let thief = crime.actors[0];
+            if thief == blamed && campaign.is_young_case(crime) {
+                // What a child took is no treason, and no feud between two homes.
+                continue;
+            }
             if thief == blamed {
                 betrayal(world, campaign, crime, blame, out);
                 robbed_back(world, campaign, crime, blame, out);
@@ -91,7 +95,7 @@ fn betrayal(
     });
 }
 
-/// The victim later robbed the thief. Thieves pick a house by chance, not by grudge, so the story
+/// The victim later robbed the thief, both of them grown. Thieves pick a house by chance, not by grudge, so the story
 /// tells what happened and never why.
 fn robbed_back(
     world: &World,
@@ -102,9 +106,11 @@ fn robbed_back(
 ) {
     let [victim, thief] = [blame.actors[0], blame.actors[1]];
     let mut after = history(campaign, victim).skip_while(|e| e.id <= blame.id);
-    let Some(answer) =
-        after.find(|e| e.kind == EventKind::Crime && e.actors.as_slice() == [victim, thief])
-    else {
+    let answers = |e: &&Event| {
+        let back = e.kind == EventKind::Crime && e.actors.as_slice() == [victim, thief];
+        back && !campaign.is_young_case(e)
+    };
+    let Some(answer) = after.find(answers) else {
         return;
     };
     let wait = answer.day - crime.day;
@@ -129,6 +135,7 @@ fn robbed_back(
 }
 
 /// The victim blamed somebody else, the town believed it and within a year they lost their place.
+/// When a child had done it, the story says neither who nor of whose family, nor points at the theft.
 fn innocent(
     world: &World,
     campaign: &Campaign,
@@ -150,21 +157,28 @@ fn innocent(
     let (Some(fall), Some(talk)) = (fall, talk) else {
         return;
     };
-    let tie = kinship(world, thief, blamed);
+    let by_a_child = campaign.is_young_case(crime);
+    let tie = kinship(world, thief, blamed).filter(|_| !by_a_child);
     let mut summary = format!(
-        "Todo el pueblo habló de {} por un hurto, y ese año bajó de puesto. Había sido {}",
-        name(world, blamed),
-        name(world, thief)
+        "Todo el pueblo habló de {} por un hurto, y ese año bajó de puesto. ",
+        name(world, blamed)
     );
-    match tie {
-        Some(tie) => summary.push_str(&format!(", {tie}.")),
-        None => summary.push('.'),
+    match (by_a_child, tie) {
+        (true, _) => summary.push_str("No había tenido nada que ver."),
+        (_, Some(tie)) => summary.push_str(&format!("Había sido {}, {tie}.", name(world, thief))),
+        _ => summary.push_str(&format!("Había sido {}.", name(world, thief))),
+    }
+    let mut cast = vec![blamed, thief, blame.actors[0]];
+    let mut events = vec![crime.id, blame.id, talk, fall.id];
+    if by_a_child {
+        cast.remove(1);
+        events.remove(0);
     }
     out.push(Story {
         pattern: "El inocente señalado",
         title: format!("{} no fue", name(world, blamed)),
-        cast: vec![blamed, thief, blame.actors[0]],
-        events: vec![crime.id, blame.id, talk, fall.id],
+        cast,
+        events,
         day: fall.day,
         drama: 72 + 20 * u32::from(tie.is_some()),
         summary,

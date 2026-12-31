@@ -784,6 +784,8 @@ struct Save<'a> {
     lore: bool,
     /// Fish with an owner; only layout 2 can record it.
     fish_trade: bool,
+    /// Children and the law; only layout 2 can record it.
+    minors: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -968,6 +970,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         refuge: false,
         lore: false,
         fish_trade: false,
+        minors: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -1041,6 +1044,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         refuge,
         lore,
         fish_trade,
+        minors,
         revision,
         surprise_level,
         end_month,
@@ -1111,6 +1115,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || landlords && !holdings
         || bosses && !(goods && holdings)
         || fish_trade && !land
+        || minors && !rumors
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1209,6 +1214,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             refuge,
             lore,
             fish_trade,
+            minors,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
@@ -1253,7 +1259,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
 /// Summary of the world a save reaches: date, people, money and the shape of the chronicle (day,
 /// kind, town, actors and cause of every event; not its wording, so rewording a text does not count
 /// as another history). With the inner life on, every mind and what people think of each other
-/// too (`campaign/psyche/digest.rs`). A load that replays into another digest produced another history.
+/// too (`campaign/psyche/digest.rs`), and with the law on children what it holds of each. A load that replays into another digest produced another history.
 pub fn state_digest(world: &World) -> [u32; 2] {
     let mut hasher = Hasher::default();
     hasher
@@ -1309,6 +1315,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             hasher.u32(told);
         }
         for told in campaign.what_is_customary() {
+            hasher.u32(told);
+        }
+        for told in campaign.what_is_on_record() {
             hasher.u32(told);
         }
     } else {

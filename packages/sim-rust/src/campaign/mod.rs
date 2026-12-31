@@ -56,6 +56,7 @@ mod ledger;
 mod length;
 mod lineage;
 mod migration;
+mod minors;
 mod mint;
 mod moments;
 mod necessity;
@@ -151,6 +152,7 @@ pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
+pub use minors::{MinorTotals, Reason as TheftReason, Record, Sentence};
 pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, TableCard, YoungTotals, SURPRISE_LEVEL,
@@ -835,6 +837,8 @@ pub struct Campaign {
     refuge: refuge::Refuge,
     /// Whose the catch is, and who sells it to whom (`fish_trade.rs`).
     fish: fish_trade::FishTrade,
+    /// Children who break the law, and how it answers (`minors.rs`).
+    minors: minors::Minors,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
@@ -1074,6 +1078,7 @@ impl Campaign {
             survival: survival::Survival::default(),
             refuge: refuge::Refuge::default(),
             fish: fish_trade::FishTrade::default(),
+            minors: minors::Minors::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
@@ -1447,7 +1452,8 @@ impl Campaign {
         self.feed(world);
         self.settle_debts(world);
         self.daily_funerals(world);
-        let offences = self.weekly_crime(world);
+        let mut offences = self.weekly_crime(world);
+        offences.extend(self.weekly_young_thefts(world));
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             let band = self.price_band(world.founders());
@@ -1527,6 +1533,7 @@ impl Campaign {
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);
+        self.close_records(world);
         self.psyche_evening(world);
     }
 

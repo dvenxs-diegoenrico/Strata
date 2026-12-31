@@ -1,0 +1,29 @@
+{
+  "note": "Los menores y la ley (capa minors). Las probabilidades van en cienmilésimas por semana.",
+  "fromAge": 7,
+  "adultTheftAge": 16,
+  "halfFromAge": 12,
+  "fullAge": 16,
+  "takeCap": 60,
+  "coinsPerYear": 4,
+  "hungerFrom": 10,
+  "hungerToldDays": 28,
+  "chances": { "hunger": 200, "sibling": 150, "example": 20, "upset": 20, "dare": 10, "wanting": 5 },
+  "siblingUnderAge": 7,
+  "exampleWeeks": 96,
+  "dareAgesApart": 3,
+  "dareOpinion": 30,
+  "dareTrait": 60,
+  "upsetFrom": 100,
+  "warning": { "familyStanding": -2, "townStanding": -2 },
+  "half": {
+    "finePercent": 50,
+    "weeksFrom": 2,
+    "weeksTo": 6,
+    "coinsPerWeek": 20,
+    "opinionPerWeek": 4,
+    "familyStanding": -5,
+    "townStanding": -10
+  },
+  "gossip": { "toldFromAge": 7, "strengthPercent": 50 }
+}

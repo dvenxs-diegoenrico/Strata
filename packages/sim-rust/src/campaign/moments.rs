@@ -295,7 +295,7 @@ impl Campaign {
     }
 
     /// The hunger this person goes through now; the last one stays noted after they eat again.
-    fn present_hunger(&self, person: usize) -> Option<usize> {
+    pub(super) fn present_hunger(&self, person: usize) -> Option<usize> {
         let life = &self.lives[person];
         life.hunger_cause.filter(|_| life.hunger > 0)
     }

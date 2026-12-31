@@ -89,7 +89,7 @@ impl Plan<'_> {
             .iter()
             .filter_map(|&id| self.town.get(id))
             .filter(|who| who.age >= age && who.able() && !self.today.pulls.contains_key(&who.id))
-            .filter(|who| !self.keepers.keeps.contains_key(&who.id))
+            .filter(|who| !self.keepers.keeps.contains_key(&who.id) && who.works_for.is_none())
             .min_by_key(|who| (who.paid, who.stage == Stage::Elder, who.id))
     }
 

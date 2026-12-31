@@ -150,6 +150,8 @@ pub(super) struct Who {
     pub hamlet: u8,
     /// Whose death keeps them from their work these days.
     pub mourns: Option<usize>,
+    /// Whom they work for this week because of a theft (`minors`), who lives here.
+    pub works_for: Option<usize>,
     pub opinions: Vec<(usize, i8)>,
     pub mood: u8,
 }
@@ -264,6 +266,9 @@ impl<'a> Town<'a> {
                 turn: campaign.turn_day(id) == Some(day % 7) && week.is_some_and(|w| w.day == day),
                 hamlet: hamlet_of(campaign, life.household, 0),
                 mourns,
+                works_for: campaign
+                    .works_for(id)
+                    .filter(|&owner| world.alive(owner) && world.person(owner).town == town),
                 opinions: life.opinions.clone(),
                 mood: life.mood,
             });

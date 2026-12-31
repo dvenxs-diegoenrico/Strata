@@ -72,7 +72,7 @@ impl Tale {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Hearsay {
     pub(super) tale: usize,
-    strength: u8,
+    pub(super) strength: u8,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -84,6 +84,16 @@ pub struct RumorTotals {
     pub false_believed: u32,
     /// False tales a reader checked against the gazette and did not believe (letters ladder).
     pub checked: u32,
+}
+
+/// How firmly a listener holds what they are told this firmly.
+pub(super) fn left_to_listener(firmly: u32) -> u8 {
+    (firmly * rules().retain_percent / 100) as u8
+}
+
+/// Whether anybody still holds a tale this loosely.
+pub(super) fn is_kept(strength: u8) -> bool {
+    strength >= rules().min_strength
 }
 
 impl Campaign {
@@ -123,20 +133,26 @@ impl Campaign {
     }
 
     /// The firmest tale someone could tell this person: not about either, and new to them.
-    pub(super) fn news_for(&self, teller: usize, peer: usize) -> Option<Hearsay> {
+    pub(super) fn news_for(
+        &self,
+        people: &[Person],
+        teller: usize,
+        peer: usize,
+    ) -> Option<Hearsay> {
         let held = self.hearsay.get(&teller)?.iter();
-        held.filter(|told| ![teller, peer].contains(&self.tales[told.tale].subject))
+        held.filter(|told| self.worth_telling(people, teller, **told))
+            .filter(|told| ![teller, peer].contains(&self.tales[told.tale].subject))
             .filter(|told| self.belief(peer, told.tale) == 0)
             .max_by_key(|told| told.strength)
             .copied()
     }
 
-    /// Tells `peer` a tale. With this throw of a hundred they believe it or not, a little less firmly
+    /// `teller` tells `peer` a tale. With this throw of a hundred they believe it or not, a little less firmly
     /// than the teller, and then think worse of whom it names. Whether they came to believe it.
     pub(super) fn retell(
         &mut self,
         people: &[Person],
-        peer: usize,
+        [teller, peer]: [usize; 2],
         told: Hearsay,
         dice: u32,
     ) -> bool {
@@ -147,20 +163,21 @@ impl Campaign {
         if dice >= u32::from(told.strength) {
             return false;
         }
-        let strength = (u32::from(told.strength) * rule.retain_percent / 100) as u8;
+        let firmly = self.told_firmly(people, teller, told);
+        let strength = left_to_listener(firmly);
         // A reader who finds the gazette says otherwise does not take a false tale in.
         if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
             self.rumor_totals.checked += 1;
             return false;
         }
-        if strength < rule.min_strength || !self.learn(peer, told.tale, strength) {
+        if !is_kept(strength) || !self.learn(peer, told.tale, strength) {
             return false;
         }
         self.rumor_totals.believed += 1;
         let tale = &self.tales[told.tale];
         self.rumor_totals.false_believed += u32::from(tale.is_false());
         let (believers, event) = (tale.believers, tale.event);
-        let thinks = -((told.strength / rule.opinion_divisor) as i8);
+        let thinks = -((firmly / u32::from(rule.opinion_divisor)) as i8);
         self.move_opinion(peer, subject, thinks);
         self.shift_standing(subject, [0, rule.town_standing]);
         if believers == rule.town_talk_believers {
@@ -241,7 +258,9 @@ impl Campaign {
             if self.lives[holder].offset != weekday {
                 continue;
             }
-            let Some(&told) = self.hearsay[&holder].iter().max_by_key(|h| h.strength) else {
+            let held = self.hearsay[&holder].iter();
+            let held = held.filter(|h| self.worth_telling(&world.people, holder, **h));
+            let Some(&told) = held.max_by_key(|h| h.strength) else {
                 continue;
             };
             let subject = self.tales[told.tale].subject;
@@ -261,7 +280,7 @@ impl Campaign {
             }
             let peer = peers[roll(rng, peers.len() as u64) as usize];
             let dice = roll(rng, 100);
-            let believed = self.retell(&world.people, peer, told, dice);
+            let believed = self.retell(&world.people, [holder, peer], told, dice);
             self.onlooker.saw_tale(TaleSeen {
                 day: self.day,
                 teller: holder,

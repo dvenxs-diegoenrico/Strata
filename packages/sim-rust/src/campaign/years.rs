@@ -61,6 +61,8 @@ struct Start {
     hungry: u32,
     ill: u32,
     low: u32,
+    /// Weeks worked for a theft (`minors/record.rs`).
+    owed: u32,
 }
 
 impl Year {
@@ -126,6 +128,7 @@ impl Campaign {
                 hungry: 0,
                 ill: 0,
                 low: 0,
+                owed: 0,
             },
             losses: Vec::new(),
             given: self.ties.seat.owed,
@@ -169,7 +172,7 @@ impl Campaign {
 
     /// What this person's plan does with their weekly turn, if it is a planned one, and whether
     /// they spend it at a parent's work. A week of hunger or illness, of someone laid low
-    /// (`psyche.rs`), or already ordered (`busy`), yields: it is made up later while turns remain.
+    /// (`psyche.rs`), or already ordered or owed (`busy`), yields: it is made up later while turns remain.
     pub(super) fn planned(
         &mut self,
         world: &World,
@@ -298,13 +301,25 @@ impl Campaign {
         Ok(())
     }
 
+    /// A week of this person's year went to work they owed.
+    pub(super) fn note_owed_week(&mut self, person: usize) {
+        if let Some(year) = self.year.as_mut().filter(|year| year.person == person) {
+            year.start.owed += 1;
+        }
+    }
+
+    /// Turns to come that are spoken for: visits made and work owed.
+    fn turns_owed(&self, world: &World, person: usize) -> u32 {
+        self.ties.seat.owed + self.weeks_of_work(world, person)
+    }
+
     /// Weeks that can still be given away: free ones not taken, and never more than are to come.
-    pub(super) fn weeks_left(&self, year: &Year) -> u32 {
+    pub(super) fn weeks_left(&self, world: &World, year: &Year) -> u32 {
         let ahead: u32 = year.ahead.iter().sum();
         let lived: u32 = year.lived.iter().sum();
         year.free.saturating_sub(ahead + lived + year.given).min(
             self.turns_until(year.person, year.end)
-                .saturating_sub(ahead + self.ties.seat.owed),
+                .saturating_sub(ahead + self.turns_owed(world, year.person)),
         )
     }
 
