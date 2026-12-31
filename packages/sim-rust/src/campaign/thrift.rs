@@ -4,7 +4,7 @@
 //! a full granary. Such a town waits until it is hungry.
 //!
 //! No dice and no coin moved. Switched on per game (`CampaignOptions::thrift`, needs provision;
-//! bit 26 of the save's second flag word), so earlier saves replay as they did.
+//! bit 27 of the save's second flag word), so earlier saves replay as they did.
 use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;

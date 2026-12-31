@@ -138,13 +138,10 @@ const FISH_TRADE: u32 = 1 << 23;
 const DAILY_BREAD: u32 = 1 << 24;
 /// Children and the law (`CampaignOptions::minors`).
 const MINORS: u32 = 1 << 25;
-<<<<<<< HEAD
-/// Thrift in buying grain (`CampaignOptions::thrift`).
-const THRIFT: u32 = 1 << 26;
-=======
 /// Lodgers counted in the house their hosts move to (`CampaignOptions::lodgers`).
 const LODGERS: u32 = 1 << 26;
->>>>>>> origin/main
+/// Thrift in buying grain (`CampaignOptions::thrift`).
+const THRIFT: u32 = 1 << 27;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -171,11 +168,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | FISH_TRADE
     | DAILY_BREAD
     | MINORS
-<<<<<<< HEAD
+    | LODGERS
     | THRIFT;
-=======
-    | LODGERS;
->>>>>>> origin/main
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one. Levels 1 and 2 were the layer on trial, before new
 /// games had it: their rules are gone, and a save made with `--mente` then is refused instead of

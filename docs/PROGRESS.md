@@ -4,7 +4,7 @@
 
 **Por qué.** En la isla 31, con la vida interior apagada, dos pueblos se quedaban sin moneda y morían 854 personas. La moneda se iba a otros pueblos: primero por el comercio marítimo y después por el grano comprado fuera, al contado y a deber, con semanas de pan todavía en el granero.
 
-**Construido** (`campaign/thrift.rs`, `data/world/thrift.json`, opción `thrift`, segunda palabra de banderas, bit 26; necesita `provision`). Un pueblo cuyos hogares y negocio juntan menos de `coinDays` días de pan por vecino no compra ni se endeuda, salvo que le queden menos de `hungryDays` días de grano. Sin dados y sin mover moneda. **Apagada en el juego y fuera de «all»**; en el laboratorio se puede probar.
+**Construido** (`campaign/thrift.rs`, `data/world/thrift.json`, opción `thrift`, segunda palabra de banderas, bit 27; necesita `provision`). Un pueblo cuyos hogares y negocio juntan menos de `coinDays` días de pan por vecino no compra ni se endeuda, salvo que le queden menos de `hungryDays` días de grano. Sin dados y sin mover moneda. **Apagada en el juego y fuera de «all»**; en el laboratorio se puede probar.
 
 **La cifra** salió de 30 islas aparte (semillas 101-130): con 15, 30 y 60 días, 60 fue la única sin ninguna isla mucho peor.
 

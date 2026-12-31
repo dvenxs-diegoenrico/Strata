@@ -495,7 +495,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`is_young_case`), and no story of a theft is about the child who did it («El inocente señalado» stays and leaves out who it was). Suspicion alone never brings a
   sentence, and there is no violence against children, in rules or words. **Off in the game and out of `all`** until stage D of
   `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md`. `strata-report --minors --minors-list` lists the cases.
-- Thrift (`campaign/thrift.rs`, `data/world/thrift.json`, option `thrift`, second flag word, bit 26, needs `provision`): a town whose
+- Thrift (`campaign/thrift.rs`, `data/world/thrift.json`, option `thrift`, second flag word, bit 27, needs `provision`): a town whose
   homes and business hold less than `coinDays` days of bread a head neither buys grain nor owes for it unless it is hungry. No dice,
   no coin moved. **Off in the game and out of `all`**: on 50 islands it did not lower hunger deaths beyond chance, doubled those without
   grain and raised riots (PROGRESS, 2026-12-31).
@@ -522,7 +522,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread`, 25 `minors` and 26 `lodgers`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread`, 25 `minors`, 26 `lodgers` and 27 `thrift`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
