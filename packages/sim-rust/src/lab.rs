@@ -421,6 +421,12 @@ pub const LAYERS: &[Layer] = &[
         ["goods", "holdings"]
     ),
     layer!(
+        "daily_bread",
+        daily_bread,
+        "Pan del día: sueldos a la medida del pueblo, quien está sano trabaja si en casa hay hambre grave, y ninguna renta de campo se cobra del pan",
+        []
+    ),
+    layer!(
         "psyche",
         psyche,
         "Mente: carácter, sentimientos y recuerdos de cada vecino, movidos por lo que les pasa",
@@ -551,6 +557,7 @@ impl CampaignOptions {
         lodgers: false,
         remembrance: false,
         bosses: false,
+        daily_bread: false,
         customs: false,
         ties: false,
         survival: false,
@@ -619,6 +626,7 @@ impl CampaignOptions {
         lodgers: true,
         remembrance: true,
         bosses: true,
+        daily_bread: true,
         posts: true,
         ties: true,
         survival: true,

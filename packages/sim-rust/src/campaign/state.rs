@@ -218,6 +218,10 @@ pub struct CampaignOptions {
     /// Bosses (`data/world/bosses.json`, needs `goods` and `holdings`): families can own a workshop, and
     /// each boss runs theirs as they are and as they have lived.
     pub bosses: bool,
+    /// Daily bread (`data/world/daily_bread.json`): a town's business keeps back by the size of the town
+    /// before it pays wages, whoever is well works when the home starves, and no rent of a field takes
+    /// the day's bread.
+    pub daily_bread: bool,
     /// Ties (`data/people/ties.json`): people visit whoever is closest to them until they are friends,
     /// warmth fades slowly, and a visit is something done together.
     pub ties: bool,
@@ -318,6 +322,7 @@ impl CampaignOptions {
         lodgers: true,
         remembrance: true,
         bosses: true,
+        daily_bread: true,
         customs: true,
         posts: true,
         ties: true,
@@ -635,6 +640,7 @@ impl World {
             if options.necessity {
                 campaign.necessity_turn_on();
             }
+            campaign.daily_bread_on = options.daily_bread;
             campaign.hands_on = options.hands;
             campaign.posts_on = options.posts;
             campaign.goods.on = options.goods;

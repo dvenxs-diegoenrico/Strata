@@ -103,7 +103,11 @@ fn aged(world: &mut World, person: usize, years: i32) {
 }
 
 fn day_ends(world: &mut World) {
-    with(world, |campaign, world| campaign.psyche_day(world));
+    with(world, |campaign, world| {
+        // The tests set opinions by hand.
+        campaign.psyche.note_all(&campaign.lives);
+        campaign.psyche_day(world);
+    });
 }
 
 fn tell(world: &mut World, kind: EventKind, town: usize, actors: &[usize]) -> usize {

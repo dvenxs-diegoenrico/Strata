@@ -390,8 +390,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   breaks nobody and blames nobody. It is no habit: a row with `wears` loses strength by the times the town had kept that very day (`day`) or never does (`never`: a story, a feast, a last time). A table for the hungry (`Custom`) is read by `psyche/table.rs` once a day, split in the parts each feels (who eats, then who keeps it, then who pays: one feeling each) and judged part by part;
   its yearly joy wears by the times that table was laid, and what can be remembered of it is always `whole` (felt whole, counted by its kind only for what it leaves). No row of it is for life, but a child fed year after year by the same person may carry that for life by the ordinary rule of childhood; one table alone, or an adult, never. `Mind::stirred` keeps only what left no memory, and only gives a page its words. Property is felt through `holdings/felt.rs` and work under a boss through `goods/workshops/bosses/felt.rs`, whose layer moves some opinions itself (`psyche_opined`: judging that event gives the reason and moves nothing more); a row with `countedApart` never becomes a habit with other news of its kind, and with `sparesNamed` whoever the event names besides its subject is never judged as their household.
   `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
-  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only inside `Memories::change`
-  (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
+  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only in `psyche/kept.rs`
+  (`Memories::change`, `fade`, `reopen`), which keeps the counts of kinds, wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
   what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
@@ -408,8 +408,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   comes next, and what finds none bends all the same. On the page a feeling from `builtFrom` on always says why, and `tones` and `wronged` in `about` (of the kind, or of one tone: whoever is named and it befell somebody else) word it for that event.
   Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands) it halved riots and
   protests; what feelings make people do with their week accounts for all of it in protests and about 60 % in riots (saving and helping are the largest known part; how
-  they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +60 % of a century's time (+56 to
-  +64 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28 and 2026-12-29, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
+  they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +28 % of a century's time (+14 to
+  +35 % on islands 42, 7 and 1; +39 % before task 9) against a budget of +20 %: PROGRESS, 2026-12-31, and `docs/audit/psyche_1_2026-12-28.txt`. What makes it fast is derived, never saved nor in the digest: the counts of `kept.rs`, `Psyche::minded_by` (who may hold
+  whom for a friend or a rival, written down in `note_crossing`) and `Psyche::stray`; a test compares each with the slow way over years. `audit/inner.rs` measures weeks,
   feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2: one is frozen with the first level switched on in new games, and from then on a
   change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
@@ -457,7 +458,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `greed` (with what lending taught) plus what they have lived with rents (`lived_with_rents`) and what they think of the tenant; patience says how
   many months they wait (`waits_for_rents`: 8, 12 or 24). The player's own tenants still wait for the player's answer. No dice, no coin moved. **On in the game and in `all`** since
   2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `psyche` does not move it yet.
-- Lodgers (`campaign/holdings/homes.rs`, option `lodgers`, second flag word, bit 24, needs `holdings`): whoever lodges is counted in the house their hosts move to. Without it a
+- Lodgers (`campaign/holdings/homes.rs`, option `lodgers`, second flag word, bit 25, needs `holdings`): whoever lodges is counted in the house their hosts move to. Without it a
   third family could be let into a full house (older saves replay that way). No dice, no data. On in the game and in `all` since 2026-12-31.
 - Days of remembrance (`campaign/remembrance.rs` + `remembrance/{rules,toll,day,view}.rs`, `data/world/remembrance.json`, option `remembrance`, second flag
   word, bit 20, event `Remembrance`): the dead of a famine, epidemic, war, fire, eruption or flood (and the homes it wrecks) gather per town until it has
@@ -476,6 +477,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`MomentKind::Shop`, four cards; tag 233 leaves them to character, `person << 4 | on`). No dice. The user approved this for workshops only: ask before the same manner guides anything
   else. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Read-only for the view:
   `shop_boss`, `workplace`, `at_shop_today`. What work and workshops are to people is `bosses/felt.rs` (tones, and which opinions have already moved; read by `psyche`). Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Daily bread (`campaign/daily_bread.rs`, `data/world/daily_bread.json`, option `daily_bread`, second flag word, bit 24): three causes of people starving
+  beside a full granary. The town's business keeps back by the size of the town before it pays wages (`kept_from_wages`, founders' coins, indexed; it was 1 000 for
+  all), whoever is well works that week when the hunger at home is `seriousHunger` and there is no coin for today's bread (`must_earn`: an order, a visit or a planned
+  week come first; at 35 instead of 55 protests nearly vanish), and the rent of a field is taken only from what is past the day's bread (`past_the_bread`): fields
+  bought from other towns drained a town for decades until nobody could buy. No dice, no coin made. **On in the game and in `all`** since 2026-12-30, by the
+  user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
@@ -499,7 +506,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade` and 24 `lodgers`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread` and 25 `lodgers`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and

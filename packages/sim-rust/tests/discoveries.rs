@@ -48,6 +48,7 @@ const ON: CampaignOptions = CampaignOptions {
     survival: false,
     refuge: false,
     remembrance: false,
+    daily_bread: false,
     customs: false,
     ..CampaignOptions::ALL
 };

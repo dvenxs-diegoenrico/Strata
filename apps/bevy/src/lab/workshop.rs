@@ -102,7 +102,7 @@ fn tool(rule: &str) -> &'static str {
         "hamlets" | "charters" | "districts" | "empty_hamlets" => "building_hut",
         "building" => "building_construction",
         "husbandry" => "animal_sheep",
-        "largesse" | "diet" | "necessity" => "prop_sacks",
+        "largesse" | "diet" | "necessity" | "daily_bread" => "prop_sacks",
         "drive" => "tool_sickle",
         "credit" => "tool_scale",
         "temper" => "tool_scale",

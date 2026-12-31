@@ -108,11 +108,12 @@ fn with_the_levy_left_to_character_history_is_the_same_as_without_a_seat() {
         assert_eq!(books(&seat), books(&none), "seed {seed}");
         chances += seat.campaign().unwrap().choice_totals().asked[LEVY];
         islands += 1;
-        if islands == 2 {
+        // Two islands at least, and more until some home had a levy worth hiding.
+        if islands >= 2 && chances > 0 {
             break;
         }
     }
-    assert_eq!(islands, 2, "on too many islands the saver came to rule");
+    assert!(islands >= 2, "on too many islands the saver came to rule");
     assert!(chances > 0, "nobody could have hidden anything");
 }
 

@@ -286,7 +286,7 @@ mod tests {
             years: 12,
             difficulty: Difficulty::Gentle,
             // The island this test was written on, before necessity, drive, hands, goods, ties
-            // and the land and office careers joined the game: with necessity, goods or ties, these twelve years pass without a rising.
+            // the land and office careers and daily bread joined the game: with necessity, goods or ties, these twelve years pass without a rising.
             options: CampaignOptions {
                 necessity: false,
                 drive: false,
@@ -300,6 +300,7 @@ mod tests {
                 land: false,
                 offices: false,
                 lore: false,
+                daily_bread: false,
                 // Nor the rules of 2026-12-30: with them these twelve years pass without a rising.
                 charters: false,
                 districts: false,

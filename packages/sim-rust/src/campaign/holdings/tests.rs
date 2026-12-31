@@ -353,3 +353,28 @@ fn land_settles_by_who_holds_it() {
     let unpaid = (0..600).fold(900, |state, _| fields::worn(state, let_out, 3, 0, false));
     assert!(unpaid < 700, "{unpaid}");
 }
+
+/// The owner takes what is past the bread of whoever works the field (`daily_bread`), and no more.
+#[test]
+fn an_owner_waits_for_the_bread_of_whoever_works_the_field() {
+    let mut world = start(3);
+    let owner = world.residents(1).next().unwrap();
+    enclose(&mut world, 0, owner);
+    let mut campaign = world.campaign.take().unwrap();
+    campaign.place_workers(&world, 0);
+    campaign.day = 5;
+    let tenant = standings(&campaign, &world, 0, Standing::Tenant)[0];
+    let mine = campaign.lives[tenant].household;
+    let bread = campaign.bread_cost(mine);
+    let coins = campaign.total_coins();
+    let spent = campaign.homes[mine].coins - (bread + 40);
+    campaign.homes[mine].coins -= spent;
+    campaign.treasury[0] += spent;
+    assert_eq!(campaign.pay_owners(tenant, 400), 360);
+    assert_eq!(campaign.homes[mine].coins, bread);
+    assert_eq!(campaign.pay_owners(tenant, 400), 400);
+    assert_eq!(campaign.total_coins(), coins);
+    // What was not paid is not counted as earned.
+    let field = campaign.field_of(tenant).unwrap();
+    assert_eq!(campaign.holdings()[field].earned[0], 40);
+}

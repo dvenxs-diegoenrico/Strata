@@ -68,6 +68,10 @@ impl Psyche {
             unnamed,
             before,
             opined,
+            // It comes from the reasons and the opinions.
+            stray: _,
+            // And so does this from the opinions.
+            minded_by: _,
             mourning,
             news,
             rulers,

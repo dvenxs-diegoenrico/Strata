@@ -222,8 +222,8 @@ impl Campaign {
     /// Whoever is forgotten to make room takes the reason for that opinion along.
     pub(super) fn move_opinion(&mut self, person: usize, peer: usize, change: i8) -> (i8, i8) {
         let opinions = &mut self.lives[person].opinions;
-        let moved = change_opinion(opinions, peer, change);
-        self.psyche.keep_reasons(person, opinions);
+        let (moved, forgot) = change_opinion(opinions, peer, change);
+        self.psyche.keep_reasons(person, opinions, forgot);
         self.psyche.note_crossing(person, peer, moved);
         moved
     }
@@ -288,6 +288,10 @@ impl Campaign {
                 },
                 |order| order.activity,
             );
+            // Hunger at home comes before what they felt like, never before an order or a planned week.
+            if pending.is_none() && self.must_earn(id, age, activity, felt) {
+                activity = Activity::Work;
+            }
             let town = person.town;
             let home = resident.household;
             let mut target =
@@ -1075,13 +1079,15 @@ pub(super) fn choose(
     }
 }
 
-fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (i8, i8) {
+/// What they thought before and what they do now, and whether somebody was forgotten to make room.
+fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> ((i8, i8), bool) {
     if let Some((_, value)) = opinions.iter_mut().find(|(id, _)| *id == peer) {
         let old = *value;
         *value = value.saturating_add(change).clamp(-100, 100);
-        return (old, *value);
+        return ((old, *value), false);
     }
-    if opinions.len() < 8 {
+    let full = opinions.len() >= 8;
+    if !full {
         opinions.push((peer, change));
     } else if let Some(slot) = opinions
         .iter_mut()
@@ -1089,5 +1095,5 @@ fn change_opinion(opinions: &mut Vec<(usize, i8)>, peer: usize, change: i8) -> (
     {
         *slot = (peer, change);
     }
-    (0, change)
+    ((0, change), full)
 }

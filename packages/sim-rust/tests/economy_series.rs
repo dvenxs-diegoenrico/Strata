@@ -72,7 +72,12 @@ fn reading_the_series_does_not_disturb_the_simulation() {
 
 #[test]
 fn every_hunger_death_is_classified_once() {
-    let mut world = game(42);
+    // Without daily bread, with which too few starve here for the count to say much (37 in forty years).
+    let options = CampaignOptions {
+        daily_bread: false,
+        ..CampaignOptions::ALL
+    };
+    let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
     // A century: with coin struck for whoever is hungry fewer than fifty starve in forty years.
     run(&mut world, 100);
     let campaign = world.campaign().unwrap();

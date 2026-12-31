@@ -72,7 +72,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         districts: false,
         mint: false,
         era_rules: false,
-        // With credit, drive, goods, ties or remembrance no rising comes to these lives.
+        // With credit, drive, goods, ties, remembrance or daily bread no rising comes to these lives.
         credit: false,
         temper: false,
         provision: false,
@@ -86,6 +86,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         era_steps: false,
         holdings: false,
         remembrance: false,
+        daily_bread: false,
         customs: false,
         ..ON
     };
