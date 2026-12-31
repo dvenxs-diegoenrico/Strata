@@ -218,8 +218,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   that day; never a motive, a total or an event, never an unseen thief. `routine::faults` checks a plan (nobody in two places, time for every walk,
   keepers at their doors, both hands at a handover, every `because` real) and `tests/routine.rs` that a year planned daily keeps its digest.
   `campaign/onlooker.rs` keeps what the game decides and forgets the same day (whom a week was spent with, who played with whom, who told whom
-  a tale, what the dead did): like `scene.rs`, no flag, no dice, never read by a rule. A new kind of day goes in `days.rs`/`keeping.rs`/
-  `leisure.rs`/`pulled.rs`, a meeting in `meet.rs`, a thing changing hands in `goods.rs`; hours by era in the data. `strata-day` prints a town's day.
+  a tale, what the dead did, who went out for food and which door gave): like `scene.rs`, no flag, no dice, never read by a rule. A new kind of day goes in `days.rs`/`keeping.rs`/
+  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs`, a thing changing hands in `goods.rs`; hours by era in the data. `strata-day` prints a town's day.
 - Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
@@ -387,7 +387,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   warned of on the page twelve weeks before (`warnDays`) and prevented by close family in town that does not think ill of them, by a friend, or by whoever keeps them company from then on (`Mind::company`: a talk, comfort or a gift
   in `visits` different weeks, by a resident or by a player's orders); family or a friend won over that very day is in time. It is no calamity's victim (`remembrance/toll.rs`). A family's story neither names nor counts it. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
   mentioned. A day of remembrance is felt by what it is to each (`psyche/anniversary.rs`, by the parts of `Keeping` and what they hold) and never remembered (`weigh` 0): it begins, deepens and lifts no mourning,
-  breaks nobody and blames nobody. It is no habit: a row with `wears` loses strength by the times the town had kept that very day (`day`) or never does (`never`: a story, a feast, a last time). `Mind::stirred` only gives a page its words. Property is felt through `holdings/felt.rs`; a row with `countedApart` never becomes a habit with other news of its kind.
+  breaks nobody and blames nobody. It is no habit: a row with `wears` loses strength by the times the town had kept that very day (`day`) or never does (`never`: a story, a feast, a last time). `Mind::stirred` only gives a page its words. Property is felt through `holdings/felt.rs` and work under a boss through `goods/workshops/bosses/felt.rs`, whose layer moves some opinions itself (`psyche_opined`: judging that event gives the reason and moves nothing more); a row with `countedApart` never becomes a habit with other news of its kind, and with `sparesNamed` whoever the event names besides its subject is never judged as their household.
   `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
   learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only inside `Memories::change`
   (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
@@ -472,7 +472,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   kept while ill or grieving, and a bad month. Workers remember, leave and refuse a hard boss; apprentices learn under a named one. The followed boss is asked
   (`MomentKind::Shop`, four cards; tag 233 leaves them to character, `person << 4 | on`). No dice. The user approved this for workshops only: ask before the same manner guides anything
   else. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Read-only for the view:
-  `shop_boss`, `workplace`, `at_shop_today`. What work and workshops are to people is `bosses/felt.rs` (tones only, read by `psyche`). Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+  `shop_boss`, `workplace`, `at_shop_today`. What work and workshops are to people is `bosses/felt.rs` (tones, and which opinions have already moved; read by `psyche`). Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the

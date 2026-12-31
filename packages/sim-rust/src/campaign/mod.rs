@@ -150,7 +150,7 @@ pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
 };
-pub use onlooker::{Left, PlaySeen, TaleSeen, WeekSeen};
+pub use onlooker::{FendSeen, Left, PlaySeen, TaleSeen, WeekSeen};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};

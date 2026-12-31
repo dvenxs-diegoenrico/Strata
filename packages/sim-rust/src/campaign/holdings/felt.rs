@@ -96,6 +96,15 @@ impl Campaign {
         }
     }
 
+    /// It is theirs in equal parts.
+    pub(in super::super) fn test_owners(
+        &mut self,
+        holding: usize,
+        owners: impl Iterator<Item = usize>,
+    ) {
+        self.holdings.all[holding].parts = shared(&owners.collect::<Vec<_>>());
+    }
+
     pub(in super::super) fn test_roof(&mut self, home: usize, roof: Roof) {
         self.holdings.set_roof(home, roof);
     }

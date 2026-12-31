@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 pub(in super::super) const USED: u8 = 15;
 /// How many kinds of event the data may judge, with the tones that are counted apart: each person
 /// counts them all (`Mind::habits`).
-pub(in super::super) const MOST_KINDS: usize = 40;
+pub(in super::super) const MOST_KINDS: usize = 44;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 
@@ -41,6 +41,9 @@ pub(super) struct RawEntry {
     thanks: bool,
     #[serde(default)]
     last_answers: bool,
+    /// Whoever it names and did not befall is only that, even at home with whom it befell.
+    #[serde(default)]
+    spares_named: bool,
     /// Nobody gets used to it with other news of the kind, but only with more of the same.
     #[serde(default)]
     counted_apart: bool,
@@ -165,6 +168,8 @@ pub(in super::super) struct Entry {
     pub(in super::super) thanks: bool,
     /// Whoever is answerable is the last of the event's people, and not the first.
     pub(in super::super) last_answers: bool,
+    /// Whoever is named and is not the subject is never judged as their family or their friend.
+    pub(in super::super) spares_named: bool,
     pub(in super::super) if_cause: Vec<(EventKind, Vec<Candidate>)>,
     /// By `Role`.
     pub(in super::super) reach: [Option<Effect>; Role::ALL.len()],
@@ -246,6 +251,9 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
                 .ok_or(format!("{field}: no such role"))?;
             reach[role as usize] = Some(effect(&field, raw)?);
         }
+        if row.spares_named && reach[Role::Town as usize].is_some() {
+            return Err(format!("{field}.sparesNamed: a town is reached whole"));
+        }
         let wears = match row.wears.as_deref() {
             None => {
                 let counted = (kind, row.counted_apart.then_some(row.tone));
@@ -277,6 +285,7 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
             subject,
             thanks: row.thanks,
             last_answers: row.last_answers,
+            spares_named: row.spares_named,
             if_cause,
             reach,
             wears,

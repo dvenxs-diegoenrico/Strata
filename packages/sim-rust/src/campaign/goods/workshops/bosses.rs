@@ -378,7 +378,9 @@ impl Campaign {
                 continue;
             };
             let names = [("{old}", old), ("{name}", new)];
-            self.tell_shop(world, town, kind, EventKind::Goods, line, &names, cause);
+            let event = self.tell_shop(world, town, kind, EventKind::Goods, line, &names, cause);
+            let holding = self.goods.shops.open[town][index].holding;
+            self.takes_over(event, holding, [old, new]);
         }
     }
 
@@ -470,7 +472,8 @@ impl Campaign {
             .covers
             .replace("{coins}", &crate::campaign::moments::amount(coins));
         let names = [("{boss}", owner)];
-        self.tell_shop(world, town, shop.kind, EventKind::Work, &line, &names, None);
+        let event = self.tell_shop(world, town, shop.kind, EventKind::Work, &line, &names, None);
+        self.paid_by_the_owner(shop, event, owner);
         coins == short
     }
 
