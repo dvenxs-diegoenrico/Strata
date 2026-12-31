@@ -108,6 +108,10 @@ impl Plan<'_> {
         if who.rules {
             return (Calling::Ruler, Because::Rules);
         }
+        if self.goods.owned && self.goods.parts.contains_key(&who.id) {
+            // One of the boats the game says landed fish today (`fish_trade`).
+            return (Calling::Sea, job);
+        }
         if let Some(post) = who.post {
             return (Calling::Head(post), Because::Heads(post));
         }

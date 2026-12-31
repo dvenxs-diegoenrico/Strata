@@ -104,7 +104,9 @@ impl Plan<'_> {
                     .max(frame.start.saturating_sub(60));
                 let shut = if frame.lit { frame.set + 90 } else { frame.set };
                 let sell = Wish::new(place, from, shut, Doing::Sell, why).carrying(Good::Grain);
-                day.then(self.ground, sell.least(60));
+                if day.then(self.ground, sell.least(60)).is_some() {
+                    self.fish_for_the_stall(&mut day, who);
+                }
             }
             Place::Granary => {
                 // Open early: alms and stock go out before the working day.
@@ -276,7 +278,8 @@ impl Plan<'_> {
         };
         if let Some((from, _)) = day.then(self.ground, land.least(10)) {
             match self.keepers.dock {
-                Some(head) if head != who.id && part > 0 => {
+                // (Where the catch has owners each boat keeps its own, to eat and to sell.)
+                Some(head) if head != who.id && part > 0 && !self.goods.owned => {
                     // Staggered along the quay, each boat in turn.
                     let minute = from + 2 + (who.id % 20) as u16;
                     let at = self.hand(

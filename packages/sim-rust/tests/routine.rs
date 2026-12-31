@@ -1,7 +1,7 @@
 //! The living day is only read: planning every day of a game changes nothing in it, and a plan is
 //! a day that could be lived (nobody in two places, time for every walk, keepers at their doors,
 //! both hands at every handover, every reason pointing at something real).
-use strata_sim::campaign::{CampaignOptions, DayPart, Difficulty};
+use strata_sim::campaign::{Buyer, CampaignOptions, DayPart, Difficulty, FishPlace};
 use strata_sim::demo_world::World;
 use strata_sim::replay::state_digest;
 use strata_sim::routine::{
@@ -356,4 +356,87 @@ fn a_town_gathers_on_the_day_it_keeps() {
         "most who have a part are seen there: {came} of {expected}"
     );
     assert!(told > 0, "somebody tells the story");
+}
+
+#[test]
+fn fish_changes_hands_as_the_game_says() {
+    // With the catch owned (`fish_trade`) every sale the day shows is one of the game's: the
+    // boat or the stallholder it names, the home or the stall that bought, the amount, the coin
+    // going the other way; and fish bought at a stall is traced to the boat that landed it.
+    const FISH: CampaignOptions = CampaignOptions {
+        fish_trade: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Historical, FISH);
+    let (mut deals, mut shown, mut wholesale, mut at_stalls, mut traced) = (0, 0, 0, 0, 0);
+    for day in 0..70 * 336 {
+        world.advance_day();
+        if day % 7 != 3 {
+            continue;
+        }
+        let campaign = world.campaign().expect("a campaign");
+        let home = |id: usize| campaign.life(id).map(|life| life.household);
+        for town in 0..world.town_count() {
+            let boats = campaign.fish_landings(town);
+            if boats.is_empty() {
+                continue;
+            }
+            let all = campaign.fish_deals(town);
+            let plan = town_day(&world, town);
+            sound(&world, &plan);
+            deals += all.len();
+            for (at, hand) in plan.handovers.iter().enumerate() {
+                if hand.good != Good::Fish {
+                    continue;
+                }
+                let deal = all.iter().find(|deal| {
+                    let buyer = match deal.buyer {
+                        Buyer::Home(buyer) => home(hand.to) == Some(buyer),
+                        Buyer::Stall(keeper) => hand.to == keeper,
+                    };
+                    let place = match deal.place {
+                        FishPlace::Landing => hand.place == Place::Dock,
+                        FishPlace::Stall(keeper) => hand.place == Place::Stall(keeper),
+                    };
+                    deal.seller == hand.from && Some(deal.tenths) == hand.amount && buyer && place
+                });
+                let deal = deal.unwrap_or_else(|| panic!("no such sale in the game: {hand:?}"));
+                let paid = plan.handovers.iter().any(|coin| {
+                    coin.good == Good::Coin
+                        && (coin.from, coin.to, coin.minute) == (hand.to, hand.from, hand.minute)
+                        && coin.amount.map(u64::from) == Some(deal.coins)
+                });
+                assert!(paid, "the coin of {hand:?}");
+                shown += 1;
+                match (deal.place, deal.buyer) {
+                    (FishPlace::Stall(keeper), _) => {
+                        at_stalls += 1;
+                        // Back to the boat it came from, by the stallholder who went for it.
+                        let chain = plan.trace(at);
+                        let first = chain.last().expect("itself at least");
+                        assert_eq!(chain.len(), 2, "a stall's fish comes from a boat");
+                        assert_eq!((first.to, first.place), (keeper, Place::Dock));
+                        assert!(boats.iter().any(|&(boat, _)| boat == first.from));
+                        assert!(first.minute < hand.minute, "landed before it was sold on");
+                        traced += 1;
+                    }
+                    (FishPlace::Landing, Buyer::Stall(_)) => wholesale += 1,
+                    (FishPlace::Landing, Buyer::Home(_)) => {
+                        assert!(boats.iter().any(|&(boat, _)| boat == hand.from));
+                    }
+                }
+            }
+        }
+        if traced >= 40 {
+            break;
+        }
+    }
+    println!(
+        "sales {deals}, shown {shown}: {wholesale} to stalls, {at_stalls} at stalls ({traced} traced)"
+    );
+    assert!(
+        shown * 5 > deals,
+        "a good part of the sales are seen: {shown} of {deals}"
+    );
+    assert!(wholesale > 0 && at_stalls > 0 && traced > 0);
 }

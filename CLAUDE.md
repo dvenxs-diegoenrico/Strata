@@ -219,7 +219,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   keepers at their doors, both hands at a handover, every `because` real) and `tests/routine.rs` that a year planned daily keeps its digest.
   `campaign/onlooker.rs` keeps what the game decides and forgets the same day (whom a week was spent with, who played with whom, who told whom
   a tale, what the dead did, who went out for food and which door gave): like `scene.rs`, no flag, no dice, never read by a rule. A new kind of day goes in `days.rs`/`keeping.rs`/
-  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs`, a thing changing hands in `goods.rs`; hours by era in the data. `strata-day` prints a town's day.
+  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs`, a thing changing hands in `goods.rs`, the sales of owned fish in `fishing.rs` (boats, landing, stalls: only what `fish_deals` holds); hours by era in the data. `strata-day` prints a town's day.
 - Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
@@ -481,11 +481,23 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   to begin one before any resident does, to help pay for another's (once for each keeper: `Custom::said`) and to take one on (`Custom::refused` is the home's no). No dice, coin conserved.
   With nobody followed, or the kind left to character, a history is the same. A usual year `is_routine`. Page: «Memoria» (`panels/src/memory.rs`). `strata-report --customs`. Captures
   `--panel mesa|mesa-ajena|mesa-heredada`. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Step 2 of 5.
+- Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
+  `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
+  boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
+  landing at 80 % of the bread price, paid by tenths and never for more than that meal would cost as bread (the pósito's just price in a dearth); what is unsold
+  is given the next morning to homes that cannot pay their bread, then lost. A town that holds `trade.weights` keeps stalls (`FishStep::Stalls`: it opens the day
+  a trader of rank 2 works and its boats land fish, and lasts while it has the technique and such a trader; its `Fish` event points at the news of the technique
+  gained or lost): they buy lots at 70 % before anybody eats, keeping their home's bread of the day, up to what they sold the day before and a little over, and
+  homes buy there first. It needs the land ladders (`land`), and its state is in `state_digest` (`fish_told`). A town with no
+  boats shares its catch as before. Coins only go from home to home (`ledger::transfer`); no dice. `feed` calls `fish_morning`, `FishTrade::serve` for
+  each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
+  never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-30:
+  24 islands with and without it). `strata-report --fish-trade` prints it. The road and the ship are the next part.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs` and 22 `bosses`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses` and 23 `fish_trade`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
@@ -573,7 +585,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--fish-trade`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
   [--everyone] [--trace] [--busiest] [--historical]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the

@@ -227,6 +227,9 @@ pub struct CampaignOptions {
     /// Lore (`data/world/lore.json`): the land and office trades teach their town too. Needs
     /// discoveries and one of `land` or `offices`.
     pub lore: bool,
+    /// Fish with an owner (`data/world/fish_trade.json`): the catch belongs to the boats that land
+    /// it, who eat it, sell it at the landing and, once a town keeps stalls, to its traders.
+    pub fish_trade: bool,
 }
 
 impl CampaignOptions {
@@ -632,6 +635,8 @@ impl World {
             campaign.ties.on = options.ties;
             campaign.remembrance.on = options.remembrance;
             campaign.customs.on = options.customs;
+            // The boats are of the fisher ladder: without the land ladders there are none.
+            campaign.fish.on = options.fish_trade && options.land;
             campaign.lore_on =
                 options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;
