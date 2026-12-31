@@ -95,9 +95,10 @@ fn the_player_is_tempted_as_often_as_anyone() {
         let id = follow_young(&mut held);
         follow_young(&mut alone);
         alone.delegate(id, MomentKind::Temptation, true).unwrap();
-        // Matches and visits are left to character, so nothing else tells the two worlds apart.
+        // Matches, visits and how a workshop is run are left to character, so nothing else tells the
+        // two worlds apart (with the catch owned, the life followed on island 4 comes to run the oven).
         for world in [&mut held, &mut alone] {
-            for kind in [MomentKind::Match, MomentKind::Visit] {
+            for kind in [MomentKind::Match, MomentKind::Visit, MomentKind::Shop] {
                 world.delegate(id, kind, true).unwrap();
             }
         }

@@ -13,6 +13,9 @@ fn game(seed: u32) -> World {
         // The four islands were picked before customs: with them, none asks its boss about anything but how to
         // run the shop in twelve years.
         customs: false,
+        // Nor had the catch an owner: with it, the boss followed on island 10 comes to rule the town, and a ruler
+        // who is followed waits for the player's orders (as on island 4, below).
+        fish_trade: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

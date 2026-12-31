@@ -27,7 +27,12 @@ pub fn wedding(seen: &Seen) -> Set {
     if let Some(partner) = seen.partner() {
         actors.push(seen.plain(partner, Gesture::Listen, [0.034, 0.0, -0.045], -0.95));
     }
-    if let Some(priest) = seen.professional(Trade::Faith) {
+    // (Whoever marries does not also say the words: a priest who is one of the two stands as that.)
+    let wed = [Some(seen.id), seen.partner()];
+    if let Some(priest) = seen
+        .professional(Trade::Faith)
+        .filter(|id| !wed.contains(&Some(*id)))
+    {
         actors.push(seen.actor(priest, Gesture::Preach, [0.0, 0.0, -0.09], 0.0));
     }
     // Family first, then friends, in two wings that leave the middle to the couple.
@@ -43,8 +48,13 @@ pub fn wedding(seen: &Seen) -> Set {
             .filter(|id| !guests.contains(id))
             .collect::<Vec<_>>(),
     );
-    let taken: Vec<usize> = actors.iter().map(|actor| actor.id).collect();
-    guests.retain(|id| !taken.contains(id));
+    let mut taken: Vec<usize> = actors.iter().map(|actor| actor.id).collect();
+    // Each once: somebody can be close in two ways.
+    guests.retain(|id| {
+        let new = !taken.contains(id);
+        taken.push(*id);
+        new
+    });
     for (n, id) in guests.into_iter().take(8).enumerate() {
         let side = if n % 2 == 0 { -1.0 } else { 1.0 };
         let turn = side * (0.15 + 0.05 * (n / 2) as f32);

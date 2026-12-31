@@ -18,6 +18,7 @@ const ON: CampaignOptions = CampaignOptions {
     refuge: false,
     remembrance: false,
     customs: false,
+    fish_trade: false,
     ..CampaignOptions::GAME
 };
 

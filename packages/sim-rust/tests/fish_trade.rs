@@ -306,7 +306,7 @@ fn two_islands_of_one_seed_are_the_same() {
 #[test]
 fn a_save_remembers_the_rule_and_plays_back_the_same() {
     let word = |bytes: &[u8]| u32::from_le_bytes(bytes[56..60].try_into().unwrap());
-    for (options, on) in [(ON, true), (CampaignOptions::GAME, false)] {
+    for (options, on) in [(ON, true), (OFF, false)] {
         let world = game(5, 3 * DAYS, options);
         let bytes = replay::encode(&world);
         assert_eq!(word(&bytes) >> 23 & 1 == 1, on);

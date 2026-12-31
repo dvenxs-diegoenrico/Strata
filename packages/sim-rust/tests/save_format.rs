@@ -144,6 +144,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             remembrance: false,
             daily_bread: false,
             customs: false,
+            fish_trade: false,
             lore: false,
             ..CampaignOptions::GAME
         },

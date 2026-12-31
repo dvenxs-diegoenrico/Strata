@@ -48,7 +48,9 @@ const GAME: u32 = NECESSITY
     | REMEMBRANCE
     | CUSTOMS
     | BOSSES
+    | FISH_TRADE
     | DAILY_BREAD;
+const FISH_TRADE: u32 = 1 << 23;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const LORE: u32 = 1 << 15;

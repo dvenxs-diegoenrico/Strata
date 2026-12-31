@@ -40,6 +40,8 @@ const ON: CampaignOptions = CampaignOptions {
     daily_bread: false,
     // Tables laid every year move who has grain as well: 75 rises in 151 drought years, not over half.
     customs: false,
+    // So does fish that is bought and not shared: 72 rises in 161 drought years.
+    fish_trade: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

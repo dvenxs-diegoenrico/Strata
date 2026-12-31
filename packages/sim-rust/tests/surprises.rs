@@ -159,10 +159,12 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
-    // landlords, fending, shelter, remembrance, bosses and daily bread, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20, 22 and 24.
+    // landlords, fending, shelter, remembrance, bosses, the fish with an owner and daily bread, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20
+    // and 22 to 24.
     // Customs, bit 21, are left out above.
     const AT: usize = 56;
     const FLAGS: u32 = 1 << 24
+        | 1 << 23
         | 1 << 22
         | 1 << 20
         | 1 << 19
