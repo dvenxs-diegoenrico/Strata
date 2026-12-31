@@ -168,6 +168,35 @@ pub(super) fn counts_agree(mind: &Mind, when: &str) -> [u32; 2] {
         names += u8::from(blamed || memory.sworn.is_some());
     }
     assert_eq!(mind.memories.counts(), (wounds, names), "{when}");
+    for kind in mind.memories.iter().map(|memory| memory.kind) {
+        assert!(mind.memories.may_have(kind), "{when}");
+    }
+    let whom = |memory: &Memory| match memory.blame {
+        Blame::Person(peer) if memory.sworn != Some(peer) => [memory.sworn, Some(peer)],
+        _ => [memory.sworn, None],
+    };
+    let whom: Vec<usize> = mind.memories.iter().flat_map(whom).flatten().collect();
+    assert_eq!(mind.memories.named(), whom, "{when}");
+    // From the very day of the newest, when one from before it may be about to fade.
+    let memories = || mind.memories.iter();
+    let last = memories().map(|memory| memory.day).max().unwrap_or(0);
+    let fades = |day: u32| {
+        memories().any(|memory| {
+            let weeks = (day - memory.day) / DAYS_PER_WEEK;
+            !memory.formative && weeks > 0 && weeks.is_multiple_of(rules().memory.fade_weeks)
+        })
+    };
+    for day in last..last + DAYS_PER_WEEK {
+        assert!(
+            !fades(day) || mind.memories.may_fade(day),
+            "{when}, day {day}, a new one"
+        );
+    }
+    // The weeks in which one of them loses weight, over a whole turn of them; and the days they came
+    // are not among those: none has begun to fade yet.
+    for day in last + DAYS_PER_WEEK..last + (1 + rules().memory.fade_weeks) * DAYS_PER_WEEK {
+        assert_eq!(mind.memories.may_fade(day), fades(day), "{when}, day {day}");
+    }
     [wounds.count_ones(), names.into()]
 }
 

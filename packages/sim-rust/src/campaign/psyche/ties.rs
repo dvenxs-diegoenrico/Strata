@@ -1,6 +1,6 @@
 //! What makes the same event weigh more: that it comes from somebody dear, or that it is the first,
 //! the highest or the hardest of its kind. How much more is in the data (`rules/weights.rs`).
-use super::rules::{rules, Mark, Weighing};
+use super::rules::{rules, Mark, Tuning, Weighing};
 use super::*;
 
 /// The tone of what tells that somebody was not chosen: a rise that comes from it was over them.
@@ -33,18 +33,58 @@ impl Tie {
 
 impl Psyche {
     /// Someone's opinion of another crosses the line of a friend or of a rival today: what they
-    /// were is kept until the day is judged, for the rules that move it act before that.
+    /// were is kept until the day is judged, for the rules that move it act before that. And whoever
+    /// comes to be on the far side of either is written down with those who think that of the other.
     pub(in super::super) fn note_crossing(&mut self, person: usize, peer: usize, moved: (i8, i8)) {
         if !self.on {
             return;
         }
         let tuning = &rules().appraisal;
         let (old, now) = moved;
+        if tuning.is_strong(now) && !tuning.is_strong(old) {
+            self.write_down(person, peer);
+        }
         if (old >= tuning.friend && now < tuning.friend)
             || (old > tuning.rival && now <= tuning.rival)
         {
             self.before.entry((person, peer)).or_insert(old);
         }
+    }
+
+    fn write_down(&mut self, person: usize, peer: usize) {
+        if self.minded_by.len() <= peer {
+            self.minded_by.resize(peer + 1, Vec::new());
+        }
+        let minded_by = &mut self.minded_by[peer];
+        if let Err(place) = minded_by.binary_search(&person) {
+            minded_by.insert(place, person);
+        }
+    }
+
+    /// Everyone who may hold somebody for a friend or a rival, by ascending id: all who do, and some
+    /// who no longer do. Those are never taken out, nor are the dead: whoever asks leaves them aside.
+    pub(super) fn who_minds(&self, peer: usize) -> &[usize] {
+        self.minded_by.get(peer).map_or(&[], |people| people)
+    }
+
+    /// Writes down anew who minds whom, for opinions that were there before the layer, or that a
+    /// test has set by hand.
+    pub(super) fn note_all(&mut self, lives: &[Life]) {
+        self.minded_by.clear();
+        for (person, life) in lives.iter().enumerate() {
+            for &(peer, opinion) in &life.opinions {
+                if rules().appraisal.is_strong(opinion) {
+                    self.write_down(person, peer);
+                }
+            }
+        }
+    }
+}
+
+impl Tuning {
+    /// Whether an opinion makes somebody a friend or a rival.
+    fn is_strong(&self, opinion: i8) -> bool {
+        opinion >= self.friend || opinion <= self.rival
     }
 }
 

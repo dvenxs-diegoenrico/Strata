@@ -200,13 +200,18 @@ impl Campaign {
     ) {
         let person = judgement.person;
         // Asked only of what is remembered: most of a town's news is not.
+        let light = self.psyche.minds[person].lets_go(judgement, entry.kind);
         let month = self.day / DAYS_PER_MONTH;
         let age = || world.people[person].age(month);
-        let then = self.stood(world, person);
+        let then = if light {
+            Then::default()
+        } else {
+            self.stood(world, person)
+        };
         let before = self.psyche.minds[person].character;
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
-        let first = self.psyche.minds[person].is_first(entry.kind, judgement);
+        let first = !light && self.psyche.minds[person].is_first(entry.kind, judgement);
         let left = self.remember(
             world,
             judgement,
@@ -248,7 +253,7 @@ impl Campaign {
         let Some(entry) = self.entry(event) else {
             return Vec::new();
         };
-        let around = self.neighbourhood(world, event..event + 1);
+        let around = self.neighbourhood_asked(world, event..event + 1);
         self.reached(world, entry, event, &around)
             .iter()
             .filter_map(|reached| {

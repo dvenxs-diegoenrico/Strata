@@ -323,6 +323,11 @@ pub(super) struct Psyche {
     /// By event and person: whose opinion the layer that told of it has already moved. Only until the
     /// day is judged.
     opined: std::collections::BTreeSet<(usize, usize)>,
+    /// Those with a reason for an opinion they do not have, which goes with the next change to those
+    /// they do (`keep_reasons`).
+    stray: std::collections::BTreeSet<usize>,
+    /// By person: everyone who holds them for a friend or a rival, or did (`Psyche::who_minds`).
+    minded_by: Vec<Vec<usize>>,
     mourning: MourningTotals,
     /// By event: what each `EventKind::Feeling` told, marked where it is told.
     news: BTreeMap<usize, InnerNews>,
@@ -358,6 +363,7 @@ impl Campaign {
     pub(super) fn psyche_turn_on(&mut self) {
         self.psyche.on = true;
         self.psyche_grow();
+        self.psyche.note_all(&self.lives);
     }
 
     /// Gives a mind to whoever has a life and no mind yet. Call it wherever `lives` grows.
