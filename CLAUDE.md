@@ -476,9 +476,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
-  landing at 80 % of the bread price, paid by tenths; what is unsold is given the next morning to homes that cannot pay their bread, then lost. A town that
-  holds `trade.weights` keeps stalls (`FishStep::Stalls`: it opens the day a trader of rank 2 works, and lasts while it has the technique and such a
-  trader): they buy lots at 70 % before anybody eats, up to what they sold the day before and a little over, and homes buy there first. A town with no
+  landing at 80 % of the bread price, paid by tenths and never for more than that meal would cost as bread (the pósito's just price in a dearth); what is unsold
+  is given the next morning to homes that cannot pay their bread, then lost. A town that holds `trade.weights` keeps stalls (`FishStep::Stalls`: it opens the day
+  a trader of rank 2 works and its boats land fish, and lasts while it has the technique and such a trader; its `Fish` event points at the news of the technique
+  gained or lost): they buy lots at 70 % before anybody eats, keeping their home's bread of the day, up to what they sold the day before and a little over, and
+  homes buy there first. It needs the land ladders (`land`), and its state is in `state_digest` (`fish_told`). A town with no
   boats shares its catch as before. Coins only go from home to home (`ledger::transfer`); no dice. `feed` calls `fish_morning`, `FishTrade::serve` for
   each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
   never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-30:

@@ -82,11 +82,16 @@ impl Campaign {
     fn fish_step_today(&mut self, world: &mut World, town: usize, traders: u32, working: bool) {
         let rule = rules();
         let before = self.fish.step[town];
-        let held = {
-            let held = self.techniques(town);
-            let has = |id: &String| held.contains(&id.as_str());
-            rule.stall_techniques.iter().all(has)
-        };
+        // The news of each technique the stalls need, while the town holds it.
+        let since: Vec<usize> = rule
+            .stall_techniques
+            .iter()
+            .filter_map(|id| self.held_since(town, id))
+            .collect();
+        let held = since.len() == rule.stall_techniques.len();
+        if held {
+            self.fish.grounds[town] = since;
+        }
         let knows = traders > 0 && held;
         let now = match before {
             FishStep::Shore if knows && working => FishStep::Stalls,
@@ -105,13 +110,23 @@ impl Campaign {
             &rule.closes
         };
         let text = text.replace("{town}", TOWN_NAMES[town]);
-        // What the town came to know, or lost: the last news of its knowledge. A town that goes
-        // back to the shore still knowing how has lost its last trader of the rank: no one news
-        // tells of that.
-        let news = |e: &&Event| e.kind == EventKind::Discovery && e.town == Some(town);
-        let cause = (now == FishStep::Stalls || !held)
-            .then(|| self.events.iter().rev().find(news).map(|e| e.id))
-            .flatten();
+        // Why: the stalls open on the news of the last technique they needed; they close on
+        // the news of losing one, which itself points at the news it undoes. A town that goes
+        // back to the shore still knowing how has lost its last trader of the rank: no one
+        // news tells of that.
+        let grounds = &self.fish.grounds[town];
+        let cause = if now == FishStep::Stalls {
+            grounds.iter().copied().max()
+        } else if held {
+            None
+        } else {
+            let undone = |e: &&Event| {
+                e.kind == EventKind::Discovery
+                    && e.town == Some(town)
+                    && e.cause.is_some_and(|cause| grounds.contains(&cause))
+            };
+            self.events.iter().rev().find(undone).map(|e| e.id)
+        };
         self.event_add(EventKind::Fish, Some(town), &[], cause, text.clone());
         world.log(text);
     }

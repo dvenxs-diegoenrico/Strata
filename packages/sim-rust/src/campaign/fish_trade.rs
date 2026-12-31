@@ -197,6 +197,9 @@ pub(super) struct FishTrade {
     free: [u32; MAX_TOWNS],
     /// What each stall sold yesterday, by keeper, in tenths.
     sold: BTreeMap<usize, u32>,
+    /// The news by which each town held the stall techniques, the last morning it held them all:
+    /// what its stalls opened on, and what a loss undoes.
+    grounds: [Vec<usize>; MAX_TOWNS],
     /// Today's price of a ration of fish.
     price: [u64; MAX_TOWNS],
     book: [FishDay; MAX_TOWNS],

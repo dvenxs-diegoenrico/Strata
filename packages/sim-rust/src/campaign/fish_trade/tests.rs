@@ -183,6 +183,13 @@ fn fish_is_never_sold_dearer_than_the_bread_the_meal_would_cost() {
         (fish.tables[TOWN][0].offer, fish.book[TOWN].bought),
         (23, 7)
     );
+    // Never for more, and for as much it is sold: at exactly 22 the four tenths go, at 21 not.
+    let mut edge = (landing(0, 30), vec![home(0), home(500)]);
+    edge.0.price[TOWN] = 54;
+    assert!(!edge.0.serve(&mut edge.1, 1, 4, (DEAR_BREAD, 21)));
+    assert_eq!(edge.1[1].coins, 500);
+    assert!(edge.0.serve(&mut edge.1, 1, 4, (DEAR_BREAD, 22)));
+    assert_eq!(edge.1[1].coins, 500 - 22);
     // It is what this meal adds to the day's bill that is weighed: a second child's meal of the
     // same home is 33 for the six tenths less the 17 paid, and the adult's is still too dear.
     assert!(fish.serve(&mut homes, 2, 3, (DEAR_BREAD, JUST)));
@@ -279,10 +286,15 @@ fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &mut World) -> T) 
 
 /// Gives or takes a technique, without the event a discovery would tell.
 fn know(campaign: &mut Campaign, town: usize, on: bool) {
+    know_since(campaign, town, on.then_some(0));
+}
+
+/// Gives a technique as held since the news `since`, or takes it.
+fn know_since(campaign: &mut Campaign, town: usize, since: Option<usize>) {
     let ids = discoveries::technique_ids();
     for id in &rules().stall_techniques {
         let index = ids.iter().position(|known| known == id).unwrap();
-        campaign.discovery.as_mut().unwrap().held[index][town] = on.then_some(0);
+        campaign.discovery.as_mut().unwrap().held[index][town] = since;
     }
 }
 
@@ -443,6 +455,47 @@ fn a_day_without_boats_is_fed_from_the_shared_catch() {
     assert!(totals.shared - before.shared >= given);
 }
 
+/// A whole day lived in a dearth: with bread at many times the pósito's just price, homes that
+/// cannot pay it and the grain held in the pósito, a meal of bread costs a home the just price,
+/// so no fish is bought dearer than that; with the pósito empty the same homes buy it at the
+/// landing.
+#[test]
+fn in_a_dearth_no_fish_is_bought_dearer_than_the_bread_of_the_posito() {
+    let lived = |held: bool| {
+        let mut world = game(3);
+        // A boat at work in every town.
+        with(&mut world, |campaign, world| {
+            for town in 0..campaign.town_count {
+                let boat = grown(campaign, world, town, 1);
+                hire(campaign, world, &boat, "fisher", 1, 0);
+            }
+        });
+        let campaign = world.campaign.as_mut().unwrap();
+        assert!(campaign.posito_on);
+        let just = campaign.indexed(u64::from(posito::just_price())).max(1);
+        for town in 0..campaign.town_count {
+            // Dear enough that even a child's three tenths of fish cost more than the just price.
+            campaign.markets[town].price = (just * 8) as u32;
+            // All of it, with whatever the day's harvest adds.
+            campaign.posito[town] = if held { u32::MAX / 2 } else { 0 };
+        }
+        // Homes that cannot pay the market's bread (eight times the just price) and could pay
+        // an adult's meal of fish (six and a half times).
+        for home in &mut campaign.homes {
+            home.coins = just * 7;
+        }
+        world.advance_day();
+        let campaign = world.campaign.as_ref().unwrap();
+        let towns = 0..campaign.town_count;
+        let landed = towns.filter(|&town| !campaign.fish_landings(town).is_empty());
+        let bought: Vec<u32> = landed.map(|town| campaign.fish_day(town).bought).collect();
+        assert!(!bought.is_empty(), "no town landed fish");
+        bought
+    };
+    assert!(lived(true).iter().all(|&bought| bought == 0));
+    assert!(lived(false).iter().sum::<u32>() > 0);
+}
+
 #[test]
 fn a_town_with_no_boats_shares_its_catch_as_ever() {
     let mut world = game(3);
@@ -500,15 +553,17 @@ fn the_stalls_open_with_the_technique_and_a_working_trader_and_can_be_lost() {
         campaign.lives[ids[0]].activity = Activity::Work;
         assert_eq!(told(campaign), 0);
         assert_eq!(campaign.fish_totals().opened, 0);
-        // The news of what the town came to know, and another town's after it.
-        let news = |campaign: &mut Campaign, town: usize| {
-            campaign.event_add(EventKind::Discovery, Some(town), &[], None, String::new())
+        // The news by which the town came to weigh, then other news of its knowledge and of
+        // another town's: "why?" leads to the first, whatever was told after it.
+        let news = |campaign: &mut Campaign, town: usize, cause: Option<usize>| {
+            campaign.event_add(EventKind::Discovery, Some(town), &[], cause, String::new())
         };
-        let learnt = news(campaign, TOWN);
-        news(campaign, TOWN + 1);
+        let learnt = news(campaign, TOWN, None);
+        know_since(campaign, TOWN, Some(learnt));
+        news(campaign, TOWN, None);
+        news(campaign, TOWN + 1, None);
         assert_eq!(step(campaign, world), FishStep::Stalls);
         let event = campaign.events.last().unwrap().clone();
-        // "Why?" leads to that news.
         assert_eq!(
             (event.kind, event.town, event.cause),
             (EventKind::Fish, Some(TOWN), Some(learnt))
@@ -524,9 +579,12 @@ fn the_stalls_open_with_the_technique_and_a_working_trader_and_can_be_lost() {
         assert_eq!(step(campaign, world), FishStep::Stalls);
         assert!(campaign.fish.stalls[TOWN].is_empty());
         assert_eq!(told(campaign), 1);
-        // Losing the technique does, and its cause is the news of that loss.
+        // Losing the technique does, and its cause is the news of that very loss (the one
+        // that undoes `learnt`), not whatever the town lost or learnt beside it that day.
         know(campaign, TOWN, false);
-        let lost = news(campaign, TOWN);
+        news(campaign, TOWN, None);
+        let lost = news(campaign, TOWN, Some(learnt));
+        news(campaign, TOWN, None);
         assert_eq!(step(campaign, world), FishStep::Shore);
         assert_eq!(told(campaign), 2);
         let event = campaign.events.last().unwrap().clone();
@@ -535,10 +593,13 @@ fn the_stalls_open_with_the_technique_and_a_working_trader_and_can_be_lost() {
             event.text,
             rules().closes.replace("{town}", TOWN_NAMES[TOWN])
         );
+        // Learnt again, it opens on the new news.
         campaign.lives[ids[1]].activity = Activity::Work;
-        know(campaign, TOWN, true);
+        let again = news(campaign, TOWN, Some(lost));
+        know_since(campaign, TOWN, Some(again));
+        news(campaign, TOWN, None);
         assert_eq!(step(campaign, world), FishStep::Stalls);
-        assert_eq!(campaign.events.last().unwrap().cause, Some(lost));
+        assert_eq!(campaign.events.last().unwrap().cause, Some(again));
         // So does losing the last trader of the rank, the town knowing as much as before: no
         // news of its knowledge tells of that.
         campaign.jobs.remove(&ids[1]);

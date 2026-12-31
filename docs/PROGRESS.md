@@ -56,7 +56,21 @@ Diego lea lo medido. Con ella apagada no cambia nada: las 24 islas de cien años
 - **Monedas:** 54 millones a las casas de las barcas en las seis islas (unas 90 000 al año por isla, donde hay 2,5 millones en total) y 17 millones a las de los tenderos.
 - **Los puestos** llegan entre los años 22 y 62; a los cien años los tienen 28 de los 30 pueblos de esas seis islas.
 
-**Pruebas** (`tests/fish_trade.rs` y `campaign/fish_trade/tests.rs`): la moneda de la isla no cambia en tres años de tres islas; el libro cuadra cada día de dos años en cada pueblo,
+**Revisión (2026-12-30, cinco lectores y cinco escépticos; 22 puntos confirmados, todos resueltos antes de llegar a main)**
+- **El pescado nunca sale más caro que el pan que esa comida costaría.** En la carestía el pósito vende a su precio justo a quien no llega al del mercado; el pescado, al
+  80 % del mercado, se le adelantaba y una casa daba de comer a menos gente que sin la regla. Ahora `serve` recibe lo que costaría esa comida de pan y no vende por más.
+- **Un puesto deja a su casa el pan del día**: compra lotes mientras le queden además las monedas del pan de los suyos. Antes podía gastarlo todo al alba y pedir fiado después.
+- **Los puestos se abren el día en que las barcas desembarcan** y un tendero trabaja; un pueblo sin pesca ya no «vende el pescado en los puestos».
+- **El aviso de un cambio de paso tiene su causa exacta**: la noticia de que el pueblo domina pesas y medidas, o la de que las pierde (la que deshace aquella), no la última
+  noticia de su saber. Si cierra porque se quedó sin tendero, no tiene causa.
+- **Lo que una casa lleva comprado en el día lo lleva la propia regla** (`tab`), no la lista para quien mira (`fish_deals`), que ahora solo se escribe.
+- **El estado de la regla entra en el resumen de una partida** (`fish_told`): paso, pescado guardado, ventas de ayer de cada puesto y totales.
+- **Necesita los escalafones de la tierra** (las barcas son del de pesca): sin ellos queda apagada, y una partida guardada que diga lo contrario se rechaza.
+- `FishDeal` lleva la casa que cobró (`seller_home`). La partida congelada `game_fish_trade.save` se ha vuelto a congelar (no estaba en main).
+- **Aviso para otra rama:** la regla del pan diario (`claude/elegant-curie-xsy2o1`) usa el mismo bit 23. Es de quien llegue antes a main; la otra pasa al 24.
+- No hecho, por ser archivo de la otra sesión: `packages/panels/src/supply.rs` compara lo servido con lo pescado; con esta regla lo servido incluye lo guardado de ayer.
+
+**Pruebas** (`tests/fish_trade.rs` y `campaign/fish_trade/tests.rs`, 18 y 9): la moneda de la isla no cambia en tres años de tres islas; el libro cuadra cada día de dos años en cada pueblo,
 y también en una isla vivida hasta que sus pueblos tienen puestos; cada venta mueve su precio justo entre dos casas distintas del pueblo; quien no tiene la moneda no compra; la barca
 come primero de lo suyo; un pueblo sin barcas reparte como siempre; el paso se abre solo con la técnica y un tendero que trabaja, y se pierde; una partida guardada vuelve al mismo
 mundo con su bandera, y cargada a medias sigue igual.

@@ -198,6 +198,7 @@ fn a_town_that_learns_to_weigh_sells_its_fish_at_the_stalls() {
         .collect();
     assert_eq!(told.len() as u32, totals.opened + totals.closed);
     let mut steps = vec![0_u32; world.town_count()];
+    let mut since = vec![None; world.town_count()];
     let mut opened = 0;
     for event in &told {
         assert!(event.actors.is_empty());
@@ -210,6 +211,16 @@ fn a_town_that_learns_to_weigh_sells_its_fish_at_the_stalls() {
         if let Some(cause) = cause {
             assert_eq!((cause.kind, cause.town), (EventKind::Discovery, event.town));
             assert!(cause.id < event.id);
+            // The very news of the weights: learning them opens the stalls, and what shuts
+            // them is the loss that undoes that learning, whatever else was told that day.
+            assert!(cause.text.contains("pesas y medidas"), "{}", cause.text);
+            if opening {
+                assert!(cause.text.contains("domina"), "{}", cause.text);
+                since[town] = Some(cause.id);
+            } else {
+                assert!(cause.text.contains("pierde"), "{}", cause.text);
+                assert_eq!(cause.cause, since[town]);
+            }
         }
     }
     assert_eq!(opened, totals.opened);
