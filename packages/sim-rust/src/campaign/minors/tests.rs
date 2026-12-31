@@ -2,10 +2,12 @@
 use super::rules::CHANCE_OF;
 use super::*;
 
+mod readers;
 mod reasons;
 mod record;
 mod sentence;
 mod week;
+mod work;
 
 fn island(options: CampaignOptions) -> World {
     let options = CampaignOptions {
@@ -190,4 +192,26 @@ impl Case {
         self.world.campaign = Some(campaign);
         (offence, crime.unwrap())
     }
+}
+
+/// A child of 13 who owes two weeks to somebody whose weekly day is another.
+fn owing(options: CampaignOptions) -> (Case, usize, usize) {
+    let mut case = case_on(options);
+    case.aged(case.child, 13);
+    let owner = case.owner(case.world.campaign().unwrap());
+    let child = case.child;
+    let (_, event) = case.caught(40, 0);
+    let campaign = case.campaign();
+    campaign.lives[child].offset = 3;
+    campaign.lives[owner].offset = 5;
+    assert_eq!(campaign.record_of(child).unwrap().owed, Some((owner, 2)));
+    (case, owner, event.id)
+}
+
+fn justice_of(case: &Case, child: usize) -> Vec<Event> {
+    let events = case.world.campaign().unwrap().events();
+    events
+        .filter(|event| event.kind == EventKind::Justice && event.actors[0] == child)
+        .cloned()
+        .collect()
 }

@@ -249,6 +249,7 @@ impl Campaign {
             if self.day % DAYS_PER_WEEK != self.lives[id].offset {
                 continue;
             }
+            self.end_owed_week(world, id);
             // The hunger that moves the choice: their own, or their household's (necessity).
             let felt = self.felt_hunger(id);
             let purse = self.ease(self.lives[id].household, person.town);
@@ -297,10 +298,12 @@ impl Campaign {
             let low = psyche::laid_low(&tilt);
             let ties = self.ties_enabled();
             let mut at_work = false;
-            // A week of work owed for a theft (`minors/record.rs`) takes the place of what they would do;
-            // an order comes first, and nobody ill or laid low is sent to work.
-            let fit = pending.is_none() && !low && self.lives[id].condition.is_none();
+            // A week of work owed for a theft (`minors/record.rs`) takes the place of what they would do
+            // and of an order, which is lost; but nobody ill or laid low is sent to work.
+            let fit = !low && self.lives[id].condition.is_none();
             let owes = fit && self.weeks_of_work(world, id) > 0;
+            let lost = pending.filter(|_| owes);
+            let pending = pending.filter(|_| !owes);
             let busy = pending.is_some() || owes;
             let paid = self.pay_visit(id, busy || low);
             if paid {
@@ -318,7 +321,8 @@ impl Campaign {
             if owes {
                 (activity, target) = (Activity::Chore, None);
                 self.note_owed_week(id);
-                self.work_off(world, id);
+                self.begin_owed_week(id);
+                news.extend(lost.and_then(|order| self.order_lost(world, id, order)));
             }
             if ties && !paid && !owes && self.followed == Some(id) {
                 target = self.picked(world, id, activity).or(target);
@@ -416,6 +420,7 @@ impl Campaign {
             }
             // A child's own weeks; those of a grown person ask nothing of childhood.
             let childish = matches!(activity, Activity::Play | Activity::Learn | Activity::Chore);
+            // A week owed is no practice at a parent's trade, so it does not throw for it either.
             if growing && childish && !owes {
                 let rng = world.rng.stream("campaign.childhood");
                 let rng = rng.expect("childhood stream");

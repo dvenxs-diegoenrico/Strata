@@ -9,12 +9,24 @@ use super::*;
 pub struct Record {
     /// The event of each sentence, oldest first.
     pub cases: Vec<usize>,
-    /// Whom they work for, and the weeks still owed.
+    /// Whom they work for, and the weeks still to begin.
     pub owed: Option<(usize, u32)>,
     /// Family and town standing the sentences took.
     pub standing: [i8; 2],
     /// The sentence the weeks are for, and the town it was given in.
     work: (usize, usize),
+    /// The week of work they are living.
+    week: Option<Week>,
+}
+
+/// A week worked for an owner. It keeps its own debt: another sentence can come in the middle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Week {
+    owner: usize,
+    sentence: usize,
+    town: usize,
+    /// Nothing is owed after it.
+    last: bool,
 }
 
 impl Campaign {
@@ -57,28 +69,49 @@ impl Campaign {
             *taken = taken.saturating_add(cost);
         }
         if let Sentence::Work { weeks } = case.sentence {
+            // More weeks for whom they work for already: this one is not the last.
+            if let Some(week) = record.week.as_mut().filter(|w| w.owner == case.owner) {
+                week.last = false;
+            }
             record.owed = Some((case.owner, weeks));
             record.work = (case.event, case.town);
         }
     }
 
-    /// The weeks of work someone still owes. Nothing once either of the two is gone from the town.
-    pub(in super::super) fn weeks_of_work(&self, world: &World, person: usize) -> u32 {
-        let Some(record) = self.record_of(person) else {
-            return 0;
-        };
+    /// Whether the work of somebody young for an owner still stands: not once they answer for
+    /// themselves, nor when either is gone from the town of the sentence or both share a home.
+    fn work_stands(&self, world: &World, person: usize, owner: usize, town: usize) -> bool {
         let here = |id: usize| {
             let person = &world.people[id];
-            person.died.is_none() && person.town == record.work.1
+            person.died.is_none() && person.town == town
         };
-        match record.owed {
-            Some((owner, weeks)) if here(person) && here(owner) => weeks,
-            _ => 0,
-        }
+        let age = world.people[person].age(self.day / DAYS_PER_MONTH);
+        here(person)
+            && here(owner)
+            && age < self.full_age(town)
+            && self.lives[person].household != self.lives[owner].household
     }
 
-    /// One week of the work they owe: the owner thinks better of them, and the last one is told.
-    pub(in super::super) fn work_off(&mut self, world: &World, person: usize) {
+    /// Whom someone owes weeks of work not begun yet, and how many.
+    pub(super) fn work_owed(&self, world: &World, person: usize) -> Option<(usize, u32)> {
+        let record = self.record_of(person)?;
+        let town = record.work.1;
+        (record.owed).filter(|&(owner, _)| self.work_stands(world, person, owner, town))
+    }
+
+    /// The weeks of work someone has still to begin.
+    pub(in super::super) fn weeks_of_work(&self, world: &World, person: usize) -> u32 {
+        self.work_owed(world, person).map_or(0, |(_, weeks)| weeks)
+    }
+
+    /// Whom somebody young is working for this week, from the day of their weekly turn to the next
+    /// one, because of a theft.
+    pub fn works_for(&self, person: usize) -> Option<usize> {
+        Some(self.record_of(person)?.week?.owner)
+    }
+
+    /// They begin one of the weeks they owe: the owner thinks better of them.
+    pub(in super::super) fn begin_owed_week(&mut self, person: usize) {
         let Some(record) = self.minors.records.get_mut(&person) else {
             return;
         };
@@ -87,27 +120,58 @@ impl Campaign {
         };
         record.owed = (weeks > 1).then(|| (owner, weeks - 1));
         let (sentence, town) = record.work;
+        record.week = Some(Week {
+            owner,
+            sentence,
+            town,
+            last: weeks <= 1,
+        });
         self.minors.totals.work_weeks += 1;
         self.move_opinion(owner, person, minors().half.opinion_per_week);
-        if weeks <= 1 {
-            let name = |id: usize| world.people[id].name(id);
-            let text = format!(
-                "{} terminó las semanas de trabajo que debía a {}.",
-                name(person),
-                name(owner)
-            );
-            let actors = [person, owner];
-            self.event_add(
-                EventKind::Justice,
-                Some(town),
-                &actors,
-                Some(sentence),
-                text,
-            );
-        }
     }
 
-    /// The end of a day: what the dead had goes, debts end with whoever left, and whoever is of
+    /// Their weekly turn has come again: the week they were working is over, and if it was the last
+    /// one it is told.
+    pub(in super::super) fn end_owed_week(&mut self, world: &World, person: usize) {
+        let record = self.minors.records.get_mut(&person);
+        let Some(week) = record.and_then(|record| record.week.take()) else {
+            return;
+        };
+        if !week.last || !self.work_stands(world, person, week.owner, week.town) {
+            return;
+        }
+        let name = |id: usize| world.people[id].name(id);
+        let text = format!(
+            "{} terminó las semanas de trabajo que debía a {}.",
+            name(person),
+            name(week.owner)
+        );
+        let actors = [person, week.owner];
+        let (town, cause) = (Some(week.town), Some(week.sentence));
+        self.event_add(EventKind::Justice, town, &actors, cause, text);
+    }
+
+    /// An order for a week that goes to work: it is told that it was not done, and why.
+    pub(in super::super) fn order_lost(
+        &mut self,
+        world: &World,
+        person: usize,
+        order: Pending,
+    ) -> Option<String> {
+        let owner = self.works_for(person)?;
+        let one = &world.people[person];
+        let text = format!(
+            "{} no pudo hacer «{}»: esta semana trabaja para {}, como mandó la guardia.",
+            one.name(person),
+            order.activity.name(),
+            world.people[owner].name(owner)
+        );
+        let (kind, town) = (EventKind::Decision, Some(one.town));
+        self.event_add(kind, town, &[person], Some(order.event), text.clone());
+        Some(text)
+    }
+
+    /// The end of a day: what the dead had goes, debts that no longer stand end, and whoever is of
     /// age starts clean.
     pub(in super::super) fn close_records(&mut self, world: &World) {
         let month = self.day / DAYS_PER_MONTH;
@@ -118,9 +182,12 @@ impl Campaign {
                 self.minors.records.remove(&id);
             } else if person.age(month) >= self.full_age(person.town) {
                 self.clean_start(world, id);
-            } else if self.weeks_of_work(world, id) == 0 {
+            } else {
+                let owed = self.work_owed(world, id);
+                let week = self.minors.records[&id].week;
+                let week = week.filter(|w| self.work_stands(world, id, w.owner, w.town));
                 let record = self.minors.records.get_mut(&id).expect("its own key");
-                record.owed = None;
+                (record.owed, record.week) = (owed, week);
             }
         }
     }
@@ -153,6 +220,10 @@ impl Campaign {
             out.extend([owner as u32, weeks]);
             out.extend(record.standing.map(|taken| i32::from(taken) as u32));
             out.extend([record.work.0 as u32, record.work.1 as u32]);
+            if let Some(week) = record.week {
+                out.extend([week.owner, week.sentence, week.town].map(|part| part as u32));
+                out.push(u32::from(week.last));
+            }
         }
         for (&event, &sentence) in &self.minors.sentences {
             let (kind, amount) = match sentence {

@@ -106,12 +106,22 @@ impl Campaign {
                 moments::amount(fine)
             ),
             Sentence::Work { weeks } => {
-                let owner = world.people[owner].name(owner);
+                let name = |id: usize| world.people[id].name(id);
+                // One debt at a time: what they owed somebody else goes with it.
+                let before = self.work_owed(world, thief).map(|(first, _)| first);
+                let passed = before
+                    .filter(|&first| first != owner)
+                    .map_or(String::new(), |first| {
+                        format!(", a quien pasan las que debía a {}", name(first))
+                    });
                 let weeks = match weeks {
                     1 => "una semana".to_owned(),
                     _ => format!("{weeks} semanas"),
                 };
-                format!(", de {age} años: trabajará {weeks} para {owner}")
+                format!(
+                    ", de {age} años: trabajará {weeks} para {}{passed}",
+                    name(owner)
+                )
             }
         };
         format!("{caught}{what}; no se llevó nada.")
