@@ -7,9 +7,13 @@ use crate::routine::{self, Because, Doing, Place, Stop, TownDay};
 
 /// A case in a town with a day of its own already lived, and who rules it.
 fn town_with_a_hall(age: u32) -> (Case, usize) {
+    town_with(age, CampaignOptions::NONE)
+}
+
+fn town_with(age: u32, options: CampaignOptions) -> (Case, usize) {
     let mut case = case_on(CampaignOptions {
         polity: true,
-        ..CampaignOptions::NONE
+        ..options
     });
     for _ in 0..=DAYS_PER_MONTH {
         case.world.advance_day();
@@ -156,4 +160,56 @@ fn a_child_is_alone_at_the_hall_when_the_judge_is_not_there() {
         alone(&case, given.event);
         case.campaign().lives[judge].condition = None;
     }
+}
+
+/// Whoever is ill in bed stays there, and is not shown before anybody.
+#[test]
+fn an_ill_child_stays_in_bed() {
+    for age in [9, 13] {
+        let (mut case, ruler) = town_with_a_hall(age);
+        seat(&mut case, ruler, STERN);
+        let (given, _) = judged(&mut case, Reason::Wanting);
+        let child = case.child;
+        case.campaign().lives[child].condition = Some(people::Condition::Fever);
+        let day = day_of_the_town(&case);
+        let stops = day.of(child).unwrap();
+        assert!(
+            stops.iter().all(|stop| stop.doing == Doing::Ail),
+            "{stops:?}"
+        );
+        assert_eq!(because_of(&day, ruler, given.event), []);
+    }
+}
+
+/// Nobody is taken from beside their dead: it is told in what is left of the day.
+#[test]
+fn a_child_at_a_bier_is_not_called_away() {
+    let options = CampaignOptions {
+        funerals: true,
+        ties: true,
+        ..CampaignOptions::NONE
+    };
+    let (mut case, ruler) = town_with(13, options);
+    let (child, dead) = (case.child, case.small);
+    let mut campaign = case.world.campaign.take().unwrap();
+    let text = "Fiebre".to_owned();
+    let plague = campaign.event_add(EventKind::Epidemic, None, &[dead], None, text);
+    campaign.die(&mut case.world, dead, DeathCause::Illness, Some(plague));
+    case.world.campaign = Some(campaign);
+    let watch = |case: &Case| {
+        let day = day_of_the_town(case);
+        let stops = day.of(child).unwrap().iter();
+        let watch: Vec<Stop> = (stops.copied())
+            .filter(|stop| stop.place == Place::Bier(dead))
+            .collect();
+        (day, watch)
+    };
+    let (_, before) = watch(&case);
+    assert_eq!(before.len(), 1);
+    let (given, _) = judged(&mut case, Reason::Wanting);
+    let (day, after) = watch(&case);
+    assert_eq!(after, before);
+    let at_the_hall = the_stop(&day, child, given.event);
+    assert!(at_the_hall.from > after[0].until);
+    assert_eq!(at_the_hall.with, Some(ruler));
 }
