@@ -122,33 +122,44 @@ fn a_beginning_that_is_not_remembered_has_its_words() {
     }
 }
 
-/// The table of a day of remembrance is laid that same day. What they remember of it has its place, and
-/// the grief of the day is still for the day.
+/// The table of a day of remembrance is laid that same day, and the grief of the day is still for the
+/// day: whether they remember the table or are too calm to, and whichever is told first.
 #[test]
 fn whoever_eats_and_mourns_on_one_day_grieves_for_the_day() {
-    let (mut case, event) = case_after_a_famine();
-    let [keeper, hungry, _, eats] = case.adults[..4] else {
-        unreachable!()
-    };
-    case.mourn(event, &[keeper, eats]);
-    let cause = case.went_hungry(hungry);
-    case.begins(keeper, cause, CustomKind::TableOfTheDay);
-    for year in 1..=2 {
-        case.forget();
-        case.hungry(&[eats]);
-        feel(&mut case.world, eats, Feeling::Grief, 60);
-        case.comes();
-        with(&mut case.world, |campaign, world| campaign.keep_days(world));
-        day_ends(&mut case.world);
-        let page = view(&case.world, eats).feelings;
-        let of = |feeling| {
-            let line = page.iter().find(|line| line.feeling == feeling);
-            line.unwrap().about.clone()
+    for (nerves, table_first) in [(50, true), (40, true), (40, false)] {
+        let (mut case, event) = case_after_a_famine();
+        let [keeper, hungry, _, eats] = case.adults[..4] else {
+            unreachable!()
         };
-        let day = "por quienes perdió, al recordar el hambre del año 2";
-        assert_eq!(of(Feeling::Grief), day, "{year}");
-        let thanks = format!("hacia {}", name(&case.world, keeper));
-        assert!(of(Feeling::Gratitude).starts_with(&thanks), "{year}");
+        case.mourn(event, &[keeper, eats]);
+        let cause = case.went_hungry(hungry);
+        case.begins(keeper, cause, CustomKind::TableOfTheDay);
+        for year in 1..=2 {
+            case.forget();
+            campaign(&mut case.world).lives[eats].traits[4] = nerves;
+            case.hungry(&[eats]);
+            feel(&mut case.world, eats, Feeling::Grief, 60);
+            if table_first {
+                case.comes();
+                with(&mut case.world, |campaign, world| campaign.keep_days(world));
+            } else {
+                let days = case.campaign().days_to_table(case.custom());
+                with(&mut case.world, |campaign, world| {
+                    campaign.day += days;
+                    world.month = campaign.day / DAYS_PER_MONTH;
+                    campaign.keep_days(world);
+                    campaign.lay_tables(world);
+                });
+            }
+            day_ends(&mut case.world);
+            let remembers = !mind(&case.world, eats).memories.is_empty();
+            assert_eq!(remembers, nerves == 50);
+            let page = view(&case.world, eats).feelings;
+            let grief = page.iter().find(|line| line.feeling == Feeling::Grief);
+            let day = "por quienes perdió, al recordar el hambre del año 2";
+            let of = (nerves, table_first, year);
+            assert_eq!(grief.unwrap().about, day, "{of:?}");
+        }
     }
 }
 

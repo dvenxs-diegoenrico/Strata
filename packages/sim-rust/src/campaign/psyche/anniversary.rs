@@ -97,7 +97,8 @@ impl Campaign {
     }
 
     /// Keeps which day it was that stirred this, unless they remember it, and then the memory says so,
-    /// or there is more left of another.
+    /// or there is more left of another. While something is left of a day of remembrance no table takes
+    /// its place, however much that was, and it takes the place of any.
     pub(super) fn note_day(&mut self, role: Role, judgement: &Appraised) {
         let event = judgement.event;
         let Some(of) = self.psyche.days.get(&event) else {
@@ -117,9 +118,16 @@ impl Campaign {
         if mind.memories.iter().any(|of| of.latest.event == event) {
             return;
         }
-        let stirred = &mut mind.stirred;
-        if stirred.is_none_or(|before| before.left(self.day) <= now.left(self.day)) {
-            *stirred = Some(now);
+        let rank = |day: &Stirred| {
+            let left = day.left(self.day);
+            let kept = self.events[day.event].kind == EventKind::Remembrance;
+            (kept && left > 0, left)
+        };
+        if mind
+            .stirred
+            .is_none_or(|before| rank(&before) <= rank(&now))
+        {
+            mind.stirred = Some(now);
         }
     }
 
