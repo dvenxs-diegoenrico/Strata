@@ -767,6 +767,8 @@ struct Save<'a> {
     holdings: bool,
     deals: bool,
     landlords: bool,
+    /// Whoever lodges is counted where their hosts move to; only layout 2 can record it.
+    lodgers: bool,
     /// Days of remembrance; only layout 2 can record it.
     remembrance: bool,
     bosses: bool,
@@ -954,6 +956,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         holdings: false,
         deals: false,
         landlords: false,
+        lodgers: false,
         remembrance: false,
         bosses: false,
         ties: false,
@@ -1025,6 +1028,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         holdings,
         deals,
         landlords,
+        lodgers,
         remembrance,
         bosses,
         ties,
@@ -1099,7 +1103,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || posts && !hands
         || holdings && !(hands && building)
         || deals && !(holdings && choices)
-        || landlords && !holdings
+        || (landlords || lodgers) && !holdings
         || bosses && !(goods && holdings)
         || fish_trade && !land
         || goods && !(hands && discoveries && letters && economy)
@@ -1191,6 +1195,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             holdings,
             deals,
             landlords,
+            lodgers,
             remembrance,
             bosses,
             ties,

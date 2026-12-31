@@ -409,6 +409,12 @@ pub const LAYERS: &[Layer] = &[
         ["holdings"]
     ),
     layer!(
+        "lodgers",
+        lodgers,
+        "Quien vive acogido cuenta en la casa a la que se mudan los suyos: nunca tres familias bajo un techo",
+        ["holdings"]
+    ),
+    layer!(
         "bosses",
         bosses,
         "Jefes: las familias pueden tener un taller, y cada cual lo lleva y trata a su gente a su manera",
@@ -536,6 +542,7 @@ impl CampaignOptions {
         holdings: false,
         deals: false,
         landlords: false,
+        lodgers: false,
         remembrance: false,
         bosses: false,
         ties: false,
@@ -602,6 +609,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        lodgers: true,
         remembrance: true,
         bosses: true,
         posts: true,

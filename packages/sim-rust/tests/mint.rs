@@ -172,7 +172,7 @@ fn the_balance_of_trade_adds_up_across_the_island() {
         "tariffs are a small part: {out} paid, {home} home"
     );
     assert!(
-        (1..TOWN_COUNT as u32).contains(&deficit),
+        (1..world.town_count() as u32).contains(&deficit),
         "some towns import, some export"
     );
 }
