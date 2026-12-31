@@ -488,9 +488,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`works_for`; the living day shows the morning at the owner's home and leaves the afternoon free). At full age the town forgets and gives back the standing its
   sentences took (`clean_start`), never what gossip cost; people do not forget. Anybody can be suspected; a tale about a child under 7 is never retold and what the
   one robbed says of somebody young is believed by halves, once: from there it goes on as any other. A case is told in each life, not in the island's chronicle
-  (`is_young_case`), and the stories of thefts leave children out. Suspicion alone never brings a sentence, and there is no violence against children, in rules or
-  words. **Off in the game and out of `all`** until stage D of `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md`. `strata-report --minors
-  --minors-list` lists the cases.
+  (`is_young_case`), and no story of a theft is about the child who did it («El inocente señalado» stays and leaves out who it was). Suspicion alone never brings a
+  sentence, and there is no violence against children, in rules or words. **Off in the game and out of `all`** until stage D of
+  `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md`. `strata-report --minors --minors-list` lists the cases.
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
