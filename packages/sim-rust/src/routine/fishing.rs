@@ -70,40 +70,70 @@ impl Plan<'_> {
     ) -> bool {
         let rule = rules().hours;
         let Some(keeper) = stall else {
-            if !self.goods.parts.contains_key(&seller) {
+            // A boat does not leave its own landing to buy of the next one: not shown.
+            if !self.goods.parts.contains_key(&seller) || self.goods.parts.contains_key(&who.id) {
                 return false;
             }
             let from = rule.landing + 25;
             let until = (rule.landing + rule.landed).min(by);
-            if self.goods.parts.contains_key(&who.id) {
-                // A boat themselves: at the landing anyway, they buy of the next boat along.
-                self.sale(
-                    from + 5,
-                    (seller, who.id),
-                    Place::Dock,
-                    (tenths, coins),
-                    None,
-                );
-                return false;
-            }
             let wish = Wish::new(Place::Dock, from, until, Doing::Buy, Because::Meal).least(3);
-            let Some((from, _)) = day.then(self.ground, wish) else {
+            let mut tried = day.clone();
+            let Some((from, _)) = tried.then(self.ground, wish) else {
                 return false;
             };
-            self.sale(
-                from + 1,
-                (seller, who.id),
-                Place::Dock,
-                (tenths, coins),
-                None,
-            );
+            // Only if the boat is at the landing then: it was picked in the morning, and the day
+            // may have taken it elsewhere (ill by evening, a burial, another calling).
+            let there = match self.days.get(&seller) {
+                Some(boat) => boat.stops.iter().any(|stop| {
+                    stop.place == Place::Dock && stop.from <= from + 1 && from + 1 < stop.until
+                }),
+                None => self.town.get(seller).is_some_and(|boat| self.at_sea(boat)),
+            };
+            if !there {
+                return false;
+            }
+            *day = tried;
+            let ends = (seller, who.id);
+            self.sale(from + 1, ends, Place::Dock, (tenths, coins), None);
             return true;
         };
-        // Not before the stall has it.
-        let Some(&(stock, back)) = self.goods.fish_stock.get(&keeper) else {
-            return false;
-        };
+        // Not before the stall has it, nor more than has reached it: drawn from the deliveries
+        // that still stand (a boat's day can be turned away after it was laid), earliest first.
         let place = Place::Stall(keeper);
+        let stock = self
+            .goods
+            .fish_stock
+            .get(&keeper)
+            .cloned()
+            .unwrap_or_default();
+        let (mut need, mut back, mut most, mut source) = (tenths, 0, 0, None);
+        let mut drawn = Vec::new();
+        for (at, &(hand, minute, left)) in stock.iter().enumerate() {
+            if need == 0 {
+                break;
+            }
+            let delivery = self.handovers[hand];
+            let stands = self.days.get(&delivery.from).is_some_and(|boat| {
+                boat.stops.iter().any(|stop| {
+                    stop.place == place
+                        && stop.from <= delivery.minute
+                        && delivery.minute < stop.until
+                })
+            });
+            if left == 0 || !stands {
+                continue;
+            }
+            let take = left.min(need);
+            need -= take;
+            back = back.max(minute);
+            drawn.push((at, take));
+            if take > most {
+                (most, source) = (take, Some(hand));
+            }
+        }
+        if need > 0 {
+            return false;
+        }
         // Whoever has the day to themselves waits for it past noon if they must.
         let by = if !done && !who.paid {
             by.max(back + 2 + rule.call)
@@ -122,13 +152,12 @@ impl Plan<'_> {
         let Door::In { from, keeper, .. } = self.enter(day, wish.least(rule.call / 2)) else {
             return false;
         };
-        self.sale(
-            from + 1,
-            (keeper, who.id),
-            place,
-            (tenths, coins),
-            Some(stock),
-        );
+        if let Some(stock) = self.goods.fish_stock.get_mut(&keeper) {
+            for (at, take) in drawn {
+                stock[at].2 -= take;
+            }
+        }
+        self.sale(from + 1, (keeper, who.id), place, (tenths, coins), source);
         true
     }
 
@@ -163,10 +192,9 @@ impl Plan<'_> {
                 continue;
             };
             let fish = self.sale(from + 1, (who.id, keeper), stall, (tenths, coins), None);
-            self.goods
-                .fish_stock
-                .entry(keeper)
-                .or_insert((fish, from + 2));
+            let stock = self.goods.fish_stock.entry(keeper).or_default();
+            stock.push((fish, from + 2, tenths));
+            stock.sort_by_key(|&(_, minute, _)| minute);
             went = true;
         }
         went

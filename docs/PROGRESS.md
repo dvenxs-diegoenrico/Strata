@@ -25,6 +25,14 @@ reglas o en `fish_trade.json` necesita su propia bandera, nivel o versión. Una 
 - Los motines suben de media sin que se pueda afirmar (suben en 8 islas, bajan en 3, igual en 13); el ciclo de motines aparece en una isla con la regla y en una sin ella.
 - Pendiente de mirar: por qué suben los hurtos (lo más probable, casas que gastan en pescado las monedas que les quedaban y se quedan más cerca de la tentación).
 
+**Revisión de cómo lo enseña el día vivo** (tres lectores, tres escépticos; 13 puntos confirmados y corregidos): una venta en un puesto podía verse dos veces (el
+recado se repetía por la tarde); un puesto «tenía» pescado desde la primera barca que llegaba aunque lo vendido fuera de otra que aún no había subido (ahora cada
+entrega lleva su cuenta y un puesto nunca vende más de lo que le ha llegado a esa hora); una barca que además encabezaba el embarcadero no subía nada; se mandaba a
+comprar al embarcadero aunque la barca de esa venta hubiera acabado el día en cama o en un entierro; si a la barca la llamaba el día de recuerdo antes de llegar al
+puesto, las casas compraban allí un pescado que nadie subía; la barca que reparte come en la plaza y, si ya no le da tiempo a volver a las redes, descansa en casa. La
+prueba cuenta ahora cada venta una sola vez, lleva la cuenta de cada puesto minuto a minuto y mira las paradas, no solo las manos; y hay otra para la pesca compartida
+de antes (`fish_trade: false`). En la isla 3: de 13 426 ventas en la orilla se ven 10 564; de 274 de barca a puesto, 267; de 326 en los puestos, 244.
+
 **Hecho al encenderla.** Las pruebas que daban por hecho que empezaba apagada dicen ahora lo contrario y guardan el caso «sin ella» por su nombre. La partida congelada
 `game_fish_trade.save` ya era el juego con la regla. Quitado `STRATA_PESCA` (ya no hace falta para verla).
 ## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)

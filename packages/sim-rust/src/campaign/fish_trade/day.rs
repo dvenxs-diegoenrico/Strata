@@ -389,6 +389,7 @@ impl FishTrade {
     pub(in super::super) fn shared(&mut self, town: usize, need: u32) {
         if self.on {
             self.book[town].given += need;
+            self.book[town].shared += need;
             self.totals.shared += u64::from(need);
         }
     }

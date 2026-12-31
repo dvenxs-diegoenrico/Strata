@@ -53,9 +53,9 @@ pub(super) struct Goods {
     pub loaded: Vec<usize>,
     /// The catch has owners today (`fish_trade`): `parts` are the landings the game names.
     pub owned: bool,
-    /// By stallholder: the first handover of the fish they bought of the boats, and when they
-    /// are back behind their stall with it.
-    pub fish_stock: BTreeMap<usize, (usize, u16)>,
+    /// By stallholder: each delivery a boat made to the stall, earliest first: its handover, the
+    /// minute it is behind the stall, and the tenths of it not yet sold on.
+    pub fish_stock: BTreeMap<usize, Vec<(usize, u16, u32)>>,
 }
 
 impl Plan<'_> {
@@ -185,7 +185,14 @@ impl Plan<'_> {
         let mut fish = if self.goods.owned {
             0
         } else if self.keepers.dock.is_some() {
-            report.fish_served.min(report.fish_caught)
+            // (Where the catch can have owners, what was served also counts yesterday's fish
+            // given away: only what was shared of today's is handed out here.)
+            let eaten = if campaign.fish_trade_enabled() {
+                campaign.fish_day(town.town).shared
+            } else {
+                report.fish_served
+            };
+            eaten.min(report.fish_caught)
         } else {
             0
         };
@@ -322,6 +329,10 @@ impl Plan<'_> {
                 } => {
                     if self.buy_fish(day, who, (by, done), (seller, stall, tenths, coins)) {
                         carried = Some(Good::Fish);
+                        // Bought: a later pass of the day's errands does not buy it again.
+                        if let Some(list) = self.errands.get_mut(&who.id) {
+                            list.retain(|other| *other != errand);
+                        }
                     }
                 }
                 Errand::Grain { stall, tenths } => {

@@ -296,11 +296,20 @@ impl Plan<'_> {
         let until = self.end_at(who, Place::Shore, frame.end);
         let [noon, after] = rule.midday;
         if self.fish_to_the_stalls(&mut day, who, why) {
-            // Back to the nets only if the day still has room for it; else home from the plaza.
+            // They eat on the plaza, then back to the nets if the day still has room for it;
+            // else home from there, with the afternoon their own.
+            let at = day.after(self.ground, Place::Bench).max(noon);
+            let eat = Wish::new(Place::Bench, at, at + 30, Doing::Eat, Because::Meal);
+            day.then(self.ground, eat.least(10));
             let back = day.after(self.ground, Place::Shore);
             if u32::from(back) + 90 <= u32::from(until) {
                 let nets = Wish::new(Place::Shore, back, until, Doing::Fish, why);
                 day.then(self.ground, nets.least(30));
+            } else {
+                let home = self.home(who);
+                let from = day.after(self.ground, home);
+                let rest = Wish::new(home, from, frame.end, Doing::Rest, why);
+                day.then(self.ground, rest.least(20).free());
             }
             return day;
         }

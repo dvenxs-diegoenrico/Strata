@@ -107,6 +107,8 @@ pub struct FishDay {
     pub bought: u32,
     /// Eaten for nothing: yesterday's fish given away, or the shared catch of a town with no boats.
     pub given: u32,
+    /// Of `given`, the shared catch of a town with no boats today.
+    pub shared: u32,
     /// Unsold tonight: given away at the landing tomorrow.
     pub kept: u32,
     /// Lost: what nobody took of what was given away.
