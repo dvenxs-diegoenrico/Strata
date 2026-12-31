@@ -16,7 +16,9 @@ use serde::Deserialize;
 use std::sync::OnceLock;
 
 mod evasion;
+mod theft;
 pub(super) use evasion::Filing;
+pub(super) use theft::Attempt;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -84,6 +86,22 @@ pub struct JusticeTotals {
     pub evaders_caught: u32,
     pub fines: u64,
     pub watch_paid: u64,
+}
+
+/// From this age on people steal by the rules of this file.
+pub(super) fn adult_age() -> u32 {
+    rules().adult_age
+}
+
+/// What an adult is fined for taking so much, if their home has it.
+pub(super) fn adult_fine(take: u64) -> u64 {
+    take * rules().penalty.fine_multiple
+}
+
+/// The family and town standing an adult's sentence costs.
+pub(super) fn adult_penalty() -> [i8; 2] {
+    let penalty = &rules().penalty;
+    [penalty.family_standing, penalty.town_standing]
 }
 
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
@@ -201,72 +219,6 @@ impl Campaign {
             .filter(|&other| self.theft_terms(other).0 > 0)
     }
 
-    /// The theft itself, by a resident or by an answer (`cause`): seen, it is fined and nothing is
-    /// taken; unseen, the coin changes homes. `None` when there is nothing left to take.
-    pub(super) fn steal(
-        &mut self,
-        world: &World,
-        thief: usize,
-        victim: usize,
-        noticed: bool,
-        cause: Option<usize>,
-    ) -> Option<rumors::Offence> {
-        let rule = rules();
-        let town = world.people[thief].town;
-        let home = self.lives[thief].household;
-        let owner = *self.homes[victim].members.first()?;
-        let (take, fine) = self.theft_terms(victim);
-        if take == 0 {
-            return None;
-        }
-        self.justice_totals.thefts += 1;
-        let name = world.people[thief].name(thief);
-        let text = if noticed {
-            format!("{name} intentó llevarse {take} monedas de un hogar vecino.")
-        } else {
-            format!("{name} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
-        };
-        let fine = fine.min(self.homes[home].coins);
-        if noticed {
-            self.justice_totals.thieves_caught += 1;
-            transfer_to_treasury(&mut self.homes, &mut self.treasury, home, town, fine);
-            self.justice_totals.fines += fine;
-            self.shift_standing(
-                thief,
-                [rule.penalty.family_standing, rule.penalty.town_standing],
-            );
-        } else {
-            transfer(&mut self.homes, victim, home, take);
-            self.justice_totals.stolen += take;
-            self.unseen_thefts[town] += 1;
-        }
-        let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
-        if noticed {
-            // Nothing was taken: a scare for that home, and not a robbery.
-            self.psyche_tone(crime, -1);
-            let sentence = self.event_add(
-                EventKind::Justice,
-                Some(town),
-                &[thief, owner],
-                Some(crime),
-                format!(
-                    "La guardia de {} sorprendió a {name} y le impuso {fine} monedas de multa; no se llevó nada.",
-                    TOWN_NAMES[town]
-                ),
-            );
-            self.psyche_tone(sentence, -1);
-            self.fame_stopped(town, sentence);
-        }
-        Some(rumors::Offence {
-            thief,
-            victim: owner,
-            crime,
-            town,
-            noticed,
-            taken: if noticed { 0 } else { take },
-        })
-    }
-
     /// Whether the guards saw this theft: then it took nothing, and their own event, right after it,
     /// names the thief to everyone. Nobody knows whose the others were.
     pub(super) fn was_foiled(&self, crime: &Event) -> bool {
@@ -329,17 +281,6 @@ impl Campaign {
         }
         offences
     }
-}
-
-fn transfer_to_treasury(
-    homes: &mut [Household],
-    treasury: &mut [u64; MAX_TOWNS],
-    home: usize,
-    town: usize,
-    amount: u64,
-) {
-    homes[home].coins -= amount;
-    treasury[town] += amount;
 }
 
 #[cfg(test)]

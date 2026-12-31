@@ -321,6 +321,8 @@ pub enum Because {
     },
     /// This person asked them for bread, and was given.
     Gives(usize),
+    /// They are working for this person, whom they tried to rob.
+    MakesUp(usize),
 }
 
 /// One stretch of a person's day.

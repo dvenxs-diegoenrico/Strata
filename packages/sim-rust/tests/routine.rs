@@ -483,3 +483,39 @@ fn fish_changes_hands_as_the_game_says() {
     );
     assert!(wholesale > 0 && at_stalls > 0 && traced > 0);
 }
+
+#[test]
+fn a_child_who_owes_a_week_spends_it_at_the_owners_home() {
+    let options = CampaignOptions {
+        minors: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Historical, options);
+    let (mut days, mut shown) = (0, 0);
+    for _ in 0..30 * 336 {
+        world.advance_day();
+        for town in 0..world.town_count() {
+            let campaign = world.campaign().unwrap();
+            let owe = world.residents(town).filter_map(|id| {
+                let owner = campaign.works_for(id)?;
+                Some((id, owner, campaign.life(owner)?.household))
+            });
+            let owe: Vec<_> = owe.collect();
+            if owe.is_empty() {
+                continue;
+            }
+            let plan = town_day(&world, town);
+            sound(&world, &plan);
+            for (child, owner, home) in owe {
+                days += 1;
+                let mut stops = plan.of(child).unwrap().iter();
+                shown += usize::from(stops.any(|stop| {
+                    stop.because == Because::MakesUp(owner) && stop.place == Place::Home(home)
+                }));
+            }
+        }
+    }
+    println!("{shown} of {days} days of work owed are seen");
+    assert!(days > 30, "{days}");
+    assert!(shown * 10 >= days * 8, "{shown} of {days}");
+}

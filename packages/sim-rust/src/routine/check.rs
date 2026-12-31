@@ -120,6 +120,10 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                     let theirs = seen.town == day.town && seen.person == asker && seen.won;
                     theirs && seen.giver.is_some() && seen.giver == home
                 }),
+                Because::MakesUp(owner) => {
+                    let home = campaign.life(owner).map(|life| Place::Home(life.household));
+                    campaign.works_for(*id) == Some(owner) && home == Some(stop.place)
+                }
                 Because::Ill(_) => campaign.life(*id).is_some_and(|l| l.condition.is_some()),
                 Because::Job { track, rank } => campaign
                     .job(*id)

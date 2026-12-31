@@ -188,9 +188,10 @@ fn thief_on_the_throne(
     ruler: usize,
     out: &mut Vec<Story>,
 ) {
+    // What they did as a child, and how it was settled, is not a fine.
     let fines: Vec<_> = history(campaign, ruler)
         .take_while(|e| e.id < install.id)
-        .filter(|e| e.kind == EventKind::Justice && e.actors[0] == ruler)
+        .filter(|e| campaign.is_adult_sentence(e) && e.actors[0] == ruler)
         .collect();
     let Some(last) = fines.last() else {
         return;

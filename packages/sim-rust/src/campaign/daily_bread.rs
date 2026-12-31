@@ -85,6 +85,11 @@ impl Campaign {
         if !self.daily_bread_on {
             return u64::MAX;
         }
+        self.over_the_bread(home)
+    }
+
+    /// The same, whatever the rules of the game: what half a fine can take (`minors/sentence.rs`).
+    pub(super) fn over_the_bread(&self, home: usize) -> u64 {
         self.homes[home].coins.saturating_sub(self.bread_cost(home))
     }
 }

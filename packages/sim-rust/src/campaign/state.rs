@@ -237,6 +237,9 @@ pub struct CampaignOptions {
     /// Fish with an owner (`data/world/fish_trade.json`): the catch belongs to the boats that land
     /// it, who eat it, sell it at the landing and, once a town keeps stalls, to its traders.
     pub fish_trade: bool,
+    /// Children and the law (`data/world/minors.json`, needs `justice` and `rumors`): some steal
+    /// something small for a reason that is told, and are judged by their age.
+    pub minors: bool,
 }
 
 impl CampaignOptions {
@@ -678,6 +681,9 @@ impl World {
             campaign.rebellion_on = options.rebellion;
             campaign.justice = options.justice || options.rumors;
             campaign.rumors = options.rumors;
+            if options.minors && options.rumors {
+                campaign.minors_turn_on();
+            }
             if campaign.justice {
                 campaign.watch = Campaign::base_watch();
             }

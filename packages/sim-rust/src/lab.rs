@@ -486,6 +486,12 @@ pub const LAYERS: &[Layer] = &[
         "Pescado con dueño: la pesca es de quien la saca, que la come, la vende en la orilla y, con puestos, a los tenderos",
         ["land"]
     ),
+    layer!(
+        "minors",
+        minors,
+        "Los menores y la ley: a veces un menor se lleva algo pequeño, por un motivo que se cuenta, y la ley le responde según su edad",
+        ["justice", "rumors"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -564,6 +570,7 @@ impl CampaignOptions {
         refuge: false,
         lore: false,
         fish_trade: false,
+        minors: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
