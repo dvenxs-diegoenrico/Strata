@@ -151,6 +151,39 @@ fn a_second_hand_tale_about_a_child_still_goes_on() {
     assert_eq!([news(), news()], [(0, true), (1, true)]);
 }
 
+/// At 58 a listener keeps 20 of what the one robbed says of a child, and at 57 only 19: then the
+/// turn goes to a weaker tale about an adult, in the week's gossip and when the player asks.
+#[test]
+fn what_no_listener_would_keep_leaves_its_turn_to_another() {
+    for (firmly, told) in [(58, 0), (57, 1)] {
+        let mut talk = talk(9);
+        let (robbed, listener, other) = (talk.folk[0], talk.folk[1], talk.folk[11]);
+        let campaign = talk.world.campaign.as_mut().unwrap();
+        let text = "sospecha".to_owned();
+        let event = campaign.event_add(EventKind::Rumor, None, &[listener, other], None, text);
+        let weaker = Tale {
+            subject: other,
+            event,
+            believers: 0,
+            ..campaign.tales[0].clone()
+        };
+        campaign.tales.push(weaker);
+        campaign.learn(robbed, 1, 40);
+        campaign.hearsay.get_mut(&robbed).unwrap()[0].strength = firmly;
+        let news = campaign.news_for(&talk.world.people, robbed, listener);
+        assert_eq!(news.unwrap().tale, told, "at {firmly}");
+        // The robbed one's weekly turn.
+        campaign.lives[robbed].offset = 1;
+        campaign.day = 1;
+        let expected = campaign.tales[told].event;
+        let mut campaign = talk.world.campaign.take().unwrap();
+        campaign.weekly_rumors(&mut talk.world, Vec::new());
+        let mut turns = campaign.tales_seen().iter();
+        let turn = turns.find(|seen| seen.teller == robbed).unwrap();
+        assert_eq!(turn.tale, expected, "at {firmly}");
+    }
+}
+
 #[test]
 fn a_newborn_can_still_be_suspected() {
     let mut talk = talk(0);

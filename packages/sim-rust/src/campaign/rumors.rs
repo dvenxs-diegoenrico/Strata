@@ -86,6 +86,16 @@ pub struct RumorTotals {
     pub checked: u32,
 }
 
+/// How firmly a listener holds what they are told this firmly.
+pub(super) fn left_to_listener(firmly: u32) -> u8 {
+    (firmly * rules().retain_percent / 100) as u8
+}
+
+/// Whether anybody still holds a tale this loosely.
+pub(super) fn is_kept(strength: u8) -> bool {
+    strength >= rules().min_strength
+}
+
 impl Campaign {
     pub fn rumors_enabled(&self) -> bool {
         self.rumors
@@ -130,7 +140,7 @@ impl Campaign {
         peer: usize,
     ) -> Option<Hearsay> {
         let held = self.hearsay.get(&teller)?.iter();
-        held.filter(|told| self.worth_telling(people, told.tale))
+        held.filter(|told| self.worth_telling(people, teller, **told))
             .filter(|told| ![teller, peer].contains(&self.tales[told.tale].subject))
             .filter(|told| self.belief(peer, told.tale) == 0)
             .max_by_key(|told| told.strength)
@@ -154,13 +164,13 @@ impl Campaign {
             return false;
         }
         let firmly = self.told_firmly(people, teller, told);
-        let strength = (firmly * rule.retain_percent / 100) as u8;
+        let strength = left_to_listener(firmly);
         // A reader who finds the gazette says otherwise does not take a false tale in.
         if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
             self.rumor_totals.checked += 1;
             return false;
         }
-        if strength < rule.min_strength || !self.learn(peer, told.tale, strength) {
+        if !is_kept(strength) || !self.learn(peer, told.tale, strength) {
             return false;
         }
         self.rumor_totals.believed += 1;
@@ -249,7 +259,7 @@ impl Campaign {
                 continue;
             }
             let held = self.hearsay[&holder].iter();
-            let held = held.filter(|h| self.worth_telling(&world.people, h.tale));
+            let held = held.filter(|h| self.worth_telling(&world.people, holder, **h));
             let Some(&told) = held.max_by_key(|h| h.strength) else {
                 continue;
             };

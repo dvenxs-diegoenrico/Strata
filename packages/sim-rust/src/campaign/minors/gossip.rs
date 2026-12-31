@@ -1,16 +1,29 @@
 //! What people say of the young. Anybody can be suspected, whatever their age; but nobody repeats
-//! a tale about a small child, and what the one
-//! robbed says of somebody young is believed by halves. Whoever passes it on adds no doubt of theirs.
+//! a tale about a small child, and what the one robbed says of somebody young is believed by
+//! halves. From there on it goes as any other tale. Nobody spends a turn on what no listener
+//! would keep.
 use super::rules::minors;
 use super::*;
 use crate::demo_world::campaign::rumors::Hearsay;
 
 impl Campaign {
-    /// Whether people repeat this tale: not when it is about a small child.
-    pub(in super::super) fn worth_telling(&self, people: &[Person], tale: usize) -> bool {
+    /// Whether this person repeats this tale: not when it is about a small child, nor when they
+    /// hold it so loosely that nobody they told would keep it.
+    pub(in super::super) fn worth_telling(
+        &self,
+        people: &[Person],
+        teller: usize,
+        told: Hearsay,
+    ) -> bool {
+        if !self.minors.on {
+            return true;
+        }
         let month = self.day / DAYS_PER_MONTH;
-        let subject = self.tales[tale].subject;
-        !self.minors.on || people[subject].age(month) >= minors().gossip.told_from_age
+        let subject = self.tales[told.tale].subject;
+        people[subject].age(month) >= minors().gossip.told_from_age
+            && rumors::is_kept(rumors::left_to_listener(
+                self.told_firmly(people, teller, told),
+            ))
     }
 
     /// How firmly a listener takes what they are told: by halves, when the one robbed says it of

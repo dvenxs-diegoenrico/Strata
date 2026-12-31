@@ -16,6 +16,7 @@ Diseño: `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md` (parte
 
 **Medido** con el pan del día ya encendido y **sin `psyche`** (por eso nadie roba por «un mal momento»): un siglo de `game` contra `game,minors`. Se pidieron 12 islas (1 a 12). Los hurtos de adultos salían en el borde del azar, así que se añadieron otras 12 (13 a 24). Ningún ajuste de las probabilidades.
 Las islas 1 a 12 son de las reglas finales. **Las 13 a 24 son de antes** de que los rumores se redujeran una sola vez y de que la media multa dejara el pan en casa.
+Después de todas estas cifras, y sin volver a medir, los rumores que ningún oyente conservaría dejaron de gastar turnos: solo cambia qué rumor se cuenta cada semana, o que no se cuente ninguno.
 
 | Sin `psyche` | Meta | Islas 1-12 | Islas 13-24 (reglas anteriores) |
 |---|---|---|---|
@@ -24,13 +25,13 @@ Las islas 1 a 12 son de las reglas finales. **Las 13 a 24 son de antes** de que 
 | Casos juzgados por 100 personas y año | 1 como mucho | **0,087** | **0,080** |
 | Avisos / medias multas / a trabajar | | 1 277 / 330 / 418 | 1 242 / 334 / 453 |
 | Hurtos de adultos por isla, sin y con | no peor que el azar | 7 219 y 7 547 (+328 ± 205) | 8 068 y 8 152 (+83 ± 272) |
-| Hurtos de adultos por 1 000 personas y año, sin y con | no peor que el azar | 36,8 y 38,8 (+2,4 ± 1,2) | 38,0 y 38,7 (+0,7 ± 1,1) |
+| Hurtos de adultos por 1 000 personas y año, sin y con | no peor que el azar | 36,4 y 38,8 (+2,4 ± 1,2) | 38,0 y 38,7 (+0,7 ± 1,1) |
 | Motines por isla, sin y con | no peor que el azar | 5,4 y 4,7 (−0,8 ± 0,4) | 1,2 y 1,7 (+0,5 ± 0,7) |
 | Muertes de hambre por isla, sin y con | | 62 y 74 (+12 ± 15) | 6,7 y 6,8 |
 
-(± es un error estándar de la diferencia media por isla.)
+(± es un error estándar de la diferencia media por isla. La tasa por 1 000 personas y año se calcula en cada isla, y lo escrito es la media de esas tasas y de sus diferencias.)
 
-**Hurtos de adultos: meta sin decidir.** En las 24 islas juntas (con las dos versiones de las reglas) la diferencia va de unos −130 a +540 por isla (−2 a +7 %), y por 1 000 personas y año de −0,1 a +3,1 sobre 37,4 (0 a +8 %), contando dos errores estándar a cada lado.
+**Hurtos de adultos: meta sin decidir.** En las 24 islas juntas (con las dos versiones de las reglas) la diferencia va de unos −130 a +540 por isla (−2 a +7 %), y por 1 000 personas y año de −0,1 a +3,1 sobre 37,2 (0 a +8 %), contando dos errores estándar a cada lado.
 La tasa apunta hacia arriba y no queda plana: ni se descarta el azar ni se descarta una subida pequeña. Entre una isla y la misma con la capa la diferencia va de −1 307 a +1 678.
 
 **Tiempo: dentro del ruido.** Con las probabilidades a cero la historia es la misma y solo se añade el trabajo de la capa: alrededor de +2 % (islas 1, 4 y 7, tres turnos), pero entre turnos iguales hay hasta un 20 %. No se ve un coste grande, y no se puede decir que cumpla la meta del 3 %. Es de antes de los últimos cambios y no cuenta los pocos robos en sí. Comparar las series no sirve: son historias distintas.
