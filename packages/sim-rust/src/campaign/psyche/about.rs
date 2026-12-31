@@ -90,8 +90,12 @@ impl Campaign {
     }
 
     /// What someone remembers of an event whose telling says more than they know (who robbed them);
-    /// `None` when they know it all.
+    /// `None` when they know it all. Of a child's case that goes by its file, theft and steps alike.
     fn unseen(&self, person: usize, event: &Event) -> Option<&'static str> {
+        if self.case_of(event.id).is_some() {
+            let words = about(EventKind::Crime)?.unseen.as_deref();
+            return words.filter(|_| !self.may_know(person, event.id));
+        }
         let words = about(event.kind)?.unseen.as_deref();
         words.filter(|_| event.actors.first() != Some(&person) && !self.was_foiled(event))
     }
@@ -104,7 +108,7 @@ impl Campaign {
 
     /// What someone remembers of an event: what the chronicle says, or as much as they know, and
     /// without the noughts and ones of its sums.
-    pub(super) fn recalled(&self, person: usize, event: usize) -> String {
+    pub(in super::super) fn recalled(&self, person: usize, event: usize) -> String {
         let Some(event) = self.event(event) else {
             return String::new();
         };

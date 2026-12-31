@@ -118,6 +118,14 @@ fn what_is_on_record_can_be_read_back() {
         assert_eq!((owed, week), (u32::from(step < 2), u32::from(step > 0)));
         let sentences = take(1).unwrap();
         take(3 * sentences);
+        assert_eq!(take(1), Some(1), "one file");
+        // The theft, the child, the owner, the town, the reason and whose, the coins, foiled, public.
+        take(9);
+        let knows = take(1).unwrap();
+        take(knows);
+        let steps = take(1).unwrap();
+        take(3 * steps);
+        assert_eq!((knows, steps), (1, 1));
         assert_eq!(left.next(), None);
     }
 }
@@ -144,6 +152,25 @@ fn a_record_is_part_of_the_digest() {
     change(&mut case, &|campaign| {
         campaign.minors.sentences.insert(event, Sentence::Warning);
     });
+    // And each thing in the file of the theft.
+    let changes: [fn(&mut CaseFile); 11] = [
+        |file| file.child += 1,
+        |file| file.owner += 1,
+        |file| file.town += 1,
+        |file| file.reason = Reason::Dare(3),
+        |file| file.reason = Reason::Dare(4),
+        |file| file.missing += 1,
+        |file| file.foiled = false,
+        |file| file.public = false,
+        |file| file.knows.push(usize::MAX),
+        |file| file.steps[0].1 = Step::Home(HomeAnswer::Talk),
+        |file| file.steps[0].1 = Step::Home(HomeAnswer::Deny),
+    ];
+    for changed in changes {
+        change(&mut case, &|campaign| {
+            changed(campaign.minors.files.values_mut().next().unwrap());
+        });
+    }
     let count = seen.len();
     seen.sort_unstable();
     seen.dedup();

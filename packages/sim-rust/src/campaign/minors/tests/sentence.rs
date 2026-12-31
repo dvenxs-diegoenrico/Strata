@@ -182,13 +182,14 @@ fn sixteen_steals_as_an_adult_where_the_young_answer_until_eighteen() {
     }
 }
 
-/// The mind hears of a punishment, and not of a warning nor of what comes after.
+/// The mind hears of a punishment, and not of a warning nor of what comes after. Somebody young's is
+/// another sort of news than an adult's.
 #[test]
 fn only_a_punishment_has_a_tone() {
     for (age, coins, tone) in [
         (9, RICH, None),
-        (13, RICH, Some(-1)),
-        (13, 0, Some(-1)),
+        (13, RICH, Some(-2)),
+        (13, 0, Some(-2)),
         (16, RICH, Some(-1)),
     ] {
         let mut case = case_on(CampaignOptions {

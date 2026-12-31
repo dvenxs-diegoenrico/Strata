@@ -1,6 +1,8 @@
 //! A bad data file is refused by the name of its field.
 use super::*;
 
+mod young;
+
 const TEXT: &str = include_str!("../../../../../../data/people/psyche.json");
 
 #[test]

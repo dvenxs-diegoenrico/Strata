@@ -177,7 +177,8 @@ mod tests {
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);
-        for _ in 0..12 * 336 {
+        // Long enough for every sort of sentence to have been given.
+        for _ in 0..20 * 336 {
             world.advance_day();
         }
         let campaign = world.campaign().unwrap();

@@ -17,6 +17,16 @@ pub enum Sentence {
 }
 
 impl Sentence {
+    /// What sort of news it is for a mind (`psyche_tone`): what is given to somebody young weighs
+    /// less than an adult's fine. A warning is no punishment, and the mind has nothing to say of it.
+    pub(in super::super) fn tone(self) -> Option<i8> {
+        match self {
+            Self::Warning => None,
+            Self::Half { .. } | Self::Work { .. } => Some(-2),
+            Self::Full { .. } => Some(-1),
+        }
+    }
+
     /// The coins that go from their home to the treasury.
     pub(in super::super) fn fine(self) -> u64 {
         match self {

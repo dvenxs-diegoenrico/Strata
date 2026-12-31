@@ -9,6 +9,7 @@
 use super::rumors::Offence;
 use super::*;
 
+mod file;
 mod gossip;
 mod record;
 pub(super) mod rules;
@@ -16,6 +17,7 @@ mod sentence;
 #[cfg(test)]
 mod tests;
 mod thefts;
+pub use file::{CaseFile, HomeAnswer, OwnerAnswer, Step};
 pub use record::Record;
 pub(super) use sentence::Case;
 pub use sentence::Sentence;
@@ -34,8 +36,11 @@ pub(super) struct Minors {
     records: BTreeMap<usize, Record>,
     /// Every sentence of somebody young, by its event. Like the events, it is never forgotten.
     sentences: BTreeMap<usize, Sentence>,
-    /// Why each theft of a child was, by its event.
-    thefts: BTreeMap<usize, Reason>,
+    /// The file of each theft of a child, by its event.
+    files: BTreeMap<usize, CaseFile>,
+    /// The theft each step is of, by the event of the step. It only repeats what the files say, to
+    /// find it at once, so the digest leaves it out.
+    steps: BTreeMap<usize, usize>,
 }
 
 impl Campaign {

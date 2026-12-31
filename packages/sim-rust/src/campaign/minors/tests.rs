@@ -2,6 +2,7 @@
 use super::rules::CHANCE_OF;
 use super::*;
 
+mod file;
 mod gossip;
 mod readers;
 mod reasons;
@@ -137,6 +138,9 @@ impl Case {
         campaign.homes[home].coins = coins;
         let (total, chest) = (campaign.total_coins(), campaign.treasury[town]);
         let sentence = campaign.sentence_for(&self.world, child, take);
+        // From 16 on it is an adult's theft, and has no file.
+        let age = self.world.people[child].age(campaign.day / DAYS_PER_MONTH);
+        let young = age < justice::adult_age();
         let attempt = justice::Attempt {
             thief: child,
             victim,
@@ -145,6 +149,7 @@ impl Case {
             cap: take,
             who: self.world.people[child].name(child),
             why: String::new(),
+            reason: young.then_some(Reason::Wanting),
         };
         let offence = campaign.commit(&self.world, attempt).unwrap();
         let fine = sentence.fine();

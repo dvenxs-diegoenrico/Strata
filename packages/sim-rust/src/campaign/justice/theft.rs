@@ -15,6 +15,8 @@ pub(in super::super) struct Attempt {
     /// The thief as the event names them, and what it says of why.
     pub who: String,
     pub why: String,
+    /// Why, when it is a child's: it gets a file (`minors/file.rs`).
+    pub reason: Option<minors::Reason>,
 }
 
 impl Campaign {
@@ -35,6 +37,7 @@ impl Campaign {
             cap: rules().theft.take_cap,
             who: world.people[thief].name(thief),
             why: String::new(),
+            reason: None,
         };
         self.commit(world, theft)
     }
@@ -54,6 +57,7 @@ impl Campaign {
             cap,
             who,
             why,
+            reason,
         } = theft;
         let town = world.people[thief].town;
         let home = self.lives[thief].household;
@@ -65,10 +69,11 @@ impl Campaign {
         self.justice_totals.thefts += 1;
         let text = if noticed {
             format!("{who} intentó llevarse {take} monedas de un hogar vecino{why}.")
-        } else if why.is_empty() {
-            format!("{who} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
+        } else if reason.is_some() {
+            // Of a child it says only that: whoever was robbed, or their own people, may have seen.
+            format!("{who} se llevó {take} monedas de un hogar vecino{why}. La guardia no lo vio.")
         } else {
-            format!("{who} se llevó {take} monedas de un hogar vecino{why}. Nadie lo vio.")
+            format!("{who} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
         };
         let sentence = noticed.then(|| self.sentence_for(world, thief, take));
         let mut cost = [0; 2];
@@ -89,20 +94,21 @@ impl Campaign {
             self.unseen_thefts[town] += 1;
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
+        if let Some(reason) = reason {
+            self.open_case(crime, reason, if noticed { 0 } else { take }, noticed);
+        }
         if let Some(sentence) = sentence {
             // Nothing was taken: a scare for that home, and not a robbery.
             self.psyche_tone(crime, -1);
             let text = self.sentence_text(world, [thief, owner], sentence);
-            let event = self.event_add(
-                EventKind::Justice,
-                Some(town),
-                &[thief, owner],
-                Some(crime),
-                text,
-            );
-            // A warning is no punishment, and the mind has nothing to say of it.
-            if sentence != minors::Sentence::Warning {
-                self.psyche_tone(event, -1);
+            let actors = [thief, owner];
+            let event = if reason.is_some() {
+                self.add_step(crime, minors::Step::Judged, &actors, crime, text)
+            } else {
+                self.event_add(EventKind::Justice, Some(town), &actors, Some(crime), text)
+            };
+            if let Some(tone) = sentence.tone() {
+                self.psyche_tone(event, tone);
             }
             self.keep_case(minors::Case {
                 thief,

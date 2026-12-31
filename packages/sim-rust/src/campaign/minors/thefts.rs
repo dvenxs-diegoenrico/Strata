@@ -218,9 +218,9 @@ impl Campaign {
                 cap: minors().takes_at(age),
                 who: format!("{}, de {age} años,", name(child)),
                 why,
+                reason: Some(reason),
             },
         )?;
-        self.minors.thefts.insert(offence.crime, reason);
         let totals = &mut self.minors.totals;
         totals.thefts += 1;
         totals.by_reason[reason.place()] += 1;

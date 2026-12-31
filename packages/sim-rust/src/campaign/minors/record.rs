@@ -41,27 +41,21 @@ impl Campaign {
         self.minors.sentences.get(&event).copied()
     }
 
-    /// Why a child took something, by the event of the theft.
-    pub fn young_theft_reason(&self, event: usize) -> Option<Reason> {
-        self.minors.thefts.get(&event).copied()
-    }
-
-    /// The thefts of children, by their events, oldest first.
-    pub fn young_thefts(&self) -> impl Iterator<Item = (usize, Reason)> + '_ {
-        (self.minors.thefts.iter()).map(|(&event, &reason)| (event, reason))
-    }
-
-    /// Whether an event is of the case of somebody young: the theft, the sentence and what comes
-    /// of it. It belongs to the lives in it, and it is no news of the island.
+    /// Whether an event is of the case of somebody young: the theft, each step of it, the sentence
+    /// and what comes of it. It belongs to the lives in it, and it is no news of the island.
     pub fn is_young_case(&self, event: &Event) -> bool {
         let judged = |id: usize| self.minors.sentences.contains_key(&id);
-        self.minors.thefts.contains_key(&event.id)
+        self.case_of(event.id).is_some()
             || judged(event.id)
             || event.kind == EventKind::Justice && event.cause.is_some_and(judged)
     }
 
-    /// Whether an event is a sentence, and not what comes of one: work done, a clean start.
+    /// Whether an event is a sentence, and not another step of a case nor what comes of a sentence:
+    /// work done, a clean start.
     pub fn is_sentence(&self, event: &Event) -> bool {
+        if let Some(step) = self.step_told(event.id) {
+            return step == Step::Judged;
+        }
         let follows = |cause: usize| self.events[cause].kind == EventKind::Justice;
         event.kind == EventKind::Justice && !event.cause.is_some_and(follows)
     }
@@ -260,9 +254,10 @@ impl Campaign {
             };
             out.extend([event as u32, kind, amount]);
         }
-        for (&event, &reason) in &self.minors.thefts {
-            let who = reason.whose().map_or(0, |id| id as u32 + 1);
-            out.extend([event as u32, reason.place() as u32, who]);
+        out.push(self.minors.files.len() as u32);
+        for (&theft, file) in &self.minors.files {
+            out.push(theft as u32);
+            file.write(&mut out);
         }
         out
     }

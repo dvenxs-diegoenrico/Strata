@@ -152,7 +152,10 @@ pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
-pub use minors::{MinorTotals, Reason as TheftReason, Record, Sentence};
+pub use minors::{
+    CaseFile, HomeAnswer, MinorTotals, OwnerAnswer, Reason as TheftReason, Record, Sentence,
+    Step as CaseStep,
+};
 pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, TableCard, YoungTotals, SURPRISE_LEVEL,

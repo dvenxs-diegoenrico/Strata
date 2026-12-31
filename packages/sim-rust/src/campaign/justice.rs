@@ -219,9 +219,13 @@ impl Campaign {
             .filter(|&other| self.theft_terms(other).0 > 0)
     }
 
-    /// Whether the guards saw this theft: then it took nothing, and their own event, right after it,
-    /// names the thief to everyone. Nobody knows whose the others were.
+    /// Whether the guards saw this theft: then it took nothing, and their own event names the thief
+    /// to everyone. Nobody knows whose the others were. A child's has a file that says it; an
+    /// adult's was seen when that event comes right after it.
     pub(super) fn was_foiled(&self, crime: &Event) -> bool {
+        if let Some(file) = self.case_file(crime.id) {
+            return file.foiled;
+        }
         let after = self.events.get(crime.id + 1);
         crime.kind == EventKind::Crime
             && after

@@ -179,7 +179,7 @@ fn a_theft_is_told_with_its_reason() {
         assert_eq!(
             crime.text,
             format!(
-                "{who}, de {age} años, se llevó {take} monedas de un hogar vecino{why}. Nadie lo vio."
+                "{who}, de {age} años, se llevó {take} monedas de un hogar vecino{why}. La guardia no lo vio."
             )
         );
         assert_eq!((crime.kind, crime.cause), (EventKind::Crime, cause));

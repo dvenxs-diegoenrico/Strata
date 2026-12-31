@@ -231,3 +231,31 @@ fn what_people_decide_about_others_is_told_as_news() {
     }
     assert!(seen.iter().all(|&count| count > 0), "{seen:?}");
 }
+
+/// Without children and the law, the law has one tone: the rows of the others are never looked up, and
+/// the games played before them stay as they were.
+#[test]
+fn without_the_layer_the_law_has_one_tone() {
+    const { assert!(!CampaignOptions::GAME.minors) };
+    let options = CampaignOptions::GAME;
+    let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Historical, options);
+    for _ in 0..20 * DAYS_PER_YEAR {
+        world.advance_day();
+    }
+    let campaign = world.campaign().unwrap();
+    let is_law = |event: usize| campaign.events[event].kind == EventKind::Justice;
+    let given = campaign.psyche.given.iter();
+    let given: Vec<i8> = given
+        .filter(|(event, _)| is_law(*event))
+        .map(|&(_, tone)| tone)
+        .collect();
+    let minds = campaign.psyche.minds.iter();
+    let remembered: Vec<i8> = minds
+        .flat_map(|mind| mind.memories.iter())
+        .filter(|memory| memory.kind == EventKind::Justice)
+        .map(|memory| memory.latest.tone)
+        .collect();
+    for tones in [given, remembered] {
+        assert!(!tones.is_empty() && tones.iter().all(|&tone| tone == -1));
+    }
+}

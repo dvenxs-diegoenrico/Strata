@@ -10,7 +10,7 @@ impl Case {
         let text = "un hurto".to_owned();
         let crime = campaign.event_add(EventKind::Crime, Some(0), &[thief, victim], None, text);
         if young {
-            campaign.minors.thefts.insert(crime, Reason::Wanting);
+            campaign.open_case(crime, Reason::Wanting, 9, false);
         }
         let (text, who) = ("sospecha".to_owned(), [victim, blamed]);
         let blame = campaign.event_add(EventKind::Rumor, Some(0), &who, Some(crime), text);

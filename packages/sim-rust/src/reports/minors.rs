@@ -1,7 +1,7 @@
 //! What children took and how the law answered (`campaign/minors.rs`): each case, and how often it
 //! happens in an island.
 use super::DAYS_PER_YEAR;
-use crate::campaign::{EventKind, Sentence, TheftReason};
+use crate::campaign::{CaseFile, CaseStep, EventKind, Sentence, TheftReason};
 use crate::demo_world::World;
 
 const DAYS_PER_MONTH: u32 = 28;
@@ -29,24 +29,23 @@ pub fn cases(world: &World) -> Vec<Case> {
     let Some(campaign) = world.campaign() else {
         return Vec::new();
     };
-    let thefts = campaign.young_thefts();
-    let case = |(event, reason): (usize, TheftReason)| {
-        let theft = campaign.event(event)?;
-        let &[child, owner] = theft.actors.as_slice() else {
-            return None;
-        };
-        // A theft the guards saw is judged at once: the sentence is the event after it.
-        let judged = event + 1;
+    let case = |(event, file): (usize, &CaseFile)| {
+        let day = campaign.event(event)?.day;
+        let judged = file
+            .steps
+            .iter()
+            .find(|(_, step)| *step == CaseStep::Judged);
+        let sentence = judged.and_then(|&(id, _)| Some((id, campaign.young_sentence(id)?)));
         Some(Case {
             event,
-            child,
-            age: world.person(child).age(theft.day / DAYS_PER_MONTH),
-            reason,
-            owner,
-            sentence: campaign.young_sentence(judged).map(|how| (judged, how)),
+            child: file.child,
+            age: world.person(file.child).age(day / DAYS_PER_MONTH),
+            reason: file.reason,
+            owner: file.owner,
+            sentence,
         })
     };
-    thefts.filter_map(case).collect()
+    campaign.case_files().filter_map(case).collect()
 }
 
 /// How often it happens. Without the layer the thefts are all of adults.
