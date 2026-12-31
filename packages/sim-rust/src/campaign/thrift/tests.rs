@@ -65,7 +65,7 @@ fn a_hungry_town_buys_however_little_coin_it_has() {
 }
 
 #[test]
-fn a_town_with_a_month_of_bread_in_coin_buys_as_before() {
+fn a_town_with_enough_bread_in_coin_buys_as_before() {
     let days = u64::from(rules().coin_days);
     let [with, without] = [true, false].map(|on| {
         let (mut world, mut campaign) = island(on, days, 20);

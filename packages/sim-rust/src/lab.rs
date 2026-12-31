@@ -423,7 +423,7 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "thrift",
         thrift,
-        "Ahorro: un pueblo cuya gente y negocio juntan menos de un mes de pan en moneda no compra grano ni se endeuda, salvo que pase hambre",
+        "Ahorro: un pueblo cuya gente y negocio juntan menos de dos meses de pan en moneda no compra grano ni se endeuda, salvo que pase hambre",
         ["provision"]
     ),
     layer!(
