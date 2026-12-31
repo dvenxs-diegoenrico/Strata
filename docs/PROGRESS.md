@@ -82,6 +82,49 @@ que a nadie si puede empezar una, y si su casa ayuda con la de otro, que hasta e
 
 **Por decidir:** nada. El siguiente paso es la fama de la gente del pueblo, contada a los niños.
 
+## La mesa para quien no tiene pan se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8k) (2026-12-31)
+
+La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover monedas; con ella apagada, el informe `--juego` de la isla 42 a 60 años sale idéntico, byte a byte.
+
+**Construido.** Lo que cuentan las costumbres (`Custom`) se siente. `psyche/table.rs` lee la mesa de cada día; `campaign/customs/` no cambia ni sabe de la vida interior.
+
+| Qué pasa | Quién | Qué siente |
+|---|---|---|
+| Empieza | quien la funda | alegría 60, mérito propio, y se le alivia algo el miedo (20) |
+| | quien pasó hambre, si vive y es otra persona | gratitud 50 a quien la funda |
+| Se pone | quien come | gratitud 40 a quien la guarda (a nadie, si come de su propia mesa), y se le alivia el miedo (30) |
+| | quien la guarda | alegría 20 |
+| | los adultos de las casas que pagan | alegría 10 |
+| Cambia de manos | quien la toma | alegría 50, mérito propio; su duelo no se toca |
+| Un año sin pan | quien la guarda | vergüenza 15 |
+| Se deja por falta de pan | quien la guarda | vergüenza 45 |
+| | los adultos de las casas que la pagaron y siguen en el pueblo | pena 15 |
+| Se acaba porque nadie la toma o se olvida su día | nadie | nada |
+
+- **Una sola cosa por persona y mesa:** come, si no la guarda, si no la paga.
+- **Comer nunca se gasta; la alegría de ponerla y de pagarla, sí**, por las veces que se ha puesto esa mesa. Nada de esto acostumbra a otras noticias.
+- Se recuerdan empezarla, tomarla y dejarla por falta de pan, y lo que siente quien come. Ninguna fila es para siempre, con una excepción decidida en la revisión: un niño al que la misma persona da de comer año tras año puede llevarlo toda la vida, por la regla de siempre de la infancia. Una sola mesa, o un adulto, nunca.
+- Lo que se recuerda de una mesa no ocupa el sitio de lo que se siente y no se recuerda: quien come y llora a los suyos el mismo día sigue penando por ese día.
+- La opinión de quien come la mueven las costumbres (`grateful`), una vez: la mesa queda como su motivo.
+- Se usan 44 de 44 clases de sucesos (`MOST_KINDS`): **no queda sitio** para otra que se cuente.
+
+**Medido.** `GAME` con `psyche`, islas 1-12, 60 años, antes y después; el ± es el error típico de la diferencia.
+
+| Por isla | antes | después |
+|---|---|---|
+| Ira, % de años de adulto | 22,6 | 23,2 (+0,6 ± 0,5) |
+| Crisis | 73,8 | 72,6 (−1,3 ± 6,7) |
+| Mesas que empiezan | 13,1 | 11,7 |
+| Puestas | 177 | 197 |
+| Veces que alguien come | 824 | 816 |
+| Años sin pan | 36 | 31 |
+| Cambian de manos | 9,4 | 10,1 |
+| Se acaban (de todas las maneras) | 9,8 | 8,7 |
+
+Ni la ira ni las crisis cambian más de lo que cabe en la suerte.
+
+**Queda.** Nadie orgulloso siente vergüenza de que le den de comer: lo que hay para el orgullo (`proud`) solo cambia cómo marca una vergüenza ya sentida, y aquí cada cual siente una sola cosa. Una casa que paga y se muda esa misma noche no siente nada. Sin medir: un siglo, más islas y el tiempo de cálculo.
+
 ## Pescado con dueño: la orilla y los puestos (capa `fish_trade`, apagada) (2026-12-30, paso 3 del día vivo, partes 1 y 2 de 4)
 
 **Por qué.** La pesca de cada pueblo era un número: todos comían de él por turno, gratis, y lo que sobraba esa tarde desaparecía. Nadie lo pescaba ni lo vendía, así que el día
@@ -277,7 +320,7 @@ suma de dos pérdidas separadas; «sin nadie mayor» en vez de «sin personas ma
 | El final más raro (48 islas, unos 100 000 adultos muertos) | 10 | 14 |
 | Tiempo de un siglo (2 islas, 3 veces; medido antes de contar por el día, sin repetir) | 64,9 s | 61,9 s |
 
-El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera.
+El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera. **Mirado** el 31 de diciembre con todo junto (también las mesas de los pueblos): 44 en 144 islas de cien años, unos 0,15 por cada mil adultos muertos. Es lo mismo que antes en proporción y queda muy por debajo del tope.
 
 **Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
 

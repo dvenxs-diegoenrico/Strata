@@ -1513,7 +1513,9 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        let thought = self.thought_before_tables(world);
         self.lay_tables(world);
+        self.psyche_fed(thought);
         self.keep_days(world);
         self.watch_cradle(world);
         self.turn_year(world);
