@@ -176,7 +176,7 @@ mod tests {
             minors: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);
+        let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, options);
         for _ in 0..12 * 336 {
             world.advance_day();
         }
