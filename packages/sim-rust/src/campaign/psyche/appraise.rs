@@ -170,13 +170,18 @@ impl Campaign {
     ) {
         let person = judgement.person;
         // Asked only of what is remembered: most of a town's news is not.
+        let light = judgement.is_light();
         let month = self.day / DAYS_PER_MONTH;
         let age = || world.people[person].age(month);
-        let then = self.stood(world, person);
+        let then = if light {
+            Then::default()
+        } else {
+            self.stood(world, person)
+        };
         let before = self.psyche.minds[person].character;
         let times = self.psyche.minds[person].take(entry, role, judgement);
         self.hold_to_account(judgement, entry.thanks);
-        let first = self.psyche.minds[person].is_first(entry.kind, judgement);
+        let first = !light && self.psyche.minds[person].is_first(entry.kind, judgement);
         let left = self.remember(
             world,
             judgement,

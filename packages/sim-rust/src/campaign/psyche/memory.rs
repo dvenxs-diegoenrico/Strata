@@ -108,8 +108,7 @@ impl Campaign {
         let tuning = &rules().memory;
         let weight = judgement.weight;
         let more = u32::from(weight) * tuning.again_percent / 100;
-        if more == 0 && weight < tuning.keep_from {
-            // Most of a town's news: too little to renew a memory or to be one.
+        if judgement.is_light() {
             return None;
         }
         // What marks a child is for life; and at any age, what the data says is.
@@ -240,6 +239,15 @@ impl Campaign {
         };
         self.move_opinion(judgement.person, peer, signed);
         self.give_reason(judgement.person, peer, judgement.event, signed);
+    }
+}
+
+impl Appraised {
+    /// Too little to renew a memory or to be one, as most of a town's news is.
+    pub(super) fn is_light(&self) -> bool {
+        let tuning = &rules().memory;
+        let more = u32::from(self.weight) * tuning.again_percent / 100;
+        more == 0 && self.weight < tuning.keep_from
     }
 }
 
