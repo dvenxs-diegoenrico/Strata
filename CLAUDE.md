@@ -515,7 +515,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   travels keeps no stall that day; whoever sells does not travel. `FishStep::Road` is the town's step. Every day and town `caught + kept + arrived == own + bought + given +
   kept + spoiled + sent`. For the onlooker: `fish_trips(town)`, `fish_brought(town)`, deals with `Buyer::Visitor`. In the living day the stallholder is out on `Place::Road`
   (`Because::FishRoad`) and is a visitor of the other town's day (`TownDay::visitors`: whoever comes from another town; `TownDay::of` finds them too). No dice, coin only
-  moved. **Off in the game and out of `all`** (PROGRESS, 2026-12-31: 24 islands show no harm). `strata-report --fish-road --fish-trade` prints it.
+  moved. **Off in the game and out of `all`**: on today's game (towns chartered) 24 islands show fewer riots and less scarcity but more risings, and 3 of 24 end in civil war (PROGRESS, 2026-12-31); the user decides. `strata-report --fish-road --fish-trade` prints it.
 - Customs (`campaign/customs.rs` + `customs/{rules,begin,table,asked,view}.rs`, `campaign/moments/custom.rs`, `data/world/customs.json`, `data/people/tables.json`, option `customs`,
   second flag word, bit 21, event `Custom`): somebody kind with bread to spare who saw hunger close by begins a table that is laid every year, two a town at most. The homes that think
   well of its keeper pay for it with what is over a month of their bread; the grain comes out of the store on sale. `laying` works out the whole table without touching anything and

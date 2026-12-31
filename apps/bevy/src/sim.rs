@@ -31,7 +31,11 @@ pub const FOUNDERS: u32 = 1_100;
 /// A new game: the generated island, every rule set the game uses, and 200 years to live. A loaded
 /// game keeps the length it was started with.
 fn new_world(seed: u32, difficulty: Difficulty) -> World {
-    let options = CampaignOptions::GAME;
+    // (`STRATA_CAMINO=1` previews fish by road, which is built and not yet in new games.)
+    let options = CampaignOptions {
+        fish_road: std::env::var_os("STRATA_CAMINO").is_some(),
+        ..CampaignOptions::GAME
+    };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);
     world
         .use_end_month(LONG_END_MONTH)

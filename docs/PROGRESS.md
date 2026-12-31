@@ -3,7 +3,7 @@
 ## El pescado por el camino: un tendero va a comprarlo a la orilla de otro pueblo (capa `fish_road`, 2026-12-31)
 
 Tercera parte del pescado con dueño (`docs/superpowers/specs/2026-12-29-living-day-design.md`, parte 3, «The road»), y lo que faltaba del ejemplo de Diego: «John
-got the fish earlier from Marcus in the other village, and you saw them do that». **Apagada en el juego y fuera de «all»** mientras se revisa; opción `fish_road`,
+got the fish earlier from Marcus in the other village, and you saw them do that». **Apagada en el juego y fuera de «all»** (ver la segunda medición, abajo: más alzamientos); opción `fish_road`,
 bit 27 de la segunda palabra de banderas (el 26 lo tomó `lodgers` al llegar antes a main), datos `data/world/fish_road.json`, necesita `fish_trade`. Sin dados, sin crear moneda.
 
 **La regla** (`campaign/fish_trade/road.rs`). Un pueblo que vende en los puestos y tiene `trade.bookkeeping` manda cada día a uno de sus tenderos (el de menos
@@ -50,8 +50,25 @@ iguales (24 de 24 continuidad). En la isla 42: 1 571 viajes en cien años, 11 94
 - *Decidido y escrito, no cambiado:* un día sin barcas, el puesto con pescado del camino vende antes de que se reparta la pesca común; quien tiene moneda paga ese día
   por pescado que antes era gratis.
 
-**Con el juego de hoy** (desde esta tarde las islas fundan pueblos nuevos, que comparten isla con su madre) el camino se usa mucho más: en la isla 42, 469 viajes
-en 60 años y 3 171 en cien; en las islas 1, 2, 3 y 7 lo toman entre 2 y 7 pueblos. Las cifras de arriba (24 islas) son del juego de ayer.
+**Medido otra vez sobre el juego de hoy** (desde esta tarde las islas fundan pueblos nuevos, que comparten isla con su madre, y el camino se usa mucho más: las 24
+islas lo toman; en la 42, 469 viajes en 60 años). Mismas 24 islas de cien años, con y sin el camino, ya con las correcciones de la revisión:
+
+| | sin | con | diferencia isla a isla | suben / bajan |
+|---|---|---|---|---|
+| Gente al final (media) | 5 532 | 5 555 | +23 ± 48 | 12 / 12 |
+| Muertes | 3 776 | 3 744 | −32 ± 66 | 11 / 13 |
+| Sucesos de hambre | 41 770 | 39 317 | −2 453 ± 5 015 | 12 / 12 |
+| Robos | 4 253 | 4 275 | +22 ± 94 | 12 / 12 |
+| Mudanzas de pueblo | 89 | 79 | −10 ± 7 | 9 / 14 |
+| Meses de escasez | 129 | 108 | −22 ± 20 | 8 / 16 |
+| Motines (suma de las 24) | 217 | 123 | −3,9 ± 4,5 por isla | 5 / 12 |
+| **Alzamientos (suma de las 24)** | **12** | **26** | +0,6 ± 0,6 por isla | **8 / 1** |
+| Alzamientos que ganan los rebeldes (suma) | 10 | 24 | | |
+| Finales | 16 continuidad, 8 ciclo de motines | 19 continuidad, 2 ciclo de motines, **3 guerra civil** | | |
+
+Lectura: menos escasez, menos mudanzas y menos motines, pero **más alzamientos**, y tres islas de 24 acaban en guerra civil donde antes ninguna. No sé todavía por
+qué (la moneda que sale del pueblo caro hacia las barcas del barato es la primera sospecha). **Por eso se queda apagada**: es un cambio de finales que le toca decidir
+a Diego, no a mí. Las cifras de la primera medición, más arriba, son del juego de ayer (sin pueblos nuevos), donde no se veía nada.
 
 **Sin hacer:** el barco (pescado salado como carga, última parte); la balanza de comercio (`trade_flow`) no cuenta estas monedas.
 

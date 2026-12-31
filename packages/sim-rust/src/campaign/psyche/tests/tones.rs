@@ -30,7 +30,12 @@ fn an_alarm_frightens_nobody_and_the_strike_does() {
 fn the_emit_sites_tell_good_news_from_bad() {
     // Island 5, where all of this comes in forty years; since towns charter others, rulers strike
     // coin and eras bring their laws, no family sells its mill on island 9 (2026-12-31).
-    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Historical, ON);
+    // (Looked for before the catch had owners: with it no workshop opens here in forty years.)
+    let before = CampaignOptions {
+        fish_trade: false,
+        ..ON
+    };
+    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Historical, before);
     for _ in 0..40 * DAYS_PER_YEAR {
         world.advance_day();
     }
