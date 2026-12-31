@@ -462,6 +462,8 @@ fn frozen(name: &str) -> bool {
 fn fish_trade(seed: u32) -> Option<World> {
     let options = CampaignOptions {
         fish_trade: true,
+        // Frozen before customs joined the game.
+        customs: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

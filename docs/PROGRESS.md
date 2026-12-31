@@ -10,6 +10,7 @@
 - Quien come piensa mejor de quien la pone. Al faltar esa persona, la toma la casa que más años ha pagado; sin nadie, o tras tres años sin poder ponerla, se acaba.
 - **A la vida seguida se le pregunta** (`MomentKind::Custom`): si empieza una, si su casa ayuda a pagar la de otro (una vez por cada persona que la ponga) y si sigue con una que se ha quedado sin dueño. El coste va en días de pan y en monedas.
 - «Memoria», en la página del pueblo, cuenta cada costumbre. `strata-report --customs`. Capturas `--panel mesa|mesa-ajena|mesa-heredada`. Partida congelada nueva: `game_customs.save`. Sin dados.
+- `game_customs.save` se volvió a congelar antes de llegar a main (resumen `8a671f5d` → `afc45c34`): el suceso `Fish` llegó primero y tomó el número que tenía `Custom`. Con los números de antes la partida da el resumen de antes, así que la historia es la misma.
 
 **Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %; antes de unir los talleres de las familias)
 
@@ -76,6 +77,7 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 Ni la ira ni las crisis cambian más de lo que cabe en la suerte.
 
 **Queda.** Nadie orgulloso siente vergüenza de que le den de comer: lo que hay para el orgullo (`proud`) solo cambia cómo marca una vergüenza ya sentida, y aquí cada cual siente una sola cosa. Una casa que paga y se muda esa misma noche no siente nada. Sin medir: un siglo, más islas y el tiempo de cálculo.
+
 ## Pescado con dueño: la orilla y los puestos (capa `fish_trade`, apagada) (2026-12-30, paso 3 del día vivo, partes 1 y 2 de 4)
 
 **Por qué.** La pesca de cada pueblo era un número: todos comían de él por turno, gratis, y lo que sobraba esa tarde desaparecía. Nadie lo pescaba ni lo vendía, así que el día
@@ -158,9 +160,12 @@ mundo con su bandera, y cargada a medias sigue igual.
   siendo de todos. Si se quiere que siempre tenga dueño, haría falta contar también a quien sale al mar sin ser del oficio.
 - Una casa con una sola barca en un pueblo de mucha pesca se queda con toda: es rica mientras dure. El gravamen la cuenta como riqueza.
 - `Fish` no tiene entrada en `psyche.json`: un cambio de paso no se siente. No tiene personas, así que hoy no le haría nada a nadie.
-- **El día vivo ya lo enseña** (`routine/fishing.rs`, mismo día): las barcas son las que el juego nombra y cada una se queda con lo suyo; las casas compran en el
-  embarcadero mientras están las barcas; el tendero baja a por el pescado que compró su puesto, que queda cerrado entretanto (su ayudante lo guarda solo), y las casas
-  compran en el puesto solo cuando ha vuelto, con el pescado seguido hasta la barca (`TownDay::trace`). Se enseña una venta solo si los dos pueden estar; ninguna se
+- **El día vivo ya lo enseña** (`routine/fishing.rs`): las barcas son las que el juego nombra y cada una se queda con lo suyo; las casas compran en el
+  embarcadero mientras están las barcas; acabado el desembarco **la barca sube a la plaza el pescado que le compraron los puestos**, puesto por puesto, y las casas
+  compran en el puesto solo cuando ha llegado, con el pescado seguido hasta la barca (`TownDay::trace`). (Primero bajaba el tendero: con el embarcadero de Ribera a
+  tres horas y media, los puestos estaban cerrados de siete a dos. El juego solo dice que el puesto le compró a esa barca; quién anda el camino lo elige el plan.)
+  Visto en Ribera, año 62 (`STRATA_PESCA=1`, que arranca una partida con la regla): 10:30 desembarcan Cael L3142 y Hale L2821; 10:56 Cael vende a Hild L2925 en el
+  embarcadero; 14:47 a 15:47 suben el pescado a los cinco puestos; desde las 14:51 las casas lo compran allí; 18:31 Lumi L2091 vende a Reva L2796. Se enseña una venta solo si los dos pueden estar; ninguna se
   inventa (`fish_changes_hands_as_the_game_says`: en la isla 3, de 19 107 ventas se ven 14 929). Lo regalado al día siguiente no se enseña: el juego no guarda a quién.
 
 **Pendiente.** Que Diego decida si se enciende. El camino (un tendero lleva pescado a otro pueblo de la isla) y el barco (pescado salado con el grano de los mercaderes), que son

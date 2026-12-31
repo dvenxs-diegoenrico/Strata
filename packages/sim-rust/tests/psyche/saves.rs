@@ -165,8 +165,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // From 23 on nobody has asked for a bit.
-    for bit in 23..32 {
+    // From 24 on nobody has asked for a bit.
+    for bit in 24..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

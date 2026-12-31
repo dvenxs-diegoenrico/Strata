@@ -474,13 +474,6 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`MomentKind::Shop`, four cards; tag 233 leaves them to character, `person << 4 | on`). No dice. The user approved this for workshops only: ask before the same manner guides anything
   else. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Read-only for the view:
   `shop_boss`, `workplace`, `at_shop_today`. What work and workshops are to people is `bosses/felt.rs` (tones, and which opinions have already moved; read by `psyche`). Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
-- Customs (`campaign/customs.rs` + `customs/{rules,begin,table,asked,view}.rs`, `campaign/moments/custom.rs`, `data/world/customs.json`, `data/people/tables.json`, option `customs`,
-  second flag word, bit 21, event `Custom`): somebody kind with bread to spare who saw hunger close by begins a table that is laid every year, two a town at most. The homes that think
-  well of its keeper pay for it with what is over a month of their bread; the grain comes out of the store on sale. `laying` works out the whole table without touching anything and
-  `hold_table` does exactly that. A home that paid takes it on when the keeper is gone, or it ends. The followed life is asked (`MomentKind::Custom`, `TableCard`, delegated with tag 231)
-  to begin one before any resident does, to help pay for another's (once for each keeper: `Custom::said`) and to take one on (`Custom::refused` is the home's no). No dice, coin conserved.
-  With nobody followed, or the kind left to character, a history is the same. A usual year `is_routine`. Page: «Memoria» (`panels/src/memory.rs`). `strata-report --customs`. Captures
-  `--panel mesa|mesa-ajena|mesa-heredada`. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Step 2 of 5.
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
@@ -492,7 +485,14 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   boats shares its catch as before. Coins only go from home to home (`ledger::transfer`); no dice. `feed` calls `fish_morning`, `FishTrade::serve` for
   each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
   never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-30:
-  24 islands with and without it). `strata-report --fish-trade` prints it. The road and the ship are the next part.
+  24 islands with and without it). `strata-report --fish-trade` prints it; `strata-day --fish-trade` and `STRATA_PESCA=1` (the game, `sim.rs`) live a game with it. The road and the ship are the next part.
+- Customs (`campaign/customs.rs` + `customs/{rules,begin,table,asked,view}.rs`, `campaign/moments/custom.rs`, `data/world/customs.json`, `data/people/tables.json`, option `customs`,
+  second flag word, bit 21, event `Custom`): somebody kind with bread to spare who saw hunger close by begins a table that is laid every year, two a town at most. The homes that think
+  well of its keeper pay for it with what is over a month of their bread; the grain comes out of the store on sale. `laying` works out the whole table without touching anything and
+  `hold_table` does exactly that. A home that paid takes it on when the keeper is gone, or it ends. The followed life is asked (`MomentKind::Custom`, `TableCard`, delegated with tag 231)
+  to begin one before any resident does, to help pay for another's (once for each keeper: `Custom::said`) and to take one on (`Custom::refused` is the home's no). No dice, coin conserved.
+  With nobody followed, or the kind left to character, a history is the same. A usual year `is_routine`. Page: «Memoria» (`panels/src/memory.rs`). `strata-report --customs`. Captures
+  `--panel mesa|mesa-ajena|mesa-heredada`. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Step 2 of 5.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
@@ -588,7 +588,7 @@ change tick semantics.
   `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--fish-trade`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
-  [--everyone] [--trace] [--busiest] [--historical]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
+  [--everyone] [--trace] [--busiest] [--historical] [--kept] [--fish-trade] [--long]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
   cost of planning it, faults) and a person's day by the number after their name.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

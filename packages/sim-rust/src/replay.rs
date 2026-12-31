@@ -1300,10 +1300,10 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         for told in campaign.what_is_remembered() {
             hasher.u32(told);
         }
-        for told in campaign.what_is_customary() {
+        for told in campaign.fish_told() {
             hasher.u32(told);
         }
-        for told in campaign.fish_told() {
+        for told in campaign.what_is_customary() {
             hasher.u32(told);
         }
     } else {

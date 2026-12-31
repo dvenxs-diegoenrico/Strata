@@ -888,11 +888,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.remembrance_enabled() {
             print_days_kept(&world, campaign);
         }
-        if campaign.customs_enabled() {
-            print_customs(&world, campaign);
-        }
         if campaign.fish_trade_enabled() {
             print_fish(&world, campaign);
+        }
+        if campaign.customs_enabled() {
+            print_customs(&world, campaign);
         }
         if campaign.goods_enabled() {
             println!("Del campo a la mesa:");

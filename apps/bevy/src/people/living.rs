@@ -944,6 +944,26 @@ impl Lived {
                 step.place.told(world)
             );
         }
+        // Every fish that changed hands, with whether both ends are among those shown.
+        let shown = |id: usize| self.cast.iter().any(|&(cast, _)| cast == id);
+        for step in &self.plan.handovers {
+            if step.good != routine::Good::Fish {
+                continue;
+            }
+            let _ = writeln!(
+                text,
+                "  pescado {} · {} → {} en {}{}",
+                routine::clock(step.minute),
+                name(step.from),
+                name(step.to),
+                step.place.told(world),
+                if shown(step.from) && shown(step.to) {
+                    " (se les ve)"
+                } else {
+                    ""
+                }
+            );
+        }
         let whole = (minute.max(0.0) as u16).min(routine::DAY_MINUTES - 1);
         for &(id, _) in &self.cast {
             let line = match self
