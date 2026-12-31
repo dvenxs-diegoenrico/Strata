@@ -67,15 +67,20 @@ pub fn moorings(
     taken
 }
 
-/// Where the graves stand, in rows about the place people go to remember.
-pub fn graves(ground: Point, dead: usize) -> Vec<Point> {
+/// Where the graves stand: in rows from the place people go to remember back towards the plaza.
+/// The other side is left to whoever gathers there (`living`).
+pub fn graves(ground: Point, hall: Point, dead: usize) -> Vec<Point> {
+    let [x, z] = [hall[0] - ground[0], hall[2] - ground[2]];
+    let long = x.hypot(z).max(1e-4);
+    let [x, z] = [x / long, z / long];
     (0..dead.min(GRAVES))
         .map(|n| {
-            let (across, down) = ((n % ACROSS) as f32, (n / ACROSS) as f32);
+            let across = ((n % ACROSS) as f32 - (ACROSS as f32 - 1.0) / 2.0) * 0.045;
+            let back = 0.035 + (n / ACROSS) as f32 * 0.045;
             [
-                ground[0] + (across - (ACROSS as f32 - 1.0) / 2.0) * 0.055,
+                ground[0] + x * back - z * across,
                 ground[1],
-                ground[2] + (down - 1.5) * 0.07,
+                ground[2] + z * back + x * across,
             ]
         })
         .collect()
@@ -159,13 +164,16 @@ fn show_afar(
         let dead = shown.dead.as_ref().map_or(0, |(_, _, dead)| dead[town]);
         let chapel = lived.spots.at(Place::Chapel).map(|(_, at)| at);
         let ground = living::graveyard_spot(lived.spots.hall, chapel);
-        for (n, at) in graves(ground, dead).into_iter().enumerate() {
+        let hall = lived.spots.hall;
+        // Each grave turned the way its row runs.
+        let yaw = -(hall[0] - ground[0]).atan2(hall[2] - ground[2]);
+        for (n, at) in graves(ground, hall, dead).into_iter().enumerate() {
             let base = if n % 3 == 0 {
                 "prop_grave"
             } else {
                 "prop_grave_cross"
             };
-            things.push((kit::forms::in_look(base, look), at, 0.0));
+            things.push((kit::forms::in_look(base, look), at, yaw));
         }
     }
     let wanted: Vec<Copy> = things
@@ -211,9 +219,31 @@ mod tests {
 
     #[test]
     fn a_town_has_a_grave_for_each_of_its_dead_up_to_a_field_of_them() {
-        assert!(graves([0.0; 3], 0).is_empty());
-        assert_eq!(graves([0.0; 3], 5).len(), 5);
-        assert_eq!(graves([0.0; 3], 900).len(), GRAVES);
+        let (ground, hall) = ([3.0, 0.0, 1.0], [0.0, 0.0, 1.0]);
+        assert!(graves(ground, hall, 0).is_empty());
+        assert_eq!(graves(ground, hall, 5).len(), 5);
+        assert_eq!(graves(ground, hall, 900).len(), GRAVES);
+    }
+
+    #[test]
+    fn the_graves_leave_the_mourners_their_half_of_the_ground() {
+        // Whichever way the plaza lies from the graveyard.
+        for hall in [[0.0, 0.0, 1.0], [3.0, 0.0, 4.0], [5.0, 0.0, -1.0]] {
+            let ground: Point = [3.0, 0.0, 1.0];
+            let [x, z] = [hall[0] - ground[0], hall[2] - ground[2]];
+            let long = f32::hypot(x, z);
+            let all = graves(ground, hall, GRAVES);
+            for (n, grave) in all.iter().enumerate() {
+                let [dx, dz] = [grave[0] - ground[0], grave[2] - ground[2]];
+                // On the plaza's side of the spot, and short of the chapel behind it.
+                let toward = (dx * x + dz * z) / long;
+                assert!((0.03..0.2).contains(&toward), "{hall:?} {toward}");
+                assert!(dx.hypot(dz) < 0.22);
+                assert!(all[n + 1..]
+                    .iter()
+                    .all(|other| (other[0] - grave[0]).hypot(other[2] - grave[2]) > 0.04));
+            }
+        }
     }
 
     #[test]

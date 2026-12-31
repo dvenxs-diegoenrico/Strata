@@ -186,9 +186,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 23 on nobody has asked for one.
+    // From bit 24 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 23)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 24)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
