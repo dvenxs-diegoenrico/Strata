@@ -64,26 +64,70 @@ pub(super) struct Reached {
 }
 
 /// What someone is to a subject.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Link {
-    person: usize,
+    pub(super) person: usize,
     role: Role,
     subject: usize,
 }
 
 /// What the end of a day asks about everyone, looked up once.
-#[derive(Default)]
 pub(super) struct Neighbourhood {
-    /// By subject.
-    acquaintances: Vec<Link>,
+    /// By subject, and those of each by ascending id. The dead too.
+    pub(super) acquaintances: Vec<Link>,
     /// Those whose weekly turn is today.
     pub(super) turn: Vec<usize>,
 }
 
 impl Campaign {
-    /// One look at everyone serves a whole day: opinions are held by those who have them, so the
-    /// friends and rivals of whoever these events happened to are found by asking all.
+    /// One look at everyone serves a whole day. The friends and rivals of whoever these events
+    /// happened to are among those written down as they came to be (`Psyche::who_minds`).
     pub(super) fn neighbourhood(&self, world: &World, events: Range<usize>) -> Neighbourhood {
+        let weekday = self.day % DAYS_PER_WEEK;
+        let turn = world.living.iter().copied();
+        let mut around = Neighbourhood {
+            acquaintances: Vec::new(),
+            turn: turn
+                .filter(|&person| self.lives[person].offset == weekday)
+                .collect(),
+        };
+        for subject in self.with_friends_to_hear(events) {
+            for &person in self.psyche.who_minds(subject) {
+                around.acquaintances.extend(self.link(person, subject));
+            }
+        }
+        around
+    }
+
+    /// The same by asking everyone what they think: for opinions that a test has set by hand.
+    #[cfg(test)]
+    pub(super) fn neighbourhood_asked(&self, world: &World, events: Range<usize>) -> Neighbourhood {
+        let mut around = self.neighbourhood(world, 0..0);
+        for subject in self.with_friends_to_hear(events) {
+            let everyone = world.living.iter();
+            let links = everyone.filter_map(|&person| self.link(person, subject));
+            around.acquaintances.extend(links);
+        }
+        around
+    }
+
+    /// What somebody is to another by what they think of them, if it is a friend or a rival.
+    fn link(&self, person: usize, subject: usize) -> Option<Link> {
+        let tuning = &rules().appraisal;
+        let role = match self.opinion(person, subject)? {
+            opinion if opinion >= tuning.friend => Role::Friend,
+            opinion if opinion <= tuning.rival => Role::Rival,
+            _ => return None,
+        };
+        Some(Link {
+            person,
+            role,
+            subject,
+        })
+    }
+
+    /// Those whose friends or rivals have something to make of these events, by ascending id.
+    fn with_friends_to_hear(&self, events: Range<usize>) -> Vec<usize> {
         let mut subjects: Vec<usize> = events
             .filter_map(|event| Some((self.entry(event)?, event)))
             .filter(|(entry, _)| entry.reaches(Role::Friend) || entry.reaches(Role::Rival))
@@ -92,36 +136,7 @@ impl Campaign {
             .collect();
         subjects.sort_unstable();
         subjects.dedup();
-        let weekday = self.day % DAYS_PER_WEEK;
-        let tuning = &rules().appraisal;
-        let mut around = Neighbourhood::default();
-        for &person in &world.living {
-            let life = &self.lives[person];
-            if life.offset == weekday {
-                around.turn.push(person);
-            }
-            if subjects.is_empty() {
-                continue;
-            }
-            for &(subject, opinion) in &life.opinions {
-                let role = if opinion >= tuning.friend {
-                    Role::Friend
-                } else if opinion <= tuning.rival {
-                    Role::Rival
-                } else {
-                    continue;
-                };
-                if subjects.binary_search(&subject).is_ok() {
-                    around.acquaintances.push(Link {
-                        person,
-                        role,
-                        subject,
-                    });
-                }
-            }
-        }
-        around.acquaintances.sort_by_key(|link| link.subject);
-        around
+        subjects
     }
 
     /// The living an event reaches, each once and by ascending id.

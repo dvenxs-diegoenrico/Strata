@@ -52,6 +52,34 @@ casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta is
   **182 con graneros y 226 sin ellos** cuando no hay pan del día (64 islas); **80 y 85** cuando lo hay (96 islas, −5 ± 10: dentro del azar). En el juego entero, 19 y 30 (64 islas, −11 ± 13).
 
 **Pendiente.** Alguna isla (la 7) sigue perdiendo un pueblo: gasta casi toda su moneda en comercio en los primeros años, porque lo que guarda un comerciante (`wageReservePerPerson`) no sigue a la moneda.
+## La vida interior, más rápida y con los mismos resultados (capa `psyche`, apagada; nivel 2; pieza 1, tarea 9) (2026-12-31)
+
+Ninguna regla, número ni partida cambia: solo se deja de mirar lo que no puede cambiar nada. **No llega al +20-25 % que se buscaba: se queda en +28 %.**
+
+**Medido** (segundos de procesador de un siglo de `GAME`, el menor de tres turnos, sin nada más en la máquina; entre turnos iguales hay hasta un 19 % de diferencia)
+
+| Isla | Sin la capa | Con ella, antes | Con ella, ahora |
+|---|---|---|---|
+| 42 | 40,3 | 56,1 (+39 %) | 52,6 (+31 %) |
+| 7 | 24,9 | 31,1 (+25 %) | 28,4 (+14 %) |
+| 1 | 36,3 | 54,1 (+49 %) | 48,9 (+35 %) |
+| Las tres | 101,5 | 141,4 (+39 %) | 129,9 (+28 %) |
+
+El +60 % que se decía antes era de otras reglas y otro día: no se compara con esto. En la isla 42 las funciones de la capa pasan del 28,0 % al 19,1 % del tiempo.
+
+**Qué se ha hecho**
+- Los recuerdos solo se repasan la semana en que alguno se apaga, y se vuelven a contar solo si alguno deja de ser herida o se va.
+- De una noticia demasiado leve para recordarse no se mira si es la primera de su clase.
+- Las opiniones que se gastan cada semana ya no leen todos los recuerdos, una vez por cada opinión.
+- Quién tiene a quién por amigo o rival se apunta cuando la opinión cruza esa raya; antes se leían cada noche todas las opiniones de la isla. Es lo que más ahorra.
+- Todo lo apuntado se saca de lo que ya hay: no se guarda, no entra en el resumen de la partida y una prueba lo compara durante años con la manera lenta.
+
+**Comprobado byte a byte** contra la versión de antes: islas 1, 3, 7, 11, 23 y 42 un siglo, la 7 doscientos años, dos vidas seguidas que contestan y planean, y las islas 7 y 42 sin la capa. Se comparan sucesos, mentes, recuerdos, opiniones, motivos y el resumen; y el informe entero en seis islas.
+
+**Probado y dejado:** apuntar qué heridas se han abierto ya ese día. Daba lo mismo, pero no ahorraba nada.
+
+**Queda.** Lo que resta está repartido: oír las noticias del pueblo (5,6 %), gastar opiniones (2,9 %, y cerca de la mitad se paga también sin la capa), calmarse (1,8 %) y apagar recuerdos (1,8 %). Bajar más pide guardar los
+recuerdos de otra forma (lo que se lee a diario, junto y aparte del resto) o cambiar reglas, como que las noticias leves del pueblo no lleguen a todos. Además, con la capa la isla vive otra historia, con otra gente y otros sucesos, y parte de la diferencia es eso.
 
 ## Los pueblos recuerdan: costumbres (2026-12-30, memoria de los pueblos, paso 2 de 5)
 

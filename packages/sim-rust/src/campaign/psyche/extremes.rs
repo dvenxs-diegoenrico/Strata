@@ -42,12 +42,13 @@ impl Campaign {
     pub(super) fn go_to_extremes(&mut self, world: &World, person: usize) -> bool {
         let rule = &rules().mourning;
         let mind = &self.psyche.minds[person];
+        let ripe = |grief: &&Grief| grief.is_long() && self.day >= grief.day + rule.extreme_after;
         if mind.extreme().is_some()
+            || !mind.griefs.iter().any(|grief| ripe(&grief))
             || world.people[person].age(self.day / DAYS_PER_MONTH) < rule.extreme_age
         {
             return false;
         }
-        let ripe = |grief: &&Grief| grief.is_long() && self.day >= grief.day + rule.extreme_after;
         let ripe: Vec<Grief> = mind.griefs.iter().filter(ripe).copied().collect();
         let suits = |extreme: Extreme| rule.extremes[extreme as usize].suits(&mind.character);
         if suits(Extreme::Blame) {

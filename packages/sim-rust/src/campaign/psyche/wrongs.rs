@@ -107,7 +107,11 @@ impl Campaign {
         event: usize,
         change: i8,
     ) {
-        let opinion = self.opinion(person, peer).unwrap_or(0);
+        let opinion = self.opinion(person, peer);
+        if opinion.is_none() {
+            self.psyche.stray.insert(person);
+        }
+        let opinion = opinion.unwrap_or(0);
         // A peace does not say why they think ill of them again.
         let turned = |known: &Reason| !known.ill && change < 0 && opinion < 0;
         let reasons = &mut self.psyche.minds[person].reasons;
