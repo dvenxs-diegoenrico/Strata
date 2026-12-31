@@ -11,21 +11,23 @@ pregunta al carácter también cierra el día esa misma tarde, y la última tard
 
 **Un alzamiento.** El bando que declara el jugador es público, y lo siente quien lo tiene enfrente. El que toma el carácter es tan callado como el de cualquier vecino; antes se sentía solo por seguir a esa persona.
 
-**Medido, 24 islas de un siglo con «all», con la capa y sin ella**
+**Medido, 24 islas de un siglo con «all» y el pan del día, con la capa y sin ella**
 
 | | sin | con |
 |---|---|---|
-| Muertes por hambre, por isla | 81 | 58 |
-| Cosecha frente a lo que se come (sin contar la cerveza) | 111,7 % | 113,4 % (+1,6 ± 1,2) |
+| Muertes por hambre, media por isla | 17,9 | 20,2 |
+| Lo mismo, isla típica (mediana) | 14 | 11,5 |
+| Cosecha frente a lo que se come y se bebe | 112,2 % | 113,0 % (+0,8 ± 0,6) |
 
-La tierra da lo mismo; se compra algo menos de grano (−1,3 %).
+La media de muertes la sube la isla 4 sola (185). Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
+
+**La cosecha, cerca de su tope.** `economy.rs` pide, como mucho, el 112 % (redondeado hacia abajo) en las islas 1-12: con la capa sale 112,8 % y pasa; sin ella, 112,05 %. Antes del pan del día salía 113 % y no pasaba. No se ha tocado el límite, y
+la próxima capa que mueva algo el grano puede volver a pasarlo.
 
 **Un fallo de las costumbres, arreglado para las partidas nuevas.** A quien detestaba de verdad (−78 o menos) a quien guarda una mesa y comía en ella, la cuenta de «piensa un poco mejor» se le daba la vuelta y pasaba a −100. Con la vida
 interior hay odios así. Las partidas sin ella se siguen repitiendo como se jugaron, con el fallo.
 
-**Sin resolver: el tope de la cosecha.** `economy.rs` pide, como mucho, el 112 % en las islas 1-12, un límite que aprobó Diego, y con la capa sale 113 %. No es suerte. No se ha tocado el límite: lo decide él.
-
-**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas, porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida al 52 % de quienes
+**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas (sin el pan del día), porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida al 52 % de quienes
 salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.
 `surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. En la vista, la ceniza se compara año a año mientras el volcán calla (en esa isla vuelve a estallar
 antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
