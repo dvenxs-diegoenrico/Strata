@@ -62,7 +62,7 @@ impl Psyche {
     }
 
     /// Everyone who may hold somebody for a friend or a rival, by ascending id: all who do, and some
-    /// who no longer do.
+    /// who no longer do. Those are never taken out, nor are the dead: whoever asks leaves them aside.
     pub(super) fn who_minds(&self, peer: usize) -> &[usize] {
         self.minded_by.get(peer).map_or(&[], |people| people)
     }

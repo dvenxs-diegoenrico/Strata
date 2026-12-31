@@ -1,4 +1,6 @@
 //! What people think of each other, and why.
+use std::collections::BTreeSet;
+
 use super::memory::on_the_day_of;
 use super::*;
 
@@ -189,33 +191,60 @@ fn a_false_suspicion_does_not_give_the_thief_away() {
     }
 }
 
+/// Every quarter, whoever holds somebody for a friend or a rival is written down with them, once and
+/// in order. Nothing is written down by hand here: what a rule forgot to say would be missing.
+fn who_minds_agrees(campaign: &Campaign, when: &str) -> usize {
+    let tuning = &rules().appraisal;
+    let mut found = 0;
+    for (person, life) in campaign.lives.iter().enumerate() {
+        for &(peer, opinion) in &life.opinions {
+            if opinion >= tuning.friend || opinion <= tuning.rival {
+                let known = campaign.psyche.who_minds(peer).contains(&person);
+                assert!(known, "{when}: {person} thinks {opinion} of {peer}");
+                found += 1;
+            }
+        }
+        let minded_by = campaign.psyche.who_minds(person);
+        let rises = minded_by.windows(2).all(|two| two[0] < two[1]);
+        assert!(rises, "{when}: {person} is minded by {minded_by:?}");
+    }
+    found
+}
+
+/// Whoever has a reason for an opinion they do not have.
+fn with_a_stray_reason(campaign: &Campaign) -> BTreeSet<usize> {
+    let minds = campaign.psyche.minds.iter().enumerate();
+    let is_stray = |&(person, mind): &(usize, &Mind)| {
+        let mut reasons = mind.reasons.iter();
+        reasons.any(|reason| campaign.opinion(person, reason.peer).is_none())
+    };
+    minds.filter(is_stray).map(|(person, _)| person).collect()
+}
+
 /// Every evening for years: whoever is written down as a friend or a rival of those in the news is
-/// what asking everyone finds, and nobody keeps a reason for an opinion they no longer have.
+/// what asking everyone finds, and those said to have a reason without its opinion are those who do.
 #[test]
 fn what_is_written_down_of_opinions_is_what_people_think() {
     for seed in [2, 9] {
         let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Historical, ON);
-        let (mut found, mut reasons) = (0, 0);
+        let (mut found, mut strong) = (0, 0);
         for day in 0..12 * DAYS_PER_YEAR {
             world.advance_day();
             let campaign = world.campaign().unwrap();
+            let when = format!("seed {seed}, day {day}");
+            if day.is_multiple_of(DAYS_PER_YEAR / 4) {
+                strong += who_minds_agrees(campaign, &when);
+            }
+            let stray = with_a_stray_reason(campaign);
+            assert_eq!(campaign.psyche.stray, stray, "{when}");
             let news = campaign.events.len().saturating_sub(60)..campaign.events.len();
             let asked = campaign.neighbourhood_asked(&world, news.clone());
             let mut known = campaign.neighbourhood(&world, news).acquaintances;
             known.retain(|link| world.alive(link.person));
-            assert_eq!(known, asked.acquaintances, "seed {seed}, day {day}");
+            assert_eq!(known, asked.acquaintances, "{when}");
             found += known.len();
-            if !day.is_multiple_of(DAYS_PER_YEAR / 4) {
-                continue;
-            }
-            for (person, mind) in campaign.psyche.minds.iter().enumerate() {
-                let known = |peer: usize| campaign.opinion(person, peer).is_some();
-                let kept = mind.reasons.iter().all(|reason| known(reason.peer));
-                assert!(kept || campaign.psyche.stray.contains(&person), "{person}");
-                reasons += mind.reasons.len();
-            }
         }
-        assert!(found > 1_000 && reasons > 1_000, "{found} {reasons}");
+        assert!(found > 1_000 && strong > 1_000, "{found} {strong}");
     }
 }
 
@@ -232,6 +261,10 @@ fn a_reason_without_its_opinion_does_not_stay() {
     campaign.lives[person].opinions = vec![(friend, 10)];
     campaign.psyche_opined(person, stranger, event, 5);
     assert_eq!(campaign.psyche.minds[person].reasons.len(), 1);
+    // The years above may never bring one, so what is noted of it is compared here too.
+    assert_eq!(with_a_stray_reason(campaign), [person].into());
+    assert_eq!(campaign.psyche.stray, [person].into());
     campaign.move_opinion(person, friend, 5);
     assert!(campaign.psyche.minds[person].reasons.is_empty());
+    assert!(campaign.psyche.stray.is_empty());
 }
