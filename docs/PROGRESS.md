@@ -1,5 +1,27 @@
 # STRATA — progress log
 
+## Un día de pan cuesta en las cartas lo que cuesta de verdad (nivel 2 de las sorpresas) (2026-12-31)
+
+`cards.rs::day_cost` tomaba décimas de ración por raciones, y un día de pan salía en las cartas unas nueve veces más caro que en el mercado. Diego pidió arreglarlo **solo para partidas nuevas**: es el nivel 2 de las reglas de
+sorpresas (`REAL_BREAD`), con los mismos números que el 1. Las partidas de los niveles 0 y 1 se repiten como se jugaron. Cambia en el hambre, la enfermedad, el vecino que pide, el gravamen y las cifras que se dicen en días de pan.
+
+**Medido, 16 islas de un siglo del juego de hoy, con el precio de antes y con el bueno**
+
+| Por isla | antes | ahora | diferencia |
+|---|---|---|---|
+| Muertes por hambre | 18,8 | 16,1 | −2,7 ± 5,5 |
+| Vivos al acabar | 2 897 | 2 886 | −11 ± 31 |
+| Motines y revueltas | 24,6 | 20,2 | −4,4 ± 7,0 |
+| Vecinos que dan | 6 550 | 10 944 | +4 394 ± 382 |
+| Vecinos que prestan | 2 057 | 3 691 | +1 634 ± 107 |
+| Robos | 7 959 | 8 553 | +593 ± 192 |
+| Impagos | 11 069 | 15 015 | +3 945 ± 700 |
+
+Nada de lo grave cambia más que el azar. Los vecinos se piden y se dan pan más a menudo, y al haber más préstamos hay más impagos. **A quien se sigue** (8 islas, 16 vidas) le preguntan 1,5 veces al año en vez de 1: el vecino con hambre
+pasa de 0,17 a 0,63 veces al año, porque ahora también se llama a puertas que antes no podían dar una semana de pan «cara», y el gravamen de 0,01 a 0,09. Lo que pide un vecino es la mitad de monedas (mediana 665, antes 1 496).
+
+**Pruebas.** Dos buscaban una isla donde pasa algo raro, y con otras vidas es otra isla: la primera de las 60 con toda clase de preguntas es la 7 (era la 34), y la primera acusación que se puede pagar sale pasada la octava. Partida congelada nueva: `game_surprises_2.save`.
+
 ## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)
 
 **Encendida en el juego y en «all»**, como pidió Diego. Todos tienen sentimientos, recuerdos y un carácter que cambia, y la ficha de la vida seguida tiene siempre la pestaña «Mente». `--mente` se acepta y no hace nada. Las partidas
@@ -385,7 +407,7 @@ Todo lee el plan del día y la partida; no cambia la simulación ni los archivos
   condición con la que la simulación manda salir a buscar: se separó en `goes_out` y las dos preguntan lo mismo.
 
 **Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
-que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
+que la compra de verdad (`bread_cost`). Arreglado el 2026-12-31 para las partidas nuevas (nivel 2).
 
 ## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
 

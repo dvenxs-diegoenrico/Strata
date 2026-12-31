@@ -309,7 +309,10 @@ impl Plea {
 
 /// The rules of surprises a new game plays by. A save records its own, so an old one replays with
 /// those it was played under (`data/people/archive`).
-pub const SURPRISE_LEVEL: u8 = 1;
+pub const SURPRISE_LEVEL: u8 = 2;
+
+/// The level from which a day of bread costs in cards and moments what the market charges for it.
+pub(in super::super) const REAL_BREAD: u8 = 2;
 
 pub(super) fn surprises() -> &'static Surprises {
     surprises_at(SURPRISE_LEVEL)
@@ -320,6 +323,8 @@ pub(super) fn surprises_at(level: u8) -> &'static Surprises {
         [const { OnceLock::new() }; SURPRISE_LEVEL as usize + 1];
     const TEXTS: [&str; SURPRISE_LEVEL as usize + 1] = [
         include_str!("../../../../../data/people/archive/surprises.v1.json"),
+        // Levels 1 and 2 share their numbers: what a day of bread costs is what tells them apart.
+        include_str!("../../../../../data/people/surprises.json"),
         include_str!("../../../../../data/people/surprises.json"),
     ];
     RULES[usize::from(level)].get_or_init(|| {
