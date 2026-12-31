@@ -151,6 +151,7 @@ pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
+pub use minors::{MinorTotals, Reason as TheftReason};
 pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, TableCard, YoungTotals, SURPRISE_LEVEL,
@@ -1446,7 +1447,8 @@ impl Campaign {
         self.feed(world);
         self.settle_debts(world);
         self.daily_funerals(world);
-        let offences = self.weekly_crime(world);
+        let mut offences = self.weekly_crime(world);
+        offences.extend(self.weekly_young_thefts(world));
         self.weekly_rumors(world, offences);
         if self.day.is_multiple_of(DAYS_PER_WEEK) {
             let band = self.price_band(world.founders());

@@ -6,20 +6,28 @@
 //! (stream `campaign.minors`), and every coin only changes hands. Switched on per game
 //! (`CampaignOptions::minors`, bit 24 of the save's second flag word), so earlier saves replay as
 //! they did.
+use super::rumors::Offence;
 use super::*;
 
 pub(super) mod rules;
+#[cfg(test)]
+mod tests;
+mod thefts;
+pub use thefts::{MinorTotals, Reason};
 
 /// The layer's state (`Campaign::minors`).
 #[derive(Clone, Debug, Default)]
 pub(super) struct Minors {
     on: bool,
+    /// By reason, from the data; the tests raise them.
+    chances: [u32; 6],
+    totals: MinorTotals,
 }
 
 impl Campaign {
     /// Switches the layer on; its data is checked here, before the first day.
     pub(super) fn minors_turn_on(&mut self) {
-        rules::minors();
+        self.minors.chances = rules::minors().chances.all();
         self.minors.on = true;
     }
 

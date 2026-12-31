@@ -91,6 +91,22 @@ pub(super) fn adult_age() -> u32 {
     rules().adult_age
 }
 
+/// A theft about to be committed, and how it is told.
+pub(super) struct Attempt {
+    pub thief: usize,
+    /// The home it is from.
+    pub victim: usize,
+    /// The guards see it: it is foiled.
+    pub noticed: bool,
+    /// The event that led to it.
+    pub cause: Option<usize>,
+    /// The most coins the thief carries off, besides what limits any theft.
+    pub cap: u64,
+    /// The thief as the event names them, and what it says of why.
+    pub who: String,
+    pub why: String,
+}
+
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
 pub(super) fn morals(life: &Life) -> u64 {
     [
@@ -206,8 +222,7 @@ impl Campaign {
             .filter(|&other| self.theft_terms(other).0 > 0)
     }
 
-    /// The theft itself, by a resident or by an answer (`cause`): seen, it is fined and nothing is
-    /// taken; unseen, the coin changes homes. `None` when there is nothing left to take.
+    /// A theft by an adult, a resident or by an answer (`cause`).
     pub(super) fn steal(
         &mut self,
         world: &World,
@@ -216,20 +231,45 @@ impl Campaign {
         noticed: bool,
         cause: Option<usize>,
     ) -> Option<rumors::Offence> {
+        let theft = Attempt {
+            thief,
+            victim,
+            noticed,
+            cause,
+            cap: rules().theft.take_cap,
+            who: world.people[thief].name(thief),
+            why: String::new(),
+        };
+        self.commit(world, theft)
+    }
+
+    /// The theft itself: seen, it is fined and nothing is taken; unseen, the coin changes homes.
+    /// `None` when there is nothing left to take.
+    pub(super) fn commit(&mut self, world: &World, theft: Attempt) -> Option<rumors::Offence> {
+        let Attempt {
+            thief,
+            victim,
+            noticed,
+            cause,
+            cap,
+            who,
+            why,
+        } = theft;
         let rule = rules();
         let town = world.people[thief].town;
         let home = self.lives[thief].household;
         let owner = *self.homes[victim].members.first()?;
-        let (take, fine) = self.theft_terms(victim);
+        let take = self.theft_terms(victim).0.min(cap);
+        let fine = take * rule.penalty.fine_multiple;
         if take == 0 {
             return None;
         }
         self.justice_totals.thefts += 1;
         let name = world.people[thief].name(thief);
         let text = if noticed {
-            format!("{name} intentó llevarse {take} monedas de un hogar vecino.")
+            format!("{who} intentó llevarse {take} monedas de un hogar vecino{why}.")
         } else {
-            format!("{name} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
+            format!("{who} se llevó {take} monedas de un hogar vecino{why} y nadie lo vio.")
         };
         let fine = fine.min(self.homes[home].coins);
         if noticed {
