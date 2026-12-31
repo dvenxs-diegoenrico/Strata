@@ -34,6 +34,9 @@ salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerm
 antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
 la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
 
+`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. Las vidas de `wording` se
+siguen sin el pan del día. Al mirar otras se ha visto que una misma petición de mano puede volver con las mismas palabras: esa carta nunca tuvo varias, y queda pendiente.
+
 **Conocido y aceptado**
 - Un recuerdo renovado por tres muertes o más guarda solo la primera y la última.
 - El suceso público de la casa de acogida dice «con quien le queda de sus padres» de un grupo entero.
