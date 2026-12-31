@@ -90,7 +90,7 @@ fn with_every_kind_delegated_history_is_the_same_as_without_a_seat() {
 #[test]
 fn the_player_is_tempted_as_often_as_anyone() {
     let mut asked = 0;
-    for seed in 1..=4 {
+    for seed in 1..=8 {
         let (mut held, mut alone) = (game(seed), game(seed));
         let id = follow_young(&mut held);
         follow_young(&mut alone);
@@ -109,11 +109,18 @@ fn the_player_is_tempted_as_often_as_anyone() {
             alone.advance_day();
             let totals = |world: &World| world.campaign().unwrap().choice_totals().temptations;
             assert_eq!(totals(&held), totals(&alone), "seed {seed}, day {day}");
-            assert_eq!(held.moment(id).is_some(), totals(&held) == 1);
-            if totals(&held) == 1 {
+            if totals(&held) == 0 {
+                assert!(held.moment(id).is_none());
+                continue;
+            }
+            if held.moment(id).is_some() {
                 asked += 1;
                 break;
             }
+            // What tempted them can be gone by the end of that same day, and then nothing is asked.
+            let gone = held.answer(id, None);
+            assert_eq!(gone, Err("La ocasión ya pasó."), "seed {seed}, day {day}");
+            break;
         }
     }
     assert!(asked >= 2, "too few lives were ever tempted: {asked}");

@@ -72,22 +72,24 @@ fn reading_the_series_does_not_disturb_the_simulation() {
 
 #[test]
 fn every_hunger_death_is_classified_once() {
-    let mut world = game(42);
-    run(&mut world, 40);
-    let campaign = world.campaign().unwrap();
-    let starved = (0..world.people().len())
-        .filter(|&id| campaign.life(id).unwrap().death == Some(DeathCause::Hunger))
-        .count() as u32;
-    let by_town: u32 = (0..TOWN_COUNT)
-        .map(|t| campaign.town_deaths(t).hunger)
-        .sum();
-    let classified = campaign.hunger_deaths();
-    assert!(
-        starved > 50,
-        "the fixture needs hunger deaths (got {starved})"
-    );
-    assert_eq!(by_town, starved);
-    assert_eq!(classified.no_grain + classified.unaffordable, starved);
+    // Two islands: with an inner life fewer starve, and island 42 alone has 47 in forty years.
+    let mut all = 0;
+    for seed in [42, 7] {
+        let mut world = game(seed);
+        run(&mut world, 40);
+        let campaign = world.campaign().unwrap();
+        let starved = (0..world.people().len())
+            .filter(|&id| campaign.life(id).unwrap().death == Some(DeathCause::Hunger))
+            .count() as u32;
+        let by_town: u32 = (0..TOWN_COUNT)
+            .map(|t| campaign.town_deaths(t).hunger)
+            .sum();
+        let classified = campaign.hunger_deaths();
+        assert_eq!(by_town, starved);
+        assert_eq!(classified.no_grain + classified.unaffordable, starved);
+        all += starved;
+    }
+    assert!(all > 50, "the fixture needs hunger deaths (got {all})");
 }
 
 #[test]
