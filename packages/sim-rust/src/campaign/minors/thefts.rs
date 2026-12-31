@@ -25,7 +25,7 @@ pub enum Reason {
 
 impl Reason {
     /// Its place in the data and in [`MinorTotals::by_reason`].
-    pub(super) fn place(self) -> usize {
+    pub fn place(self) -> usize {
         match self {
             Self::Hunger => 0,
             Self::Sibling(_) => 1,
@@ -33,6 +33,14 @@ impl Reason {
             Self::Upset => 3,
             Self::Dare(_) => 4,
             Self::Wanting => 5,
+        }
+    }
+
+    /// Whom it was about: the small one, whoever was the example, or who dared them.
+    pub fn whose(self) -> Option<usize> {
+        match self {
+            Self::Sibling(id) | Self::Example(id) | Self::Dare(id) => Some(id),
+            Self::Hunger | Self::Upset | Self::Wanting => None,
         }
     }
 }
@@ -197,7 +205,7 @@ impl Campaign {
             ),
             Reason::Upset => (None, " en un mal momento".to_owned()),
             Reason::Dare(friend) => (None, format!(" por un reto de {}", name(friend))),
-            Reason::Wanting => (None, String::new()),
+            Reason::Wanting => (None, " porque se le antojó".to_owned()),
         };
         let age = world.people[child].age(self.day / DAYS_PER_MONTH);
         let offence = self.commit(
@@ -212,6 +220,7 @@ impl Campaign {
                 why,
             },
         )?;
+        self.minors.thefts.insert(offence.crime, reason);
         let totals = &mut self.minors.totals;
         totals.thefts += 1;
         totals.by_reason[reason.place()] += 1;

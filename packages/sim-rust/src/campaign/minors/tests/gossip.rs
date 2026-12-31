@@ -1,0 +1,131 @@
+//! What people say of the young: anybody can be suspected, and age says how far a tale goes.
+use super::*;
+use crate::demo_world::campaign::rumors::Tale;
+
+/// Twelve grown neighbours who know each other, and a tale the first one believes about somebody else.
+struct Talk {
+    world: World,
+    folk: Vec<usize>,
+    subject: usize,
+}
+
+fn talk(age: u32) -> Talk {
+    let mut case = case();
+    let (child, town) = (case.child, case.world.people[case.child].town);
+    case.aged(child, age);
+    let world = &case.world;
+    let folk: Vec<usize> = (world.living.iter().copied())
+        .filter(|&id| world.people[id].town == town && id != child && world.people[id].age(0) >= 20)
+        .take(12)
+        .collect();
+    let campaign = case.campaign();
+    for &id in &folk {
+        let peers = folk.iter().filter(|&&peer| peer != id);
+        campaign.lives[id].opinions = peers.map(|&peer| (peer, 5)).collect();
+    }
+    campaign.tales.push(Tale {
+        subject: child,
+        culprit: folk[5],
+        origin: 0,
+        believers: 0,
+        event: 0,
+        taken: 0,
+    });
+    campaign.learn(folk[0], 0, 100);
+    Talk {
+        world: case.world,
+        folk,
+        subject: child,
+    }
+}
+
+impl Talk {
+    fn weeks(&mut self, weeks: u32) {
+        let mut campaign = self.world.campaign.take().unwrap();
+        for _ in 0..weeks * DAYS_PER_WEEK {
+            campaign.day += 1;
+            campaign.weekly_rumors(&mut self.world, Vec::new());
+        }
+        self.world.campaign = Some(campaign);
+    }
+
+    /// The first one tells the second: how firmly it is believed, and what it costs the name in it.
+    fn told(&mut self) -> (u8, i8) {
+        let (teller, peer) = (self.folk[0], self.folk[1]);
+        let mut campaign = self.world.campaign.take().unwrap();
+        let news = campaign.news_for(&self.world.people, teller, peer).unwrap();
+        assert!(campaign.retell(&self.world.people, peer, news, 0));
+        let out = (
+            campaign.belief(peer, 0),
+            campaign.opinion_of(peer, self.subject),
+        );
+        self.world.campaign = Some(campaign);
+        out
+    }
+}
+
+#[test]
+fn a_tale_about_a_small_child_goes_no_further() {
+    for (age, goes) in [(0, false), (6, false), (7, true)] {
+        let mut talk = talk(age);
+        talk.weeks(6);
+        let campaign = talk.world.campaign().unwrap();
+        assert_eq!(campaign.tales[0].believers > 1, goes, "at {age}");
+    }
+    // Nor does it when the player has somebody tell what they know.
+    let mut talk = talk(6);
+    let campaign = talk.world.campaign.take().unwrap();
+    let people = &talk.world.people;
+    let [teller, peer] = [talk.folk[0], talk.folk[1]];
+    assert!(campaign.news_for(people, teller, peer).is_none());
+}
+
+/// Whoever holds a tale that goes no further still tells the others they know.
+#[test]
+fn a_small_child_does_not_silence_the_rest() {
+    let mut talk = talk(6);
+    let (teller, other) = (talk.folk[0], talk.folk[11]);
+    let campaign = talk.world.campaign.as_mut().unwrap();
+    let tale = Tale {
+        subject: other,
+        ..campaign.tales[0].clone()
+    };
+    campaign.tales.push(Tale {
+        believers: 0,
+        ..tale
+    });
+    campaign.learn(teller, 1, 90);
+    talk.weeks(6);
+    let campaign = talk.world.campaign().unwrap();
+    assert_eq!(campaign.tales[0].believers, 1);
+    assert!(campaign.tales[1].believers > 1);
+}
+
+#[test]
+fn a_tale_about_a_child_is_believed_by_halves() {
+    assert_eq!(talk(20).told(), (70, -10));
+    assert_eq!(talk(16).told(), (70, -10));
+    for age in [7, 15] {
+        assert_eq!(talk(age).told(), (35, -5), "at {age}");
+    }
+}
+
+#[test]
+fn a_newborn_can_still_be_suspected() {
+    let mut talk = talk(0);
+    let (victim, newborn) = (talk.folk[3], talk.subject);
+    let offence = Offence {
+        thief: newborn,
+        victim,
+        crime: 0,
+        town: talk.world.people[newborn].town,
+        noticed: true,
+        taken: 0,
+    };
+    let mut campaign = talk.world.campaign.take().unwrap();
+    campaign.day = 1; // not a fading day
+    campaign.weekly_rumors(&mut talk.world, vec![offence]);
+    let tale = campaign.tales.last().unwrap();
+    assert_eq!((tale.subject, tale.believers), (newborn, 1));
+    assert_eq!(campaign.belief(victim, campaign.tales.len() - 1), 100);
+}

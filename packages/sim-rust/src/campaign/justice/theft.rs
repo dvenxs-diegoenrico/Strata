@@ -65,8 +65,10 @@ impl Campaign {
         self.justice_totals.thefts += 1;
         let text = if noticed {
             format!("{who} intentó llevarse {take} monedas de un hogar vecino{why}.")
+        } else if why.is_empty() {
+            format!("{who} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
         } else {
-            format!("{who} se llevó {take} monedas de un hogar vecino{why} y nadie lo vio.")
+            format!("{who} se llevó {take} monedas de un hogar vecino{why}. Nadie lo vio.")
         };
         let sentence = noticed.then(|| self.sentence_for(world, thief, take));
         let mut cost = [0; 2];

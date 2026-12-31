@@ -162,6 +162,21 @@ impl Plan<'_> {
         self.retire(day, who, frame.bed)
     }
 
+    /// A week of work owed for a theft: the day goes in the chores of the owner's home.
+    pub(super) fn owed_day(&mut self, who: &Who, owner: usize) -> Day {
+        let frame = self.town.frame;
+        let rule = rules().hours;
+        let bed = frame.bed.saturating_sub(rule.child_bed).max(frame.end + 90);
+        let mut day = self.rise(who, frame.wake + 20);
+        let owner_home = self.town.get(owner).map(|owner| self.home(owner));
+        if let Some(place) = owner_home {
+            let until = self.end_at(who, place, frame.end);
+            let hours = (frame.wake + 20 + rule.meal, until);
+            self.labour(&mut day, place, hours, Doing::Cook, Because::MakesUp(owner));
+        }
+        self.retire(day, who, bed)
+    }
+
     /// Children, and the young in a week that is not work: school, play, chores, a parent's work.
     pub(super) fn child_day(&mut self, who: &Who) -> Day {
         let frame = self.town.frame;

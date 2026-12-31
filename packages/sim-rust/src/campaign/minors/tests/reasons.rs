@@ -170,7 +170,7 @@ fn a_theft_is_told_with_its_reason() {
             format!(" por un reto de {dared}"),
             None,
         ),
-        (Reason::Wanting, String::new(), None),
+        (Reason::Wanting, " porque se le antojó".to_owned(), None),
     ] {
         let before = case.campaign().minor_totals();
         let (offence, crime) = case.steal(reason, false);
@@ -178,7 +178,7 @@ fn a_theft_is_told_with_its_reason() {
         assert_eq!(
             crime.text,
             format!(
-                "{who}, de {age} años, se llevó {take} monedas de un hogar vecino{why} y nadie lo vio."
+                "{who}, de {age} años, se llevó {take} monedas de un hogar vecino{why}. Nadie lo vio."
             )
         );
         assert_eq!((crime.kind, crime.cause), (EventKind::Crime, cause));

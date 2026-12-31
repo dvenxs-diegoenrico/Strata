@@ -10,9 +10,10 @@ pub const ROWS: usize = 7;
 
 /// Whether an event belongs in the island's chronicle. Illness, recovery, the debts a household
 /// could not pay, the ovens it makes, how it finds food and what people do for each other are too many for it: they are
-/// in each life's history. A day of remembrance kept as every year is no news to anybody.
+/// in each life's history, and so is what children take and how they are judged. A day of remembrance kept as every year is no news to anybody.
 fn of_the_island(campaign: &Campaign, event: &Event) -> bool {
     !campaign.is_routine(event.id)
+        && !campaign.is_young_case(event)
         && !matches!(
             event.kind,
             EventKind::Recovery
@@ -166,5 +167,45 @@ mod tests {
             kept += 1;
         }
         (left_out, kept)
+    }
+
+    /// What a child takes and how they are judged is on the page of their life, not in the island's.
+    #[test]
+    fn a_childs_case_is_told_only_in_their_life() {
+        let options = CampaignOptions {
+            minors: true,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);
+        for _ in 0..12 * 336 {
+            world.advance_day();
+        }
+        let campaign = world.campaign().unwrap();
+        let of = |id| records(campaign, id, 0, usize::MAX - 1);
+        let island = of(None);
+        assert_eq!(island.len(), total(campaign, None));
+        // Only a child's says how old they are.
+        let law = |event: &&&Event| matches!(event.kind, EventKind::Crime | EventKind::Justice);
+        let young = |event: &&Event| event.text.contains(" años") || event.text.contains("olvida");
+        assert_eq!(island.iter().filter(law).find(|event| young(event)), None);
+        // An adult's still is.
+        assert!(island.iter().any(|event| event.kind == EventKind::Justice));
+        let cases: Vec<&Event> = (campaign.events())
+            .filter(|event| campaign.is_young_case(event))
+            .collect();
+        for text in [
+            "se llevó",
+            "avisó",
+            "la mitad de la multa",
+            "trabajará",
+            "terminó",
+            "olvida",
+        ] {
+            let told = cases.iter().find(|event| event.text.contains(text));
+            let told = told.unwrap_or_else(|| panic!("nobody: {text}"));
+            assert!(of(Some(told.actors[0]))
+                .iter()
+                .any(|event| event.id == told.id));
+        }
     }
 }

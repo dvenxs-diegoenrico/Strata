@@ -1,5 +1,44 @@
 # STRATA — progress log
 
+## Los menores y la ley, etapa A: roban poco, por algo que se cuenta, y se les juzga por su edad (capa `minors`, apagada) (2026-12-31, rama `minors-a`)
+
+Diseño: `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md` (partes 1, 4, 9, 12 y 15). **Apagada en el juego y fuera de «all»** hasta la etapa D. Opción `minors`, segunda palabra de banderas, **bit 25**
+(el 24 lo tomó antes `daily_bread`); necesita `rumors`. Dados propios (`campaign.minors`).
+
+**Construido** (`campaign/minors.rs` + `minors/`, `data/world/minors.json`)
+- **Por qué roba un menor de 7 a 15 años:** hambre, hambre de un pequeño de casa, el ejemplo de alguien de casa ya condenado, un mal momento (solo con `psyche`), el reto de un amigo o porque se le antojó. A lo sumo 60 monedas. La razón se guarda y se cuenta.
+- **La ley:** de 7 a 11 años, un aviso; de 12 a la mayoría de edad, la mitad de la multa si su casa puede pagarla entera, y si no de 2 a 6 semanas de trabajo para aquel a quien quiso robar; desde la mayoría de edad, como siempre.
+- **Semanas de trabajo:** van antes que el plan del año y que una orden, que se cuenta como perdida; la enfermedad va antes que las dos. Se acaban si alguno muere, se va o comparten casa. En el día vivo se ve al menor en casa de esa persona, y dice por qué.
+- **Borrón y cuenta nueva** el día de la mayoría de edad: se van los casos, lo que debía y el respeto que le costaron.
+- **Rumores:** se puede sospechar de cualquiera, también de un recién nacido (decisión de Diego). De quien no tiene 7 años nadie repite nada; de un menor se cree la mitad.
+- Los casos de menores están en la historia de cada vida y no en la crónica de la isla. `strata-report --minors --minors-list` los lista y los cuenta.
+
+**Medido** con el pan del día ya encendido: un siglo de `game` contra `game,minors`. Se pidieron 12 islas (1 a 12). Los hurtos de mayores salían en el borde del azar, así que se añadieron otras 12 (13 a 24). Ningún ajuste de las probabilidades.
+
+| | Meta | Islas 1-12 | Islas 13-24 |
+|---|---|---|---|
+| Robaron antes de los 16, de quienes llegaron a esa edad | 3 a 10 % | **5,7 %** (de 5,0 a 6,5) | **5,6 %** (de 4,8 a 6,2) |
+| Motivos: hambre / de un pequeño / ejemplo / reto / antojo | hambre la primera | **1 334** / 260 / 749 / 237 / 349 | **1 366** / 277 / 685 / 220 / 310 |
+| Casos juzgados por 100 personas y año | 1 como mucho | **0,087** | **0,080** |
+| Avisos / medias multas / a trabajar | | 1 274 / 364 / 432 | 1 242 / 334 / 453 |
+| Hurtos de mayores por isla, sin y con | no peor que el azar | 7 219 y 7 769 (+550 ± 264) | 8 068 y 8 152 (+83 ± 272) |
+| Motines por isla, sin y con | no peor que el azar | 5,4 y 6,8 (+1,3 ± 1,8) | 1,2 y 1,7 (+0,5 ± 0,7) |
+| Muertes de hambre por isla, sin y con | | 62 y 42 (−19 ± 24) | 6,7 y 6,8 |
+
+(± es un error estándar de la diferencia por isla.) En las 24 islas los hurtos de mayores suben 317 ± 192 por isla (+4 %): cabe en el azar, pero no se descarta una subida pequeña. Entre una historia y otra de la misma isla la diferencia típica es de unos 930 hurtos.
+
+**Tiempo.** Comparar las dos series no sirve: son historias distintas y salía +7 % y +3 %. Con las probabilidades a cero la historia es la misma y solo se añade el trabajo de la capa: **+2 %** (islas 1, 4 y 7, tres turnos; entre turnos iguales hay hasta un 20 %).
+Esa medida no incluye los pocos robos en sí.
+
+**Leídos como los leería un jugador** los casos de las islas 4 y 5. Corregido: «porque pasaba hambre y nadie lo vio» parecía dar dos razones, y ahora son dos frases; el robo por antojo no decía ninguna razón y ahora la dice.
+
+**Pendiente**
+- Media multa: se cobra si la casa tiene las monedas, aunque la deje sin el pan de hoy (con `daily_bread` ni la renta ni el gravamen lo hacen). Es la regla pedida; conviene decidirlo antes de encenderla.
+- Con una mayoría de edad de 18 (etapa C), alguien de 16 o 17 con hambre seria en casa trabajaría para quien quiso robar y no por un jornal: hay que decidir qué va antes.
+- Las semanas de trabajo nunca pasan de 3 en esta etapa: 60 monedas a 20 por semana.
+- Un rumor sobre un menor sí sale en la crónica, como los demás.
+- Etapas B (la gente de alrededor), C (la mente y la ley de cada pueblo) y D (preguntas y paneles).
+
 ## Pan del día: quien puede trabajar ya no se muere de hambre junto a un granero lleno (2026-12-30, rama `claude/elegant-curie-xsy2o1`)
 
 **Por qué.** De 588 muertes por no poder pagar el pan en ocho islas, 455 fueron en casas con alguien en edad de trabajar. Tres causas que se suman:

@@ -1,6 +1,6 @@
 //! Who reads a sentence: the stories, the example at home and the day of the town.
 use super::*;
-use crate::{routine, stories};
+use crate::{reports, routine, stories};
 
 /// Only a fine given to an adult makes the story, whatever came of an older case.
 #[test]
@@ -93,4 +93,91 @@ fn only_the_judged_are_before_the_judge() {
     // A sentence of that day would have shown.
     (case.campaign()).event_add(kind, Some(town), actors, None, text);
     assert!(judged(&case));
+}
+
+/// Whoever owes a week is in the owner's home that day, and says why.
+#[test]
+fn a_week_owed_is_seen_at_the_owners_home() {
+    let (mut case, owner, _) = owing(CampaignOptions::NONE);
+    let (child, town) = (case.child, case.world.people[case.child].town);
+    let place = routine::Place::Home(case.campaign().lives[owner].household);
+    let mut days = Vec::new();
+    for _ in 0..3 * DAYS_PER_WEEK {
+        case.campaign().lives[child].condition = None;
+        case.world.advance_day();
+        let day = routine::town_day_on(&case.world, town, &Near);
+        assert_eq!(routine::faults(&case.world, &day, &Near), [""; 0]);
+        let stops = day.of(child).unwrap();
+        let why = routine::Because::MakesUp(owner);
+        let works = stops.iter().filter(|stop| stop.because == why);
+        let minutes: u16 = works.clone().map(|stop| stop.until - stop.from).sum();
+        assert!(works.clone().all(|stop| stop.place == place));
+        let campaign = case.world.campaign().unwrap();
+        assert_eq!(minutes > 0, campaign.works_for(child).is_some());
+        if minutes > 0 {
+            assert!(minutes > 300, "{minutes}");
+            let name = case.world.people[owner].name(owner);
+            let told = format!("Trabaja esta semana para {name}, por lo que hizo.");
+            assert_eq!(why.told(&case.world), told);
+            days.push(campaign.day);
+        }
+    }
+    assert_eq!(days, (3..17).collect::<Vec<u32>>());
+}
+
+/// A case is of the lives in it, and no news of the island; an adult's still is.
+#[test]
+fn a_case_is_told_apart_from_the_news_of_the_island() {
+    let (mut case, _, sentence) = owing(CampaignOptions::NONE);
+    let child = case.child;
+    let (_, theft) = case.steal(Reason::Wanting, false);
+    case.campaign().begin_owed_week(child);
+    case.campaign().begin_owed_week(child);
+    let mut campaign = case.world.campaign.take().unwrap();
+    campaign.end_owed_week(&case.world, child);
+    case.world.campaign = Some(campaign);
+    case.aged(child, 16);
+    case.evening();
+    let told = justice_of(&case, child);
+    assert_eq!((told.len(), told[0].id), (3, sentence));
+    let (_, grown) = case.caught(40, 10_000);
+    let campaign = case.world.campaign().unwrap();
+    assert!(told.iter().all(|event| campaign.is_young_case(event)));
+    assert!(campaign.is_young_case(&theft));
+    assert!(!campaign.is_young_case(&grown));
+    for event in told.iter().chain([&theft]) {
+        assert!(campaign.lives[child].history.contains(&event.id));
+    }
+}
+
+/// The report lists each theft of a child with its reason and how it was judged.
+#[test]
+fn the_report_lists_every_case() {
+    let mut case = case();
+    let (child, small) = (case.child, case.small);
+    case.aged(child, 8);
+    let owner = case.owner(case.world.campaign().unwrap());
+    let (_, seen) = case.steal(Reason::Sibling(small), true);
+    let (_, unseen) = case.steal(Reason::Wanting, false);
+    let of = |event: &Event, reason, sentence| reports::minors::Case {
+        event: event.id,
+        child,
+        age: 8,
+        reason,
+        owner,
+        sentence,
+    };
+    assert_eq!(
+        reports::minors::cases(&case.world),
+        [
+            of(
+                &seen,
+                Reason::Sibling(small),
+                Some((seen.id + 1, Sentence::Warning))
+            ),
+            of(&unseen, Reason::Wanting, None),
+        ]
+    );
+    let often = reports::minors::how_often(&case.world);
+    assert_eq!((often.judged, often.by_adults), (1, 0));
 }

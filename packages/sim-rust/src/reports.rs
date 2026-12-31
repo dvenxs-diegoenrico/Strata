@@ -7,6 +7,7 @@ use crate::demo_world::{World, MAX_TOWNS};
 
 pub mod goods;
 pub mod holdings;
+pub mod minors;
 
 const BAND_YEARS: u32 = 5;
 const BANDS: usize = 20;

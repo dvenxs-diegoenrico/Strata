@@ -41,6 +41,25 @@ impl Campaign {
         self.minors.sentences.get(&event).copied()
     }
 
+    /// Why a child took something, by the event of the theft.
+    pub fn young_theft_reason(&self, event: usize) -> Option<Reason> {
+        self.minors.thefts.get(&event).copied()
+    }
+
+    /// The thefts of children, by their events, oldest first.
+    pub fn young_thefts(&self) -> impl Iterator<Item = (usize, Reason)> + '_ {
+        (self.minors.thefts.iter()).map(|(&event, &reason)| (event, reason))
+    }
+
+    /// Whether an event is of the case of somebody young: the theft, the sentence and what comes
+    /// of it. It belongs to the lives in it, and it is no news of the island.
+    pub fn is_young_case(&self, event: &Event) -> bool {
+        let judged = |id: usize| self.minors.sentences.contains_key(&id);
+        self.minors.thefts.contains_key(&event.id)
+            || judged(event.id)
+            || event.kind == EventKind::Justice && event.cause.is_some_and(judged)
+    }
+
     /// Whether an event is a sentence, and not what comes of one: work done, a clean start.
     pub fn is_sentence(&self, event: &Event) -> bool {
         let follows = |cause: usize| self.events[cause].kind == EventKind::Justice;
@@ -213,18 +232,25 @@ impl Campaign {
     /// What the law holds of the young, for the digest of a save: nothing without the layer.
     pub(crate) fn what_is_on_record(&self) -> Vec<u32> {
         let mut out = Vec::new();
+        if !self.minors.on {
+            return out;
+        }
+        out.push(self.minors.records.len() as u32);
         for (&person, record) in &self.minors.records {
             out.extend([person as u32, record.cases.len() as u32]);
             out.extend(record.cases.iter().map(|&case| case as u32));
-            let (owner, weeks) = record.owed.unwrap_or((usize::MAX, 0));
-            out.extend([owner as u32, weeks]);
+            // What may be missing says first whether it is there: no two records give the same list.
+            out.push(u32::from(record.owed.is_some()));
+            out.extend(record.owed.iter().flat_map(|&(o, weeks)| [o as u32, weeks]));
             out.extend(record.standing.map(|taken| i32::from(taken) as u32));
             out.extend([record.work.0 as u32, record.work.1 as u32]);
+            out.push(u32::from(record.week.is_some()));
             if let Some(week) = record.week {
                 out.extend([week.owner, week.sentence, week.town].map(|part| part as u32));
                 out.push(u32::from(week.last));
             }
         }
+        out.push(self.minors.sentences.len() as u32);
         for (&event, &sentence) in &self.minors.sentences {
             let (kind, amount) = match sentence {
                 Sentence::Warning => (0, 0),
@@ -233,6 +259,10 @@ impl Campaign {
                 Sentence::Full { fine } => (3, fine as u32),
             };
             out.extend([event as u32, kind, amount]);
+        }
+        for (&event, &reason) in &self.minors.thefts {
+            let who = reason.whose().map_or(0, |id| id as u32 + 1);
+            out.extend([event as u32, reason.place() as u32, who]);
         }
         out
     }

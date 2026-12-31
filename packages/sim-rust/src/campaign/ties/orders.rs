@@ -99,7 +99,9 @@ impl Campaign {
         if act != Act::Comfort {
             let mut text = told(world, person, peer, act).replace("{coins}", &amount(coins));
             if act == Act::Gossip {
-                let news = self.news_for(person, peer).expect("checked before");
+                let news = self
+                    .news_for(&world.people, person, peer)
+                    .expect("checked before");
                 let subject = self.tales[news.tale].subject;
                 text = text.replace("{subject}", &world.people[subject].name(subject));
                 let seat = world.rng.stream("campaign.seat").expect("seat stream");
@@ -203,7 +205,9 @@ impl Campaign {
                 Some(&texts.debt)
             }
             Act::Court | Act::Propose => self.match_blocked(world, person, peer, act),
-            Act::Gossip if self.news_for(person, peer).is_none() => Some(&texts.tale),
+            Act::Gossip if self.news_for(&world.people, person, peer).is_none() => {
+                Some(&texts.tale)
+            }
             _ => None,
         }
     }

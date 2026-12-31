@@ -2,6 +2,7 @@
 use super::rules::CHANCE_OF;
 use super::*;
 
+mod gossip;
 mod readers;
 mod reasons;
 mod record;

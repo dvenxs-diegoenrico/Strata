@@ -178,6 +178,9 @@ impl Plan<'_> {
         if self.keepers.elder == Some(who.id) && self.pupils() {
             return self.elder_day(who);
         }
+        if let Some(owner) = who.works_for {
+            return self.owed_day(who, owner);
+        }
         match who.stage {
             Stage::Baby | Stage::Small => self.small_day(who),
             Stage::Child => self.child_day(who),

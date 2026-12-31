@@ -9,6 +9,7 @@
 use super::rumors::Offence;
 use super::*;
 
+mod gossip;
 mod record;
 pub(super) mod rules;
 mod sentence;
@@ -33,6 +34,8 @@ pub(super) struct Minors {
     records: BTreeMap<usize, Record>,
     /// Every sentence of somebody young, by its event. Like the events, it is never forgotten.
     sentences: BTreeMap<usize, Sentence>,
+    /// Why each theft of a child was, by its event.
+    thefts: BTreeMap<usize, Reason>,
 }
 
 impl Campaign {

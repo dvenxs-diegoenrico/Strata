@@ -72,7 +72,7 @@ impl Tale {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Hearsay {
     pub(super) tale: usize,
-    strength: u8,
+    pub(super) strength: u8,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -123,9 +123,15 @@ impl Campaign {
     }
 
     /// The firmest tale someone could tell this person: not about either, and new to them.
-    pub(super) fn news_for(&self, teller: usize, peer: usize) -> Option<Hearsay> {
+    pub(super) fn news_for(
+        &self,
+        people: &[Person],
+        teller: usize,
+        peer: usize,
+    ) -> Option<Hearsay> {
         let held = self.hearsay.get(&teller)?.iter();
-        held.filter(|told| ![teller, peer].contains(&self.tales[told.tale].subject))
+        held.filter(|told| self.worth_telling(people, told.tale))
+            .filter(|told| ![teller, peer].contains(&self.tales[told.tale].subject))
             .filter(|told| self.belief(peer, told.tale) == 0)
             .max_by_key(|told| told.strength)
             .copied()
@@ -147,7 +153,8 @@ impl Campaign {
         if dice >= u32::from(told.strength) {
             return false;
         }
-        let strength = (u32::from(told.strength) * rule.retain_percent / 100) as u8;
+        let firmly = self.told_firmly(people, told);
+        let strength = (firmly * rule.retain_percent / 100) as u8;
         // A reader who finds the gazette says otherwise does not take a false tale in.
         if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
             self.rumor_totals.checked += 1;
@@ -160,7 +167,7 @@ impl Campaign {
         let tale = &self.tales[told.tale];
         self.rumor_totals.false_believed += u32::from(tale.is_false());
         let (believers, event) = (tale.believers, tale.event);
-        let thinks = -((told.strength / rule.opinion_divisor) as i8);
+        let thinks = -((firmly / u32::from(rule.opinion_divisor)) as i8);
         self.move_opinion(peer, subject, thinks);
         self.shift_standing(subject, [0, rule.town_standing]);
         if believers == rule.town_talk_believers {
@@ -241,7 +248,9 @@ impl Campaign {
             if self.lives[holder].offset != weekday {
                 continue;
             }
-            let Some(&told) = self.hearsay[&holder].iter().max_by_key(|h| h.strength) else {
+            let held = self.hearsay[&holder].iter();
+            let held = held.filter(|h| self.worth_telling(&world.people, h.tale));
+            let Some(&told) = held.max_by_key(|h| h.strength) else {
                 continue;
             };
             let subject = self.tales[told.tale].subject;

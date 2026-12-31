@@ -94,6 +94,34 @@ fn no_more_standing_is_given_back_than_was_taken() {
     assert_eq!(case.campaign().standing(child), [-97, -97]);
 }
 
+/// What is there or not says so in the list, so it can be read back: two records never share one.
+#[test]
+fn what_is_on_record_can_be_read_back() {
+    for step in 0..3 {
+        let (mut case, _, _) = owing(CampaignOptions::NONE);
+        let child = case.child;
+        for _ in 0..step {
+            case.campaign().begin_owed_week(child);
+        }
+        let list = case.campaign().what_is_on_record();
+        let mut left = list.into_iter();
+        let mut take = |count: u32| (0..count).map(|_| left.next().unwrap()).last();
+        assert_eq!(take(1), Some(1), "one record");
+        assert_eq!(take(1), Some(child as u32));
+        let cases = take(1).unwrap();
+        take(cases);
+        let owed = take(1).unwrap();
+        take(2 * owed);
+        take(4);
+        let week = take(1).unwrap();
+        take(4 * week);
+        assert_eq!((owed, week), (u32::from(step < 2), u32::from(step > 0)));
+        let sentences = take(1).unwrap();
+        take(3 * sentences);
+        assert_eq!(left.next(), None);
+    }
+}
+
 /// The digest of a save sees what is held of each, and only with the layer on.
 #[test]
 fn a_record_is_part_of_the_digest() {
