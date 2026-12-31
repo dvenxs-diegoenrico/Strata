@@ -297,10 +297,15 @@ impl Campaign {
             let low = psyche::laid_low(&tilt);
             let ties = self.ties_enabled();
             let mut at_work = false;
-            let paid = self.pay_visit(id, pending.is_some() || low);
+            // A week of work owed for a theft (`minors/record.rs`) takes the place of what they would do;
+            // an order comes first, and nobody ill or laid low is sent to work.
+            let fit = pending.is_none() && !low && self.lives[id].condition.is_none();
+            let owes = fit && self.weeks_of_work(world, id) > 0;
+            let busy = pending.is_some() || owes;
+            let paid = self.pay_visit(id, busy || low);
             if paid {
                 (activity, target) = (Activity::Socialize, None);
-            } else if let Some((planned, along)) = self.planned(world, id, pending.is_some(), low) {
+            } else if let Some((planned, along)) = self.planned(world, id, busy, low) {
                 at_work = along;
                 if planned == Activity::Quarrel {
                     target = self.rival(world, id);
@@ -310,7 +315,12 @@ impl Campaign {
                 }
                 activity = planned;
             }
-            if ties && !paid && self.followed == Some(id) {
+            if owes {
+                (activity, target) = (Activity::Chore, None);
+                self.note_owed_week(id);
+                self.work_off(world, id);
+            }
+            if ties && !paid && !owes && self.followed == Some(id) {
                 target = self.picked(world, id, activity).or(target);
                 self.ties.seat.saw(target, self.day);
             }
@@ -406,7 +416,7 @@ impl Campaign {
             }
             // A child's own weeks; those of a grown person ask nothing of childhood.
             let childish = matches!(activity, Activity::Play | Activity::Learn | Activity::Chore);
-            if growing && childish {
+            if growing && childish && !owes {
                 let rng = world.rng.stream("campaign.childhood");
                 let rng = rng.expect("childhood stream");
                 if activity == Activity::Play {

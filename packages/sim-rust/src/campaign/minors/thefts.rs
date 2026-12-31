@@ -47,6 +47,7 @@ pub struct MinorTotals {
     pub seen: u32,
     pub warnings: u32,
     pub halves: u32,
+    /// Weeks worked for whom they went to rob.
     pub work_weeks: u32,
 }
 
@@ -116,7 +117,7 @@ impl Campaign {
         (self.lives[person].history.iter().rev())
             .map(|&event| &self.events[event])
             .take_while(|event| event.day + lasts >= self.day)
-            .find(|event| event.kind == EventKind::Justice && event.actors.first() == Some(&person))
+            .find(|event| self.is_sentence(event) && event.actors.first() == Some(&person))
             .map(|event| event.id)
     }
 

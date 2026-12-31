@@ -32,8 +32,9 @@ pub struct YearPage {
     pub left_days: u32,
     /// Days of the weekly turns still to come: the plan can ask for more after weeks were lost.
     pub turn_days: u32,
-    /// Days given this year to people the player went to see, and those of them still to come.
+    /// Days given this year to people the player went to see.
     pub given_days: u32,
+    /// Those of them still to come, and the work owed for a theft.
     pub owed_days: u32,
     /// What the year that ended left; empty on the first page.
     pub last_year: Vec<String>,
@@ -78,7 +79,7 @@ impl Campaign {
         let age = resident.age(world.month);
         let stage = life().stage(age);
         let work = world.trade_of_home(self, person);
-        let left = self.weeks_left(year);
+        let left = self.weeks_left(world, year);
         // A healer is paid whatever they do with the week (`feed`).
         let earns = life().stages[stage].work_permille > 0 && !self.lives[person].practitioner;
         let options = rules()
@@ -132,7 +133,7 @@ impl Campaign {
             left_days: left * DAYS_PER_WEEK,
             turn_days: self.turns_until(person, year.end) * DAYS_PER_WEEK,
             given_days: year.given * DAYS_PER_WEEK,
-            owed_days: self.ties.seat.owed * DAYS_PER_WEEK,
+            owed_days: self.turns_owed(world, person) * DAYS_PER_WEEK,
             last_year: year.last_year.clone(),
             whole_year: year.last_whole,
             options,
@@ -180,6 +181,13 @@ impl Campaign {
                 1 => lines.push(format!("Pasaste una semana de {what}.")),
                 _ => lines.push(format!("Pasaste {weeks} semanas de {what}.")),
             }
+        }
+        match start.owed {
+            0 => {}
+            1 => lines.push("Trabajaste una semana para otro hogar por lo que hiciste.".into()),
+            weeks => lines.push(format!(
+                "Trabajaste {weeks} semanas para otro hogar por lo que hiciste."
+            )),
         }
         lines.extend(self.year_events(year));
         if year.begun {

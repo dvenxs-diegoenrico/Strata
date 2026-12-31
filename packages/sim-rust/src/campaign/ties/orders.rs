@@ -152,7 +152,7 @@ impl Campaign {
         } else if self.ties.seat.owed >= rules().most_owed {
             Some(&texts.owed)
         } else {
-            (self.weeks_left(year) == 0).then_some(&*texts.no_days)
+            (self.weeks_left(world, year) == 0).then_some(&*texts.no_days)
         }
     }
 

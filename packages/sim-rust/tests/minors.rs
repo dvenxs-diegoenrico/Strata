@@ -29,7 +29,17 @@ fn it_starts_off_out_of_the_game_and_out_of_all() {
 
 #[test]
 fn the_layer_is_kept_in_a_save() {
-    let world = game(7, 3 * DAYS, ON);
+    let mut world = game(7, DAYS, ON);
+    // Until somebody owes weeks of work, so the save has to bring that back too.
+    let owes = |world: &World| {
+        let campaign = world.campaign().unwrap();
+        let mut held = world.people().filter_map(|(id, _)| campaign.record_of(id));
+        held.any(|record| record.owed.is_some())
+    };
+    while !owes(&world) {
+        assert!(world.campaign().unwrap().day() < 10 * DAYS);
+        world.advance_day();
+    }
     assert!(world.campaign().unwrap().minor_totals().thefts > 0);
     let bytes = replay::encode(&world);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();

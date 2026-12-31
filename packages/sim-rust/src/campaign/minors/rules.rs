@@ -65,6 +65,8 @@ pub(in super::super) struct Half {
     pub weeks_from: u32,
     pub weeks_to: u32,
     pub coins_per_week: u64,
+    /// How much better the owner thinks of them for each week worked.
+    pub opinion_per_week: i8,
     pub family_standing: i8,
     pub town_standing: i8,
 }
@@ -149,6 +151,7 @@ fn parse(text: &str) -> Result<MinorRules, String> {
             "weeksFrom and weeksTo",
         ),
         (half.coins_per_week > 0, "coinsPerWeek"),
+        ((0..=100).contains(&half.opinion_per_week), "opinionPerWeek"),
         (gossip.told_from_age <= rules.full_age, "toldFromAge"),
         (gossip.strength_percent <= 100, "strengthPercent"),
     ];

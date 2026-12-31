@@ -39,8 +39,8 @@ impl Campaign {
         self.commit(world, theft)
     }
 
-    /// The theft itself: seen, it is fined and nothing is taken; unseen, the coin changes homes.
-    /// `None` when there is nothing left to take.
+    /// The theft itself: seen, it is judged (`minors/sentence.rs`) and nothing is taken; unseen,
+    /// the coin changes homes. `None` when there is nothing left to take.
     pub(in super::super) fn commit(
         &mut self,
         world: &World,
@@ -55,31 +55,31 @@ impl Campaign {
             who,
             why,
         } = theft;
-        let rule = rules();
         let town = world.people[thief].town;
         let home = self.lives[thief].household;
         let owner = *self.homes[victim].members.first()?;
         let take = self.theft_terms(victim).0.min(cap);
-        let fine = take * rule.penalty.fine_multiple;
         if take == 0 {
             return None;
         }
         self.justice_totals.thefts += 1;
-        let name = world.people[thief].name(thief);
         let text = if noticed {
             format!("{who} intentó llevarse {take} monedas de un hogar vecino{why}.")
         } else {
             format!("{who} se llevó {take} monedas de un hogar vecino{why} y nadie lo vio.")
         };
-        let fine = fine.min(self.homes[home].coins);
-        if noticed {
+        let sentence = noticed.then(|| self.sentence_for(world, thief, take));
+        let mut cost = [0; 2];
+        if let Some(sentence) = sentence {
+            let fine = sentence.fine();
             self.justice_totals.thieves_caught += 1;
             transfer_to_treasury(&mut self.homes, &mut self.treasury, home, town, fine);
             self.justice_totals.fines += fine;
-            self.shift_standing(
-                thief,
-                [rule.penalty.family_standing, rule.penalty.town_standing],
-            );
+            let before = self.standing(thief);
+            self.shift_standing(thief, Self::sentence_standing(sentence));
+            // What it really took: standing has a floor.
+            let after = self.standing(thief);
+            cost = std::array::from_fn(|place| after[place].saturating_sub(before[place]));
         } else {
             transfer(&mut self.homes, victim, home, take);
             self.justice_totals.stolen += take;
@@ -87,20 +87,29 @@ impl Campaign {
             self.unseen_thefts[town] += 1;
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
-        if noticed {
+        if let Some(sentence) = sentence {
             // Nothing was taken: a scare for that home, and not a robbery.
             self.psyche_tone(crime, -1);
-            let sentence = self.event_add(
+            let text = self.sentence_text(world, [thief, owner], sentence);
+            let event = self.event_add(
                 EventKind::Justice,
                 Some(town),
                 &[thief, owner],
                 Some(crime),
-                format!(
-                    "La guardia de {} sorprendió a {name} y le impuso {fine} monedas de multa; no se llevó nada.",
-                    TOWN_NAMES[town]
-                ),
+                text,
             );
-            self.psyche_tone(sentence, -1);
+            // A warning is no punishment, and the mind has nothing to say of it.
+            if sentence != minors::Sentence::Warning {
+                self.psyche_tone(event, -1);
+            }
+            self.keep_case(minors::Case {
+                thief,
+                owner,
+                town,
+                sentence,
+                cost,
+                event,
+            });
         }
         Some(rumors::Offence {
             thief,

@@ -3,6 +3,8 @@ use super::rules::CHANCE_OF;
 use super::*;
 
 mod reasons;
+mod record;
+mod sentence;
 mod week;
 
 fn island(options: CampaignOptions) -> World {
@@ -58,7 +60,11 @@ struct Case {
 }
 
 fn case() -> Case {
-    let mut world = island(CampaignOptions::NONE);
+    case_on(CampaignOptions::NONE)
+}
+
+fn case_on(options: CampaignOptions) -> Case {
+    let mut world = island(options);
     let mut campaign = world.campaign.take().unwrap();
     for life in &mut campaign.lives {
         life.hunger = 0;
@@ -107,6 +113,71 @@ impl Case {
     fn sentence(&mut self, thief: usize, owner: usize) -> usize {
         let text = "sentencia".to_owned();
         (self.campaign()).event_add(EventKind::Justice, None, &[thief, owner], None, text)
+    }
+
+    /// Makes somebody this old today.
+    fn aged(&mut self, person: usize, years: u32) {
+        let month = self.campaign().day / DAYS_PER_MONTH;
+        self.world.people[person].born = month as i32 - 12 * years as i32;
+    }
+
+    /// The guards see this child try to take so many coins from the first friend's home, while
+    /// their own has `coins`. Gives back the sentence and its event, checking that no coin is
+    /// lost and that only a fine moves any.
+    fn caught(&mut self, take: u64, coins: u64) -> (Sentence, Event) {
+        let mut campaign = self.world.campaign.take().unwrap();
+        let (child, town) = (self.child, self.world.people[self.child].town);
+        let home = campaign.lives[child].household;
+        let victim = campaign.lives[self.friends[0]].household;
+        campaign.homes[victim].coins = 50_000;
+        campaign.homes[home].coins = coins;
+        let (total, chest) = (campaign.total_coins(), campaign.treasury[town]);
+        let sentence = campaign.sentence_for(&self.world, child, take);
+        let attempt = justice::Attempt {
+            thief: child,
+            victim,
+            noticed: true,
+            cause: None,
+            cap: take,
+            who: self.world.people[child].name(child),
+            why: String::new(),
+        };
+        let offence = campaign.commit(&self.world, attempt).unwrap();
+        let fine = sentence.fine();
+        assert_eq!(campaign.homes[home].coins, coins - fine);
+        assert_eq!(campaign.homes[victim].coins, 50_000);
+        assert_eq!(campaign.treasury[town], chest + fine);
+        assert_eq!(campaign.total_coins(), total);
+        let crime = campaign.events[offence.crime].clone();
+        assert!(campaign.was_foiled(&crime));
+        let event = campaign.events[offence.crime + 1].clone();
+        assert_eq!(event.actors, [child, self.owner(&campaign)]);
+        self.world.campaign = Some(campaign);
+        (sentence, event)
+    }
+
+    fn owner(&self, campaign: &Campaign) -> usize {
+        campaign.homes[campaign.lives[self.friends[0]].household].members[0]
+    }
+
+    fn record(&self) -> Option<Record> {
+        let campaign = self.world.campaign().unwrap();
+        campaign.record_of(self.child).cloned()
+    }
+
+    /// What the end of a day does with the records, and nothing else of it.
+    fn evening(&mut self) {
+        let mut campaign = self.world.campaign.take().unwrap();
+        campaign.close_records(&self.world);
+        self.world.campaign = Some(campaign);
+    }
+
+    /// Everybody of a home, or only one of them, in another town.
+    fn moved(&mut self, people: &[usize]) {
+        for &id in people {
+            let town = &mut self.world.people[id].town;
+            *town = (*town + 1) % 5;
+        }
     }
 
     /// A theft of this child for this reason, and its event.

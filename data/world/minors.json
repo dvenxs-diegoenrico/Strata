@@ -21,6 +21,7 @@
     "weeksFrom": 2,
     "weeksTo": 6,
     "coinsPerWeek": 20,
+    "opinionPerWeek": 4,
     "familyStanding": -5,
     "townStanding": -10
   },

@@ -93,6 +93,17 @@ pub(super) fn adult_age() -> u32 {
     rules().adult_age
 }
 
+/// What an adult is fined for taking so much, if their home has it.
+pub(super) fn adult_fine(take: u64) -> u64 {
+    take * rules().penalty.fine_multiple
+}
+
+/// The family and town standing an adult's sentence costs.
+pub(super) fn adult_penalty() -> [i8; 2] {
+    let penalty = &rules().penalty;
+    [penalty.family_standing, penalty.town_standing]
+}
+
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
 pub(super) fn morals(life: &Life) -> u64 {
     [

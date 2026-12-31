@@ -151,7 +151,7 @@ pub use justice::JusticeTotals;
 pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
-pub use minors::{MinorTotals, Reason as TheftReason};
+pub use minors::{MinorTotals, Reason as TheftReason, Record, Sentence};
 pub use mint::MintTotals;
 pub use moments::{
     Answers, ChoiceTotals, Concern, MomentKind, Stakes, TableCard, YoungTotals, SURPRISE_LEVEL,
@@ -1528,6 +1528,7 @@ impl Campaign {
         self.monthly_pleas(world);
         self.monthly_leavings(world);
         self.young_evening(world);
+        self.close_records(world);
         self.psyche_day(world);
     }
 
