@@ -18,9 +18,14 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn minting_is_out_of_the_game_until_it_is_calibrated() {
-    const { assert!(!CampaignOptions::GAME.mint && !CampaignOptions::ALL.mint) };
-    let world = game(42, 30, CampaignOptions::GAME);
+fn new_games_mint_and_without_the_rule_there_is_no_vault() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    const { assert!(CampaignOptions::GAME.mint && CampaignOptions::ALL.mint) };
+    let without = CampaignOptions {
+        mint: false,
+        ..CampaignOptions::GAME
+    };
+    let world = game(42, 30, without);
     let campaign = world.campaign().unwrap();
     assert_eq!(campaign.mint_vault(), 0);
     assert_eq!(
@@ -135,7 +140,11 @@ fn a_game_with_minting_replays_exactly_and_uses_extra_flag_21() {
     assert_eq!(a.mint_vault(), b.mint_vault());
     assert_eq!(restored.towns(), world.towns());
     assert!(a.events().eq(b.events()));
-    let off = replay::encode(&game(5, 3, CampaignOptions::GAME));
+    let off = CampaignOptions {
+        mint: false,
+        ..CampaignOptions::GAME
+    };
+    let off = replay::encode(&game(5, 3, off));
     assert_eq!(
         u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 21 & 1,
         0
@@ -163,7 +172,7 @@ fn the_balance_of_trade_adds_up_across_the_island() {
         "tariffs are a small part: {out} paid, {home} home"
     );
     assert!(
-        (1..TOWN_COUNT as u32).contains(&deficit),
+        (1..world.town_count() as u32).contains(&deficit),
         "some towns import, some export"
     );
 }

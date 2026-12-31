@@ -5,7 +5,7 @@
 //! day; what is left that evening is lost, having had its night.
 //!
 //! Whoever travels keeps no stall that day, and whoever sells what they brought does not travel.
-//! No dice and no coin made. Switched on per game (`CampaignOptions::fish_road`, bit 26 of the
+//! No dice and no coin made. Switched on per game (`CampaignOptions::fish_road`, bit 27 of the
 //! save's second flag word); it needs `fish_trade`.
 use super::*;
 

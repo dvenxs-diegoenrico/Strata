@@ -18,6 +18,12 @@ const CHOICES: CampaignOptions = CampaignOptions {
     childhood: false,
     childhood_surprises: false,
     customs: false,
+    // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+    // coin and eras to bring their own laws.
+    charters: false,
+    districts: false,
+    mint: false,
+    era_rules: false,
     // Nor is the inner life, whose level is one more word of a save (`tests/decisions.rs` has both).
     psyche: false,
     ..CampaignOptions::GAME
@@ -165,7 +171,8 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     // and 22 to 24.
     // Customs, bit 21, are left out above.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 24
+    const FLAGS: u32 = 1 << 26
+        | 1 << 24
         | 1 << 23
         | 1 << 22
         | 1 << 20
@@ -191,9 +198,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 27 on nobody has asked for one (26 is fish by road).
+    // From bit 28 on nobody has asked for one (27 is fish by road).
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 27)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 28)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }

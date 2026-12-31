@@ -490,6 +490,31 @@ fn frozen(name: &str) -> bool {
     dir().join(format!("{name}.save")).exists()
 }
 
+/// Today's whole game, lived until a town has chartered another and a ruler has struck coin, and a
+/// year more: in the save there are more towns than were founded.
+fn new_towns(seed: u32) -> Option<World> {
+    let mut world =
+        World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    world.use_end_month(LONG_END_MONTH).unwrap();
+    let came = |world: &World| {
+        let mut events = world.campaign().unwrap().events();
+        let minted = events.any(|event| event.kind == EventKind::Mint);
+        minted && world.town_count() > strata_sim::demo_world::TOWN_COUNT
+    };
+    for _ in 0..40 {
+        for _ in 0..DAYS {
+            world.advance_day();
+        }
+        if came(&world) {
+            for _ in 0..DAYS {
+                world.advance_day();
+            }
+            return Some(world);
+        }
+    }
+    None
+}
+
 /// A new game where the fish has an owner, lived for 45 years: boats that sell at the landing, towns
 /// that take up the stalls and one that went back to the shore.
 fn fish_trade(seed: u32) -> Option<World> {
@@ -977,6 +1002,11 @@ fn write_save_fixtures() {
             world.advance_day();
         }
         worlds.push(("game_daily_bread", replay::encode(&world)));
+    }
+    if !frozen("game_new_towns") {
+        let world = (1..=30).find_map(new_towns);
+        let world = world.expect("an island that charters a town and strikes coin");
+        worlds.push(("game_new_towns", replay::encode(&world)));
     }
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {

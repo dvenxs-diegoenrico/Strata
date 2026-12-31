@@ -95,7 +95,7 @@ fn doomed(built: usize, capacity: u32, homes: u32) -> usize {
 /// The simulation takes the newest houses first and has the town pay for the repairs: a small
 /// fire is mended within the week, before any house is counted as fallen, and a great one leaves
 /// ruins for some weeks until the works begin. So the houses a fire took are the newest ones that
-/// stood that day, and what is seen of each is what the simulation says of it since.
+/// stood by that week's count, and what is seen of each is what the simulation says of it since.
 pub fn houses(world: &World, campaign: &Campaign, town: usize, struck: &[Struck]) -> Vec<Blow> {
     let today = campaign.day();
     let last = struck.iter().find(|s| {
@@ -120,7 +120,9 @@ pub fn houses(world: &World, campaign: &Campaign, town: usize, struck: &[Struck]
         let redone = house.fallen.is_none()
             && house.rebuilt > 0
             && (hit.day..hit.day + 2 * SOOTY).contains(&house.started);
-        let stood = house.fallen.is_none() && house.finished <= hit.day;
+        // One finished before that week's count falls with the rest: it burns with them too.
+        let counted = hit.day.next_multiple_of(COUNTED);
+        let stood = house.fallen.is_none() && house.finished <= counted;
         if !(fell || redone || stood) {
             continue;
         }

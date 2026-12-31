@@ -16,6 +16,12 @@ fn game(seed: u32) -> World {
         // Nor had the catch an owner: with it, the boss followed on island 10 comes to rule the town, and a ruler
         // who is followed waits for the player's orders (as on island 4, below).
         fish_trade: false,
+        // With the rules of 2026-12-30 one of these owners comes to rule their town, and a ruler who is
+        // followed waits for the player's orders: that history is not the one without a seat.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

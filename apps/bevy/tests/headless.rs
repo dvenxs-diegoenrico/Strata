@@ -1214,8 +1214,8 @@ fn a_death_shows_the_farewell_first() {
 fn without_the_layer_the_clock_is_as_before() {
     // An island where the followed life is asked old cards and outlives these three years: a death
     // would stop the days too, with its farewell.
-    let mut app = app(1);
-    app.world_mut().resource_mut::<Sim>().replace(old_game(1));
+    let mut app = app(2);
+    app.world_mut().resource_mut::<Sim>().replace(old_game(2));
     app.update();
     let id = strata_bevy::sim::first_adult(app.world().resource::<Sim>().world()).unwrap();
     let mut sim = app.world_mut().resource_mut::<Sim>();
@@ -1231,17 +1231,22 @@ fn without_the_layer_the_clock_is_as_before() {
     };
     app.world_mut().resource_mut::<SimClock>().set_speed(4);
     app.update();
+    let mut cards = 0;
     for _ in 0..90 {
         let before = day(&app);
         app.update();
         assert_eq!(day(&app) - before, strata_bevy::sim::MAX_DAYS_PER_FRAME);
         if speed(&app) == 0 {
             // Only an old card stops the days.
+            let sim = app.world().resource::<Sim>();
+            assert!(sim.world().alive(id), "another island: they died");
             assert_eq!(asked(&app), Some((false, true)));
+            cards += 1;
             press(&mut app, Action::Close);
             app.world_mut().resource_mut::<SimClock>().set_speed(4);
         }
     }
+    assert!(cards > 0, "another island: nothing was asked");
 }
 
 /// Whether a game has every rule that asks the followed life something, or none.

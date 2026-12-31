@@ -35,6 +35,11 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         remembrance: false,
         daily_bread: false,
         customs: false,
+        // Nor charters, minting and the laws of an era, in the game since 2026-12-30.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
