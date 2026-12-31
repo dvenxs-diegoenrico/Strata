@@ -12,7 +12,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use strata_sim::campaign::{
-    Act, CampaignOptions, Difficulty, MomentKind, Owner, Post, WorkKind, WorkshopKind,
+    Act, CampaignOptions, Difficulty, EventKind, MomentKind, Owner, Post, WorkKind, WorkshopKind,
 };
 use strata_sim::demo_world::{Decree, World, LONG_END_MONTH, TOWN_COUNT};
 use strata_sim::hash::Hasher;
@@ -255,6 +255,15 @@ fn fending(seed: u32) -> Option<World> {
     whole.then_some(world)
 }
 
+/// Twelve years of today's game, inner life and all, of someone who talks to their people, picks whom
+/// to see and gets visits: the first file of the inner life's level 3.
+fn inner_life(seed: u32) -> Option<World> {
+    let world = known_people(seed, 5, CampaignOptions::GAME)?;
+    let felt = |kind| kind == EventKind::Feeling;
+    let told = world.campaign()?.events().filter(|e| felt(e.kind)).count();
+    (told >= 20).then_some(world)
+}
+
 fn ties(seed: u32) -> Option<World> {
     let options = CampaignOptions {
         choices: true,
@@ -272,6 +281,11 @@ fn ties(seed: u32) -> Option<World> {
         refuge: false,
         ..CampaignOptions::GAME
     };
+    known_people(seed, 7, options)
+}
+
+/// Twelve years of orders to somebody's own people, with at least so many kinds of act among them.
+fn known_people(seed: u32, kinds: usize, options: CampaignOptions) -> Option<World> {
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
     let young = |world: &World| {
         let mut lives = world.residents(0);
@@ -290,7 +304,9 @@ fn ties(seed: u32) -> Option<World> {
         }
         while world.moment(id).is_some() {
             visits += u32::from(world.moment_kind(id) == Some(MomentKind::Visit));
-            world.answer(id, Some(0)).unwrap();
+            if world.answer(id, Some(0)).is_err() {
+                world.answer(id, None).unwrap();
+            }
         }
         if day % 10 == 0 {
             for one in world.people_known(id) {
@@ -323,7 +339,7 @@ fn ties(seed: u32) -> Option<World> {
     }
     acts.sort_by_key(|&act| act as usize);
     acts.dedup();
-    (acts.len() >= 7 && picks > 0 && visits > 0).then_some(world)
+    (acts.len() >= kinds && picks > 0 && visits > 0).then_some(world)
 }
 
 /// Waits for the town's next birth and grows up answering what only children are asked, until the
@@ -944,6 +960,11 @@ fn write_save_fixtures() {
     if !frozen("game_ties") {
         let world = (1..=30).find_map(ties).expect("an island with visits");
         worlds.push(("game_ties", replay::encode(&world)));
+    }
+    if !frozen("game_psyche") {
+        let world = (1..=30).find_map(inner_life);
+        let world = world.expect("an island with visits and feelings");
+        worlds.push(("game_psyche", replay::encode(&world)));
     }
     if !frozen("game_childhood") {
         let world = (1..=30).find_map(childhood);

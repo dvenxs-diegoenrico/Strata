@@ -343,6 +343,12 @@ pub(super) struct Psyche {
 }
 
 impl Campaign {
+    /// Lays someone low for so many weeks, as a collapse does.
+    #[cfg(test)]
+    pub(super) fn lay_low(&mut self, person: usize, weeks: u8) {
+        self.psyche.minds[person].resting = weeks;
+    }
+
     pub fn psyche_enabled(&self) -> bool {
         self.psyche.on
     }

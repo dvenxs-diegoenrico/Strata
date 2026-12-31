@@ -121,6 +121,25 @@ fn an_order_is_obeyed_even_with_hunger_at_home() {
     assert!(earning > 30, "{earning}");
 }
 
+/// What a collapse forbids gives way to serious hunger at home, and to nothing less.
+#[test]
+fn whoever_is_laid_low_gets_up_when_the_home_is_starving() {
+    let week = |hunger: u8| {
+        let (mut world, mut campaign) = island(true);
+        let (home, adult) = family(&world, &campaign);
+        campaign.homes[home].coins = 0;
+        for &member in &campaign.homes[home].members {
+            campaign.lives[member].hunger = hunger;
+        }
+        campaign.lay_low(adult, 2);
+        campaign.day = campaign.lives[adult].offset;
+        campaign.make_decisions(&mut world);
+        campaign.lives[adult].activity
+    };
+    assert_eq!(week(rules().serious_hunger), Activity::Work);
+    assert_eq!(week(rules().serious_hunger - 1), Activity::Rest);
+}
+
 #[test]
 fn no_rent_takes_the_bread_of_the_day() {
     let (_world, mut campaign) = island(true);
