@@ -14,6 +14,10 @@ fn game(seed: u32, childhood: bool) -> World {
         surprises: false,
         promotions: false,
         childhood_surprises: false,
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

@@ -69,7 +69,14 @@ fn those_who_can_pay_eat_better() {
 /// grow up shorter than those of the first decades.
 #[test]
 fn a_crowded_island_eats_worse_and_its_children_grow_less() {
-    let world = century();
+    // Towns that charter others open new land and shores, and then the children of later decades often
+    // grow taller: this is about an island that only fills.
+    let options = CampaignOptions {
+        charters: false,
+        districts: false,
+        ..ON
+    };
+    let world = &game(42, 100, options);
     let c = world.campaign().unwrap();
     let height = |from: i32, to: i32| {
         mean(

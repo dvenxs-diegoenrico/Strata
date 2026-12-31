@@ -47,7 +47,8 @@ const GAME: u32 = NECESSITY
     | REFUGE
     | REMEMBRANCE
     | CUSTOMS
-    | BOSSES;
+    | BOSSES
+    | LODGERS;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const LORE: u32 = 1 << 15;
@@ -58,6 +59,7 @@ const REFUGE: u32 = 1 << 19;
 const REMEMBRANCE: u32 = 1 << 20;
 const CUSTOMS: u32 = 1 << 21;
 const BOSSES: u32 = 1 << 22;
+const LODGERS: u32 = 1 << 24;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";

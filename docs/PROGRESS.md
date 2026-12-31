@@ -1,5 +1,40 @@
 # STRATA — progress log
 
+## Las cinco reglas viejas, medidas para encenderlas (2026-12-31, rama `claude/relaxed-volta-qg0ad0`, pendiente de Diego)
+
+**Por qué.** Diego pidió encender lo que quedaba apagado: cartas de pueblo (`charters`), distritos, moneda (`mint`), leyes de era (`era_rules`) y señal de precios (`price_signal`).
+En esta rama están encendidas las cuatro primeras. **`price_signal` sigue apagada** y Diego tiene que elegir qué conjunto llega a main: esta entrada se cierra con su respuesta.
+
+**Medido: 24 islas de cien años, todas con la mente (`psyche`)** (`strata-audit --seeds 24 --years 100`; medianas)
+
+| | ninguna de las cinco | moneda y leyes | esas y pueblos nuevos | las cinco |
+|---|---|---|---|---|
+| Gente al final | 2 929 | 2 923 | 5 330 | 5 508 |
+| Motines | 0 | 0 | **39** | 2 |
+| Muertes de hambre | 20 | 15 | 50 | 27 |
+| Riqueza mediana de un hogar | 1 409 | 2 454 | 1 598 | 1 442 |
+| Islas que acaban en ciclo de motines | 0 | 0 | **8** | 3 |
+
+- Medido antes de fundir las costumbres de los pueblos; las columnas primera y última son, además, de antes del arreglo de los acogidos y de la tierra de los pueblos nuevos.
+- **La señal de precios pasa dos límites de `tests/economy.rs`** (islas 1 a 4): el pan está sobre su mínimo el 23, 8, 25 y 9 % de los meses (se pide 15 en cada una y 20 de media) y
+  casi ningún pueblo distingue ya a sus vecinos (0, 2, 0 y 0 de 5; se piden 4). Sin ella: 42, 22, 44 y 21 %, y 5 de 5 en todas.
+
+**Arreglado al encenderlas**
+- **Una carta deja al pueblo nuevo tres casillas de tierra como poco** (`Terrain::split_town`); antes podía nacer solo con la que pisa.
+- **Tres familias en una casa** (`lodgers`, segunda palabra, bit 24): cuando una familia que alquila se muda a una casa suya, la acogida que va con ella cuenta en la nueva. Es de
+  `holdings`, que ya estaba encendida: por eso lleva bandera propia, y las partidas guardadas se repiten como eran.
+- **La puerta 4 de las leyes de era comparaba una partida con leyes con otra que también las tenía.** `strata-report --without REGLA` quita una regla de `--juego`, y la referencia la usa.
+
+**Pruebas cambiadas a propósito** (ningún límite se ha movido)
+- Las escritas sobre una isla anterior nombran las cuatro reglas apagadas, con su porqué al lado, o miran otra isla.
+- `diet`: que los niños crezcan menos cuando la isla se llena se pide sin pueblos nuevos. Con ellos, en 6 de 8 islas los de las últimas décadas son **más altos** (sin ninguna de las cuatro, en 3 de 8).
+- `bosses`: con las reglas nuevas un dueño seguido llega a gobernar su pueblo, y un gobernante seguido espera las órdenes de quien juega.
+- `routine`: a quien sale a buscar comida se le ve cerca de la mitad de las veces con cualquier conjunto; la prueba usa la isla 3, donde es claramente más.
+- `charters`, `economy_series`, `goods` y `mint` contaban solo los cinco pueblos fundadores: ahora cuentan todos.
+
+**Preguntas abiertas.** Qué conjunto se enciende. Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
+**Siguiente.** Con la respuesta y la mente encendida en main: partida congelada, comprobaciones finales y el enlace para jugar.
+
 ## Los pueblos recuerdan: costumbres (2026-12-30, memoria de los pueblos, paso 2 de 5)
 
 **Encendido en el juego y en «all»** (opción `customs`, segunda palabra de banderas, bit 21), como aprobó Diego para cada paso del diseño. Las partidas guardadas conservan sus reglas.
