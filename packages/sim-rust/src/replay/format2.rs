@@ -132,6 +132,8 @@ const REMEMBRANCE: u32 = 1 << 20;
 const CUSTOMS: u32 = 1 << 21;
 /// Bosses of workshops (`CampaignOptions::bosses`).
 const BOSSES: u32 = 1 << 22;
+/// Fish with an owner (`CampaignOptions::fish_trade`).
+const FISH_TRADE: u32 = 1 << 23;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -154,7 +156,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | REFUGE
     | REMEMBRANCE
     | CUSTOMS
-    | BOSSES;
+    | BOSSES
+    | FISH_TRADE;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one. Level 1 was the layer on trial, before new games had
 /// it: its rules are gone, and a save made with `--mente` then is refused instead of replayed into
@@ -297,7 +300,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.refuge_enabled(), REFUGE)
         | bit(campaign.remembrance_enabled(), REMEMBRANCE)
         | bit(campaign.customs_enabled(), CUSTOMS)
-        | bit(campaign.bosses_enabled(), BOSSES);
+        | bit(campaign.bosses_enabled(), BOSSES)
+        | bit(campaign.fish_trade_enabled(), FISH_TRADE);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -467,6 +471,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         bosses: more & BOSSES != 0,
         customs: more & CUSTOMS != 0,
         lore: more & LORE != 0,
+        fish_trade: more & FISH_TRADE != 0,
         revision,
         surprise_level,
         end_month,

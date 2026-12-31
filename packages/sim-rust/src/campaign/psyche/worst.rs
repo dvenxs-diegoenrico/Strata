@@ -169,6 +169,16 @@ impl Campaign {
         }
     }
 
+    #[cfg(test)]
+    pub(in super::super) fn psyche_will_part(&mut self, person: usize, loss: usize) {
+        self.psyche.partings.push((person, loss));
+    }
+
+    #[cfg(test)]
+    pub(in super::super) fn psyche_griefs(&self, person: usize) -> usize {
+        self.psyche.minds[person].griefs.len()
+    }
+
     /// What the chronicle says of a death.
     pub(in super::super) fn death_told(&self, name: &str, cause: DeathCause) -> String {
         match cause {

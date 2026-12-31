@@ -64,10 +64,15 @@ impl Psyche {
             on: _,
             minds,
             seen,
+            late,
             tones,
             unnamed,
             before,
             opined,
+            // It comes from the reasons and the opinions.
+            stray: _,
+            // And so does this from the opinions.
+            minded_by: _,
             mourning,
             news,
             rulers,
@@ -77,6 +82,7 @@ impl Psyche {
                 given: _,
         } = self;
         hash.u32(minds.len() as u32).u32(*seen as u32);
+        hash.u32(u32::from(*late));
         for mind in minds {
             mind.write(hash);
         }

@@ -6,6 +6,8 @@ use strata_sim::campaign::{CampaignOptions, Difficulty};
 fn open() -> (World, usize, View) {
     let options = CampaignOptions {
         choices: true,
+        // On this island with the inner life, the one followed dies of pox before their birthday.
+        psyche: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
@@ -196,6 +198,7 @@ fn a_birthday_tells_the_year_before() {
     let (mut world, id, mut view) = open();
     world.begin_year(id).unwrap();
     while !world.year_due(id) {
+        assert!(world.alive(id), "they died before their birthday");
         world.advance_day();
     }
     view.press(Action::Year, &Sheet::default());
@@ -220,6 +223,7 @@ fn the_life_panel_is_unchanged_without_the_layer() {
     // As a save from before the layer joined the game holds it.
     let old = CampaignOptions {
         choices: false,
+        psyche: false,
         ..CampaignOptions::GAME
     };
     let mut without = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, old);

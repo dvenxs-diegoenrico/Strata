@@ -51,6 +51,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     ties: false,
     survival: false,
     refuge: false,
+    psyche: false,
     ..CampaignOptions::ALL
 };
 

@@ -31,6 +31,7 @@ mod mourning;
 mod reach;
 mod rules;
 mod stress;
+mod table;
 #[cfg(test)]
 mod tests;
 mod ties;
@@ -267,7 +268,7 @@ pub struct Mind {
     alone_since: Option<u32>,
     /// Who has been with them since then.
     company: Vec<worst::Company>,
-    /// The day of remembrance that last stirred them.
+    /// The day of remembrance, or of a table, that last stirred them.
     stirred: Option<anniversary::Stirred>,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
@@ -309,6 +310,8 @@ pub(super) struct Psyche {
     minds: Vec<Mind>,
     /// How many events have been appraised: the next one to read.
     seen: usize,
+    /// The day is over and not judged yet: the followed life still has to answer for it.
+    late: bool,
     /// By event: whether it was good or bad news for its subject, for the kinds that can be both.
     /// Only for events not judged yet: nothing asks afterwards.
     tones: BTreeMap<usize, i8>,
@@ -320,12 +323,17 @@ pub(super) struct Psyche {
     /// By event and person: whose opinion the layer that told of it has already moved. Only until the
     /// day is judged.
     opined: std::collections::BTreeSet<(usize, usize)>,
+    /// Those with a reason for an opinion they do not have, which goes with the next change to those
+    /// they do (`keep_reasons`).
+    stray: std::collections::BTreeSet<usize>,
+    /// By person: everyone who holds them for a friend or a rival, or did (`Psyche::who_minds`).
+    minded_by: Vec<Vec<usize>>,
     mourning: MourningTotals,
     /// By event: what each `EventKind::Feeling` told, marked where it is told.
     news: BTreeMap<usize, InnerNews>,
     /// By death: who ruled that town when it came, if anybody did. Only until the day is judged.
     rulers: BTreeMap<usize, usize>,
-    /// By event: the days of remembrance kept today. Only until the day is judged.
+    /// By event: the days of remembrance kept today, and the tables laid. Only until the day is judged.
     days: BTreeMap<usize, anniversary::Remembered>,
     /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
     partings: Vec<(usize, usize)>,
@@ -355,6 +363,7 @@ impl Campaign {
     pub(super) fn psyche_turn_on(&mut self) {
         self.psyche.on = true;
         self.psyche_grow();
+        self.psyche.note_all(&self.lives);
     }
 
     /// Gives a mind to whoever has a life and no mind yet. Call it wherever `lives` grows.

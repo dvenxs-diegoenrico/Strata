@@ -26,6 +26,14 @@ pub(super) enum Errand {
     Loaf(usize),
     /// Its share of the catch, at the landing.
     Fish(u32),
+    /// Fish the game says it bought today of this seller (`fish_trade`): a boat at the landing,
+    /// or the keeper of this stall.
+    BuyFish {
+        seller: usize,
+        stall: Option<usize>,
+        tenths: u32,
+        coins: u64,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -43,6 +51,11 @@ pub(super) struct Goods {
     pub shares: Vec<usize>,
     /// Merchants whose cargo of today is already at the dock.
     pub loaded: Vec<usize>,
+    /// The catch has owners today (`fish_trade`): `parts` are the landings the game names.
+    pub owned: bool,
+    /// By stallholder: the first handover of the fish they bought of the boats, and when they
+    /// are back behind their stall with it.
+    pub fish_stock: BTreeMap<usize, (usize, u16)>,
 }
 
 impl Plan<'_> {
@@ -69,7 +82,7 @@ impl Plan<'_> {
 
     /// Who of a home goes on its errands: a child old enough, a youth or someone with a week
     /// of their own before those the game pays for the week; never the ill or the bereaved.
-    fn fetcher(&self, home: usize) -> Option<&Who> {
+    pub(super) fn fetcher(&self, home: usize) -> Option<&Who> {
         let age = rules().limits.fetch_age;
         self.town
             .members(home)
@@ -87,6 +100,16 @@ impl Plan<'_> {
         let report = campaign.food_report(town.town).unwrap_or_default();
         let homes: Vec<usize> = town.homes.keys().copied().collect();
 
+        // Where the catch has owners the game says whose each landing is.
+        let landings = campaign.fish_landings(town.town);
+        self.goods.owned = campaign.fish_trade_enabled() && !landings.is_empty();
+        if self.goods.owned {
+            let here = landings
+                .iter()
+                .filter(|(boat, _)| town.get(*boat).is_some());
+            self.goods.parts = here.copied().collect();
+        }
+
         // The catch, by those the town sent to sea who are at it today.
         let mut crew: Vec<&Who> = town.who.iter().filter(|who| self.at_sea(who)).collect();
         crew.sort_by_key(|who| (std::cmp::Reverse(who.rank()), who.id));
@@ -99,7 +122,7 @@ impl Plan<'_> {
             .map(|who| who.id);
         let weight = |who: &Who| 2 + u32::from(who.rank());
         let whole: u32 = crew.iter().map(|who| weight(who)).sum();
-        if report.fish_caught > 0 && whole > 0 {
+        if !self.goods.owned && report.fish_caught > 0 && whole > 0 {
             let mut left = report.fish_caught;
             for who in &crew {
                 let part = report.fish_caught * weight(who) / whole;
@@ -154,8 +177,14 @@ impl Plan<'_> {
             }
         }
 
-        // The catch that was eaten, home by home in turn, as the game serves it.
-        let mut fish = if self.keepers.dock.is_some() {
+        // The catch that was eaten, home by home in turn, as the game serves it; or, where it
+        // has owners, what each home bought and of whom.
+        if self.goods.owned {
+            self.fish_errands();
+        }
+        let mut fish = if self.goods.owned {
+            0
+        } else if self.keepers.dock.is_some() {
             report.fish_served.min(report.fish_caught)
         } else {
             0
@@ -285,6 +314,16 @@ impl Plan<'_> {
                         carried = Some(Good::Fish);
                     }
                 }
+                Errand::BuyFish {
+                    seller,
+                    stall,
+                    tenths,
+                    coins,
+                } => {
+                    if self.buy_fish(day, who, (by, done), (seller, stall, tenths, coins)) {
+                        carried = Some(Good::Fish);
+                    }
+                }
                 Errand::Grain { stall, tenths } => {
                     // A shut stall sends its customers to the next one that is open.
                     let wanted = stall.map(Place::Stall);
@@ -329,7 +368,7 @@ impl Plan<'_> {
 
     /// From when until when a short call at a kept place is made: first thing, or once the
     /// day's work is over.
-    fn errand_hours(&self, day: &Day, place: Place, by: u16, done: bool) -> (u16, u16) {
+    pub(super) fn errand_hours(&self, day: &Day, place: Place, by: u16, done: bool) -> (u16, u16) {
         let from = if done {
             day.after(self.ground, place)
         } else {

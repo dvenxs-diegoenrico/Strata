@@ -468,6 +468,12 @@ pub const LAYERS: &[Layer] = &[
         "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
         ["discoveries", "land"]
     ),
+    layer!(
+        "fish_trade",
+        fish_trade,
+        "Pescado con dueño: la pesca es de quien la saca, que la come, la vende en la orilla y, con puestos, a los tenderos",
+        ["land"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -543,6 +549,7 @@ impl CampaignOptions {
         survival: false,
         refuge: false,
         lore: false,
+        fish_trade: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
@@ -605,6 +612,7 @@ impl CampaignOptions {
         remembrance: true,
         bosses: true,
         posts: true,
+        psyche: true,
         ties: true,
         survival: true,
         refuge: true,
@@ -960,8 +968,8 @@ mod tests {
         assert_eq!(parse_rules("all").unwrap(), CampaignOptions::ALL);
         assert_eq!(parse_rules("").unwrap(), CampaignOptions::NONE);
         assert_eq!(parse_rules("game").unwrap(), CampaignOptions::GAME);
-        let minds = parse_rules("game,psyche").unwrap();
-        assert!(minds.psyche && minds.with("psyche", false).unwrap() == CampaignOptions::GAME);
+        let plain = parse_rules("game,-psyche").unwrap();
+        assert!(!plain.psyche && plain.with("psyche", true).unwrap() == CampaignOptions::GAME);
         let o = parse_rules("all,-justice").unwrap();
         assert!(!o.has("justice") && !o.has("rumors") && o.has("state") && o.has("floods"));
         assert!(parse_rules("nope").is_err());

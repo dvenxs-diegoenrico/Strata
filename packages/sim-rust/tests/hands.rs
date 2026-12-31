@@ -21,6 +21,8 @@ const PLAIN: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
+    // Its level is one more word of the header, which these tests count.
+    psyche: false,
     ..CampaignOptions::GAME
 };
 const HANDS: CampaignOptions = CampaignOptions {

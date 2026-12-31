@@ -116,6 +116,8 @@ fn tool(rule: &str) -> &'static str {
         // What the town lights for those it lost.
         "remembrance" => "prop_stele",
         "bosses" => "building_bakery",
+        // Where the catch is landed and sold.
+        "fish_trade" => "prop_dock",
         // Where the bread is laid out.
         "customs" => "prop_bench",
         _ => RULE_BOOK,

@@ -151,7 +151,11 @@ pub(in super::super) enum Wears {
     /// How often they have lived its kind, by its place among those of the data: people get used to
     /// kinds, not to tones.
     Kind(usize),
-    /// How many times the town had kept that very day (`anniversary.rs`).
+    /// Nothing, and it can be remembered: it is always felt whole, and what it leaves in them is
+    /// counted by its kind.
+    Whole(usize),
+    /// How many times the town had kept that very day (`anniversary.rs`), or laid that very table
+    /// (`table.rs`).
     Day,
     /// Nothing: it is always whole.
     Never,
@@ -254,26 +258,28 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
         if row.spares_named && reach[Role::Town as usize].is_some() {
             return Err(format!("{field}.sparesNamed: a town is reached whole"));
         }
+        let mut place = || {
+            let counted = (kind, row.counted_apart.then_some(row.tone));
+            let place = kinds.iter().position(|k| *k == counted);
+            place.unwrap_or_else(|| {
+                kinds.push(counted);
+                kinds.len() - 1
+            })
+        };
         let wears = match row.wears.as_deref() {
-            None => {
-                let counted = (kind, row.counted_apart.then_some(row.tone));
-                let place = kinds.iter().position(|k| *k == counted);
-                Wears::Kind(place.unwrap_or_else(|| {
-                    kinds.push(counted);
-                    kinds.len() - 1
-                }))
-            }
-            // Only a day that is kept has a count of its own.
-            Some("day") if kind == EventKind::Remembrance => Wears::Day,
+            None => Wears::Kind(place()),
+            Some("whole") => Wears::Whole(place()),
+            // Only what a town keeps every year has a count of its own.
+            Some("day") if matches!(kind, EventKind::Remembrance | EventKind::Custom) => Wears::Day,
             Some("never") => Wears::Never,
             Some(_) => {
                 return Err(format!(
-                    "{field}.wears: never, or day for a day that is kept"
+                    "{field}.wears: whole, never, or day for what is kept every year"
                 ))
             }
         };
         let blows = || reach.iter().flatten().filter_map(|to| to.blow.as_ref());
-        let uncounted = !matches!(wears, Wears::Kind(_));
+        let uncounted = matches!(wears, Wears::Day | Wears::Never);
         if uncounted && (row.counted_apart || blows().any(|blow| blow.weigh > 0)) {
             return Err(format!(
                 "{field}.wears: what is remembered is counted by its kind"

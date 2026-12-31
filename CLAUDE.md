@@ -219,7 +219,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   keepers at their doors, both hands at a handover, every `because` real) and `tests/routine.rs` that a year planned daily keeps its digest.
   `campaign/onlooker.rs` keeps what the game decides and forgets the same day (whom a week was spent with, who played with whom, who told whom
   a tale, what the dead did, who went out for food and which door gave): like `scene.rs`, no flag, no dice, never read by a rule. A new kind of day goes in `days.rs`/`keeping.rs`/
-  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs`, a thing changing hands in `goods.rs`; hours by era in the data. `strata-day` prints a town's day.
+  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs`, a thing changing hands in `goods.rs`, the sales of owned fish in `fishing.rs` (boats, landing, stalls: only what `fish_deals` holds); hours by era in the data. `strata-day` prints a town's day.
 - Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that
@@ -387,14 +387,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   warned of on the page twelve weeks before (`warnDays`) and prevented by close family in town that does not think ill of them, by a friend, or by whoever keeps them company from then on (`Mind::company`: a talk, comfort or a gift
   in `visits` different weeks, by a resident or by a player's orders); family or a friend won over that very day is in time. It is no calamity's victim (`remembrance/toll.rs`). A family's story neither names nor counts it. **Its text says only that it happened: never a method, a place, a detail, praise or relief; no scene, card nor order shows or offers it;** self-harm is neither simulated nor
   mentioned. A day of remembrance is felt by what it is to each (`psyche/anniversary.rs`, by the parts of `Keeping` and what they hold) and never remembered (`weigh` 0): it begins, deepens and lifts no mourning,
-  breaks nobody and blames nobody. It is no habit: a row with `wears` loses strength by the times the town had kept that very day (`day`) or never does (`never`: a story, a feast, a last time). `Mind::stirred` only gives a page its words. Property is felt through `holdings/felt.rs` and work under a boss through `goods/workshops/bosses/felt.rs`, whose layer moves some opinions itself (`psyche_opined`: judging that event gives the reason and moves nothing more); a row with `countedApart` never becomes a habit with other news of its kind, and with `sparesNamed` whoever the event names besides its subject is never judged as their household.
+  breaks nobody and blames nobody. It is no habit: a row with `wears` loses strength by the times the town had kept that very day (`day`) or never does (`never`: a story, a feast, a last time). A table for the hungry (`Custom`) is read by `psyche/table.rs` once a day, split in the parts each feels (who eats, then who keeps it, then who pays: one feeling each) and judged part by part;
+  its yearly joy wears by the times that table was laid, and what can be remembered of it is always `whole` (felt whole, counted by its kind only for what it leaves). No row of it is for life, but a child fed year after year by the same person may carry that for life by the ordinary rule of childhood; one table alone, or an adult, never. `Mind::stirred` keeps only what left no memory, and only gives a page its words. Property is felt through `holdings/felt.rs` and work under a boss through `goods/workshops/bosses/felt.rs`, whose layer moves some opinions itself (`psyche_opined`: judging that event gives the reason and moves nothing more); a row with `countedApart` never becomes a habit with other news of its kind, and with `sparesNamed` whoever the event names besides its subject is never judged as their household.
   `Campaign::weighed_lately` is the page's line «Últimamente le pesaba». Opinions change only through `move_opinion`, so that a reason can be kept (`Campaign::opinion_reason`); a robbed person never
-  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only inside `Memories::change`
-  (`psyche/kept.rs`), which keeps the counts of wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
+  learns the thief from a `Crime` they did not see. `Campaign::{mind, mind_view, mind_lines}` are read-only. A memory changes only in `psyche/kept.rs`
+  (`Memories::change`, `fade`, `reopen`), which keeps the counts of kinds, wounds and names. With the layer on, `replay::state_digest` sees every mind and opinion (`psyche/digest.rs` takes each struct apart without `..`: a new field is written there). It never writes `traits` or
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
-  what a row means in a life, never one seed. **Off in the game and out of `all`** until the user decides. `strata-report --psyche` prints it.
-  `--mente` starts the game with it: the life panel gains the tab «Mente» (`panels/src/mind.rs`), whose words all come from
+  what a row means in a life, never one seed. **On in the game and in `all`** since 2026-12-31, by the user's decision: a change to its rules or to
+  `psyche.json` needs a new level (`PSYCHE_LEVEL`). `strata-report --psyche` prints it. `--mente` is accepted and does nothing: the life panel always has the tab «Mente» (`panels/src/mind.rs`), whose words all come from
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
   Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
@@ -407,10 +408,11 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   comes next, and what finds none bends all the same. On the page a feeling from `builtFrom` on always says why, and `tones` and `wronged` in `about` (of the kind, or of one tone: whoever is named and it befell somebody else) word it for that event.
   Captures: `--panel mente[:duelo|carga|calma|recuerdos|infancia|dilema]`. On the rules of `f93b43dc` (before goods and hands) it halved riots and
   protests; what feelings make people do with their week accounts for all of it in protests and about 60 % in riots (saving and helping are the largest known part; how
-  they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +60 % of a century's time (+56 to
-  +64 % on quiet runs) against a budget of +20 %: PROGRESS, 2026-12-28 and 2026-12-29, and `docs/audit/psyche_1_2026-12-28.txt`. `audit/inner.rs` measures weeks,
-  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2: one is frozen with the first level switched on in new games, and from then on a
-  change of behaviour needs a new level. Until then its saves are laboratory saves and its data may change.
+  they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +28 % of a century's time (+14 to
+  +35 % on islands 42, 7 and 1; +39 % before task 9) against a budget of +20 %: PROGRESS, 2026-12-31, and `docs/audit/psyche_1_2026-12-28.txt`. What makes it fast is derived, never saved nor in the digest: the counts of `kept.rs`, `Psyche::minded_by` (who may hold
+  whom for a friend or a rival, written down in `note_crossing`) and `Psyche::stray`; a test compares each with the slow way over years. `audit/inner.rs` measures weeks,
+  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2, the first in new games: from then on a
+  change of behaviour needs a new level, with the rules of the old one kept.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
   word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
   the visitor until that is `enough`, then to the next; warmth fades half as fast as a grudge; nobody visits a rival. A week with someone is
@@ -419,7 +421,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   won. `World::people_known` is the page of its people (`packages/panels/src/people.rs`, captures `--panel gente` and `gente:charla`; the two visits on the stage, `--panel consuelo|rival`):
   why each thinks what they do comes from `psyche` and never names an unseen thief. `moments/visit.rs` (`MomentKind::Visit`): a friend in
   trouble comes for comfort, a rival to argue, once in 90 days a pair; tag 230 leaves them to character. `strata-report --ties --live N` counts
-  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`, which stays off: without `--mente` the page gives none.
+  friends and rivals under each plan. **The residents' side is on in the game and in `all`** since 2026-12-29, by the user's decision: from then on a change to its rules or data needs its own flag or version; so is the player's side, with `choices`. The whys need `psyche`: a game saved without it gives none.
 - Fending for oneself (`campaign/survival.rs` + `survival/{seek,orders,tell}.rs`, `data/people/survival.json`, option `survival`, second flag word,
   bit 18, command tag 232, event `Survival`, stream `campaign.survival`): everyone, whoever they are, knows something of four ways to find food
   (gather, trap, errands, ask), with a ceiling from their genes, a gift some are born with and children inherit, and what they learn by living, by
@@ -473,6 +475,18 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`MomentKind::Shop`, four cards; tag 233 leaves them to character, `person << 4 | on`). No dice. The user approved this for workshops only: ask before the same manner guides anything
   else. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Read-only for the view:
   `shop_boss`, `workplace`, `at_shop_today`. What work and workshops are to people is `bosses/felt.rs` (tones, and which opinions have already moved; read by `psyche`). Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
+  `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
+  boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
+  landing at 80 % of the bread price, paid by tenths and never for more than that meal would cost as bread (the pósito's just price in a dearth); what is unsold
+  is given the next morning to homes that cannot pay their bread, then lost. A town that holds `trade.weights` keeps stalls (`FishStep::Stalls`: it opens the day
+  a trader of rank 2 works and its boats land fish, and lasts while it has the technique and such a trader; its `Fish` event points at the news of the technique
+  gained or lost): they buy lots at 70 % before anybody eats, keeping their home's bread of the day, up to what they sold the day before and a little over, and
+  homes buy there first. It needs the land ladders (`land`), and its state is in `state_digest` (`fish_told`). A town with no
+  boats shares its catch as before. Coins only go from home to home (`ledger::transfer`); no dice. `feed` calls `fish_morning`, `FishTrade::serve` for
+  each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
+  never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-30:
+  24 islands with and without it). `strata-report --fish-trade` prints it; `strata-day --fish-trade` and `STRATA_PESCA=1` (the game, `sim.rs`) live a game with it. The road and the ship are the next part.
 - Customs (`campaign/customs.rs` + `customs/{rules,begin,table,asked,view}.rs`, `campaign/moments/custom.rs`, `data/world/customs.json`, `data/people/tables.json`, option `customs`,
   second flag word, bit 21, event `Custom`): somebody kind with bread to spare who saw hunger close by begins a table that is laid every year, two a town at most. The homes that think
   well of its keeper pay for it with what is over a month of their bread; the grain comes out of the store on sale. `laying` works out the whole table without touching anything and
@@ -484,7 +498,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs` and 22 `bosses`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses` and 23 `fish_trade`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
@@ -572,10 +586,10 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--fish-trade`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
-  [--everyone] [--trace] [--busiest] [--historical]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
+  [--everyone] [--trace] [--busiest] [--historical] [--kept] [--fish-trade] [--long]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
   cost of planning it, faults) and a person's day by the number after their name.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

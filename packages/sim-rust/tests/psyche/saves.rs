@@ -161,12 +161,62 @@ fn a_long_game_with_the_layer_round_trips() {
     assert_eq!(replay::encode(&back), bytes);
 }
 
+/// A game saved while somebody's card waits, on a day somebody died: whoever is left has not taken it in
+/// yet, and the save has to come back to that very evening and go on from it the same.
+#[test]
+fn a_save_in_the_middle_of_a_day_that_waits_goes_on_the_same() {
+    let mut world = live(new_game(7, ON), 20);
+    let month = world.month();
+    let grown = |&id: &usize| (16..30).contains(&world.person(id).age(month));
+    let person = world.residents(0).find(grown).unwrap();
+    world.follow(person).unwrap();
+    let answer = |world: &mut World| {
+        while world.waiting() {
+            let id = world.campaign().unwrap().followed().unwrap();
+            if world.moment(id).is_some() {
+                world.answer(id, None).unwrap();
+            } else {
+                world.begin_year(id).unwrap();
+            }
+        }
+    };
+    let died_today = |world: &World| {
+        let campaign = world.campaign().unwrap();
+        let mut last = campaign.events().rev();
+        last.by_ref()
+            .take_while(|event| event.day == campaign.day())
+            .any(|event| event.kind == EventKind::Death)
+    };
+    let end = world.tick() + 40 * DAYS * 24;
+    loop {
+        world.advance_day();
+        let id = world.campaign().unwrap().followed().unwrap();
+        if world.moment(id).is_some() && died_today(&world) {
+            break;
+        }
+        assert!(world.tick() < end, "nobody died on a day that waited");
+        answer(&mut world);
+    }
+    let bytes = replay::encode(&world);
+    let (mut back, fidelity) = replay::restore_checked(&bytes).unwrap();
+    assert_eq!(fidelity, Fidelity::Verified);
+    assert!(back.waiting());
+    for _ in 0..3 {
+        assert_eq!(replay::state_digest(&back), replay::state_digest(&world));
+        for world in [&mut world, &mut back] {
+            answer(world);
+            world.advance_day();
+        }
+    }
+    assert_eq!(replay::encode(&back), replay::encode(&world));
+}
+
 #[test]
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // From 23 on nobody has asked for a bit.
-    for bit in 23..32 {
+    // From 24 on nobody has asked for a bit.
+    for bit in 24..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

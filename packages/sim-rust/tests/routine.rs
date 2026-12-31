@@ -1,7 +1,7 @@
 //! The living day is only read: planning every day of a game changes nothing in it, and a plan is
 //! a day that could be lived (nobody in two places, time for every walk, keepers at their doors,
 //! both hands at every handover, every reason pointing at something real).
-use strata_sim::campaign::{CampaignOptions, DayPart, Difficulty};
+use strata_sim::campaign::{Buyer, CampaignOptions, DayPart, Difficulty, FishPlace};
 use strata_sim::demo_world::World;
 use strata_sim::replay::state_digest;
 use strata_sim::routine::{
@@ -172,91 +172,95 @@ fn places_have_keepers_and_things_change_hands() {
 fn whoever_goes_out_for_food_is_seen_at_it() {
     // Homes that cannot buy their bread send their people out (`survival`): the day shows who,
     // where and why, and the coin a door gave passes from the giver's hand.
-    let mut world = game(5);
+    // Two islands, because about half are seen on each: 50 % on one and 54 % on the other. The rest
+    // have no time of their own by daylight that day.
     let (mut went, mut shown, mut given, mut handed) = (0, 0, 0, 0);
     let (mut found, mut carried) = (0, 0);
     let mut ways = [0; 4];
-    for _ in 0..12 * 336 {
-        world.advance_day();
-        let campaign = world.campaign().expect("a campaign");
-        if campaign.fend_seen().next().is_none() {
-            continue;
-        }
-        let (rise, set) = daylight(world.calendar().month as usize);
-        for town in 0..world.town_count() {
-            let plan = town_day(&world, town);
-            sound(&world, &plan);
-            for seen in campaign.fend_seen() {
-                let Some(stops) = plan.of(seen.person) else {
-                    continue;
-                };
-                if seen.town != town {
-                    // They went out in the town they left this very day: not shown in this one.
-                    let fends = |stop: &&strata_sim::routine::Stop| {
-                        matches!(stop.because, Because::Fends { .. })
+    for seed in [5, 2] {
+        let mut world = game(seed);
+        for _ in 0..12 * 336 {
+            world.advance_day();
+            let campaign = world.campaign().expect("a campaign");
+            if campaign.fend_seen().next().is_none() {
+                continue;
+            }
+            let (rise, set) = daylight(world.calendar().month as usize);
+            for town in 0..world.town_count() {
+                let plan = town_day(&world, town);
+                sound(&world, &plan);
+                for seen in campaign.fend_seen() {
+                    let Some(stops) = plan.of(seen.person) else {
+                        continue;
                     };
-                    assert!(stops.iter().find(fends).is_none());
-                    continue;
-                }
-                went += 1;
-                let brings = stops
-                    .iter()
-                    .filter(|stop| stop.carrying == Some(Good::Found));
-                let brings = brings.count();
-                let at = stops.iter().position(
-                    |stop| matches!(stop.because, Because::Fends { way, .. } if way == seen.way),
-                );
-                let Some(at) = at else {
-                    assert_eq!(brings, 0, "nothing is carried by whoever is not seen out");
-                    continue;
-                };
-                let out = &stops[at];
-                shown += 1;
-                ways[usize::from(seen.way)] += 1;
-                match (seen.way, seen.won) {
-                    // To the woods or the shore, by daylight; what was found is carried back once.
-                    (0 | 1, won) => {
-                        assert!(matches!(out.place, Place::Woods | Place::Shore));
-                        assert!(rise <= out.from && out.until <= set, "by daylight");
-                        assert!(
-                            brings <= usize::from(won),
-                            "one find at most, and only if found"
-                        );
-                        found += usize::from(won);
-                        carried += brings;
+                    if seen.town != town {
+                        // They went out in the town they left this very day: not shown in this one.
+                        let fends = |stop: &&strata_sim::routine::Stop| {
+                            matches!(stop.because, Because::Fends { .. })
+                        };
+                        assert!(stops.iter().find(fends).is_none());
+                        continue;
                     }
-                    // A load only for whoever was given an errand.
-                    (2, won) => {
-                        assert_eq!(out.place, Place::Plaza);
-                        let doing = if won { Doing::Carry } else { Doing::Offer };
-                        assert_eq!((out.doing, brings), (doing, 0));
-                    }
-                    _ => assert_eq!((out.doing, brings), (Doing::Beg, 0)),
-                }
-                if seen.giver.is_some() && seen.won {
-                    given += 1;
-                    let home = |id: usize| campaign.life(id).map(|life| life.household);
-                    let coin = plan.handovers.iter().find(|hand| {
-                        hand.good == Good::Coin
-                            && hand.to == seen.person
-                            && home(hand.from) == seen.giver
-                            && (out.from..out.until).contains(&hand.minute)
-                    });
-                    if let Some(coin) = coin {
-                        handed += 1;
-                        assert_eq!(u64::from(coin.amount.expect("an amount")), seen.coins);
-                        // The one who gives is with them, giving (from their bed, if ill).
-                        let giver = plan.of(coin.from).expect("the giver lives here");
-                        let giving = giver.iter().find(|stop| {
-                            stop.with == Some(seen.person)
-                                && (stop.from..stop.until).contains(&coin.minute)
-                        });
-                        let giving = giving.expect("the giver is with them");
-                        if giving.doing != Doing::Ail {
-                            assert_eq!(giving.doing, Doing::Give);
-                            assert_eq!(giving.because, Because::Gives(seen.person));
+                    went += 1;
+                    let brings = stops
+                        .iter()
+                        .filter(|stop| stop.carrying == Some(Good::Found));
+                    let brings = brings.count();
+                    let at = stops.iter().position(
+                        |stop| matches!(stop.because, Because::Fends { way, .. } if way == seen.way),
+                    );
+                    let Some(at) = at else {
+                        assert_eq!(brings, 0, "nothing is carried by whoever is not seen out");
+                        continue;
+                    };
+                    let out = &stops[at];
+                    shown += 1;
+                    ways[usize::from(seen.way)] += 1;
+                    match (seen.way, seen.won) {
+                        // To the woods or the shore, by daylight; what was found is carried back once.
+                        (0 | 1, won) => {
+                            assert!(matches!(out.place, Place::Woods | Place::Shore));
+                            assert!(rise <= out.from && out.until <= set, "by daylight");
+                            assert!(
+                                brings <= usize::from(won),
+                                "one find at most, and only if found"
+                            );
+                            found += usize::from(won);
+                            carried += brings;
                         }
-                        assert_eq!(out.with, Some(coin.from));
+                        // A load only for whoever was given an errand.
+                        (2, won) => {
+                            assert_eq!(out.place, Place::Plaza);
+                            let doing = if won { Doing::Carry } else { Doing::Offer };
+                            assert_eq!((out.doing, brings), (doing, 0));
+                        }
+                        _ => assert_eq!((out.doing, brings), (Doing::Beg, 0)),
+                    }
+                    if seen.giver.is_some() && seen.won {
+                        given += 1;
+                        let home = |id: usize| campaign.life(id).map(|life| life.household);
+                        let coin = plan.handovers.iter().find(|hand| {
+                            hand.good == Good::Coin
+                                && hand.to == seen.person
+                                && home(hand.from) == seen.giver
+                                && (out.from..out.until).contains(&hand.minute)
+                        });
+                        if let Some(coin) = coin {
+                            handed += 1;
+                            assert_eq!(u64::from(coin.amount.expect("an amount")), seen.coins);
+                            // The one who gives is with them, giving (from their bed, if ill).
+                            let giver = plan.of(coin.from).expect("the giver lives here");
+                            let giving = giver.iter().find(|stop| {
+                                stop.with == Some(seen.person)
+                                    && (stop.from..stop.until).contains(&coin.minute)
+                            });
+                            let giving = giving.expect("the giver is with them");
+                            if giving.doing != Doing::Ail {
+                                assert_eq!(giving.doing, Doing::Give);
+                                assert_eq!(giving.because, Because::Gives(seen.person));
+                            }
+                            assert_eq!(out.with, Some(coin.from));
+                        }
                     }
                 }
             }
@@ -266,7 +270,10 @@ fn whoever_goes_out_for_food_is_seen_at_it() {
         "went {went}, shown {shown}, by way {ways:?}, found {found} (carried {carried}), \
          given {given}, handed {handed}"
     );
-    assert!(went > 100, "few went out in twelve years: {went}");
+    assert!(
+        went > 100,
+        "few went out in twelve years on two islands: {went}"
+    );
     assert!(shown * 2 > went, "most are seen at it: {shown} of {went}");
     assert!(
         ways.iter().all(|&count| count > 0),
@@ -356,4 +363,92 @@ fn a_town_gathers_on_the_day_it_keeps() {
         "most who have a part are seen there: {came} of {expected}"
     );
     assert!(told > 0, "somebody tells the story");
+}
+
+#[test]
+fn fish_changes_hands_as_the_game_says() {
+    // With the catch owned (`fish_trade`) every sale the day shows is one of the game's: the
+    // boat or the stallholder it names, the home or the stall that bought, the amount, the coin
+    // going the other way; and fish bought at a stall is traced to the boat that landed it and
+    // carried it up to that stall.
+    const FISH: CampaignOptions = CampaignOptions {
+        fish_trade: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Historical, FISH);
+    let (mut deals, mut shown, mut wholesale, mut at_stalls, mut traced) = (0, 0, 0, 0, 0);
+    for day in 0..70 * 336 {
+        world.advance_day();
+        if day % 7 != 3 {
+            continue;
+        }
+        let campaign = world.campaign().expect("a campaign");
+        let home = |id: usize| campaign.life(id).map(|life| life.household);
+        for town in 0..world.town_count() {
+            let boats = campaign.fish_landings(town);
+            if boats.is_empty() {
+                continue;
+            }
+            let all = campaign.fish_deals(town);
+            let plan = town_day(&world, town);
+            sound(&world, &plan);
+            deals += all.len();
+            for (at, hand) in plan.handovers.iter().enumerate() {
+                if hand.good != Good::Fish {
+                    continue;
+                }
+                let deal = all.iter().find(|deal| {
+                    let buyer = match deal.buyer {
+                        Buyer::Home(buyer) => home(hand.to) == Some(buyer),
+                        Buyer::Stall(keeper) => hand.to == keeper,
+                    };
+                    // (What a stall bought of a boat, the boat brings up to it.)
+                    let place = match (deal.place, deal.buyer) {
+                        (FishPlace::Landing, Buyer::Stall(keeper)) => {
+                            hand.place == Place::Stall(keeper)
+                        }
+                        (FishPlace::Landing, Buyer::Home(_)) => hand.place == Place::Dock,
+                        (FishPlace::Stall(keeper), _) => hand.place == Place::Stall(keeper),
+                    };
+                    deal.seller == hand.from && Some(deal.tenths) == hand.amount && buyer && place
+                });
+                let deal = deal.unwrap_or_else(|| panic!("no such sale in the game: {hand:?}"));
+                let paid = plan.handovers.iter().any(|coin| {
+                    coin.good == Good::Coin
+                        && (coin.from, coin.to, coin.minute) == (hand.to, hand.from, hand.minute)
+                        && coin.amount.map(u64::from) == Some(deal.coins)
+                });
+                assert!(paid, "the coin of {hand:?}");
+                shown += 1;
+                match (deal.place, deal.buyer) {
+                    (FishPlace::Stall(keeper), _) => {
+                        at_stalls += 1;
+                        // Back to the boat it came from, by the stallholder who went for it.
+                        let chain = plan.trace(at);
+                        let first = chain.last().expect("itself at least");
+                        assert_eq!(chain.len(), 2, "a stall's fish comes from a boat");
+                        assert_eq!((first.to, first.place), (keeper, Place::Stall(keeper)));
+                        assert!(boats.iter().any(|&(boat, _)| boat == first.from));
+                        assert!(first.minute < hand.minute, "landed before it was sold on");
+                        traced += 1;
+                    }
+                    (FishPlace::Landing, Buyer::Stall(_)) => wholesale += 1,
+                    (FishPlace::Landing, Buyer::Home(_)) => {
+                        assert!(boats.iter().any(|&(boat, _)| boat == hand.from));
+                    }
+                }
+            }
+        }
+        if traced >= 40 {
+            break;
+        }
+    }
+    println!(
+        "sales {deals}, shown {shown}: {wholesale} to stalls, {at_stalls} at stalls ({traced} traced)"
+    );
+    assert!(
+        shown * 5 > deals,
+        "a good part of the sales are seen: {shown} of {deals}"
+    );
+    assert!(wholesale > 0 && at_stalls > 0 && traced > 0);
 }

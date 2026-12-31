@@ -24,24 +24,28 @@ impl Psyche {
         opinions: &mut [(usize, i8)],
         warm: bool,
     ) {
-        let mind = self
-            .minds
-            .get(person)
-            .filter(|mind| mind.memories.name_someone());
+        let mind = self.minds.get(person);
+        let named = mind.map_or(&[][..], |mind| mind.memories.named());
         for (peer, opinion) in opinions {
-            let about = |memory: &Memory| {
-                memory.blame == Blame::Person(*peer) || memory.sworn == Some(*peer)
-            };
             let wears = warm || *opinion < 0;
-            if wears && !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
+            if wears && !named.contains(peer) {
                 *opinion -= opinion.signum();
             }
         }
     }
 
     /// Forgets the reasons of the opinions a person no longer has. After every change to them, for
-    /// a peer forgotten and met again starts anew.
-    pub(in super::super) fn keep_reasons(&mut self, person: usize, opinions: &[(usize, i8)]) {
+    /// a peer forgotten and met again starts anew. There are none to forget unless the change
+    /// `forgot` somebody, or a reason was given for an opinion they did not have (`give_reason`).
+    pub(in super::super) fn keep_reasons(
+        &mut self,
+        person: usize,
+        opinions: &[(usize, i8)],
+        forgot: bool,
+    ) {
+        if !self.stray.remove(&person) && !forgot {
+            return;
+        }
         if let Some(mind) = self.minds.get_mut(person) {
             mind.reasons
                 .retain(|reason| opinions.iter().any(|&(peer, _)| peer == reason.peer));
@@ -62,7 +66,7 @@ impl Campaign {
     /// The weekly turn of `turn`: what they remember fades.
     pub(super) fn fade_memories(&mut self, turn: &[usize]) {
         for &person in turn {
-            self.psyche.minds[person].fade(self.day);
+            self.psyche.minds[person].memories.fade(self.day);
         }
     }
 
@@ -77,20 +81,16 @@ impl Campaign {
             return;
         }
         let tuning = &rules().memory;
-        let (day, feelings) = (self.day, &mut mind.feelings);
-        mind.memories.change(|memories| {
-            for memory in memories {
-                if memory.is_wound(tuning.wound_from)
-                    && memory.kind == struck.kind
-                    && memory.day < struck.day
-                    && memory.reopened != Some(day)
-                {
-                    memory.reopened = Some(day);
-                    let back = u32::from(memory.weight) * tuning.wound_percent / 100;
-                    let felt = &mut feelings[memory.feeling as usize];
-                    *felt = (*felt).max(back as u8);
-                }
-            }
+        let feelings = &mut mind.feelings;
+        let hurts = |memory: &Memory| {
+            memory.is_wound(tuning.wound_from)
+                && memory.kind == struck.kind
+                && memory.day < struck.day
+        };
+        mind.memories.reopen(self.day, hurts, |memory| {
+            let back = u32::from(memory.weight) * tuning.wound_percent / 100;
+            let felt = &mut feelings[memory.feeling as usize];
+            *felt = (*felt).max(back as u8);
         });
     }
 
@@ -112,8 +112,8 @@ impl Campaign {
         let tuning = &rules().memory;
         let weight = judgement.weight;
         let more = u32::from(weight) * tuning.again_percent / 100;
-        if more == 0 && weight < tuning.keep_from {
-            // Most of a town's news: too little to renew a memory or to be one.
+        if self.psyche.minds[judgement.person].lets_go(judgement, self.events[judgement.event].kind)
+        {
             return None;
         }
         // What marks a child is for life; and at any age, what the data says is.
@@ -248,11 +248,21 @@ impl Campaign {
 }
 
 impl Mind {
+    /// Whether what they have judged is too little to be a memory, and to renew one or with none to
+    /// renew, as most of a town's news is.
+    pub(super) fn lets_go(&self, judgement: &Appraised, kind: EventKind) -> bool {
+        let tuning = &rules().memory;
+        let more = u32::from(judgement.weight) * tuning.again_percent / 100;
+        judgement.weight < tuning.keep_from && (more == 0 || !self.memories.may_have(kind))
+    }
+
     /// Whether nothing they remember is of the kind and the feeling of what they have just judged,
     /// or it stands out among them (`Mark`).
     pub(super) fn is_first(&self, kind: EventKind, judgement: &Appraised) -> bool {
         let same = |memory: &Memory| memory.kind == kind && memory.feeling == judgement.feeling;
-        (1..u8::MAX).contains(&judgement.apart) || !self.memories.iter().any(same)
+        (1..u8::MAX).contains(&judgement.apart)
+            || !self.memories.may_have(kind)
+            || !self.memories.iter().any(same)
     }
 
     /// Someone they still mourn, whose death had been pushed out, comes back to be laid at
@@ -288,21 +298,6 @@ impl Mind {
         };
         self.memories.change(|memories| add(memories, memory));
         self.memories.len() - 1
-    }
-
-    /// A week goes by. Counted from the day of each memory, so its weekly turns fall one in each
-    /// week it has lasted.
-    fn fade(&mut self, day: u32) {
-        let every = rules().memory.fade_weeks;
-        self.memories.change(|memories| {
-            memories.retain_mut(|memory| {
-                let weeks = (day - memory.day) / DAYS_PER_WEEK;
-                if !memory.formative && weeks > 0 && weeks.is_multiple_of(every) {
-                    memory.weight = memory.weight.saturating_sub(1);
-                }
-                memory.weight > 0
-            });
-        });
     }
 }
 

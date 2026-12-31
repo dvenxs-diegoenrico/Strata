@@ -31,6 +31,7 @@ mod days;
 mod events;
 mod facts;
 mod fending;
+mod fishing;
 mod goods;
 mod ground;
 mod keepers;

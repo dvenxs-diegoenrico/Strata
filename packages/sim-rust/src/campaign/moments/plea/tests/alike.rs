@@ -84,6 +84,119 @@ fn a_resident_and_a_player_leave_the_same_state() {
     }
 }
 
+/// What happens is judged when there is nothing more to answer, or at dawn when nobody answers.
+#[test]
+fn the_day_waits_for_the_answer_and_no_longer_than_dawn() {
+    let mut case = eve();
+    case.world.advance_day();
+    assert!(!case.campaign().psyche_judged());
+    let mut silent = case.clone();
+    case.answer(GIVE).unwrap();
+    assert!(case.campaign().psyche_judged());
+    silent.world.advance_day();
+    assert!(silent.campaign().psyche_judged());
+}
+
+/// The rarest death comes before the day is judged. If it is the followed life's, nothing waits for an
+/// answer any more; if it is another's, whoever loved them mourns once, answered or not.
+#[test]
+fn a_death_of_that_evening_is_judged_once_with_the_day() {
+    let mut own = eve();
+    let asked = own.asked;
+    own.edit().psyche_will_part(asked, 0);
+    own.world.advance_day();
+    assert!(!own.world.alive(asked) && own.world.moment(asked).is_none());
+    assert!(own.campaign().psyche_judged());
+
+    let mut case = eve();
+    let (homes, person) = (case.homes, case.asked);
+    let away = |id: usize| !homes.contains(&case.campaign().lives[id].household);
+    let mut others = case.world.people().filter_map(|(id, one)| {
+        let grown = one.age(case.world.month()) >= 18;
+        (case.world.alive(id) && grown && id != person && away(id)).then_some(id)
+    });
+    let (gone, left) = (others.next().unwrap(), others.next().unwrap());
+    drop(others);
+    for (one, other) in [(gone, left), (left, gone)] {
+        case.world.people[one].partner = Some(other);
+        case.edit().lives[one].opinions = vec![(other, 90)];
+    }
+    let griefs = case.campaign().psyche_griefs(left);
+    case.edit().psyche_will_part(gone, 0);
+    case.world.advance_day();
+    assert!(!case.world.alive(gone) && case.world.moment(person).is_some());
+    assert_eq!(
+        case.campaign().psyche_griefs(left),
+        griefs,
+        "not judged yet"
+    );
+    let saved = case.clone();
+    let mut silent = case.clone();
+    case.answer(GIVE).unwrap();
+    assert_eq!(case.campaign().psyche_griefs(left), griefs + 1);
+    silent.world.advance_day();
+    case.world.advance_day();
+    for case in [&case, &silent] {
+        assert_eq!(case.campaign().psyche_griefs(left), griefs + 1);
+        assert!(case.campaign().psyche_judged());
+    }
+    // Held, it is the same whenever it is taken up again.
+    let mut again = saved;
+    again.answer(GIVE).unwrap();
+    again.world.advance_day();
+    assert_eq!(
+        crate::replay::state_digest(&again.world),
+        crate::replay::state_digest(&case.world)
+    );
+}
+
+/// Somebody dies in the morning after an evening that waited: they had taken in what happened the day
+/// before, and those they leave mourn them once.
+#[test]
+fn a_death_the_morning_after_a_day_that_waited_is_judged_once() {
+    let mut case = eve();
+    let homes = case.homes;
+    let month = case.world.month();
+    let away: Vec<usize> = case
+        .world
+        .living
+        .iter()
+        .copied()
+        .filter(|&id| case.world.people[id].age(month) >= 18)
+        .filter(|&id| !homes.contains(&case.campaign().lives[id].household))
+        .take(3)
+        .collect();
+    let [first, second, last] = away[..] else {
+        panic!("three grown people")
+    };
+    for (one, other) in [(first, second), (second, last), (last, second)] {
+        case.world.people[one].partner = Some(other);
+        case.edit().lives[one].opinions = vec![(other, 90)];
+    }
+    case.edit().lives[second].opinions = vec![(first, 90), (last, 90)];
+    case.world.people[second].partner = Some(first);
+    let griefs = |case: &Case, id: usize| case.campaign().psyche_griefs(id);
+    let before = [second, last].map(|id| griefs(&case, id));
+    case.edit().psyche_will_part(first, 0);
+    case.world.advance_day();
+    assert!(!case.world.alive(first) && case.world.moment(case.asked).is_some());
+    assert_eq!(griefs(&case, second), before[0], "not judged yet");
+
+    // Past saving, even by the bread of that morning.
+    case.edit().lives[second].hunger = 200;
+    let mut silent = case.clone();
+    case.answer(GIVE).unwrap();
+    for case in [&mut case, &mut silent] {
+        case.world.advance_day();
+        assert!(!case.world.alive(second) && case.world.alive(last));
+        assert!(case.campaign().psyche_judged());
+        assert_eq!(griefs(case, second), before[0] + 1, "they mourned first");
+        assert_eq!(griefs(case, last), before[1] + 1);
+        case.world.advance_day();
+        assert_eq!(griefs(case, last), before[1] + 1, "once");
+    }
+}
+
 /// A levy the followed home was asked about is still in its purse; a resident home has paid it.
 #[test]
 fn coin_owed_to_the_levy_is_not_counted() {
