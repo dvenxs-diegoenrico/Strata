@@ -83,6 +83,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         remembrance: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(3, options), new_game(3, options));

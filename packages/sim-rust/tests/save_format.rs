@@ -144,6 +144,7 @@ fn unknown_flags_and_newer_revisions_are_refused() {
             remembrance: false,
             daily_bread: false,
             customs: false,
+            fame: false,
             psyche: false,
             lore: false,
             ..CampaignOptions::GAME
@@ -161,8 +162,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche/saves.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
     // 13 temper, 14 ties, 15 lore, 16 deals, 17 landlords, 18 fending, 19 shelter, 20 remembrance, 21 customs,
-    // 22 bosses, 23 fish with an owner and 24 daily bread are known.
-    for bit in 25..32 {
+    // 22 bosses, 23 fish with an owner, 24 daily bread and 26 local fame are known; 25 waits for its layer.
+    for bit in (25..32).filter(|&bit| bit != 26) {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -250,6 +251,7 @@ fn older_saves_still_load_but_cannot_be_checked() {
         remembrance: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         psyche: false,
         // Nor the land and office careers, which people take up from the first day.
         land: false,

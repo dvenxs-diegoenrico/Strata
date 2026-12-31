@@ -27,6 +27,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     remembrance: false,
     daily_bread: false,
     customs: false,
+    fame: false,
     // The other layers of decisions, in the game since 2026-12-29, are not what is tried here; each
     // digest and island below is of the game without them.
     surprises: false,

@@ -119,6 +119,7 @@ fn a_save_without_them_has_no_second_word() {
         remembrance: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         ..PLAIN
     };
     let mut world = start(42, plain);

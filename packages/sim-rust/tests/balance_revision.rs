@@ -43,6 +43,7 @@ const LEGACY: CampaignOptions = CampaignOptions {
     remembrance: false,
     daily_bread: false,
     customs: false,
+    fame: false,
     surprises: false,
     promotions: false,
     childhood: false,

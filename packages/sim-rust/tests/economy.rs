@@ -105,6 +105,7 @@ fn centuries() -> &'static [Century] {
         remembrance: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))
