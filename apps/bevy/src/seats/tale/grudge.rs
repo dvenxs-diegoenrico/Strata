@@ -131,11 +131,16 @@ pub fn swapped(told: &Told) -> Set {
     )
 }
 
-/// The town round someone who did not do it, and behind everyone, whoever did.
+/// The town round someone who did not do it, and behind everyone, whoever did: not when it was a
+/// child, whom the story leaves out.
 pub fn innocent(told: &Told) -> Set {
     let host = &told.host;
     let cast = &told.story.cast;
-    let (blamed, thief) = (cast[0], cast[1]);
+    let blamed = cast[0];
+    let (thief, victim) = match cast[1..] {
+        [thief, victim] => (Some(thief), Some(victim)),
+        _ => (None, cast.get(1).copied()),
+    };
     let mut props = outdoors(host, Ground::Plaza, true);
     props.push(Prop::kit(building(host, "civic"), [-0.1, 0.0, -0.45], 0.1));
     let centre = [0.0, 0.0, 0.0];
@@ -143,11 +148,11 @@ pub fn innocent(told: &Told) -> Set {
     let mut actors = wings(told, &folk, centre, 0.125, &[Gesture::Argue, Gesture::Talk]);
     actors.push(told.person(blamed, Gesture::Grieve, centre, 0.0));
     let mut names = vec![(under(centre), format!("{}\nno fue", told.name(blamed)))];
-    if let Some(&victim) = cast.get(2).filter(|&&id| told.lived(id)) {
+    if let Some(victim) = victim.filter(|&id| told.lived(id)) {
         let at = [-0.075, 0.0, -0.075];
         actors.push(told.person(victim, Gesture::Argue, at, toward(at, centre)));
     }
-    if told.lived(thief) {
+    if let Some(thief) = thief.filter(|&id| told.lived(id)) {
         let at = [0.235, 0.0, -0.09];
         props.push(Prop::kit("prop_sacks", [0.275, 0.0, -0.11], 0.3).sized(0.7));
         actors.push(told.person(thief, Gesture::Idle, at, 0.5));

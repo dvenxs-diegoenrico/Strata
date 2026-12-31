@@ -151,6 +151,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../../../data/world/fish_trade.json"),
     ),
     (
+        "data/world/minors.json",
+        include_str!("../../../data/world/minors.json"),
+    ),
+    (
         "data/world/landlords.json",
         include_str!("../../../data/world/landlords.json"),
     ),

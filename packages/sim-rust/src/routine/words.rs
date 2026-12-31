@@ -255,6 +255,9 @@ impl Because {
                     format!("En su casa no alcanza para el pan: {how}.")
                 }
             }
+            Because::MakesUp(owner) => {
+                format!("Trabaja esta semana para {}, por lo que hizo.", who(owner))
+            }
             Because::Gives(asker) => {
                 format!(
                     "{} le ha pedido: en su casa no alcanza para el pan.",

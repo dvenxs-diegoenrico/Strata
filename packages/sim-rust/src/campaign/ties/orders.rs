@@ -99,13 +99,15 @@ impl Campaign {
         if act != Act::Comfort {
             let mut text = told(world, person, peer, act).replace("{coins}", &amount(coins));
             if act == Act::Gossip {
-                let news = self.news_for(person, peer).expect("checked before");
+                let news = self
+                    .news_for(&world.people, person, peer)
+                    .expect("checked before");
                 let subject = self.tales[news.tale].subject;
                 text = text.replace("{subject}", &world.people[subject].name(subject));
                 let seat = world.rng.stream("campaign.seat").expect("seat stream");
                 let dice = roll(seat, 100);
                 // They ask whoever it names, as anyone who comes to believe it does.
-                let believed = self.retell(&world.people, peer, news, dice);
+                let believed = self.retell(&world.people, [person, peer], news, dice);
                 let grown = world.people[peer].age(world.month) >= 16;
                 asks = (believed && grown && self.believer_asks(news.tale)).then_some(news.tale);
             }
@@ -152,7 +154,7 @@ impl Campaign {
         } else if self.ties.seat.owed >= rules().most_owed {
             Some(&texts.owed)
         } else {
-            (self.weeks_left(year) == 0).then_some(&*texts.no_days)
+            (self.weeks_left(world, year) == 0).then_some(&*texts.no_days)
         }
     }
 
@@ -203,7 +205,9 @@ impl Campaign {
                 Some(&texts.debt)
             }
             Act::Court | Act::Propose => self.match_blocked(world, person, peer, act),
-            Act::Gossip if self.news_for(person, peer).is_none() => Some(&texts.tale),
+            Act::Gossip if self.news_for(&world.people, person, peer).is_none() => {
+                Some(&texts.tale)
+            }
             _ => None,
         }
     }

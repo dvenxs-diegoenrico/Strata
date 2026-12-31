@@ -113,13 +113,15 @@ impl Campaign {
         }
     }
 
-    /// Whether an event comes from a theft of theirs, however far back: a friend who points at the
-    /// thief is right, and so is the talk of the town that follows.
+    /// Whether the nearest theft an event comes from, however far back, is theirs: a friend who
+    /// points at the thief is right, and so is the talk of the town that follows. A theft can have an
+    /// older one behind it, of somebody who set the example, and that one is not what it is about.
     pub(super) fn had_it_coming(&self, person: usize, event: usize) -> bool {
         let next = |event: &&Event| event.cause.map(|cause| &self.events[cause]);
         std::iter::successors(Some(&self.events[event]), next)
             .skip(1)
-            .any(|cause| cause.kind == EventKind::Crime && cause.actors.first() == Some(&person))
+            .find(|cause| cause.kind == EventKind::Crime)
+            .is_some_and(|theft| theft.actors.first() == Some(&person))
     }
 
     pub(super) fn were_friends(&self, person: usize, other: usize) -> bool {
