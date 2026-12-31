@@ -29,28 +29,30 @@ Diego lea lo medido. Con ella apagada no cambia nada: las 24 islas de cien años
 - Lo que un puesto puede comprar se mide por lo que vendió a otras casas, no por lo que comió la suya.
 - Una comida se compra entera a un solo vendedor. Los restos más pequeños que una comida van al montón que se regala al día siguiente.
 
-**Medido: 24 islas de cien años, las mismas con la regla y sin ella** (`strata-audit --seeds 24 --years 100 --rules game[,fish_trade] --parallel`; diferencia media ± error de 95 %)
+**Medido: 24 islas de cien años, las mismas con la regla y sin ella** (`strata-audit --seeds 24 --years 100 --rules game[,fish_trade] --parallel`; medido de nuevo el
+2026-12-31 con la regla ya revisada; diferencia media isla a isla ± error de 95 %)
 
-| | mediana sin | mediana con | media sin | media con | diferencia |
-|---|---|---|---|---|---|
-| Gente al final | 2 906 | 2 910 | 2 818 | 2 844 | +25 ± 67 |
-| Muertes | 3 456 | 3 443 | 3 477 | 3 494 | +17 ± 142 |
-| Muertes de hambre | 18,5 | 19,5 | 69 | 65 | −4 ± 11 |
-| Riqueza mediana de un hogar | 1 653 | 1 558 | 1 742 | 1 670 | −72 ± 227 |
-| Gini (‰) | 658 | 659 | 655 | 659 | +4 ± 20 |
-| Motines | 1 | 0 | 3,4 | 5,8 | +2,5 ± 3,4 |
-| Protestas | 13 | 6 | 25,6 | 19,5 | −6,1 ± 6,2 |
-| Préstamos | 82 426 | 68 315 | 83 395 | 71 866 | −11 529 ± 12 332 |
-| Hurtos | 7 859 | 8 019 | 7 652 | 7 895 | +243 ± 402 |
-| Lectores (‰) | 965,5 | 964 | 949 | 945 | −4 ± 16 |
-| Eras alcanzadas (de 7) | 6 | 7 | 5,9 | 6,0 | +0,1 ± 0,5 |
-| Tiempo de las 24 islas | | | 438 s | 343 s | |
+| | mediana sin | mediana con | media sin | media con | diferencia | islas que suben / bajan |
+|---|---|---|---|---|---|---|
+| Gente al final | 2 906 | 2 931 | 2 818 | 2 874 | +56 ± 76 | 16 / 7 |
+| Muertes de hambre | 18,5 | 19,5 | 69 | 67 | −2 ± 18 | 11 / 13 |
+| Riqueza mediana de un hogar | 1 653 | 1 458 | 1 742 | 1 637 | −104 ± 195 | 11 / 13 |
+| Gini (‰) | 658 | 667 | 655 | 654 | −1 ± 19 | 10 / 13 |
+| Tesoros de los pueblos | 14 903 | 12 316 | 14 391 | 12 502 | **−1 890 ± 1 549** | 8 / 16 |
+| Motines | 1 | 0 | 3,4 | 6,2 | +2,8 ± 3,3 | 5 / 7 |
+| Protestas | 13 | 2,5 | 25,6 | 25,4 | −0,2 ± 7,1 | 9 / 11 |
+| Préstamos | 82 426 | 71 432 | 83 395 | 73 675 | **−9 720 ± 7 782** | 7 / 17 |
+| Hurtos | 7 859 | 8 176 | 7 652 | 8 178 | **+526 ± 393** | 18 / 6 |
+| Lectores (‰) | 965,5 | 949,5 | 949 | 940 | −9 ± 13 | 8 / 14 |
+| Islas en la última era | | | 10 | 11 | | |
+| Finales | | | 23 continuidad, 1 hambruna | 22 continuidad, 2 ciclo de motines | | |
+| Tiempo de las 24 islas | | | 246 s | 222 s | | |
 
-- **Ninguna diferencia es clara.** Las que más se acercan: menos protestas y menos préstamos para pan. Los motines suben de media por tres islas (la 2 pasa de 1 a 23, la 4 de 9 a 40
-  y la 24 de 2 a 11) y bajan en nueve; con 24 islas no se puede decir que sea la regla.
-- Las eras llegan dos o tres años más tarde de mediana (la tercera en el año 37 y no en el 34, la quinta en el 87 y no en el 82), pero a la última era llegan 13 islas y no 10.
-- **El tiempo:** las 24 islas tardan 343 s con la regla y 438 s sin ella, una detrás de otra en la misma máquina. No es que la regla ahorre nada: quince años de las islas 1 a 3
-  tardan lo mismo con ella y sin ella (2,08 s y 2,10 s de media). Las historias se separan y las de la regla piden menos préstamos.
+- **Tres diferencias son claras:** menos préstamos para pan (−12 %), **más hurtos (+7 %, en 18 de las 24 islas)** y tesoros más bajos (−13 %).
+- **Los motines no se pueden decir:** la mediana baja de 1 a 0, pero la media sube porque unas pocas islas tienen muchos más, y dos acaban en «ciclo de motines» donde
+  antes no había ninguna. Con 24 islas puede ser azar; es la razón de no encenderla sin que Diego lo vea.
+- Gente, hambre, riqueza, desigualdad, protestas y lectura: sin diferencia que se pueda afirmar.
+- (Las cifras de abajo, de adónde va el pescado y de las monedas, son de la primera medición, antes de la revisión: valen como orden de magnitud.)
 - **Adónde va el pescado** (islas 1 a 6, cien años, 9,9 millones de raciones, unas 50 al día por isla: un 2 % de lo que se come): 42 % lo come la casa de quien lo sacó o lo vende,
   36 % se compra (15 % en puestos), 21 % se regala y 1 % se pierde. De lo regalado, cuatro quintos son la pesca de pueblos **sin ninguna barca ese día**, que se reparte como antes.
 - **Monedas:** 54 millones a las casas de las barcas en las seis islas (unas 90 000 al año por isla, donde hay 2,5 millones en total) y 17 millones a las de los tenderos.
