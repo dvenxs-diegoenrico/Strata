@@ -31,6 +31,10 @@
 | Finales de hambruna | 4 % | 2 % | 6 % | 0 % |
 | Finales de guerra civil | 0 % | 0 % | 0 % | 4 % |
 
+**Medido otra vez con las costumbres de los pueblos ya encendidas** (2026-12-31, 50 islas de un siglo; `docs/audit/daily_bread_customs_*`; diferencia media ± error de 95 %):
+muertes por no poder pagar el pan, mediana 16 → 5,5 y media 50,7 → 35,9 (−15 ± 34); bajan en 45 islas y suben en 5. Motines 4,9 → 3,3 (−1,6 ± 1,4), protestas 31,3 → 29,3 (mediana 10 → 10), guerras 2,6 → 2,5,
+riqueza mediana 1 502 → 1 612 (+111 ± 109), Gini 669 → 659; los mismos finales. Islas sin ninguna protesta: de 7 a 13. **La isla 31 empeora mucho: de 156 a 854 muertes**; sin ella la media es 48,6 → 19,2.
+
 **Lo que empeora, dicho claro:** la isla típica es más tranquila (mediana de protestas de 13 a 6 en cien años y de 32 a 18 en doscientos); las islas sin ninguna protesta en un siglo pasan de 6 a 13 de 50 (la 42 es una de ellas); la media casi no cambia porque las islas agitadas lo siguen siendo. La
 casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta islas acaban en guerra civil a los doscientos años, y antes ninguna: con tan pocas no se sabe si es azar.
 
