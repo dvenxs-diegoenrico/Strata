@@ -65,6 +65,8 @@ fn a_resident_and_a_player_leave_the_same_state_the_next_day() {
                 }
                 // Enough for the watch and too little for works, which would spend a share of
                 // what is paid on time and not of what is paid a day late.
+                // The laws of an era pay for works too, from whatever there is.
+                case.edit().era = None;
                 for town in 0..5 {
                     let people = u64::from(case.world.towns[town].population);
                     case.edit().treasury[town] = people * 10;

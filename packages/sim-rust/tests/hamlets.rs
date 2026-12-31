@@ -9,11 +9,21 @@ const DAYS: u32 = 336;
 const ON: CampaignOptions = CampaignOptions {
     hamlets: true,
     price_signal: false,
+    // A hamlet that becomes a town leaves the list with its land (`charters.rs`), and struck coin
+    // changes what every household holds.
+    charters: false,
+    districts: false,
+    mint: false,
     ..CampaignOptions::GAME
 };
 const OFF: CampaignOptions = CampaignOptions {
     hamlets: false,
     price_signal: false,
+    // A hamlet that becomes a town leaves the list with its land (`charters.rs`), and struck coin
+    // changes what every household holds.
+    charters: false,
+    districts: false,
+    mint: false,
     ..CampaignOptions::GAME
 };
 

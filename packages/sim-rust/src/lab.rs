@@ -297,7 +297,7 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "price_signal",
         price_signal,
-        "Precio que mide los días de grano que quedan, no el calendario",
+        "Precio que mide los días de grano que quedan, no el calendario; fuera de «all» hasta calibrarla",
         ["economy"]
     ),
     layer!(
@@ -538,7 +538,7 @@ impl CampaignOptions {
         lore: false,
         codes: false,
     };
-    /// Every layer a game can have on.
+    /// Every calibrated layer. `price_signal` stays out until calibrated (PROGRESS.md).
     pub const ALL: Self = Self {
         careers: true,
         trade: true,
@@ -608,7 +608,6 @@ impl CampaignOptions {
         charters: true,
         districts: true,
         mint: true,
-        price_signal: true,
         era_rules: true,
         ..Self::NONE
     };

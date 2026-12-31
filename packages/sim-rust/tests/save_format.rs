@@ -208,6 +208,12 @@ fn older_saves_still_load_but_cannot_be_checked() {
         land: false,
         offices: false,
         lore: false,
+        // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+        // coin and eras to bring their own laws.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

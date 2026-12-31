@@ -17,6 +17,12 @@ const CHOICES: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
+    // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+    // coin and eras to bring their own laws.
+    charters: false,
+    districts: false,
+    mint: false,
+    era_rules: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

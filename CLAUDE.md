@@ -199,8 +199,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   in steps (`replay::Loading`, `save::Loading`) and `game::step_load` draws its progress. The tools play a long game only when `--years` is over 100.
 - Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
   `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
-  store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
-  `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
+  store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
+  game and out of `all`: with it bread sits at its floor and towns stop telling their neighbours apart, past the limits of `tests/economy.rs` (PROGRESS, 2026-12-31). `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
 - Government orders (player commands, replay tags 206-208, no flag): `World::open_posito` (free bread for a month, once a
   year per town; in the game), `order_mint` (needs `mint`; twice the legitimacy cost) and `grant_charter` (needs `charters`;
   the oldest hamlet becomes a town now). The Gobierno panel offers each only when `can_*` allows it.

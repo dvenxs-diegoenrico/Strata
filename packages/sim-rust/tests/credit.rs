@@ -212,6 +212,11 @@ fn most_of_what_is_lent_comes_back() {
     // without alms and lends, as it should (seeds 1-3).
     let plain = CampaignOptions {
         holdings: false,
+        // Nor charters, minting and the laws of an era, in the game since 2026-12-30.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..ON
     };
     for seed in 1..=3 {

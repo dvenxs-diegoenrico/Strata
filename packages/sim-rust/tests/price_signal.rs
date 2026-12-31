@@ -36,6 +36,12 @@ const ON: CampaignOptions = CampaignOptions {
     survival: false,
     refuge: false,
     bosses: false,
+    // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+    // coin and eras to bring their own laws.
+    charters: false,
+    districts: false,
+    mint: false,
+    era_rules: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];
@@ -186,10 +192,9 @@ fn money_is_conserved_and_the_layer_replays_exactly() {
 }
 
 #[test]
-fn games_and_all_have_it_and_it_needs_the_economy_layer() {
-    // On since 2026-12-30, by the user's decision (PROGRESS).
+fn games_and_all_leave_it_off_and_it_needs_the_economy_layer() {
     let sets = [CampaignOptions::GAME, CampaignOptions::ALL];
-    assert!(sets.iter().all(|options| options.price_signal));
+    assert!(sets.iter().all(|options| !options.price_signal));
     let alone = CampaignOptions {
         price_signal: true,
         ..CampaignOptions::NONE

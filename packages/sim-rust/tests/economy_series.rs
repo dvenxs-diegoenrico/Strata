@@ -73,12 +73,13 @@ fn reading_the_series_does_not_disturb_the_simulation() {
 #[test]
 fn every_hunger_death_is_classified_once() {
     let mut world = game(42);
-    run(&mut world, 40);
+    // A century: with coin struck for whoever is hungry fewer than fifty starve in forty years.
+    run(&mut world, 100);
     let campaign = world.campaign().unwrap();
     let starved = (0..world.people().len())
         .filter(|&id| campaign.life(id).unwrap().death == Some(DeathCause::Hunger))
         .count() as u32;
-    let by_town: u32 = (0..TOWN_COUNT)
+    let by_town: u32 = (0..world.town_count())
         .map(|t| campaign.town_deaths(t).hunger)
         .sum();
     let classified = campaign.hunger_deaths();

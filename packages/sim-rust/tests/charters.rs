@@ -116,7 +116,11 @@ fn a_charter_makes_and_loses_no_coin_and_the_island_grows() {
     let start = game(42, 0, ON).campaign().unwrap().total_coins();
     let with = game(42, 100, ON);
     assert_eq!(with.campaign().unwrap().total_coins(), start);
-    let without = game(42, 100, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        charters: false,
+        ..ON
+    };
+    let without = game(42, 100, without);
     assert!(
         with.population() > without.population(),
         "{} with charters, {} without",
@@ -197,7 +201,11 @@ fn a_game_with_charters_replays_exactly_orders_between_new_towns_included() {
     assert!(a.events().eq(b.events()));
     assert_eq!(replay::encode(&restored), bytes);
 
-    let off = replay::encode(&game(42, 3, CampaignOptions::GAME));
+    let off = CampaignOptions {
+        charters: false,
+        ..CampaignOptions::GAME
+    };
+    let off = replay::encode(&game(42, 3, off));
     assert_eq!(
         u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 17 & 1,
         0

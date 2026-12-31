@@ -318,7 +318,6 @@ impl CampaignOptions {
         charters: true,
         districts: true,
         mint: true,
-        price_signal: true,
         era_rules: true,
         ..Self::NONE
     };

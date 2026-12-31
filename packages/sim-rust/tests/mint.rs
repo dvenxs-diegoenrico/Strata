@@ -140,7 +140,11 @@ fn a_game_with_minting_replays_exactly_and_uses_extra_flag_21() {
     assert_eq!(a.mint_vault(), b.mint_vault());
     assert_eq!(restored.towns(), world.towns());
     assert!(a.events().eq(b.events()));
-    let off = replay::encode(&game(5, 3, CampaignOptions::GAME));
+    let off = CampaignOptions {
+        mint: false,
+        ..CampaignOptions::GAME
+    };
+    let off = replay::encode(&game(5, 3, off));
     assert_eq!(
         u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 21 & 1,
         0

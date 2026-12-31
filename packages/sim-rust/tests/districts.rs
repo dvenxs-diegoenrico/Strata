@@ -10,6 +10,7 @@ const DAYS: u32 = 336;
 const CHARTERS: CampaignOptions = CampaignOptions {
     charters: true,
     ties: false,
+    districts: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

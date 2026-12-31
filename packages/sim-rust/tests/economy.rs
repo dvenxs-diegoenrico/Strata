@@ -100,6 +100,12 @@ fn centuries() -> &'static [Century] {
         refuge: false,
         // Nor the days of remembrance: today's islands are asked with them.
         remembrance: false,
+        // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+        // coin and eras to bring their own laws.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::ALL
     };
     RUNS.get_or_init(|| simulate_all(SEEDS, before))
