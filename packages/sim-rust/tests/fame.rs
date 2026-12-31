@@ -59,7 +59,9 @@ fn a_generation_tells_of_its_people() {
             for fame in campaign.fames(town) {
                 let said = campaign.fame_said(&world, fame);
                 let fact = fame.fact.number;
-                assert!(said.least * 2 >= fact.min(said.least * 2) && said.lived <= said.hold);
+                // Rounded to the nearest: half of an odd number is one more.
+                assert!(said.hold == 0 || said.least * 2 + 1 >= fact);
+                assert!(said.most <= fact * 3 && said.lived <= said.hold);
                 moved |= said.least != said.most;
             }
         }
@@ -87,8 +89,19 @@ fn nothing_changes_before_a_town_tells_of_somebody() {
     };
     let mut days = 0;
     while !told(&with) && days < 40 * DAYS {
-        let count = |world: &World| world.campaign().unwrap().events().count();
-        assert_eq!(count(&with), count(&without), "day {days}");
+        if days % 28 == 0 {
+            let [a, b] = [&with, &without].map(|world| world.campaign().unwrap());
+            assert!(a.events().eq(b.events()), "day {days}");
+            for (id, _) in with.people() {
+                let [mine, theirs] = [a, b].map(|campaign| campaign.life(id).unwrap());
+                assert_eq!(mine.opinions, theirs.opinions, "day {days}");
+            }
+            let homes = |campaign: &strata_sim::campaign::Campaign| {
+                let homes = (0..).map_while(|home| campaign.household(home).map(|home| home.coins));
+                homes.collect::<Vec<_>>()
+            };
+            assert_eq!(homes(a), homes(b), "day {days}");
+        }
         with.advance_day();
         without.advance_day();
         days += 1;

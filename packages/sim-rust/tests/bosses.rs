@@ -110,8 +110,9 @@ fn whoever_runs_a_workshop_is_asked_and_the_game_replays() {
 
 #[test]
 fn a_workshop_left_to_character_is_run_as_by_anybody() {
-    // On island 4 that boss also rules the town, and a ruler who is followed waits for the player's orders.
-    each_of([3, 5, 6, 10], |seed| {
+    // On none of these four does that boss also rule the town (on island 5 they do): a ruler who is
+    // followed waits for the player's orders.
+    each_of([3, 4, 6, 10], |seed| {
         let mut left = game(seed);
         let id = until_owned(&mut left);
         let mut none = left.clone();

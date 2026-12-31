@@ -74,6 +74,12 @@ pub struct Fact {
     weight: u32,
 }
 
+impl Fact {
+    fn trade(&self) -> Option<u8> {
+        self.rank.map(|(track, _)| track)
+    }
+}
+
 /// Somebody a town tells of.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fame {

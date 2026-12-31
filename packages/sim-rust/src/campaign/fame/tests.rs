@@ -102,34 +102,35 @@ fn nobody_is_told_of_for_too_little() {
 fn deeds_go_to_whoever_was_there_that_day() {
     let mut case = Case::new();
     let [first, second] = [0, 1].map(|place| case.adults()[place]);
-    let campaign = case.edit();
-    let chief = {
-        let holder = Holder {
+    case.with(|campaign, world| {
+        campaign.posts[TOWN][Post::Watch as usize] = Some(Holder {
             person: first,
             since: campaign.day,
             owed: 0,
             event: 0,
-        };
-        campaign.posts[TOWN][Post::Watch as usize] = Some(holder);
-        first
-    };
-    let event = campaign.events.len() - 1;
-    campaign.fame_stopped(TOWN, event);
-    campaign.fame_fed(TOWN, first, 7, event);
-    campaign.fame_fed(TOWN, first, 0, event);
-    let ruler = campaign.seats[TOWN].unwrap().ruler;
-    campaign.fame_starved(TOWN, event);
-    campaign.seats[TOWN].as_mut().unwrap().ruler = second;
-    campaign.fame_starved(TOWN, event);
-    campaign.fame_rose(TOWN, event);
-    // Deposed and seated again: it goes on from where it was.
-    campaign.seats[TOWN].as_mut().unwrap().ruler = ruler;
-    campaign.fame_starved(TOWN, event);
-    let deeds = |id: usize| campaign.fames.deeds[&(TOWN, id)].clone();
-    assert_eq!(deeds(chief).thefts, 1);
-    assert_eq!(deeds(first).meals, 7);
-    assert_eq!(deeds(ruler).starved, 2);
-    assert_eq!((deeds(second).starved, deeds(second).risings), (1, 1));
+        });
+        let event = campaign.events.len() - 1;
+        campaign.fame_stopped(TOWN, event);
+        campaign.fame_fed(TOWN, first, 7, event);
+        campaign.fame_fed(TOWN, first, 0, event);
+        let ruler = campaign.seats[TOWN].unwrap().ruler;
+        let sits = |campaign: &mut Campaign, id| campaign.seats[TOWN].as_mut().unwrap().ruler = id;
+        campaign.fame_starved(world, TOWN, event);
+        sits(campaign, second);
+        campaign.fame_starved(world, TOWN, event);
+        campaign.fame_rose(world, TOWN, event);
+        // Deposed and seated again: it goes on from where it was.
+        sits(campaign, ruler);
+        campaign.fame_starved(world, TOWN, event);
+        // The dead rule nobody, though their seat is filled only when the month ends.
+        world.people[ruler].died = Some(world.month);
+        campaign.fame_starved(world, TOWN, event);
+        campaign.fame_rose(world, TOWN, event);
+        let deeds = |id: usize| campaign.fames.deeds[&(TOWN, id)].clone();
+        assert_eq!((deeds(first).thefts, deeds(first).meals), (1, 7));
+        assert_eq!((deeds(ruler).starved, deeds(ruler).risings), (2, 0));
+        assert_eq!((deeds(second).starved, deeds(second).risings), (1, 1));
+    });
 }
 
 #[test]
@@ -155,12 +156,17 @@ fn another_takes_it_only_by_clearly_passing_it() {
         let mut told = case.campaign().fame_told(id);
         assert!(told.all(|heard| heard.event != began.event));
     }
+    // To be told of again they have to do as much as anybody, and then all of it is told.
+    let floor = rules().earns.floors[FameKind::Watch as usize];
     case.deed(second, |deeds| deeds.thefts = 0);
+    case.edit().fames.told.clear();
+    case.deed(first, |deeds| deeds.thefts = 1_000 + floor - 1);
     case.turn();
-    assert_ne!(
-        case.fame(FameKind::Watch).map(|fame| fame.person),
-        Some(first)
-    );
+    assert!(case.fame(FameKind::Watch).is_none());
+    case.deed(first, |deeds| deeds.thefts += 1);
+    case.turn();
+    let back = case.fame(FameKind::Watch).unwrap();
+    assert_eq!((back.person, back.fact.number), (first, 1_000 + floor));
 }
 
 /// Two that did the same: the lower id, and whoever has it already.
@@ -391,5 +397,87 @@ fn a_master_pulls_towards_their_trade() {
     assert_eq!(case.campaign().pulled(about, &noise), noise);
     let line = |track| case.campaign().famed_trade(&case.world, child, track);
     assert!(line(2).contains(&case.world.people[about].name(about)));
+    // It goes on from a line that has no full stop.
+    assert!(line(2).starts_with(". ") && !line(2).ends_with('.'));
     assert_eq!(line(1), "");
+}
+
+/// A trade left is still told of, and is not taken for a rule that went wrong.
+#[test]
+fn a_master_who_changes_trade_is_told_of_for_the_first() {
+    let mut case = Case::new();
+    let who = case.adults()[0];
+    let since = case.campaign().day;
+    let job = |track| Job {
+        track,
+        rank: 5,
+        skill: 900,
+        since,
+    };
+    case.edit().jobs.insert(who, job(2));
+    case.deed(who, |deeds| (deeds.master, deeds.rank) = (40, Some((2, 5))));
+    case.turn();
+    let first = case.fame(FameKind::Master).unwrap();
+    assert_eq!((first.person, first.fact.number), (who, 41));
+    case.edit().jobs.insert(who, job(1));
+    for _ in 0..20 {
+        case.turn();
+    }
+    assert_eq!(case.fame(FameKind::Master).unwrap(), first);
+    // Once somebody else is told of, the years of the trade they left ask for no more in the new one.
+    let other = case.adults()[1];
+    case.edit().jobs.insert(other, job(3));
+    case.deed(other, |deeds| {
+        (deeds.master, deeds.rank) = (60, Some((3, 5)))
+    });
+    case.turn();
+    assert_eq!(case.fame(FameKind::Master).unwrap().person, other);
+    let deeds = &case.campaign().fames.deeds[&(TOWN, who)];
+    assert_eq!(deeds.spent[FameKind::Master as usize], 0);
+}
+
+/// A year at the top is a whole one, and what took them there is known in the next town too.
+#[test]
+fn years_at_the_top_are_whole_and_keep_their_cause() {
+    let mut case = Case::new();
+    let who = case.adults()[0];
+    let since = case.campaign().day;
+    let top = Job {
+        track: 2,
+        rank: 5,
+        skill: 900,
+        since,
+    };
+    case.edit().jobs.insert(who, top);
+    case.edit().day = 2 * DAYS_PER_YEAR - 10;
+    let rose = case.with(|campaign, _| {
+        let event = campaign.event_add(EventKind::Career, Some(TOWN), &[who], None, "".into());
+        campaign.fame_ranked(TOWN, who, [4, 5], event);
+        event
+    });
+    case.turn();
+    assert_eq!(case.campaign().fames.deeds[&(TOWN, who)].master, 0);
+    // Rising further takes no year away, and is not what took them there.
+    case.with(|campaign, _| {
+        let event = campaign.event_add(EventKind::Career, Some(TOWN), &[who], None, "".into());
+        campaign.fame_ranked(TOWN, who, [5, 6], event);
+        campaign.fame_ranked(TOWN, who, [6, 5], event);
+    });
+    case.world.people[who].town = 1;
+    case.turn();
+    let deeds = &case.campaign().fames.deeds[&(1, who)];
+    assert_eq!(deeds.master, 1);
+    assert_eq!(deeds.behind[FameKind::Master as usize], Some(rose));
+}
+
+/// However long the reign, nobody is told of as both.
+#[test]
+fn nobody_ruled_both_well_and_badly() {
+    let mut case = Case::new();
+    let who = case.adults()[0];
+    for starved in 0..40 {
+        case.deed(who, |deeds| (deeds.ruled, deeds.starved) = (200, starved));
+        let earns = |kind| case.campaign().earned(TOWN, who, kind).is_some();
+        assert!(!(earns(FameKind::GoodRuler) && earns(FameKind::BadRuler)));
+    }
 }

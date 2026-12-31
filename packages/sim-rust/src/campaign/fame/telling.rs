@@ -61,11 +61,17 @@ impl Campaign {
         let old = self.fames.told[place].clone();
         if self.fames.deeds.contains_key(&(town, old.person)) {
             match self.earned(town, old.person, kind) {
-                Some(fact) => self.fames.told[place].fact = fact,
-                None => {
+                // A master who took up another trade is told of for the first.
+                Some(fact)
+                    if fact.trade() == old.fact.trade() && fact.weight >= old.fact.weight =>
+                {
+                    self.fames.told[place].fact = fact;
+                }
+                None if kind == FameKind::GoodRuler => {
                     self.end_fame(world, place, &rules().undone);
                     return;
                 }
+                _ => {}
             }
         }
         let now = self.fames.told[place].clone();
@@ -144,7 +150,7 @@ impl Campaign {
         self.event_add(EventKind::Fame, town, &who, Some(fame.event), text);
     }
 
-    /// Nobody tells it any more, nor is it earned again with what was done until now.
+    /// Nobody tells it any more, nor is it earned again with what was told until now.
     fn drop_fame(&mut self, place: usize) -> Fame {
         let fame = self.fames.told.remove(place);
         for list in self.fames.held.values_mut() {
@@ -152,12 +158,11 @@ impl Campaign {
         }
         self.fames.held.retain(|_, list| !list.is_empty());
         if let Some(deeds) = self.fames.deeds.get_mut(&(fame.town, fame.person)) {
-            match fame.kind {
-                FameKind::Master => deeds.master = 0,
-                FameKind::Giver => deeds.meals = 0,
-                FameKind::Watch => deeds.thefts = 0,
-                // What they ruled stays: it is what the bad rule is weighed by.
-                FameKind::GoodRuler | FameKind::BadRuler => {}
+            // Of a trade they left, nothing counts for the one they have now.
+            if fame.kind != FameKind::Master
+                || fame.fact.trade() == deeds.rank.map(|(track, _)| track)
+            {
+                deeds.spent[fame.kind as usize] = fame.fact.weight;
             }
         }
         fame

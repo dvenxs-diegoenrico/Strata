@@ -916,14 +916,15 @@ mod tests {
         };
         let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
         let mut campaign = world.campaign.take().unwrap();
-        let home = campaign.active_homes.iter().copied();
-        let home = home
+        let child = |&id: &usize| world.people[id].age(world.month) < 12;
+        let homes = campaign.active_homes.iter().copied();
+        // The largest with a child: it eats less, and its bread is charged the same.
+        let home = homes
+            .filter(|&home| campaign.homes[home].members.iter().any(child))
             .max_by_key(|&home| campaign.homes[home].members.len())
             .unwrap();
         let town = campaign.homes[home].town;
         let heads = campaign.homes[home].members.len() as u64;
-        let ages = campaign.homes[home].members.iter();
-        assert!(ages.clone().any(|&id| world.people[id].age(0) < 12));
         let price = u64::from(campaign.markets[town].price);
         assert_eq!(campaign.day_cost(home, &world), price * heads);
         assert_eq!(campaign.day_cost(home, &world), campaign.bread_cost(home));

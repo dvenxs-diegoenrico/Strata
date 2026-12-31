@@ -14,6 +14,8 @@ pub(super) struct Deeds {
     pub risings: u32,
     /// The last event behind each kind.
     pub behind: [Option<usize>; FameKind::COUNT],
+    /// What had been told of each kind when the town stopped telling it.
+    pub spent: [u32; FameKind::COUNT],
 }
 
 impl Campaign {
@@ -28,10 +30,12 @@ impl Campaign {
         &mut self,
         town: usize,
         person: usize,
-        rank: u8,
+        [old, rank]: [u8; 2],
         event: usize,
     ) {
-        if self.fames.on && rank >= rules().earns.top_rank {
+        // Only what takes them to the top: there, one rank more or less changes nothing.
+        let top = rules().earns.top_rank;
+        if self.fames.on && old < top && rank >= top {
             self.deeds(town, person, FameKind::Master, event);
         }
     }
@@ -65,16 +69,22 @@ impl Campaign {
         }
     }
 
-    pub(in super::super) fn fame_starved(&mut self, town: usize, event: usize) {
-        if let Some(seat) = self.seat(town).filter(|_| self.fames.on) {
-            let deeds = self.deeds(town, seat.ruler, FameKind::BadRuler, event);
+    /// Whoever rules a town, alive: the seat of the dead is empty until the month ends.
+    fn who_rules(&self, world: &World, town: usize) -> Option<usize> {
+        let ruler = self.seat(town).filter(|_| self.fames.on)?.ruler;
+        world.people[ruler].died.is_none().then_some(ruler)
+    }
+
+    pub(in super::super) fn fame_starved(&mut self, world: &World, town: usize, event: usize) {
+        if let Some(ruler) = self.who_rules(world, town) {
+            let deeds = self.deeds(town, ruler, FameKind::BadRuler, event);
             deeds.starved += 1;
         }
     }
 
-    pub(in super::super) fn fame_rose(&mut self, town: usize, event: usize) {
-        if let Some(seat) = self.seat(town).filter(|_| self.fames.on) {
-            let deeds = self.deeds(town, seat.ruler, FameKind::BadRuler, event);
+    pub(in super::super) fn fame_rose(&mut self, world: &World, town: usize, event: usize) {
+        if let Some(ruler) = self.who_rules(world, town) {
+            let deeds = self.deeds(town, ruler, FameKind::BadRuler, event);
             deeds.risings += 1;
         }
     }
@@ -92,10 +102,19 @@ impl Campaign {
                 continue;
             }
             let town = world.people[person].town;
+            // What took them to the top, in this town or in the one they came from.
+            let master = FameKind::Master as usize;
+            let deeds =
+                (0..self.town_count).filter_map(|town| self.fames.deeds.get(&(town, person)));
+            let rose = deeds.filter_map(|deeds| deeds.behind[master]).max();
+            if rose.is_some_and(|event| self.events[event].day + DAYS_PER_YEAR > day) {
+                continue;
+            }
             let deeds = self.fames.deeds.entry((town, person)).or_default();
+            deeds.behind[master] = rose;
             if deeds.rank.is_some_and(|(track, _)| track != job.track) {
                 // Another trade: they start again.
-                deeds.master = 0;
+                (deeds.master, deeds.spent[master]) = (0, 0);
             }
             deeds.rank = Some((job.track, job.rank));
             deeds.master += 1;
@@ -119,7 +138,8 @@ impl Campaign {
             FameKind::Watch => (Unit::Thefts, deeds.thefts),
             FameKind::GoodRuler => {
                 let hungry = deeds.starved * rule.years_per_death > deeds.ruled;
-                if deeds.risings > 0 || hungry {
+                let bad = rule.floors[FameKind::BadRuler as usize];
+                if deeds.risings > 0 || hungry || deeds.starved >= bad {
                     return None;
                 }
                 (Unit::Years, deeds.ruled)
@@ -142,10 +162,16 @@ impl Campaign {
         })
     }
 
-    /// Who has done the most of it in a town: the lower id if two did the same.
+    /// Who has done the most of it in a town: the lower id if two did the same. Whoever was told of and is
+    /// no longer has to do as much again.
     pub(super) fn foremost(&self, town: usize, kind: FameKind) -> Option<(usize, Fact)> {
         let of_town = self.fames.deeds.range((town, 0)..(town + 1, 0));
-        let earned = of_town.filter_map(|(&(_, id), _)| Some((id, self.earned(town, id, kind)?)));
+        let floor = rules().earns.floors[kind as usize];
+        let earned = of_town.filter_map(|(&(_, id), deeds)| {
+            let fact = self.earned(town, id, kind)?;
+            let spent = deeds.spent[kind as usize];
+            (spent == 0 || fact.weight >= spent + floor).then_some((id, fact))
+        });
         earned.max_by_key(|(id, fact)| (fact.weight, std::cmp::Reverse(*id)))
     }
 }

@@ -8,17 +8,22 @@ una sola vez, y la cifra cambia según quien se la cuenta. «Memoria», en Gobie
 **Dos cambios frente al diseño.** No se habla del «guardia más valiente»: ningún suceso dice qué guardia paró a un ladrón, así que se habla de quien los mandaba. Y cada uno guarda cuánto se aparta la historia, no una cifra fija: si no,
 casi toda la diferencia era que esa persona siguió trabajando después de contarse.
 
-**Medido, 12 islas de un siglo del juego de hoy, sin la capa y con ella**
+**Lo que encontró la revisión, arreglado antes de encenderla.** A quien muere ya no se le cargan las muertes y revueltas de lo que queda de mes. Quien deja un oficio sigue contándose por el primero. Bajar de rango no es la causa de una fama.
+Quien la perdió y la recupera tiene su cifra entera. Un año en lo más alto es un año entero, y su causa se sabe también si se mudó. Nadie es a la vez buen y mal gobierno. La carta del primer oficio no dice «era» de quien vive.
+
+**Medido, 12 islas de un siglo del juego de hoy, sin la capa y con ella** (las dos con el precio del pan ya bueno en las cartas)
 
 | Por isla | sin | con | diferencia |
 |---|---|---|---|
-| Muertes por hambre | 23,5 | 25,0 | +1,5 ± 1,3 |
-| Vivos al acabar | 2 912 | 2 872 | −40 ± 45 |
-| Motines y revueltas | 24,8 | 21,3 | −3,4 ± 1,7 |
+| Muertes por hambre | 18,6 | 16,4 | −2,2 ± 1,0 |
+| Vivos al acabar | 2 911 | 2 907 | −5 ± 15 |
+| Motines y revueltas | 23,7 | 25,4 | +1,8 ± 2,8 |
 
-Al acabar el siglo, los 60 pueblos hablan de 159 personas; 13 pueblos tienen las cuatro clases corrientes y los demás, mezclas distintas. Una historia olvidada duró unos 65 años. La cifra que dice quien menos dice es, en el pueblo típico, el 76 % de lo
-que pasó, y la de quien más, el 140 %; en el extremo, la mitad y el doble. En la primera medida tiraba tanto del oficio del maestro que la labranza pasaba del 16 al 25 % de los oficios: ahora es el 18,5 %. No cuesta tiempo que se note.
-Se midió antes de juntarla con el precio del pan en las cartas (nivel 2 de las sorpresas).
+Al acabar el siglo, los 60 pueblos hablan de 174 personas; 19 pueblos tienen las cuatro clases corrientes y los demás, mezclas distintas. Un mal gobierno se cuenta diez veces en las doce islas. Quien menos dice cuenta, en el pueblo típico, el 76 % de lo que
+pasó, y quien más, el 139 %; en el extremo, la mitad y casi el doble. En la primera medida tiraba tanto del oficio del maestro que la labranza pasaba del 16 al 25 % de los oficios: ahora es el 19 %. No cuesta tiempo que se note.
+
+**Pruebas atadas a una isla.** Con el precio nuevo y la fama, otras vidas: el alzamiento de las noticias del laboratorio sale con otros dados (2), y los talleres dejados al carácter se miran en las islas 3, 4, 6 y 10 (antes la 5 y no la 4: en la 5 quien lleva el taller también gobierna, y espera
+las órdenes de quien juega). Ningún límite se ha movido.
 
 ## Un día de pan cuesta en las cartas lo que cuesta de verdad (nivel 2 de las sorpresas) (2026-12-31)
 

@@ -709,7 +709,7 @@ impl Campaign {
         );
         let event = self.event_add(EventKind::Career, Some(town), &[person], cause, text);
         self.psyche_tone(event, if rank > old { 1 } else { -1 });
-        self.fame_ranked(town, person, rank, event);
+        self.fame_ranked(town, person, [old, rank], event);
     }
 
     pub(super) fn monthly_careers(&mut self, world: &mut World) {

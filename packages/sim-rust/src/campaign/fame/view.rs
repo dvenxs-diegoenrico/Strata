@@ -70,6 +70,11 @@ impl Campaign {
     /// All of it as numbers, for the digest of a save. Nothing without the layer.
     pub(crate) fn what_is_told(&self) -> Vec<u32> {
         let some = |value: Option<usize>| value.map_or(u32::MAX, |value| value as u32);
+        let trade = |rank: Option<(u8, u8)>| {
+            rank.map_or(u32::MAX, |(track, rank)| {
+                u32::from(track) << 8 | u32::from(rank)
+            })
+        };
         let mut out = Vec::new();
         for (&(town, person), deeds) in &self.fames.deeds {
             let Deeds {
@@ -81,18 +86,19 @@ impl Campaign {
                 starved,
                 risings,
                 behind,
+                spent,
             } = deeds;
             out.extend([town as u32, person as u32, *master, *meals, *thefts]);
             out.extend([*ruled, *starved, *risings]);
-            out.push(rank.map_or(u32::MAX, |(track, rank)| {
-                u32::from(track) << 8 | u32::from(rank)
-            }));
+            out.push(trade(*rank));
             out.extend(behind.iter().map(|&event| some(event)));
+            out.extend(spent);
         }
         for fame in &self.fames.told {
             out.extend([fame.town as u32, fame.kind as u32, fame.person as u32]);
             out.extend([fame.event as u32, fame.since, fame.fact.unit as u32]);
-            out.extend([fame.fact.number, fame.fact.weight]);
+            out.extend([fame.fact.number, fame.fact.weight, some(fame.fact.event)]);
+            out.push(trade(fame.fact.rank));
         }
         for (&person, list) in &self.fames.held {
             for heard in list {
