@@ -104,9 +104,7 @@ impl Plan<'_> {
                     .max(frame.start.saturating_sub(60));
                 let shut = if frame.lit { frame.set + 90 } else { frame.set };
                 let sell = Wish::new(place, from, shut, Doing::Sell, why).carrying(Good::Grain);
-                if day.then(self.ground, sell.least(60)).is_some() {
-                    self.fish_for_the_stall(&mut day, who);
-                }
+                day.then(self.ground, sell.least(60));
             }
             Place::Granary => {
                 // Open early: alms and stock go out before the working day.
@@ -297,6 +295,15 @@ impl Plan<'_> {
         }
         let until = self.end_at(who, Place::Shore, frame.end);
         let [noon, after] = rule.midday;
+        if self.fish_to_the_stalls(&mut day, who, why) {
+            // Back to the nets only if the day still has room for it; else home from the plaza.
+            let back = day.after(self.ground, Place::Shore);
+            if u32::from(back) + 90 <= u32::from(until) {
+                let nets = Wish::new(Place::Shore, back, until, Doing::Fish, why);
+                day.then(self.ground, nets.least(30));
+            }
+            return day;
+        }
         let eat = Wish::new(
             Place::Shore,
             noon.max(landing + rule.landed),

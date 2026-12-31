@@ -86,6 +86,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         era_steps: false,
         holdings: false,
         remembrance: false,
+        customs: false,
         ..ON
     };
     let (mut seat, mut none) = (new_game(7, options), new_game(7, options));
@@ -182,6 +183,7 @@ fn a_levy_taken_back_is_asked_again_also_after_a_save() {
         offices: false,
         lore: false,
         remembrance: false,
+        customs: false,
         ..ON
     };
     // Only a levy worth a day's bread is asked about: whoever is richest once the island has

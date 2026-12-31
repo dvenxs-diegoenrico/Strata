@@ -188,6 +188,7 @@ fn left_to_character_history_is_the_same_as_without_a_seat() {
             // With it island 4 has a rising, and the side a followed life takes is told as nobody else's is
             // (`tests/surprises_delegated.rs`).
             remembrance: false,
+            customs: false,
             ..CampaignOptions::GAME
         };
         let mut alone = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -197,7 +198,7 @@ fn left_to_character_history_is_the_same_as_without_a_seat() {
         let id = ids.find(|&id| seat.people[id].age(month) >= 20).unwrap();
         seat.follow(id).unwrap();
         // Every kind the game asks about, visits among them.
-        for kind in MomentKind::ALL {
+        for kind in seat.campaign().unwrap().moment_kinds() {
             seat.delegate(id, kind, true).unwrap();
         }
         for _ in 0..10 * DAYS_PER_YEAR {

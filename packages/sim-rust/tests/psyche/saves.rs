@@ -46,6 +46,7 @@ const GAME: u32 = NECESSITY
     | SURVIVAL
     | REFUGE
     | REMEMBRANCE
+    | CUSTOMS
     | BOSSES;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
@@ -55,6 +56,7 @@ const LANDLORDS: u32 = 1 << 17;
 const SURVIVAL: u32 = 1 << 18;
 const REFUGE: u32 = 1 << 19;
 const REMEMBRANCE: u32 = 1 << 20;
+const CUSTOMS: u32 = 1 << 21;
 const BOSSES: u32 = 1 << 22;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
@@ -163,8 +165,8 @@ fn a_long_game_with_the_layer_round_trips() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // Nobody has a rule behind bit 21, nor from 23 on.
-    for bit in [21].into_iter().chain(23..32) {
+    // From 25 on nobody has asked for a bit.
+    for bit in 25..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

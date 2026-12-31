@@ -31,6 +31,7 @@ mod mourning;
 mod reach;
 mod rules;
 mod stress;
+mod table;
 #[cfg(test)]
 mod tests;
 mod ties;
@@ -267,7 +268,7 @@ pub struct Mind {
     alone_since: Option<u32>,
     /// Who has been with them since then.
     company: Vec<worst::Company>,
-    /// The day of remembrance that last stirred them.
+    /// The day of remembrance, or of a table, that last stirred them.
     stirred: Option<anniversary::Stirred>,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
@@ -325,7 +326,7 @@ pub(super) struct Psyche {
     news: BTreeMap<usize, InnerNews>,
     /// By death: who ruled that town when it came, if anybody did. Only until the day is judged.
     rulers: BTreeMap<usize, usize>,
-    /// By event: the days of remembrance kept today. Only until the day is judged.
+    /// By event: the days of remembrance kept today, and the tables laid. Only until the day is judged.
     days: BTreeMap<usize, anniversary::Remembered>,
     /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
     partings: Vec<(usize, usize)>,

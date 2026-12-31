@@ -362,7 +362,8 @@ fn a_town_gathers_on_the_day_it_keeps() {
 fn fish_changes_hands_as_the_game_says() {
     // With the catch owned (`fish_trade`) every sale the day shows is one of the game's: the
     // boat or the stallholder it names, the home or the stall that bought, the amount, the coin
-    // going the other way; and fish bought at a stall is traced to the boat that landed it.
+    // going the other way; and fish bought at a stall is traced to the boat that landed it and
+    // carried it up to that stall.
     const FISH: CampaignOptions = CampaignOptions {
         fish_trade: true,
         ..CampaignOptions::GAME
@@ -394,9 +395,13 @@ fn fish_changes_hands_as_the_game_says() {
                         Buyer::Home(buyer) => home(hand.to) == Some(buyer),
                         Buyer::Stall(keeper) => hand.to == keeper,
                     };
-                    let place = match deal.place {
-                        FishPlace::Landing => hand.place == Place::Dock,
-                        FishPlace::Stall(keeper) => hand.place == Place::Stall(keeper),
+                    // (What a stall bought of a boat, the boat brings up to it.)
+                    let place = match (deal.place, deal.buyer) {
+                        (FishPlace::Landing, Buyer::Stall(keeper)) => {
+                            hand.place == Place::Stall(keeper)
+                        }
+                        (FishPlace::Landing, Buyer::Home(_)) => hand.place == Place::Dock,
+                        (FishPlace::Stall(keeper), _) => hand.place == Place::Stall(keeper),
                     };
                     deal.seller == hand.from && Some(deal.tenths) == hand.amount && buyer && place
                 });
@@ -415,7 +420,7 @@ fn fish_changes_hands_as_the_game_says() {
                         let chain = plan.trace(at);
                         let first = chain.last().expect("itself at least");
                         assert_eq!(chain.len(), 2, "a stall's fish comes from a boat");
-                        assert_eq!((first.to, first.place), (keeper, Place::Dock));
+                        assert_eq!((first.to, first.place), (keeper, Place::Stall(keeper)));
                         assert!(boats.iter().any(|&(boat, _)| boat == first.from));
                         assert!(first.minute < hand.minute, "landed before it was sold on");
                         traced += 1;

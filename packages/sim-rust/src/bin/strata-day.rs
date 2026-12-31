@@ -7,7 +7,7 @@ use strata_sim::campaign::{CampaignOptions, Difficulty};
 use strata_sim::demo_world::{World, TOWN_NAMES};
 use strata_sim::routine::{clock, faults, town_day, Doing, Paces, TownDay};
 
-const USAGE: &str = "strata-day [--seed 42] [--years 30] [--days 0] [--town 1] [--person ID] [--everyone] [--trace] [--busiest] [--historical] [--kept] [--fish-trade]
+const USAGE: &str = "strata-day [--seed 42] [--years 30] [--days 0] [--town 1] [--person ID] [--everyone] [--trace] [--busiest] [--historical] [--kept] [--fish-trade] [--long]
   The rules are those of a new game. --town counts from 1. --person takes the number after a
   name (L212 is 212), prints that resident's day and picks their town; --everyone prints every day; --trace follows the longest chain of
   handovers back to its source; --busiest prints the day of whoever meets most people;
@@ -27,6 +27,8 @@ struct Options {
     kept: bool,
     /// With the catch owned (`fish_trade`), while new games start without it.
     fish: bool,
+    /// A game of 200 years, as the game itself starts them: another history from day one.
+    long: bool,
 }
 
 fn options() -> Result<Options, String> {
@@ -42,6 +44,7 @@ fn options() -> Result<Options, String> {
         historical: false,
         kept: false,
         fish: false,
+        long: false,
     };
     let mut args = env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -64,6 +67,7 @@ fn options() -> Result<Options, String> {
             "--historical" => options.historical = true,
             "--kept" => options.kept = true,
             "--fish-trade" => options.fish = true,
+            "--long" => options.long = true,
             other => return Err(format!("unknown option {other}")),
         }
     }
@@ -122,6 +126,10 @@ fn main() -> ExitCode {
             ..CampaignOptions::GAME
         },
     );
+    if options.long {
+        let long = strata_sim::demo_world::LONG_END_MONTH;
+        world.use_end_month(long).expect("a game at day 0");
+    }
     for _ in 0..options.years * 336 + options.days {
         world.advance_day();
     }

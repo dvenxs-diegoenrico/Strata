@@ -36,9 +36,9 @@ impl Campaign {
         let (sight, words) = (sight(), sight().lines(world.alive(person)));
         let mut weighs: Vec<String> = Vec::new();
         let mut felt: Vec<Feeling> = Vec::new();
+        // What is said to have caused it is not said again.
+        let cause = told.cause.and_then(|cause| self.known(person, cause));
         for memory in &recent {
-            // What is said to have caused it is not said again.
-            let cause = told.cause.and_then(|cause| self.known(person, cause));
             let what = &sight.weighs[memory.feeling as usize];
             let line = format!("{what} {}", self.about(world, person, memory, true));
             let line = line.trim_end().to_owned();
@@ -47,9 +47,10 @@ impl Campaign {
                 weighs.push(line);
             }
         }
-        // A day of remembrance is not remembered, and may still have been too much.
-        let day = mind.stirred.filter(|day| !felt.contains(&day.feeling));
-        weighs.extend(day.and_then(|day| day.weighed(told)));
+        // A day of remembrance, or of a table, may not be remembered and still have been too much.
+        let day = mind.stirred;
+        let day = day.filter(|day| !felt.contains(&day.feeling) && cause != Some(day.event));
+        weighs.extend(day.and_then(|day| day.weighed(person, &self.events[day.event], told)));
         if recent.is_empty() && weighs.is_empty() && self.day < told.day + DAYS_PER_MONTH {
             let burdens = rules().stress.burdens.iter().rev();
             // Not what they feel for something that came later, nor what is behind the crisis itself.

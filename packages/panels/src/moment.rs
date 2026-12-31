@@ -22,6 +22,7 @@ pub fn name(kind: MomentKind) -> &'static str {
         MomentKind::Deal => "compras y ventas",
         MomentKind::Rent => "alquileres",
         MomentKind::Shop => "taller",
+        MomentKind::Custom => "costumbres",
         MomentKind::SickParent => "enfermedad en casa",
         MomentKind::Blamed => "culpas ajenas",
         MomentKind::Dare => "retos",

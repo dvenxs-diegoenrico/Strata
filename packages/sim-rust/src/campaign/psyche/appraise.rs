@@ -104,6 +104,13 @@ impl Campaign {
         let around = self.neighbourhood(world, today.clone());
         let mut turns = Vec::new();
         for event in today {
+            for part in self.parts_of_custom(world, event) {
+                self.turn_to_part(event, part);
+                self.hear(world, event, &around, &mut turns);
+            }
+            if self.events[event].kind == EventKind::Custom {
+                continue;
+            }
             self.hear(world, event, &around, &mut turns);
             if self.turn_to_who_hears(event) {
                 self.hear(world, event, &around, &mut turns);

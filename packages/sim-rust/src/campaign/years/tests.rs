@@ -296,6 +296,7 @@ fn a_plan_never_moves_the_luck_of_others() {
         // With it somebody here shares home and day with the planned life, and spends the coin it
         // did not: that is no luck, but it is not what they would have done.
         remembrance: false,
+        customs: false,
         ..CampaignOptions::GAME
     };
     // Island 2: with struck coin nobody on island 1 spends that week in company (2026-12-31).

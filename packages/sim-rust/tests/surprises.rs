@@ -17,6 +17,7 @@ const CHOICES: CampaignOptions = CampaignOptions {
     promotions: false,
     childhood: false,
     childhood_surprises: false,
+    customs: false,
     // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
     // coin and eras to bring their own laws.
     charters: false,
@@ -165,6 +166,7 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
     // landlords, fending, shelter, remembrance and bosses, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20 and 22.
+    // Customs, bit 21, are left out above.
     const AT: usize = 56;
     const FLAGS: u32 = 1 << 22
         | 1 << 20
@@ -190,9 +192,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // Bit 21 has no rule behind it yet.
+    // From bit 24 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 21)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 24)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
@@ -389,6 +391,7 @@ fn every_moment_of_the_followed_life_is_counted_by_kind() {
                 0,
                 0,
                 0,
+                0
             ]
         );
         matches += totals.matches;
@@ -418,6 +421,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         offices: false,
         lore: false,
         remembrance: false,
+        customs: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);
@@ -507,12 +511,14 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
     let lived =
         islands.map(|(seed, town)| std::thread::spawn(move || answer_everything(seed, town)));
     let lived = lived.map(|island| island.join().unwrap());
-    // Nor deals, rents and workshops: these islands have no property.
+    // Nor deals, rents and workshops, as these islands have no property, nor customs: `customs/tests`
+    // asks about them.
     let rare = [
         MomentKind::Leaving,
         MomentKind::Deal,
         MomentKind::Rent,
         MomentKind::Shop,
+        MomentKind::Custom,
     ];
     for kind in MomentKind::ALL {
         let came = lived.iter().any(|asked| asked[kind as usize] > 0);

@@ -206,6 +206,9 @@ pub struct CampaignOptions {
     /// Days of remembrance (`data/world/remembrance.json`): a town keeps the day of its worst calamities
     /// while somebody remembers them.
     pub remembrance: bool,
+    /// Customs (`data/world/customs.json`): somebody who saw hunger close by lays a table every year, and
+    /// the homes that think well of them pay for its bread.
+    pub customs: bool,
     /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
     /// would go on waiting ends it as they are and as they have lived.
     pub landlords: bool,
@@ -315,6 +318,7 @@ impl CampaignOptions {
         lodgers: true,
         remembrance: true,
         bosses: true,
+        customs: true,
         posts: true,
         ties: true,
         survival: true,
@@ -640,6 +644,7 @@ impl World {
             campaign.remembrance.on = options.remembrance;
             // The boats are of the fisher ladder: without the land ladders there are none.
             campaign.fish.on = options.fish_trade && options.land;
+            campaign.customs.on = options.customs;
             campaign.lore_on =
                 options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;

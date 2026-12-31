@@ -46,7 +46,7 @@ fn the_emit_sites_tell_good_news_from_bad() {
     for &(event, tone) in &campaign.psyche.given {
         given.entry(event).or_default().push(tone);
     }
-    let mut seen = [0; 27];
+    let mut seen = [0; 34];
     for event in campaign.events() {
         let tones = given.get(&event.id).map_or(&[][..], |tones| tones);
         let tone = tones.first().copied();
@@ -159,9 +159,34 @@ fn the_emit_sites_tell_good_news_from_bad() {
             // says what each is told as (`at_the_feast_…`, `the_last_time_…`).
             EventKind::Remembrance if says(&["Fiesta en", "hace fiesta"]) => (Some(1), None),
             EventKind::Remembrance => (Some(-3), None),
+            // A table for the hungry, told once for each part of it: what was the first is here.
+            EventKind::Custom if says(&["empieza en"]) => (Some(1), Some(27)),
+            EventKind::Custom if says(&["Se acaba en"]) => (None, None),
+            EventKind::Custom if says(&["y se deja"]) => (Some(-2), None),
+            // Whoever ate comes first, then whoever took it on, then whoever kept it or paid.
+            EventKind::Custom if says(&[": come", "comen "]) => (Some(2), Some(28)),
+            EventKind::Custom if says(&[" toma de "]) => (Some(4), Some(29)),
+            EventKind::Custom if says(&["no puede poner"]) => (Some(-1), Some(30)),
+            EventKind::Custom if says(&["y nadie pasa hambre"]) => (Some(3), Some(31)),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
+        if event.kind == EventKind::Custom {
+            // And then each of the rest, once: only who eats or takes it on leaves any.
+            let rest = tones.get(1..).unwrap_or_default();
+            let others: &[&[i8]] = match (tone, says(&[" toma de "])) {
+                (Some(2), true) => &[&[4, 3], &[4]],
+                (Some(2), false) => &[&[3], &[]],
+                _ => &[&[]],
+            };
+            assert!(others.contains(&rest), "{rest:?}: {}", event.text);
+            seen[32] += usize::from(rest == [3]);
+            seen[33] += usize::from(rest == [4, 3]);
+            if let Some(index) = expected.1 {
+                seen[index] += 1;
+            }
+            continue;
+        }
         // A day that is kept is told once more, to the children who hear of it for the first time.
         if let Some(again) = tones.get(1..).filter(|again| !again.is_empty()) {
             assert!(expected.1 == Some(21) && again == [-2], "{}", event.text);
