@@ -1449,20 +1449,24 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
     }
     assert_eq!(count_of::<table::Model>(&mut app), 2);
     press_lab(&mut app, Press::Speed(Speed::Skip));
-    let start = std::time::Instant::now();
-    while !app
-        .world()
-        .resource::<Bench>()
-        .islands
-        .as_ref()
-        .unwrap()
-        .finished()
-    {
-        app.update();
+    // How long it all takes depends on what else the machine does (a Mac of GitHub needs five minutes, a free
+    // computer one), so what fails is an experiment that stops: no day lived and no repeat finished.
+    let mut reached = None;
+    let mut last = std::time::Instant::now();
+    loop {
+        let islands = app.world().resource::<Bench>().islands.as_ref().unwrap();
+        if islands.finished() {
+            break;
+        }
+        let now = Some((islands.day(), islands.progress().0));
+        if now != reached {
+            (reached, last) = (now, std::time::Instant::now());
+        }
         assert!(
-            start.elapsed() < Duration::from_secs(300),
-            "the islands live on"
+            last.elapsed() < Duration::from_secs(120),
+            "the islands stopped at {reached:?}"
         );
+        app.update();
     }
     let bench = app.world().resource::<Bench>();
     let (lab, islands) = (bench.lab.as_ref().unwrap(), bench.islands.as_ref().unwrap());
