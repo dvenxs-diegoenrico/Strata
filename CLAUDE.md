@@ -491,8 +491,9 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   homes buy there first. It needs the land ladders (`land`), and its state is in `state_digest` (`fish_told`). A town with no
   boats shares its catch as before. Coins only go from home to home (`ledger::transfer`); no dice. `feed` calls `fish_morning`, `FishTrade::serve` for
   each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
-  never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-30:
-  24 islands with and without it). `strata-report --fish-trade` prints it; `strata-day --fish-trade` and `STRATA_PESCA=1` (the game, `sim.rs`) live a game with it. The road and the ship are the next part.
+  never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS: fewer
+  bread loans, more thefts, riots that cannot be called): from then on a change to its rules or to `fish_trade.json` needs its own flag, level or version, or saved
+  games replay differently. `strata-report --fish-trade` prints it; an experiment or a test of an older island leaves it out with `fish_trade: false`. The road and the ship are the next part.
 - Customs (`campaign/customs.rs` + `customs/{rules,begin,table,asked,view}.rs`, `campaign/moments/custom.rs`, `data/world/customs.json`, `data/people/tables.json`, option `customs`,
   second flag word, bit 21, event `Custom`): somebody kind with bread to spare who saw hunger close by begins a table that is laid every year, two a town at most. The homes that think
   well of its keeper pay for it with what is over a month of their bread; the grain comes out of the store on sale. `laying` works out the whole table without touching anything and

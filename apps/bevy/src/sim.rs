@@ -40,8 +40,6 @@ pub struct Extras {
 fn new_world(seed: u32, difficulty: Difficulty, extras: Extras) -> World {
     let options = CampaignOptions {
         psyche: extras.mind,
-        // The catch with an owner, on trial: `STRATA_PESCA=1` starts a game with it.
-        fish_trade: CampaignOptions::GAME.fish_trade || std::env::var_os("STRATA_PESCA").is_some(),
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, FOUNDERS, difficulty, options);

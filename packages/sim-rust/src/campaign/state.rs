@@ -320,6 +320,7 @@ impl CampaignOptions {
         bosses: true,
         daily_bread: true,
         customs: true,
+        fish_trade: true,
         posts: true,
         ties: true,
         survival: true,

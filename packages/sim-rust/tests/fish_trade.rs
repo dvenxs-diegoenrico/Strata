@@ -12,6 +12,11 @@ const ON: CampaignOptions = CampaignOptions {
     fish_trade: true,
     ..CampaignOptions::GAME
 };
+/// The game as it was before the rule was switched on in it (2026-12-31).
+const OFF: CampaignOptions = CampaignOptions {
+    fish_trade: false,
+    ..CampaignOptions::GAME
+};
 
 fn game(seed: u32, days: u32, options: CampaignOptions) -> World {
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -22,12 +27,13 @@ fn game(seed: u32, days: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn it_starts_off_out_of_the_game_and_out_of_all() {
-    const { assert!(!CampaignOptions::GAME.fish_trade && !CampaignOptions::ALL.fish_trade) };
-    assert!(ON.has("fish_trade") && !CampaignOptions::GAME.has("fish_trade"));
+fn it_is_on_in_the_game_and_in_all_and_can_be_left_out() {
+    const { assert!(CampaignOptions::GAME.fish_trade && CampaignOptions::ALL.fish_trade) };
+    assert!(ON.has("fish_trade") && CampaignOptions::GAME.has("fish_trade"));
+    assert!(!OFF.has("fish_trade"));
     let world = game(3, 0, CampaignOptions::GAME);
-    assert!(!world.campaign().unwrap().fish_trade_enabled());
-    assert!(game(3, 0, ON).campaign().unwrap().fish_trade_enabled());
+    assert!(world.campaign().unwrap().fish_trade_enabled());
+    assert!(!game(3, 0, OFF).campaign().unwrap().fish_trade_enabled());
 }
 
 /// No coin is made or lost: what a home pays for fish another home gets.
@@ -235,8 +241,7 @@ fn a_town_that_learns_to_weigh_sells_its_fish_at_the_stalls() {
 /// (`tests/save_fixtures.rs`).
 #[test]
 fn off_it_leaves_no_trace_and_on_it_changes_the_island() {
-    const { assert!(!CampaignOptions::GAME.fish_trade) };
-    let plain = game(9, 2 * DAYS, CampaignOptions::GAME);
+    let plain = game(9, 2 * DAYS, OFF);
     let with = game(9, 2 * DAYS, ON);
     let campaign = plain.campaign().unwrap();
     assert_eq!(campaign.fish_totals(), Default::default());
@@ -251,6 +256,7 @@ fn off_it_leaves_no_trace_and_on_it_changes_the_island() {
 fn without_the_land_ladders_the_rule_does_nothing() {
     // No land ladders, so no office ladders, which need them, nor the lore both give.
     const BARE: CampaignOptions = CampaignOptions {
+        fish_trade: false,
         land: false,
         offices: false,
         lore: false,

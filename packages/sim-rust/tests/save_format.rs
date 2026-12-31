@@ -218,7 +218,11 @@ fn fish_with_an_owner_without_the_land_ladders_is_refused() {
     };
     assert_eq!(replay::encode(&game(6, 30, asked)), bytes);
     // With the land ladders the same flag is a game that loads, with the rule on.
-    let whole = replay::encode(&game(6, 30, CampaignOptions::GAME));
+    let without = CampaignOptions {
+        fish_trade: false,
+        ..CampaignOptions::GAME
+    };
+    let whole = replay::encode(&game(6, 30, without));
     assert_eq!(word(&whole, EXTRA) & LAND, LAND);
     assert_eq!(word(&whole, SECOND) & FISH, 0);
     let forged = with_word(&whole, SECOND, word(&whole, SECOND) | FISH);

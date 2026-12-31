@@ -619,6 +619,7 @@ impl CampaignOptions {
         remembrance: true,
         bosses: true,
         daily_bread: true,
+        fish_trade: true,
         posts: true,
         ties: true,
         survival: true,

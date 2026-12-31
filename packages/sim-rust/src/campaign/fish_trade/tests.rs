@@ -790,7 +790,11 @@ fn a_town_never_has_more_stalls_than_the_rule_allows() {
 
 #[test]
 fn without_the_layer_nothing_is_kept() {
-    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let off = CampaignOptions {
+        fish_trade: false,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, off);
     for _ in 0..40 {
         world.advance_day();
     }
