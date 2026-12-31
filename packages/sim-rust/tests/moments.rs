@@ -109,11 +109,17 @@ fn the_player_is_tempted_as_often_as_anyone() {
             alone.advance_day();
             let totals = |world: &World| world.campaign().unwrap().choice_totals().temptations;
             assert_eq!(totals(&held), totals(&alone), "seed {seed}, day {day}");
-            assert_eq!(held.moment(id).is_some(), totals(&held) == 1);
-            if totals(&held) == 1 {
-                asked += 1;
-                break;
+            if totals(&held) == 0 {
+                assert!(held.moment(id).is_none());
+                continue;
             }
+            // What tempted them can be gone by the end of that same day, and then nothing is asked.
+            if held.moment(id).is_none() {
+                let gone = held.answer(id, None);
+                assert_eq!(gone, Err("La ocasión ya pasó."), "seed {seed}, day {day}");
+            }
+            asked += 1;
+            break;
         }
     }
     assert!(asked >= 2, "too few lives were ever tempted: {asked}");

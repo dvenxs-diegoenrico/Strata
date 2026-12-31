@@ -105,7 +105,11 @@ fn headings(items: &[Item]) -> Vec<&str> {
 
 #[test]
 fn the_mind_tab_exists_only_with_the_layer() {
-    let sheets = [CampaignOptions::GAME, ON].map(|options| {
+    let without = CampaignOptions {
+        psyche: false,
+        ..CampaignOptions::GAME
+    };
+    let sheets = [without, ON].map(|options| {
         let mut world = World::new_seeded_campaign(9, 1_100, Difficulty::Gentle, options);
         world.advance_day();
         let id = world.villager(0, None).unwrap();

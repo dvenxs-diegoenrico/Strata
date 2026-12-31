@@ -260,7 +260,14 @@ impl Campaign {
         let room = known.len() < KNOWN || known.iter().any(|&(person, _)| person == keeper);
         let now = self.opinion_of(id, keeper);
         if id != keeper && room && now < rule.bond_to {
-            self.move_opinion(id, keeper, rule.bond.min(rule.bond_to - now));
+            // Before the inner life was in the game, this wrapped round for whoever hated the keeper, who
+            // came to hate them more. The games saved then are replayed as they were lived.
+            let to_go = if self.psyche_enabled() {
+                rule.bond_to.saturating_sub(now)
+            } else {
+                rule.bond_to.wrapping_sub(now)
+            };
+            self.move_opinion(id, keeper, rule.bond.min(to_go));
         }
     }
 }

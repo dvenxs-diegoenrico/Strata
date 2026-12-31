@@ -44,6 +44,8 @@ const CHOICES: CampaignOptions = CampaignOptions {
     districts: false,
     mint: false,
     era_rules: false,
+    // Nor had anybody an inner life.
+    psyche: false,
     ..CampaignOptions::GAME
 };
 const ON: CampaignOptions = CampaignOptions {

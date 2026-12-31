@@ -61,7 +61,7 @@ fn with_every_kind_left_to_character_history_is_the_same_as_without_a_seat() {
     assert!(came.iter().sum::<u32>() > 3, "{came:?}");
 }
 
-/// On this island a rising comes to this life. The side it takes is told, as nobody's is when no
+/// Island 3 is the first where a rising comes to this life. The side it takes is told, as nobody's is when no
 /// one is followed; everything and everyone else ends the same.
 #[test]
 fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
@@ -90,7 +90,7 @@ fn a_rising_left_to_character_adds_its_line_and_nothing_else() {
         customs: false,
         ..ON
     };
-    let (mut seat, mut none) = (new_game(7, options), new_game(7, options));
+    let (mut seat, mut none) = (new_game(3, options), new_game(3, options));
     let id = seat.residents(1).find(young(&seat)).unwrap();
     seat.follow(id).unwrap();
     for kind in seat.campaign().unwrap().moment_kinds() {

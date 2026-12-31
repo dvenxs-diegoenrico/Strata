@@ -50,6 +50,7 @@ const ON: CampaignOptions = CampaignOptions {
     remembrance: false,
     daily_bread: false,
     customs: false,
+    psyche: false,
     ..CampaignOptions::ALL
 };
 

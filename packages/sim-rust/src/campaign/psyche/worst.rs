@@ -169,6 +169,22 @@ impl Campaign {
         }
     }
 
+    #[cfg(test)]
+    pub(in super::super) fn psyche_will_part(&mut self, person: usize, loss: usize) {
+        self.psyche.partings.push((person, loss));
+    }
+
+    /// Opinions set by hand are written down as those of a day are.
+    #[cfg(test)]
+    pub(in super::super) fn psyche_know_opinions(&mut self) {
+        self.psyche.note_all(&self.lives);
+    }
+
+    #[cfg(test)]
+    pub(in super::super) fn psyche_griefs(&self, person: usize) -> usize {
+        self.psyche.minds[person].griefs.len()
+    }
+
     /// What the chronicle says of a death.
     pub(in super::super) fn death_told(&self, name: &str, cause: DeathCause) -> String {
         match cause {

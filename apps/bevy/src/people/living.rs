@@ -1007,9 +1007,18 @@ mod tests {
     use strata_sim::campaign::{CampaignOptions, Difficulty};
 
     fn lived(seed: u32, days: u32) -> (World, Vec<Lived>) {
+        lived_until(seed, days, |_| true)
+    }
+
+    /// The towns of an island on the first day, from this one on, that has what is looked for.
+    fn lived_until(seed: u32, days: u32, has: impl Fn(&World) -> bool) -> (World, Vec<Lived>) {
         let mut world =
             World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
         for _ in 0..days {
+            world.advance_day();
+        }
+        while !has(&world) {
+            assert!(!world.finished(), "it never comes");
             world.advance_day();
         }
         let campaign = world.campaign().unwrap();
@@ -1045,16 +1054,22 @@ mod tests {
 
     #[test]
     fn whoever_is_out_for_food_is_drawn_as_what_they_do() {
-        // Island 7, two years in: homes short of bread have their people out (`fending.rs`). On island 5
-        // nobody is that day, since towns charter others and rulers strike coin (2026-12-31).
+        // Island 5, the first day after two years when homes short of bread have their people out
+        // (`fending.rs`).
         // Nobody who asks is drawn eating or holding out a coin, nobody who forages is drawn
         // at their trade, and a good is in the hand exactly when the plan says it is carried.
-        let (_, towns) = lived(7, 672);
+        let fends = |stop: &Stop| matches!(stop.because, routine::Because::Fends { .. });
+        let (_, towns) = lived_until(5, 672, |world| {
+            (0..world.town_count()).any(|town| {
+                let plan = routine::town_day(world, town);
+                let mut stops = plan.people.iter().flat_map(|(_, stops)| stops);
+                stops.any(fends)
+            })
+        });
         let (mut out, mut bearing) = (0, 0);
         for town in &towns {
             let kit = town.cast[0].1;
             for (id, stops) in &town.plan.people {
-                let fends = |stop: &Stop| matches!(stop.because, routine::Because::Fends { .. });
                 for (at, stop) in stops.iter().enumerate() {
                     if fends(stop) {
                         out += 1;

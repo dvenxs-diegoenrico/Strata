@@ -46,6 +46,8 @@ const ON: CampaignOptions = CampaignOptions {
     districts: false,
     mint: false,
     era_rules: false,
+    // So does the inner life, which has people save and help more: 71 rises in 153 drought years.
+    psyche: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

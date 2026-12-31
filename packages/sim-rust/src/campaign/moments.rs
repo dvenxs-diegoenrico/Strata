@@ -402,6 +402,7 @@ impl Campaign {
             option.unwrap_or(moment.usual),
             option.is_some(),
         );
+        self.psyche_answered(world);
         self.inputs.push(Input::Answer {
             tick: self.day * HOURS_PER_DAY,
             person,
@@ -452,6 +453,7 @@ impl Campaign {
                 .partition(|moment| moment.person == person && moment.kind() == kind);
             self.moments.waiting = rest;
             self.decide_alone(world, now);
+            self.psyche_answered(world);
         }
         // Whatever was answered about the levy ends here, the answer character just gave included:
         // taken back, the next chance is the player's.

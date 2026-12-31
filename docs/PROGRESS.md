@@ -39,6 +39,61 @@ En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-1
 **Preguntas abiertas.** Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
 **Siguiente.** Con la mente encendida en main: partida congelada, comprobaciones finales y el enlace para jugar.
 
+## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)
+
+**Encendida en el juego y en «all»**, como pidió Diego. Todos tienen sentimientos, recuerdos y un carácter que cambia, y la ficha de la vida seguida tiene siempre la pestaña «Mente». `--mente` se acepta y no hace nada. Las partidas
+guardadas conservan sus reglas; las que se guardaron con `--mente` mientras estaba a prueba (niveles 1 y 2) ya no se abren, y el juego dice por qué. Desde ahora, cambiar sus reglas o `psyche.json` pide un nivel nuevo.
+
+**El día se juzga cuando se ha contestado.** Si la vida seguida tiene una pregunta abierta por la noche, nadie siente aún lo de ese día: se siente al contestar o, si nadie contesta, al amanecer (`psyche_evening`, `psyche_answered`, `psyche_dawn`). Que
+un día espera entra en el resumen de la partida. Probado: una mesa, un día de recuerdo y una muerte en una noche que espera se sienten una vez, y una partida guardada a medias sigue igual. Dejar esa
+pregunta al carácter también cierra el día esa misma tarde, y la última tarde de una partida no espera a nadie: ya no se puede contestar.
+
+**Un alzamiento.** El bando que declara el jugador es público, y lo siente quien lo tiene enfrente. El que toma el carácter es tan callado como el de cualquier vecino; antes se sentía solo por seguir a esa persona.
+
+**Medido, 24 islas de un siglo con «all» y el pan del día, con la capa y sin ella**
+
+| | sin | con |
+|---|---|---|
+| Muertes por hambre, media por isla | 17,9 | 20,2 |
+| Lo mismo, isla típica (mediana) | 14 | 11,5 |
+| Cosecha frente a lo que se come y se bebe | 112,2 % | 113,0 % (+0,8 ± 0,6) |
+
+La media de muertes la sube la isla 4 sola (185). Allí el quinto pueblo se queda sin una moneda hacia el año 75, **con la capa y sin ella**: con ella mueren 169 vecinos entre los años 95 y 100 junto a un granero
+lleno, y sin ella se libran. Es lo que el pan del día dejó pendiente (pueblos que gastan toda su moneda en comercio), no algo de la vida interior. Repasado aparte: la misma isla desde los años 75 y 90 con otros ocho dados, encendiendo o apagando
+la capa, no da una diferencia clara; decide cómo llega el pueblo. En el mapa de las partidas nuevas, 24 islas suman 328 muertes por hambre con la capa y 820 sin ella (dentro del azar de cada isla; 12 y 11 pueblos arruinados), y allí la isla 4 va al revés: 21 con ella y 462 sin ella. Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
+
+**La cosecha, cerca de su tope.** `economy.rs` pide, como mucho, el 112 % (redondeado hacia abajo) en las islas 1-12: con la capa sale 112,8 % y pasa; sin ella, 112,05 %. Antes del pan del día salía 113 % y no pasaba. No se ha tocado el límite, y
+la próxima capa que mueva algo el grano puede volver a pasarlo.
+
+**Un fallo de las costumbres, arreglado para las partidas nuevas.** A quien detestaba de verdad (−78 o menos) a quien guarda una mesa y comía en ella, la cuenta de «piensa un poco mejor» se le daba la vuelta y pasaba a −100. Con la vida
+interior hay odios así. Las partidas sin ella se siguen repitiendo como se jugaron, con el fallo.
+
+**Partida congelada:** `game_psyche.save`, doce años del juego de hoy en la isla 11: alguien que habla con los suyos, elige a quién ver y recibe una visita (órdenes 228-230). Es la primera del nivel 3; `game_ties.save` (nivel 1) se sigue rechazando con su mensaje.
+
+**Tumbado y con hambre en casa.** Quien está hundido, o se ha encerrado, se levanta y trabaja esa semana si en casa el hambre es seria y no hay para el pan de hoy (`must_earn`). Es a propósito, pasa en menos del 1 % de esas semanas y está probado.
+
+**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas (sin el pan del día), porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida a nueve de cada diez con las salidas de abajo (161 914 de 177 021;
+antes, la mitad justa, y no llegaba). `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.
+`surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. En la vista, la ceniza se compara año a año mientras el volcán calla (en esa isla vuelve a estallar
+antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
+la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
+
+`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. El margen es pequeño. `economy` mira las dos causas del hambre sin el abasto ni el pan del día, que
+están para acabar con ellas. `goods` pide que los pueblos lleguen a los talleres con cinco años de diferencia en sus cuatro islas sin el pan del día, y lo demás también en el juego de hoy: con las dos capas, una de las dieciséis primeras islas (la 2) se
+queda en cuatro años (la media es 20; 24 sin vida interior). Con las reglas de hoy se pide en tres de las cuatro. `era_crossing` pasa de la isla 5 a la 1: viven las siete eras sin perder ninguna cinco de las ocho primeras (1, 2, 4, 7 y 8), tantas como antes. Las vidas de `wording` se
+siguen sin el pan del día. Al mirar otras se ha visto que una misma petición de mano puede volver con las mismas palabras: esa carta nunca tuvo varias, y queda pendiente.
+
+**Conocido y aceptado**
+- Un recuerdo renovado por tres muertes o más guarda solo la primera y la última.
+- El suceso público de la casa de acogida dice «con quien le queda de sus padres» de un grupo entero.
+- Los niños que no piensan mal de alguien cuentan como cercanos, y los vecinos salvan pocas veces a quien está avisado.
+- Quien pierde a alguien en una calamidad menor sumada a un día antiguo empieza con ese día ya gastado.
+- Quien se encierra en su duelo acude aun así al día de recuerdo.
+- Que te manden a casa y que te sustituyan gastan la misma costumbre.
+- Quien lleva un taller mientras el dueño está enfermo, y luego lo hereda, siente las dos cosas.
+- Una casa que paga una mesa y se marcha esa misma noche no siente nada.
+- Con dos mesas del mismo dueño en un día y la opinión casi al tope, el tamaño de un motivo puede fallar en uno o dos puntos; la opinión es la correcta.
+
 ## Quien sale a buscar comida se ve también si trabaja (el día vivido; rama `seen-fending`) (2026-12-31)
 
 **Por qué.** Con la vida interior encendida, el día vivido enseñaba a menos de la mitad de quienes de verdad salieron a buscar comida (86 184 de 177 021 en cinco islas; sin ella, 24 503 de 48 175 en la isla 5). Dos causas, las dos de lo que se enseña:

@@ -8,7 +8,7 @@
 //! `tempers.rs`, `betrayal.rs`, `deeds.rs`, `weight.rs`), what a day of remembrance stirs
 //! (`anniversary*.rs`), what work under a boss does (`work*.rs`), which events are good or bad news (`tones.rs`),
 //! what a page says of all of it (`view.rs`, `page.rs`, `about.rs`, `robbed.rs`, `again.rs`,
-//! `lately.rs`) and what the digest of a world sees (`digest.rs`).
+//! `lately.rs`), that a day which waits for an answer is judged once (`waits.rs`) and what the digest of a world sees (`digest.rs`).
 use super::appraise::Appraised;
 use super::*;
 
@@ -52,6 +52,7 @@ mod tempers;
 mod tones;
 mod view;
 mod vows;
+mod waits;
 mod weight;
 mod work;
 mod work_home;
