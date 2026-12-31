@@ -175,6 +175,9 @@ impl Plan<'_> {
         if let Some(dead) = who.mourns {
             return self.vigil(who, dead);
         }
+        if let Some(trip) = self.road_trip(who.id) {
+            return self.road_day(who, trip);
+        }
         if self.keepers.elder == Some(who.id) && self.pupils() {
             return self.elder_day(who);
         }

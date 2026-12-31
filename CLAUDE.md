@@ -505,7 +505,15 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
   never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS: fewer
   bread loans, more thefts, riots that cannot be called): from then on a change to its rules or to `fish_trade.json` needs its own flag, level or version, or saved
-  games replay differently. `strata-report --fish-trade` prints it; an experiment or a test of an older island leaves it out with `fish_trade: false`. The road and the ship are the next part.
+  games replay differently. `strata-report --fish-trade` prints it; an experiment or a test of an older island leaves it out with `fish_trade: false`. The ship is the last part.
+- Fish by road (`campaign/fish_trade/road.rs`, `data/world/fish_road.json`, option `fish_road`, second flag word, bit 26, event `Fish`, needs `fish_trade`): a town at the stalls
+  that holds `trade.bookkeeping` sends its least stallholder of the day (never the only one) to the landing of the town of its island where fish is cheapest, if it is
+  130 % dearer at home and they are not at war. They buy there at that town's price, by the lot and before its stalls, up to a load and never under `least` lots, all visitors
+  together no more than half of what the boats offer; they sell it at their own stall the next day (`Stall::old`, sold first) and what is left that evening is lost. Whoever
+  travels keeps no stall that day; whoever sells does not travel. `FishStep::Road` is the town's step. Every day and town `caught + kept + arrived == own + bought + given +
+  kept + spoiled + sent`. For the onlooker: `fish_trips(town)`, `fish_brought(town)`, deals with `Buyer::Visitor`. In the living day the stallholder is out on `Place::Road`
+  (`Because::FishRoad`) and is a visitor of the other town's day (`TownDay::visitors`: whoever comes from another town; `TownDay::of` finds them too). No dice, coin only
+  moved. **Off in the game and out of `all`** (PROGRESS, 2026-12-31: 24 islands show no harm). `strata-report --fish-road --fish-trade` prints it.
 - Customs (`campaign/customs.rs` + `customs/{rules,begin,table,asked,view}.rs`, `campaign/moments/custom.rs`, `data/world/customs.json`, `data/people/tables.json`, option `customs`,
   second flag word, bit 21, event `Custom`): somebody kind with bread to spare who saw hunger close by begins a table that is laid every year, two a town at most. The homes that think
   well of its keeper pay for it with what is over a month of their bread; the grain comes out of the store on sale. `laying` works out the whole table without touching anything and
@@ -517,7 +525,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread` and 25 `minors`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread`, 25 `minors` and 26 `fish_road`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and

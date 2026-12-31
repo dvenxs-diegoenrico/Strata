@@ -1,5 +1,41 @@
 # STRATA — progress log
 
+## El pescado por el camino: un tendero va a comprarlo a la orilla de otro pueblo (capa `fish_road`, 2026-12-31)
+
+Tercera parte del pescado con dueño (`docs/superpowers/specs/2026-12-29-living-day-design.md`, parte 3, «The road»), y lo que faltaba del ejemplo de Diego: «John
+got the fish earlier from Marcus in the other village, and you saw them do that». **Apagada en el juego y fuera de «all»** mientras se revisa; opción `fish_road`,
+bit 26 de la segunda palabra de banderas, datos `data/world/fish_road.json`, necesita `fish_trade`. Sin dados, sin crear moneda.
+
+**La regla** (`campaign/fish_trade/road.rs`). Un pueblo que vende en los puestos y tiene `trade.bookkeeping` manda cada día a uno de sus tenderos (el de menos
+rango de los que ese día podrían tener puesto, nunca el único) al pueblo de su isla, sin guerra entre ambos, donde el pescado es más barato, si en casa vale al menos
+un 130 % de lo que vale allí. Compra en aquella orilla al precio de allí, por raciones enteras y antes que los puestos del lugar (paga más que ellos), hasta 20
+raciones, sin tocar el pan de hoy de su casa; entre todos los que llegan no se llevan más de la mitad de lo que las barcas ofrecen, y nadie sale por menos de 5.
+Vuelve de noche y lo vende al día siguiente en su puesto, al precio de su pueblo; lo que no vende ese día se pierde (ya pasó su noche). El día que viaja no tiene
+puesto; el día que vende no viaja. El pueblo lo cuenta el día que empieza (`Fish`, con la noticia de la técnica como causa) y si lo deja.
+
+**Cambio respecto al diseño aprobado**, para decirlo claro: el diseño decía que el tendero del pueblo barato llevaba el pescado al caro, y que hacían falta los
+puestos y las cuentas en los dos pueblos. Aquí viaja el del pueblo caro (es John quien va a por el pescado de Marcus, como en el ejemplo) y solo su pueblo necesita
+puestos y cuentas: al otro le basta con tener barcas. El resultado para las monedas y el pescado es el mismo.
+
+**Libros.** Cada día y en cada pueblo `pescado + guardado de ayer + llegado por el camino == comido en casa + comprado + regalado + guardado + perdido + salido por el
+camino`; lo que sale de una orilla es lo que llega al otro pueblo a la mañana siguiente; las monedas de la isla no cambian (`tests/fish_road.rs`, 60 años de la isla 42).
+Una partida guardada con la regla se carga y da el mismo mundo; sin `fish_trade` la bandera se rechaza (`tests/save_format.rs`). Las partidas congeladas dan el mismo
+resultado que antes: con la regla apagada nada cambia. Partida congelada nueva: `game_fish_road.save`.
+
+**En el día vivo** (`routine/fishing.rs`). En su pueblo, el tendero sale al camino temprano y vuelve por la tarde con el pescado a cuestas (`Place::Road`, motivo
+`Because::FishRoad`); ese día su puesto no está. En el otro pueblo aparece como **visitante** (`TownDay::visitors`, nuevo: quien viene de fuera a pasar el día) y se
+le ve comprar a las barcas que el juego nombra, con su moneda de vuelta. Al día siguiente su puesto tiene pescado desde la primera hora, aunque ese día no pesque
+nadie. En la isla 42 (años 32-43): 54 viajes, 51 vistos comprando en la otra orilla; de 119 ventas del día siguiente se ven 104 (`tests/routine.rs`).
+En la vista, quien sale al camino camina hasta la salida del pueblo hacia el otro (antes habría ido a la orilla) y el visitante se dibuja entre los que se ven.
+**No comprobado:** ninguna captura todavía de un viaje; nadie camina aún por el camino entre los dos pueblos (se le ve salir de uno y llegar al otro).
+
+**Medido** (24 islas de cien años, `strata-audit --seeds 24 --years 100 --rules game,fish_road` contra `game`; diferencia media isla a isla ± error de 95 %): 17 de
+las 24 islas lo usan. Población +5 ± 13, muertes −17 ± 51, sucesos de hambre −418 ± 1 241, robos +38 ± 117, motines +0,1 ± 0,1: nada se distingue del azar. Lo único
+que asoma: la riqueza mediana baja un 6 % (−91 ± 69) y el reparto es algo más desigual (Gini +13 ± 11 milésimas); las corridas bancarias bajan (−0,5 ± 0,4). Finales
+iguales (24 de 24 continuidad). En la isla 42: 1 571 viajes en cien años, 11 947 raciones llevadas, 94 sin vender, 76 382 monedas a las barcas del otro pueblo.
+
+**Sin hacer:** el barco (pescado salado como carga, última parte); la balanza de comercio (`trade_flow`) no cuenta estas monedas.
+
 ## El pescado con dueño, encendido en las partidas nuevas (2026-12-31)
 
 **Decisión de Diego**, vistos los números de ayer: «On, and pushed to main». `fish_trade` entra en `CampaignOptions::GAME` y en «all». Desde hoy un cambio en sus

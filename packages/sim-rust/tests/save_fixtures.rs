@@ -468,6 +468,22 @@ fn whole_game(seed: u32, rules: [bool; 5]) -> Option<World> {
     (whole && remembers && shares && asked).then_some(world)
 }
 
+/// The game with fish by road, lived for 45 years: towns that took up the road, loads sold the day
+/// after and some of it lost.
+fn fish_road(seed: u32) -> Option<World> {
+    let options = CampaignOptions {
+        fish_road: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+    for _ in 0..45 * DAYS + 100 {
+        world.advance_day();
+    }
+    let totals = world.campaign()?.fish_road_totals();
+    let whole = totals.trips > 50 && totals.spoiled > 0 && totals.opened > 1;
+    whole.then_some(world)
+}
+
 /// Whether a save is already frozen. One searched for among many islands is not looked for again: it stays
 /// as it is, and today's rules may need another island.
 fn frozen(name: &str) -> bool {
@@ -945,6 +961,12 @@ fn write_save_fixtures() {
         let world = (1..=30).find_map(fish_trade);
         let world = world.expect("an island that sells its fish at the stalls");
         worlds.push(("game_fish_trade", replay::encode(&world)));
+    }
+    // Fish by road, saved in year 46 on an island where two towns fetch it.
+    if !frozen("game_fish_road") {
+        let world = (1..=60).find_map(fish_road);
+        let world = world.expect("an island whose stallholders walk the road");
+        worlds.push(("game_fish_road", replay::encode(&world)));
     }
     // The game with daily bread, on an island where one town was left without coin.
     if !frozen("game_daily_bread") {

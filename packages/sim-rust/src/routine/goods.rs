@@ -54,8 +54,9 @@ pub(super) struct Goods {
     /// The catch has owners today (`fish_trade`): `parts` are the landings the game names.
     pub owned: bool,
     /// By stallholder: each delivery a boat made to the stall, earliest first: its handover, the
-    /// minute it is behind the stall, and the tenths of it not yet sold on.
-    pub fish_stock: BTreeMap<usize, Vec<(usize, u16, u32)>>,
+    /// minute it is behind the stall, and the tenths of it not yet sold on. What the stallholder
+    /// brought by road last night (`fish_road`) has no handover today.
+    pub fish_stock: BTreeMap<usize, Vec<(Option<usize>, u16, u32)>>,
 }
 
 impl Plan<'_> {
@@ -179,8 +180,13 @@ impl Plan<'_> {
 
         // The catch that was eaten, home by home in turn, as the game serves it; or, where it
         // has owners, what each home bought and of whom.
-        if self.goods.owned {
+        // (Fish is sold on a day without boats too, when a stall has some from the road.)
+        if self.goods.owned || !campaign.fish_deals(town.town).is_empty() {
             self.fish_errands();
+        }
+        for &(keeper, _, tenths) in campaign.fish_brought(town.town) {
+            let stock = self.goods.fish_stock.entry(keeper).or_default();
+            stock.push((None, 0, tenths));
         }
         let mut fish = if self.goods.owned {
             0

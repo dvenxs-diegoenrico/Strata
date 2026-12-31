@@ -106,6 +106,9 @@ pub(super) struct Hours {
     pub burial: [u16; 2],
     /// When a town gathers on a day it keeps for its dead.
     pub remembrance: [u16; 2],
+    /// A stallholder who goes to another town for fish: when they take the road and when they
+    /// are back on it at their own town's edge (`fish_road`).
+    pub road: [u16; 2],
     pub gathering: [u16; 2],
     pub calling: [u16; 2],
     pub crowd: [u16; 2],
@@ -189,12 +192,15 @@ pub(super) fn rules() -> &'static Rules {
             h.calling,
             h.crowd,
             h.remembrance,
+            h.road,
         ] {
             assert!(pair[0] < pair[1] && pair[1] < DAY_MINUTES);
         }
         assert!(h.bakers < h.boats && h.landing + h.landed < h.midday[1]);
         assert!((50..=100).contains(&h.hurry));
         assert!(h.remembrance[0] + 30 <= h.remembrance[1]);
+        // Out before the other town's boats are in, and back after them.
+        assert!(h.road[0] + 60 <= h.landing && h.landing + h.landed + 60 <= h.road[1]);
         assert!(0 < h.fend[0] && h.fend[0] <= h.fend[1] && h.fend[1] < DAY_MINUTES);
         assert!((1..=4).contains(&h.fend_longer) && h.fend[1] * h.fend_longer < DAY_MINUTES);
         assert!(0 < h.fend_worked && h.fend_worked < DAY_MINUTES);

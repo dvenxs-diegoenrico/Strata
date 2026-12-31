@@ -39,7 +39,7 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
             || day.closed.iter().any(|closed| closed.place == place)
     };
 
-    for (id, stops) in &day.people {
+    for (id, stops) in day.people.iter().chain(&day.visitors) {
         let mut fault = |text: String| faults.push(format!("person {id}: {text}"));
         if !alive(*id) {
             fault("is planned and not alive".into());
@@ -120,6 +120,13 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                     let theirs = seen.town == day.town && seen.person == asker && seen.won;
                     theirs && seen.giver.is_some() && seen.giver == home
                 }),
+                Because::FishRoad { home, landing } => {
+                    let trips = campaign.fish_trips(home);
+                    trips
+                        .iter()
+                        .any(|trip| trip.carrier == *id && trip.to == landing)
+                        && (day.town == home || day.town == landing)
+                }
                 Because::MakesUp(owner) => {
                     let home = campaign.life(owner).map(|life| Place::Home(life.household));
                     campaign.works_for(*id) == Some(owner) && home == Some(stop.place)

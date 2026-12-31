@@ -47,6 +47,7 @@
     "smallBed": 150,
     "burial": [960, 1020],
     "remembrance": [930, 990],
+    "road": [390, 1020],
     "gathering": [600, 660],
     "calling": [900, 960],
     "crowd": [600, 960],

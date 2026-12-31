@@ -258,6 +258,19 @@ impl Because {
             Because::MakesUp(owner) => {
                 format!("Trabaja esta semana para {}, por lo que hizo.", who(owner))
             }
+            Because::FishRoad { home, landing } => {
+                let town = |town: usize| {
+                    crate::demo_world::TOWN_NAMES
+                        .get(town)
+                        .copied()
+                        .unwrap_or("otro pueblo")
+                };
+                format!(
+                    "Tiene puesto en {}: compra pescado en la orilla de {} para venderlo mañana.",
+                    town(home),
+                    town(landing)
+                )
+            }
             Because::Gives(asker) => {
                 format!(
                     "{} le ha pedido: en su casa no alcanza para el pan.",

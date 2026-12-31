@@ -89,6 +89,9 @@ pub struct Spots {
     pub stalls: Vec<usize>,
     /// Houses going up, by their number in the scene: where a builder stands.
     sites: BTreeMap<usize, Point>,
+    /// Which town this is, and where the way to each of the others leaves it.
+    town: usize,
+    roads: BTreeMap<usize, Point>,
 }
 
 /// The models `yard` sets down for the places a day can name.
@@ -192,8 +195,17 @@ impl Spots {
                 );
             }
         }
+        // Out of town towards another: past the plaza's edge, on the line to its hall.
+        let out = crate::dressing::PLAZA_EDGE + 0.5;
+        let others = places.hall.iter().enumerate();
+        let roads = others
+            .filter(|&(other, _)| other != town)
+            .filter_map(|(other, at)| Some((other, toward(hall, (*at)?, out))))
+            .collect();
         Some(Self {
             hall,
+            town,
+            roads,
             doors: homes,
             hamlets: hamlets.into_iter().map(|(well, _)| well).collect(),
             fields,
@@ -302,11 +314,25 @@ impl Spots {
     /// The point of a place for measuring walks: where it is, or the plaza when it is nowhere
     /// on this map.
     fn point(&self, place: Place) -> Point {
+        let at = match place {
+            Place::Sea => self.at(Place::Shore).map(|(at, _)| at),
+            Place::Road { .. } => self.leaves(place),
+            place => self.at(place).map(|(at, _)| at),
+        };
+        at.unwrap_or(self.hall)
+    }
+
+    /// Where whoever goes somewhere they are not seen is last seen: the shore for the sea, and
+    /// for a road the way out of town towards its other end.
+    fn leaves(&self, place: Place) -> Option<Point> {
         match place {
-            Place::Sea => self.at(Place::Shore),
-            place => self.at(place),
+            Place::Sea => self.at(Place::Shore).map(|(at, _)| at),
+            Place::Road { from, to } => {
+                let other = if from == self.town { to } else { from };
+                self.roads.get(&other).copied()
+            }
+            _ => None,
         }
-        .map_or(self.hall, |(at, _)| at)
     }
 }
 
@@ -374,6 +400,22 @@ pub fn cast(day: &TownDay, followed: Option<usize>, home: &[usize], limit: usize
     let keepers: BTreeSet<usize> = day.openings.iter().map(|open| open.keeper).collect();
     for &keeper in keepers.iter().take(limit / 2) {
         take(keeper, &mut order);
+    }
+    // Whoever came from another town for the day, with those they deal with here; and whoever
+    // of this town is away on the road, to be seen leaving and coming back.
+    for (visitor, _) in &day.visitors {
+        take(*visitor, &mut order);
+        for peer in company(*visitor) {
+            take(peer, &mut order);
+        }
+    }
+    for (id, stops) in &day.people {
+        if stops
+            .iter()
+            .any(|stop| matches!(stop.place, Place::Road { .. }))
+        {
+            take(*id, &mut order);
+        }
     }
     // Then whoever has most to do with others, each with one of those they deal with.
     let mut busy: Vec<(usize, usize)> = day
@@ -746,9 +788,11 @@ pub fn seen(
     let leg = next.and_then(|to| {
         let start = post(spots, stops, from, id, f32::from(from.until));
         let end = post(spots, stops, to, id, f32::from(to.from));
-        // Out at sea, or bound for it: they are seen as far as the shore.
-        let shore = spots.at(Place::Shore).map(|(at, _)| at);
-        let way = way(spots.hall, start.or(shore)?, end.or(shore)?);
+        // Out at sea or on the road, or bound for either: they are seen as far as the shore,
+        // or as the way out of town.
+        let start = start.or_else(|| spots.leaves(from.place));
+        let end = end.or_else(|| spots.leaves(to.place));
+        let way = way(spots.hall, start?, end?);
         let far = flat(way[0], way[1]) + flat(way[1], way[2]);
         // Never before half the stop is done: it was come to for something.
         let half = f32::from(from.from) + f32::from(from.until - from.from) / 2.0;

@@ -252,6 +252,7 @@ impl<'a> Plan<'a> {
             }
         }
         self.gather();
+        self.receive_visitors();
         self.finish()
     }
 
@@ -308,7 +309,7 @@ impl<'a> Plan<'a> {
             .closed
             .sort_by_key(|closed| (closed.place, closed.keeper));
         self.keepers.closed.dedup();
-        let people = std::mem::take(&mut self.days)
+        let all = std::mem::take(&mut self.days)
             .into_iter()
             .map(|(id, mut day)| {
                 for stop in &mut day.stops {
@@ -317,8 +318,9 @@ impl<'a> Plan<'a> {
                     }
                 }
                 (id, day.stops)
-            })
-            .collect();
+            });
+        // Whoever does not live here came for the day.
+        let (people, visitors) = all.partition(|(id, _)| self.town.get(*id).is_some());
         TownDay {
             town: self.town.town,
             day: self.town.day,
@@ -326,6 +328,7 @@ impl<'a> Plan<'a> {
             openings: self.openings,
             closed: self.keepers.closed,
             handovers,
+            visitors,
         }
     }
 }

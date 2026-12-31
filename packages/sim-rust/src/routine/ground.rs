@@ -50,10 +50,12 @@ fn kind(place: Place) -> Kind {
         | Place::Dock
         | Place::Woods
         | Place::Rock
-        | Place::Pasture => Kind::Land,
+        | Place::Pasture
+        // Where the road leaves the town: as far as its fields.
+        | Place::Road { .. } => Kind::Land,
         Place::Sea => Kind::Sea,
         Place::Hamlet(_) => Kind::Hamlet,
-        Place::Road { .. } | Place::Away(_) => Kind::Away,
+        Place::Away(_) => Kind::Away,
     }
 }
 

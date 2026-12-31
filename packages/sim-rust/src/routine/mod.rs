@@ -323,6 +323,12 @@ pub enum Because {
     Gives(usize),
     /// They are working for this person, whom they tried to rob.
     MakesUp(usize),
+    /// A stallholder of `home` on the road for fish (`fish_road`): they buy at the landing of
+    /// `landing` today and sell it at their own stall tomorrow.
+    FishRoad {
+        home: usize,
+        landing: usize,
+    },
 }
 
 /// One stretch of a person's day.
@@ -387,6 +393,9 @@ pub struct TownDay {
     pub closed: Vec<Closed>,
     /// In the order they happen.
     pub handovers: Vec<Handover>,
+    /// Whoever came from another town for the day, in ascending id: only the hours they are
+    /// here, between the road in and the road out.
+    pub visitors: Vec<(usize, Vec<Stop>)>,
 }
 
 impl TownDay {
@@ -398,12 +407,16 @@ impl TownDay {
             || self.closed.iter().any(|closed| closed.place == place)
     }
 
-    /// The day of one resident, if they live here.
+    /// The day of one resident, if they live here, or of someone who came for the day.
     pub fn of(&self, person: usize) -> Option<&[Stop]> {
-        self.people
-            .binary_search_by_key(&person, |(id, _)| *id)
-            .ok()
-            .map(|at| self.people[at].1.as_slice())
+        let among = |list: &'_ [(usize, Vec<Stop>)]| {
+            let at = list.binary_search_by_key(&person, |(id, _)| *id).ok()?;
+            Some(at)
+        };
+        match among(&self.people) {
+            Some(at) => Some(self.people[at].1.as_slice()),
+            None => among(&self.visitors).map(|at| self.visitors[at].1.as_slice()),
+        }
     }
 
     /// Whether a place is open at a minute, and who keeps it then.

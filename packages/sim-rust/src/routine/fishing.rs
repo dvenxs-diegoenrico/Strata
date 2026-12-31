@@ -5,13 +5,15 @@
 //! goes for it, and that a boat carries up to the plaza what the stalls bought of it (the game
 //! only says that they bought it of that boat). A sale is shown only when both can be there;
 //! none is made up.
+use std::collections::BTreeMap;
+
 use super::build::{Day, Wish};
 use super::facts::Who;
 use super::goods::Errand;
 use super::plan::{Door, Plan};
 use super::rules::rules;
-use super::{Because, Doing, Good, Place};
-use crate::campaign::{Buyer, FishPlace};
+use super::{Because, Doing, Good, Place, DAY_MINUTES};
+use crate::campaign::{Buyer, FishPlace, FishTrip};
 
 impl Plan<'_> {
     /// What each home bought today, for whoever of it goes on its errands.
@@ -112,12 +114,14 @@ impl Plan<'_> {
             if need == 0 {
                 break;
             }
-            let delivery = self.handovers[hand];
-            let stands = self.days.get(&delivery.from).is_some_and(|boat| {
-                boat.stops.iter().any(|stop| {
-                    stop.place == place
-                        && stop.from <= delivery.minute
-                        && delivery.minute < stop.until
+            // (What the stallholder brought by road last night is there from the first hour.)
+            let stands = hand.is_none_or(|hand| {
+                let delivery = self.handovers[hand];
+                self.days.get(&delivery.from).is_some_and(|boat| {
+                    boat.stops.iter().any(|stop| {
+                        let then = stop.from <= delivery.minute && delivery.minute < stop.until;
+                        stop.place == place && then
+                    })
                 })
             });
             if left == 0 || !stands {
@@ -128,7 +132,7 @@ impl Plan<'_> {
             back = back.max(minute);
             drawn.push((at, take));
             if take > most {
-                (most, source) = (take, Some(hand));
+                (most, source) = (take, hand);
             }
         }
         if need > 0 {
@@ -194,10 +198,109 @@ impl Plan<'_> {
             };
             let fish = self.sale(from + 1, (who.id, keeper), stall, (tenths, coins), None);
             let stock = self.goods.fish_stock.entry(keeper).or_default();
-            stock.push((fish, from + 2, tenths));
+            stock.push((Some(fish), from + 2, tenths));
             stock.sort_by_key(|&(_, minute, _)| minute);
             went = true;
         }
         went
+    }
+
+    /// The trip for fish the game says this stallholder of the town made today (`fish_road`).
+    pub(super) fn road_trip(&self, who: usize) -> Option<FishTrip> {
+        let trips = self.town.campaign.fish_trips(self.town.town);
+        trips.iter().copied().find(|trip| trip.carrier == who)
+    }
+
+    /// A day on the road: out early for another town's landing, back by evening with what they
+    /// bought there, which they sell tomorrow.
+    pub(super) fn road_day(&mut self, who: &Who, trip: FishTrip) -> Day {
+        let rule = rules().hours;
+        let home = self.home(who);
+        let [out, back] = rule.road;
+        let road = Place::Road {
+            from: trip.town,
+            to: trip.to,
+        };
+        let why = Because::FishRoad {
+            home: trip.town,
+            landing: trip.to,
+        };
+        let walk = self.walk(home, road);
+        let mut day = self.rise(who, out.saturating_sub(walk + rule.meal).max(120));
+        day.then(
+            self.ground,
+            Wish::new(road, out, back, Doing::Carry, why).least(120),
+        );
+        // Home with it: it waits there for tomorrow's stall.
+        let at = day.after(self.ground, home);
+        let load = Wish::new(home, at, at + 15, Doing::Carry, why).least(5);
+        let load = match trip.tenths {
+            0 => load,
+            _ => load.carrying(Good::Fish),
+        };
+        day.then(self.ground, load);
+        self.retire(day, who, self.town.frame.bed)
+    }
+
+    /// Stallholders of other towns who bought at this landing today (`fish_road`): each is seen
+    /// coming off the road while the boats are in, buying of the boats the game names, and
+    /// leaving with it. Laid last, when every boat's day is settled.
+    pub(super) fn receive_visitors(&mut self) {
+        let campaign = self.town.campaign;
+        let town = self.town.town;
+        let rule = rules().hours;
+        // By visitor: what each boat sold them.
+        let mut bought: BTreeMap<usize, Vec<(usize, u32, u64)>> = BTreeMap::new();
+        for deal in campaign.fish_deals(town) {
+            if let Buyer::Visitor(carrier) = deal.buyer {
+                let line = (deal.seller, deal.tenths, deal.coins);
+                bought.entry(carrier).or_default().push(line);
+            }
+        }
+        for (carrier, sales) in bought {
+            let Some(life) = campaign.life(carrier) else {
+                continue;
+            };
+            let from = campaign.household(life.household).map(|home| home.town);
+            let Some(from) = from.filter(|&from| from != town) else {
+                continue;
+            };
+            let why = Because::FishRoad {
+                home: from,
+                landing: town,
+            };
+            // (The same road in and out: the one between their town and this one.)
+            let road = Place::Road { from, to: town };
+            let mut day = Day::at(road, Doing::Carry, why);
+            let walk = self.walk(road, Place::Dock);
+            let at = rule.landing + 25;
+            day.stops[0].until = at.saturating_sub(walk);
+            let stay = Wish::new(Place::Dock, at, at + 20, Doing::Buy, why).least(10);
+            let Some((from_minute, until)) = day.then(self.ground, stay) else {
+                continue;
+            };
+            // Only of the boats that are at the landing then.
+            let mut carried = false;
+            for (nth, (boat, tenths, coins)) in sales.into_iter().enumerate() {
+                let minute = (from_minute + 1 + nth as u16 * 2).min(until - 1);
+                let there = self.days.get(&boat).is_some_and(|day| {
+                    day.stops.iter().any(|stop| {
+                        stop.place == Place::Dock && stop.from <= minute && minute < stop.until
+                    })
+                });
+                if there {
+                    self.sale(minute, (boat, carrier), Place::Dock, (tenths, coins), None);
+                    carried = true;
+                }
+            }
+            let leave = day.after(self.ground, road);
+            let away = Wish::new(road, leave, DAY_MINUTES, Doing::Carry, why).least(1);
+            let away = match carried {
+                true => away.carrying(Good::Fish),
+                false => away,
+            };
+            let day = day.night(self.ground, away);
+            self.days.insert(carrier, day);
+        }
     }
 }

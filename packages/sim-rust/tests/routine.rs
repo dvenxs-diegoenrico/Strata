@@ -662,3 +662,138 @@ fn a_child_who_owes_a_week_spends_it_at_the_owners_home() {
     assert!(days > 30, "{days}");
     assert!(shown * 10 >= days * 8, "{shown} of {days}");
 }
+
+#[test]
+fn fish_fetched_by_road_is_seen_at_both_ends() {
+    // With the road (`fish_road`) a stallholder is away for the day in their own town's plan,
+    // is seen buying of the boats at the other town's landing, and the next day sells at their
+    // stall fish that no boat of their town brought up.
+    const ROAD: CampaignOptions = CampaignOptions {
+        fish_road: true,
+        ..CampaignOptions::GAME
+    };
+    let mut world = World::new_seeded_campaign(42, 1_100, Difficulty::Gentle, ROAD);
+    for _ in 0..31 * 336 {
+        world.advance_day();
+    }
+    let (mut trips, mut seen_buying, mut sold_next, mut sales_next) = (0, 0, 0, 0);
+    // By stallholder, what they came home with yesterday.
+    let mut brought: std::collections::BTreeMap<usize, u32> = Default::default();
+    for _ in 0..12 * 336 {
+        world.advance_day();
+        let campaign = world.campaign().expect("a campaign");
+        let today: Vec<_> = (0..world.town_count())
+            .flat_map(|town| campaign.fish_trips(town).to_vec())
+            .collect();
+        let selling: Vec<usize> = (0..world.town_count())
+            .filter(|&town| !campaign.fish_brought(town).is_empty())
+            .collect();
+        for &town in &selling {
+            // Yesterday's fish from the road is on the stall from its first hour.
+            let plan = town_day(&world, town);
+            sound(&world, &plan);
+            for &(keeper, _, tenths) in campaign.fish_brought(town) {
+                assert_eq!(brought.get(&keeper), Some(&tenths));
+                let stall = Place::Stall(keeper);
+                let at_stall = |hand: &&strata_sim::routine::Handover| {
+                    hand.good == Good::Fish && hand.place == stall
+                };
+                let (mut held, mut sold) = (i64::from(tenths), 0);
+                for hand in plan.handovers.iter().filter(at_stall) {
+                    let amount = i64::from(hand.amount.unwrap_or(0));
+                    held += if hand.to == keeper { amount } else { -amount };
+                    sold += u32::from(hand.from == keeper);
+                    assert!(
+                        held >= 0,
+                        "{keeper} sells at {} what is not there",
+                        hand.minute
+                    );
+                }
+                sold_next += sold;
+                let theirs = |deal: &&strata_sim::campaign::FishDeal| {
+                    deal.place == FishPlace::Stall(keeper) && matches!(deal.buyer, Buyer::Home(_))
+                };
+                sales_next += campaign.fish_deals(town).iter().filter(theirs).count() as u32;
+            }
+        }
+        brought.clear();
+        for trip in today {
+            trips += 1;
+            brought.insert(trip.carrier, trip.tenths);
+            let why = Because::FishRoad {
+                home: trip.town,
+                landing: trip.to,
+            };
+            let road = Place::Road {
+                from: trip.town,
+                to: trip.to,
+            };
+            // At home they are out on the road all day, and keep no stall.
+            let home = town_day(&world, trip.town);
+            sound(&world, &home);
+            let theirs = home.of(trip.carrier).expect("they live there");
+            let ill = campaign
+                .life(trip.carrier)
+                .is_some_and(|l| l.condition.is_some());
+            let away = theirs.iter().find(|stop| stop.place == road);
+            if let Some(away) = away {
+                assert_eq!(away.because, why);
+                assert!(away.until - away.from >= 480, "a day on the road: {away:?}");
+                let back = theirs.iter().find(|stop| stop.from >= away.until);
+                let back = back.expect("they come home");
+                assert_eq!(back.carrying, Some(Good::Fish));
+            } else {
+                // Only what the evening found: ill in bed, or called to a burial or a birth.
+                let pulled = theirs
+                    .iter()
+                    .any(|stop| matches!(stop.because, Because::Event(_) | Because::Mourns(_)));
+                assert!(
+                    ill || pulled,
+                    "{} is not on the road: {theirs:?}",
+                    trip.carrier
+                );
+            }
+            assert!(!home.has(Place::Stall(trip.carrier)) || away.is_none());
+            // At the other town they come off the road while the boats are in.
+            let there = town_day(&world, trip.to);
+            sound(&world, &there);
+            assert!(there.people.iter().all(|(id, _)| *id != trip.carrier));
+            let visit = there.of(trip.carrier).expect("seen where they bought");
+            assert!(visit.iter().all(|stop| stop.because == why));
+            assert!(visit.iter().any(|stop| stop.place == Place::Dock));
+            let mut got = 0;
+            for (at, hand) in there.handovers.iter().enumerate() {
+                if hand.good != Good::Fish || hand.to != trip.carrier {
+                    continue;
+                }
+                assert_eq!((hand.place, there.trace(at).len()), (Place::Dock, 1));
+                let deal = campaign.fish_deals(trip.to).iter().find(|deal| {
+                    deal.seller == hand.from && deal.buyer == Buyer::Visitor(trip.carrier)
+                });
+                let deal = deal.expect("a sale of the game");
+                assert_eq!(Some(deal.tenths), hand.amount);
+                let paid = there.handovers.iter().any(|coin| {
+                    coin.good == Good::Coin
+                        && (coin.from, coin.to, coin.minute) == (hand.to, hand.from, hand.minute)
+                        && coin.amount.map(u64::from) == Some(deal.coins)
+                });
+                assert!(paid, "the coin of {hand:?}");
+                got += hand.amount.unwrap_or(0);
+            }
+            assert!(got <= trip.tenths);
+            seen_buying += u32::from(got > 0);
+        }
+    }
+    println!(
+        "{trips} trips, {seen_buying} seen buying; the day after {sold_next} of {sales_next} sales at their stalls are seen"
+    );
+    assert!(trips >= 50, "the road was hardly walked: {trips}");
+    assert!(
+        seen_buying * 5 >= trips * 4,
+        "{seen_buying} of {trips} seen buying"
+    );
+    assert!(
+        sold_next * 2 >= sales_next,
+        "what came by road is seen sold: {sold_next}"
+    );
+}

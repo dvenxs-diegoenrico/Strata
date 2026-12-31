@@ -135,13 +135,16 @@ themselves, buy from a fisherman, steal, etc." So nothing here starts as a trade
 |---|---|---|
 | **The shore** | The catch belongs to whoever landed it. A boat's home eats its own fish first, for nothing. What it will not eat it sells at the landing to whoever comes, cheaper than bread: coin goes from the buyer's home to the fisher's. What does not sell keeps one night and is given away at the landing next morning, to those who cannot pay their bread first; then it is lost | the founding |
 | **The stalls** | The traders who keep a stall buy the boats' fish at the landing, below its price, and sell it on the plaza. They buy what their home can pay and no more than they sold the day before and a little over | the town holds `trade.weights` and has a working trader of the second rank |
-| **The road** *(next part)* | A stallholder carries fish to a town of the same island where it is dearer: a day on the road, sold there the next | both towns at the stalls, `trade.bookkeeping` |
+| **The road** (option `fish_road`, built 2026-12-31, off) | A stallholder of a town where fish is dear walks to the landing of a town of the same island where it is cheaper, buys of its boats before its stalls do, and sells it at their own stall the next day: a day on the road. What does not sell that day is lost | the town at the stalls, `trade.bookkeeping`; the other town only needs boats |
 | **The ship** *(next part)* | Salted fish goes as cargo with the merchants' grain | `trade.charts`, a merchant of the third rank |
 
 - **Who the boats are:** the residents of the fisher ladder whose week is work and who are not ill. Each lands a share of the town's catch by skill. The town's catch itself is not changed: same formula, same stock.
   A town with no such resident shares its catch as today.
 - **Fishing for oneself and stealing** are not new: a home that cannot pay goes out for food with the `survival` rules, and thefts are the `justice` rules'.
 - **A step can be lost** as any technique can, and the town goes back to the shore.
+- **The road as built** differs from the row first approved: there the cheap town's stallholder carried the fish to the dear one and both towns needed stalls and
+  accounts. Built the other way round, as in Diego's example ("John got the fish earlier from Marcus in the other village"): the buyer travels. Same coins, same fish.
+  On screen the stallholder leaves by the road early and is back in the afternoon; in the other town they are a visitor of the day (`TownDay::visitors`) seen buying at the landing.
 - **On screen** (added 2026-12-31): homes buy at the landing while the boats are in; when the landing is over the boat carries up to the plaza what the stalls bought of it, and
   homes buy at a stall only once it has come. The stallholder never leaves the stall for it.
 - **What is kept for the onlooker:** each sale of the day (who sold, which home bought, how much, for how many coins, at the landing or at whose stall), so the living day shows the real hands.
