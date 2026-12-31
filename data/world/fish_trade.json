@@ -1,0 +1,16 @@
+{
+  "note": "Pescado con dueño (capa fish_trade, bit 23 de la segunda palabra de banderas; diseño: docs/superpowers/specs/2026-12-29-living-day-design.md, parte 3). La pesca del día de cada pueblo es la de siempre (misma fórmula, mismo caladero), pero ya no es un fondo común: se reparte entre las barcas, que son los vecinos del escalafón fisherTrack que trabajan esa semana y están sanos, a razón de skillBase + su destreza; lo que no sale exacto es de la primera. La casa de una barca come de lo suyo sin pagar y pone a la venta en la orilla lo que pasa de las raciones de los suyos. Una ración (lot décimas) de pescado cuesta pricePercent por ciento del pan del pueblo, nunca menos de una moneda (y nadie paga por una comida de pescado más de lo que le costaría de pan, que en la carestía es el precio justo del pósito), y se paga por décimas: lo que una casa lleva a un mismo vendedor en el día cuesta sus décimas por ese precio entre lot, redondeado hacia arriba. Las monedas van de la casa que compra a la que vende; nadie se compra a sí mismo. Lo que no se vende aguanta una noche y se regala en la orilla a la mañana siguiente, solo a las casas que no llegan al precio del pan; lo que tampoco entonces se come se pierde. Paso de los puestos: mientras el pueblo guarda todas las stallTechniques y tiene un vecino del escalafón traderTrack de rango stallRank o más, y desde el primer día en que uno de ellos trabaja y las barcas desembarcan pesca; se pierde con la técnica o cuando no queda ninguno. Tienen puesto cada día los que trabajan esa semana y están sanos, hasta maxStalls (primero el rango, luego la destreza, luego el más antiguo). Antes de que nadie coma compran a las barcas lo que ofrecen, de lote en lote y por turnos, a wholesalePercent por ciento del precio (nunca menos de una moneda), mientras su casa pueda pagarlo sin tocar el pan de ese día y sin pasar de capPercent por ciento de lo que su puesto vendió ayer más capFloor lotes. La casa del tendero come de su puesto sin pagar. Las casas compran primero en los puestos y después en la orilla. Un pueblo sin barcas reparte su pesca como siempre. opens y closes es lo que cuenta la crónica. Sin dados y sin moneda nueva: solo cambia de manos.",
+  "fisherTrack": "fisher",
+  "traderTrack": "trade",
+  "skillBase": 1000,
+  "lot": 10,
+  "pricePercent": 80,
+  "wholesalePercent": 70,
+  "stallTechniques": ["trade.weights"],
+  "stallRank": 2,
+  "maxStalls": 6,
+  "capPercent": 120,
+  "capFloor": 10,
+  "opens": "En {town} el pescado se vende ya en los puestos de la plaza.",
+  "closes": "En {town} el pescado vuelve a venderse en la orilla."
+}
