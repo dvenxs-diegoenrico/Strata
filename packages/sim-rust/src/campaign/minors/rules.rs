@@ -1,0 +1,179 @@
+//! The data of the layer (`data/world/minors.json`), checked when it is first read.
+use super::*;
+use serde::Deserialize;
+use std::sync::OnceLock;
+
+/// What the weekly chances are out of.
+pub(in super::super) const CHANCE_OF: u32 = 100_000;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct MinorRules {
+    note: String,
+    pub from_age: u32,
+    /// From here on they steal as adults do (`laws.json`), whatever the town's full age.
+    pub adult_theft_age: u32,
+    pub half_from_age: u32,
+    pub full_age: u32,
+    /// The most coins a child carries off.
+    pub take_cap: u64,
+    pub chances: Chances,
+    /// Under this age somebody at home is small enough to be fed by another child.
+    pub sibling_under_age: u32,
+    /// How long somebody's sentence is an example at home.
+    pub example_weeks: u32,
+    pub dare_ages_apart: u32,
+    pub dare_opinion: i8,
+    /// How bold (trait 0) a friend is who dares others.
+    pub dare_trait: u8,
+    pub upset_from: u8,
+    pub warning: Warning,
+    pub half: Half,
+    pub gossip: Gossip,
+}
+
+/// By reason, out of [`CHANCE_OF`] each week for somebody without scruples.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in super::super) struct Chances {
+    pub hunger: u32,
+    pub sibling: u32,
+    pub example: u32,
+    pub upset: u32,
+    pub dare: u32,
+    pub wanting: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Warning {
+    pub family_standing: i8,
+    pub town_standing: i8,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Half {
+    /// Percent of an adult's fine that the home pays.
+    pub fine_percent: u64,
+    /// The fewest and the most weeks of work of a child whose home cannot pay.
+    pub weeks_from: u32,
+    pub weeks_to: u32,
+    pub coins_per_week: u64,
+    pub family_standing: i8,
+    pub town_standing: i8,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Gossip {
+    pub told_from_age: u32,
+    pub strength_percent: u32,
+}
+
+impl Chances {
+    /// In the order the reasons are looked for.
+    pub fn all(&self) -> [u32; 6] {
+        [
+            self.hunger,
+            self.sibling,
+            self.example,
+            self.upset,
+            self.dare,
+            self.wanting,
+        ]
+    }
+}
+
+fn parse(text: &str) -> Result<MinorRules, String> {
+    let rules: MinorRules = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let half = &rules.half;
+    let warning = &rules.warning;
+    let gossip = &rules.gossip;
+    let checks = [
+        (!rules.note.is_empty(), "note"),
+        (
+            rules.from_age <= rules.half_from_age
+                && rules.half_from_age <= rules.full_age
+                && rules.half_from_age <= rules.adult_theft_age,
+            "ages in order",
+        ),
+        // With a gap between them somebody would steal by neither rule, or by both.
+        (
+            rules.adult_theft_age == justice::adult_age(),
+            "adultTheftAge is the age of laws.json",
+        ),
+        (
+            (1..=rules.from_age).contains(&rules.sibling_under_age),
+            "siblingUnderAge",
+        ),
+        (rules.take_cap > 0, "takeCap"),
+        (
+            rules.chances.all().iter().all(|&part| part <= CHANCE_OF),
+            "chances",
+        ),
+        (rules.example_weeks > 0, "exampleWeeks"),
+        (rules.dare_ages_apart > 0, "dareAgesApart"),
+        ((1..=100).contains(&rules.dare_opinion), "dareOpinion"),
+        (rules.dare_trait <= 100, "dareTrait"),
+        (rules.upset_from > 0, "upsetFrom"),
+        (
+            [
+                warning.family_standing,
+                warning.town_standing,
+                half.family_standing,
+                half.town_standing,
+            ]
+            .iter()
+            .all(|&standing| (-100..=0).contains(&standing)),
+            "standing",
+        ),
+        (half.fine_percent <= 100, "finePercent"),
+        (
+            (1..=half.weeks_to).contains(&half.weeks_from),
+            "weeksFrom and weeksTo",
+        ),
+        (half.coins_per_week > 0, "coinsPerWeek"),
+        (gossip.told_from_age <= rules.full_age, "toldFromAge"),
+        (gossip.strength_percent <= 100, "strengthPercent"),
+    ];
+    match checks.iter().find(|(good, _)| !good) {
+        Some((_, what)) => Err(format!("minors: {what}")),
+        None => Ok(rules),
+    }
+}
+
+pub(in super::super) fn minors() -> &'static MinorRules {
+    static RULES: OnceLock<MinorRules> = OnceLock::new();
+    RULES.get_or_init(|| {
+        parse(include_str!("../../../../../data/world/minors.json"))
+            .expect("Strata data of children and the law")
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bad_data_is_refused() {
+        let text = include_str!("../../../../../data/world/minors.json");
+        assert!(parse(text).is_ok());
+        for (good, bad, what) in [
+            (r#""fromAge": 7"#, r#""fromAge": 13"#, "ages in order"),
+            (r#""weeksFrom": 2"#, r#""weeksFrom": 7"#, "weeksFrom"),
+            (r#""takeCap": 60"#, r#""takeCap": 0"#, "takeCap"),
+            (
+                r#""adultTheftAge": 16"#,
+                r#""adultTheftAge": 17"#,
+                "laws.json",
+            ),
+            (r#""hunger": 200"#, r#""hunger": 100001"#, "chances"),
+            (r#""note""#, r#""notes""#, "notes"),
+        ] {
+            assert!(text.contains(good), "{good}");
+            let error = parse(&text.replacen(good, bad, 1)).unwrap_err();
+            assert!(error.contains(what), "{bad}: {error}");
+        }
+    }
+}

@@ -782,6 +782,8 @@ struct Save<'a> {
     lore: bool,
     /// Fish with an owner; only layout 2 can record it.
     fish_trade: bool,
+    /// Children and the law; only layout 2 can record it.
+    minors: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -965,6 +967,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         refuge: false,
         lore: false,
         fish_trade: false,
+        minors: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -1037,6 +1040,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         refuge,
         lore,
         fish_trade,
+        minors,
         revision,
         surprise_level,
         end_month,
@@ -1107,6 +1111,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || landlords && !holdings
         || bosses && !(goods && holdings)
         || fish_trade && !land
+        || minors && !rumors
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1204,6 +1209,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             refuge,
             lore,
             fish_trade,
+            minors,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,

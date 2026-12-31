@@ -86,6 +86,11 @@ pub struct JusticeTotals {
     pub watch_paid: u64,
 }
 
+/// From this age on people steal by the rules of this file.
+pub(super) fn adult_age() -> u32 {
+    rules().adult_age
+}
+
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
 pub(super) fn morals(life: &Life) -> u64 {
     [

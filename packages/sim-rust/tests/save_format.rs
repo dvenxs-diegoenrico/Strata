@@ -158,8 +158,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche/saves.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
     // 13 temper, 14 ties, 15 lore, 16 deals, 17 landlords, 18 fending, 19 shelter, 20 remembrance, 21 customs,
-    // 22 bosses and 23 fish with an owner are known.
-    for bit in 24..32 {
+    // 22 bosses, 23 fish with an owner and 24 children and the law are known.
+    for bit in 25..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -223,6 +223,27 @@ fn fish_with_an_owner_without_the_land_ladders_is_refused() {
     let forged = with_word(&whole, SECOND, word(&whole, SECOND) | FISH);
     let loaded = replay::restore(&forged).expect("fish with an owner and the land ladders");
     assert!(loaded.campaign().unwrap().fish_trade_enabled());
+}
+
+/// Children and the law (bit 24 of the second flag word) needs the gossip: a save that says it has
+/// the one without the other is no game this program writes.
+#[test]
+fn children_and_the_law_without_the_gossip_is_refused() {
+    const SECOND: usize = 56;
+    const MINORS: u32 = 1 << 24;
+    for (rumors, loads) in [(false, false), (true, true)] {
+        let options = CampaignOptions {
+            rumors,
+            ..CampaignOptions::GAME
+        };
+        let bytes = replay::encode(&game(6, 1, options));
+        assert_eq!(word(&bytes, SECOND) & MINORS, 0);
+        let forged = with_word(&bytes, SECOND, word(&bytes, SECOND) | MINORS);
+        match replay::restore(&forged) {
+            Ok(world) => assert!(loads && world.campaign().unwrap().minors_enabled()),
+            Err(error) => assert!(!loads && error == "Archivo de partida inválido.", "{error}"),
+        }
+    }
 }
 
 #[test]

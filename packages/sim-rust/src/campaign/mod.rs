@@ -55,6 +55,7 @@ mod ledger;
 mod length;
 mod lineage;
 mod migration;
+mod minors;
 mod mint;
 mod moments;
 mod necessity;
@@ -832,6 +833,8 @@ pub struct Campaign {
     refuge: refuge::Refuge,
     /// Whose the catch is, and who sells it to whom (`fish_trade.rs`).
     fish: fish_trade::FishTrade,
+    /// Children who break the law, and how it answers (`minors.rs`).
+    minors: minors::Minors,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
@@ -1070,6 +1073,7 @@ impl Campaign {
             survival: survival::Survival::default(),
             refuge: refuge::Refuge::default(),
             fish: fish_trade::FishTrade::default(),
+            minors: minors::Minors::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
