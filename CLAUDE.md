@@ -395,7 +395,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `values`, never overrides an order, rolls no dice (the stream name `campaign.psyche` is reserved) and moves no coin. A new event kind
   that people should feel needs an entry in the data (`appraisals`) and `about` words. `tests/psyche_{century,seeds}.rs` hold its limits: tune the data by
   what a row means in a life, never one seed. **On in the game and in `all`** since 2026-12-31, by the user's decision: a change to its rules or to
-  `psyche.json` needs a new level (`PSYCHE_LEVEL`). `strata-report --psyche` prints it. `--mente` is accepted and does nothing: the life panel always has the tab «Mente» (`panels/src/mind.rs`), whose words all come from
+  `psyche.json` needs a new level (`PSYCHE_LEVEL`, 3 today), and the first new one has to keep the level a game is played by in `Campaign` (a save writes the constant today) and archive the old `psyche.json`, as `surprises` do.
+  A side in a rising that the player declares is public and whoever has them against feels it; one that character takes is as quiet as a resident's. `strata-report --psyche` prints it. `--mente` is accepted and does nothing: the life panel always has the tab «Mente» (`panels/src/mind.rs`), whose words all come from
   `Campaign::mind_told`; it opens only events that `Campaign::known` lets that person read. Somebody who has died is told in the past.
   Loves, betrayals and achievements weigh the most: in `psyche.json` a row's `weigh` says how much it matters (the feeling of the day stays the
   same), `marks` raise a first child, a high rank or an earned one, `forLife` keeps it, `apart` stops the same thing in another's life from renewing one's own, and
@@ -411,7 +412,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +28 % of a century's time (+14 to
   +35 % on islands 42, 7 and 1; +39 % before task 9) against a budget of +20 %: PROGRESS, 2026-12-31, and `docs/audit/psyche_1_2026-12-28.txt`. What makes it fast is derived, never saved nor in the digest: the counts of `kept.rs`, `Psyche::minded_by` (who may hold
   whom for a friend or a rival, written down in `note_crossing`) and `Psyche::stray`; a test compares each with the slow way over years. `audit/inner.rs` measures weeks,
-  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2, the first in new games: from then on a
+  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2; level 3 is the first in new games: from then on a
   change of behaviour needs a new level, with the rules of the old one kept.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
   word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of

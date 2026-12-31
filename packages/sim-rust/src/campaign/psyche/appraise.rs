@@ -102,9 +102,11 @@ impl Campaign {
     }
 
     /// The day is over. While the followed life still has something to answer it is judged after
-    /// that, so an answer is felt on the day it is given, like what a resident does at once.
+    /// that, so an answer is felt on the day it is given, like what a resident does at once. On the
+    /// last evening of a game nobody can answer any more, and nothing waits.
     pub(in super::super) fn psyche_evening(&mut self, world: &World) {
-        self.psyche.late = self.followed.is_some_and(|id| self.has_card(world, id));
+        let over = self.day >= self.end_day() || world.living.is_empty();
+        self.psyche.late = !over && self.followed.is_some_and(|id| self.has_card(world, id));
         if !self.psyche.late {
             self.psyche_day(world);
         }

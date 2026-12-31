@@ -453,6 +453,7 @@ impl Campaign {
                 .partition(|moment| moment.person == person && moment.kind() == kind);
             self.moments.waiting = rest;
             self.decide_alone(world, now);
+            self.psyche_answered(world);
         }
         // Whatever was answered about the levy ends here, the answer character just gave included:
         // taken back, the next chance is the player's.

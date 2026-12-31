@@ -1,12 +1,15 @@
 # STRATA — progress log
 
-## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 2) (2026-12-31)
+## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)
 
 **Encendida en el juego y en «all»**, como pidió Diego. Todos tienen sentimientos, recuerdos y un carácter que cambia, y la ficha de la vida seguida tiene siempre la pestaña «Mente». `--mente` se acepta y no hace nada. Las partidas
-guardadas conservan sus reglas; las que se guardaron con `--mente` en el nivel 1 ya no se abren. Desde ahora, cambiar sus reglas o `psyche.json` pide un nivel nuevo.
+guardadas conservan sus reglas; las que se guardaron con `--mente` mientras estaba a prueba (niveles 1 y 2) ya no se abren, y el juego dice por qué. Desde ahora, cambiar sus reglas o `psyche.json` pide un nivel nuevo.
 
 **El día se juzga cuando se ha contestado.** Si la vida seguida tiene una pregunta abierta por la noche, nadie siente aún lo de ese día: se siente al contestar o, si nadie contesta, al amanecer (`psyche_evening`, `psyche_answered`, `psyche_dawn`). Que
-un día espera entra en el resumen de la partida. Probado: una mesa, un día de recuerdo y una muerte en una noche que espera se sienten una vez, y una partida guardada a medias sigue igual.
+un día espera entra en el resumen de la partida. Probado: una mesa, un día de recuerdo y una muerte en una noche que espera se sienten una vez, y una partida guardada a medias sigue igual. Dejar esa
+pregunta al carácter también cierra el día esa misma tarde, y la última tarde de una partida no espera a nadie: ya no se puede contestar.
+
+**Un alzamiento.** El bando que declara el jugador es público, y lo siente quien lo tiene enfrente. El que toma el carácter es tan callado como el de cualquier vecino; antes se sentía solo por seguir a esa persona.
 
 **Medido, 24 islas de un siglo con «all», con la capa y sin ella**
 
@@ -19,9 +22,10 @@ La tierra da lo mismo; se compra algo menos de grano (−1,3 %).
 
 **Sin resolver: el tope de la cosecha.** `economy.rs` pide, como mucho, el 112 % en las islas 1-12, un límite que aprobó Diego, y con la capa sale 113 %. No es suerte. No se ha tocado el límite: lo decide él.
 
-**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas, porque en la 42 ya solo mueren 47. `routine` mira dos islas: en las difíciles se ve buscando comida a cerca de la mitad de quienes salen (51 % en
-cinco islas); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` admite que lo que tienta a alguien ya no esté esa misma noche. `price_signal` (apagada en el juego) y `provision` dejan
-la capa fuera por su nombre: son de islas concretas.
+**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas, porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida al 52 % de quienes
+salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.
+`surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. `price_signal` (apagada en el juego) y `provision` dejan
+la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
 
 **Conocido y aceptado**
 - Un recuerdo renovado por tres muertes o más guarda solo la primera y la última.
