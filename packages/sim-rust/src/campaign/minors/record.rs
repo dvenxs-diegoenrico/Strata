@@ -71,9 +71,12 @@ impl Campaign {
         let totals = &mut self.minors.totals;
         match case.sentence {
             Sentence::Full { .. } => return,
-            Sentence::Warning => totals.warnings += 1,
+            Sentence::Warning | Sentence::Public => totals.warnings += 1,
             Sentence::Half { .. } => totals.halves += 1,
-            Sentence::Work { .. } => {}
+            Sentence::Pardon
+            | Sentence::Return
+            | Sentence::Work { .. }
+            | Sentence::Placed { .. } => {}
         }
         self.minors.sentences.insert(case.event, case.sentence);
         let record = self.minors.records.entry(case.thief).or_default();
@@ -173,11 +176,17 @@ impl Campaign {
     ) -> Option<String> {
         let owner = self.works_for(person)?;
         let one = &world.people[person];
+        let name = |id: usize| world.people[id].name(id);
+        // Whoever sent them there, if somebody judged it.
+        let week = self.record_of(person)?.week?;
+        let file = (self.case_of(week.sentence)).and_then(|theft| self.case_file(theft));
+        let judge = file.and_then(|file| file.judged.as_ref()?.judge);
         let text = format!(
-            "{} no pudo hacer «{}»: esta semana trabaja para {}, como mandó la guardia.",
-            one.name(person),
+            "{} no pudo hacer «{}»: esta semana trabaja para {}, como mandó {}.",
+            name(person),
             order.activity.name(),
-            world.people[owner].name(owner)
+            name(owner),
+            judge.map_or("la guardia".to_owned(), name)
         );
         let (kind, town) = (EventKind::Decision, Some(one.town));
         self.event_add(kind, town, &[person], Some(order.event), text.clone());
@@ -246,13 +255,8 @@ impl Campaign {
         }
         out.push(self.minors.sentences.len() as u32);
         for (&event, &sentence) in &self.minors.sentences {
-            let (kind, amount) = match sentence {
-                Sentence::Warning => (0, 0),
-                Sentence::Half { fine } => (1, fine as u32),
-                Sentence::Work { weeks } => (2, weeks),
-                Sentence::Full { fine } => (3, fine as u32),
-            };
-            out.extend([event as u32, kind, amount]);
+            out.push(event as u32);
+            out.extend(sentence.written());
         }
         out.push(self.minors.files.len() as u32);
         for (&theft, file) in &self.minors.files {

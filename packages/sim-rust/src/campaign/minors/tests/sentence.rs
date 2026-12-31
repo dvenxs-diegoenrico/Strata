@@ -63,8 +63,8 @@ fn a_home_that_cannot_pay_sends_the_child_to_work() {
     };
     for (take, weeks, options) in [
         (20, 2, CampaignOptions::NONE),
-        (40, 2, with_bread),
-        (60, 3, CampaignOptions::NONE),
+        (40, 4, with_bread),
+        (60, 6, CampaignOptions::NONE),
         (300, 6, with_bread),
     ] {
         let mut case = case_on(options);
@@ -114,8 +114,8 @@ fn stealing_again_does_not_shorten_what_is_owed() {
 fn a_home_of_children_pays_nothing() {
     for (age, sentence) in [
         (9, Sentence::Warning),
-        (13, Sentence::Work { weeks: 2 }),
-        (15, Sentence::Work { weeks: 2 }),
+        (13, Sentence::Work { weeks: 4 }),
+        (15, Sentence::Work { weeks: 4 }),
     ] {
         let mut case = case();
         let child = case.child;

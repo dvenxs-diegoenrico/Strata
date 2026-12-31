@@ -97,7 +97,8 @@ pub fn lines(world: &World) -> Vec<String> {
         return out;
     };
     let mut reasons = [0; 6];
-    let mut sentences = [0; 4];
+    let mut sentences = [0; 8];
+    let mut unjust = 0;
     let when = |event: usize| {
         campaign.event(event).map_or(String::new(), |event| {
             let month = event.day / DAYS_PER_MONTH % MONTHS_PER_YEAR + 1;
@@ -117,8 +118,16 @@ pub fn lines(world: &World) -> Vec<String> {
                 Sentence::Half { .. } => 1,
                 Sentence::Work { .. } => 2,
                 Sentence::Full { .. } => 3,
+                Sentence::Pardon => 4,
+                Sentence::Public => 5,
+                Sentence::Return => 6,
+                Sentence::Placed { .. } => 7,
             };
             sentences[how] += 1;
+            let judged = campaign
+                .case_file(case.event)
+                .and_then(|f| f.judged.as_ref());
+            unjust += u32::from(judged.is_some_and(|judged| judged.unjust));
             out.push(format!("      {}", when(event)));
             let follows = campaign
                 .events()
@@ -137,11 +146,12 @@ pub fn lines(world: &World) -> Vec<String> {
     out.push(format!(
         "Motivos · hambre {hunger}, hambre de un pequeño {small}, ejemplo {example}, mal momento {upset}, reto {dare}, porque sí {wanting}"
     ));
-    let [warnings, halves, works, full] = sentences;
+    let [warnings, halves, works, full, pardons, public, returns, placed] = sentences;
     out.push(format!(
-        "Casos juzgados · {} en {} años vividos · {warnings} advertencias, {halves} medias multas, {works} a trabajar, {full} multas enteras",
+        "Casos juzgados · {} en {} años vividos · {pardons} perdones, {warnings} advertencias, {public} ante el pueblo, {returns} sin más que devolverlo o pedir perdón, {halves} medias multas, {works} a trabajar, {placed} a vivir en otra casa, {full} multas enteras",
         often.judged, often.person_years
     ));
+    out.push(format!("Más duros que otros por lo mismo · {unjust}"));
     out.push(format!(
         "Hurtos de adultos · {} · motines {}",
         often.by_adults, often.riots

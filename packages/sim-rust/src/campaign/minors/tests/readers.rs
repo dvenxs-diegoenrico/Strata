@@ -15,7 +15,7 @@ fn a_ruler_warned_as_a_child_is_no_thief_on_the_throne() {
     case.aged(child, 8);
     case.caught(40, 10_000);
     case.aged(child, 13);
-    case.caught(40, 0);
+    case.caught(20, 0);
     let mut campaign = case.world.campaign.take().unwrap();
     campaign.begin_owed_week(child);
     campaign.begin_owed_week(child);

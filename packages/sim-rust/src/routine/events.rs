@@ -251,7 +251,7 @@ impl Today {
             }
         }
         for event in town.today(EventKind::Justice) {
-            // A warning is given on the spot, and work done or a clean start is no judgement.
+            // A private warning is given on the spot, and what the town says of a sentence, work done or a clean start is no judgement.
             let judged = campaign.is_sentence(event)
                 && campaign.young_sentence(event.id) != Some(Sentence::Warning);
             if let &[thief, owner] = event.actors.as_slice() {

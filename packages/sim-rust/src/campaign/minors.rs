@@ -11,17 +11,21 @@ use super::*;
 
 mod file;
 mod gossip;
+mod judge;
 mod record;
 pub(super) mod rules;
 mod sentence;
 #[cfg(test)]
 mod tests;
 mod thefts;
+mod weighing;
 pub use file::{CaseFile, HomeAnswer, OwnerAnswer, Step};
+pub use judge::Judgement;
 pub use record::Record;
 pub(super) use sentence::Case;
 pub use sentence::Sentence;
 pub use thefts::{MinorTotals, Reason};
+pub use weighing::{Hearing, Weighed, Weighing};
 
 /// The layer's state (`Campaign::minors`).
 #[derive(Clone, Debug, Default)]

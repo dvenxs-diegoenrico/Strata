@@ -32,8 +32,11 @@ pub(in super::super) struct MinorRules {
     /// How bold (trait 0) a friend is who dares others; they are `from_age` too.
     pub dare_trait: u8,
     pub upset_from: u8,
-    pub warning: Warning,
+    pub warning: Cost,
+    pub public: Cost,
+    pub r#return: Cost,
     pub half: Half,
+    pub judge: Judge,
     pub gossip: Gossip,
 }
 
@@ -51,9 +54,40 @@ pub(in super::super) struct Chances {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(in super::super) struct Warning {
+pub(in super::super) struct Cost {
     pub family_standing: i8,
     pub town_standing: i8,
+}
+
+/// Who judges and how much each thing weighs: a positive weight is hard on the child.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct Judge {
+    /// The rank of the ladder of judges from which somebody judges.
+    pub from_rank: u8,
+    pub usual: i32,
+    pub need: i32,
+    /// For the child who owns up, and again for a friend who does.
+    pub truth: i32,
+    /// How honest (the mean of a trait and a value) somebody is who owns up.
+    pub truth_from: u32,
+    /// For each earlier sentence of the last weeks, up to a most.
+    pub again: i32,
+    pub again_most: i32,
+    pub again_weeks: u32,
+    pub denied: i32,
+    /// A sum of this or less is a pardon, and from `hard_from` on the hard sentence.
+    pub pardon_to: i32,
+    pub hard_from: i32,
+    /// How much better the child thinks of who pardoned them.
+    pub pardoned_opinion: i8,
+    /// For so long a sentence is held against others alike.
+    pub unjust_days: u32,
+    /// What the grown of the home, and others who think at least so well of the family, think of
+    /// a judge who was harder than with another.
+    pub unjust_home: i8,
+    pub unjust_friends: i8,
+    pub friend_from: i8,
 }
 
 #[derive(Debug, Deserialize)]
@@ -102,7 +136,8 @@ impl Chances {
 fn parse(text: &str) -> Result<MinorRules, String> {
     let rules: MinorRules = serde_json::from_str(text).map_err(|error| error.to_string())?;
     let half = &rules.half;
-    let warning = &rules.warning;
+    let costs = [&rules.warning, &rules.public, &rules.r#return];
+    let judge = &rules.judge;
     let gossip = &rules.gossip;
     let checks = [
         (!rules.note.is_empty(), "note"),
@@ -135,14 +170,11 @@ fn parse(text: &str) -> Result<MinorRules, String> {
         (rules.dare_trait <= 100, "dareTrait"),
         (rules.upset_from > 0, "upsetFrom"),
         (
-            [
-                warning.family_standing,
-                warning.town_standing,
-                half.family_standing,
-                half.town_standing,
-            ]
-            .iter()
-            .all(|&standing| (-100..=0).contains(&standing)),
+            costs
+                .iter()
+                .flat_map(|cost| [cost.family_standing, cost.town_standing])
+                .chain([half.family_standing, half.town_standing])
+                .all(|standing| (-100..=0).contains(&standing)),
             "standing",
         ),
         (half.fine_percent <= 100, "finePercent"),
@@ -152,6 +184,29 @@ fn parse(text: &str) -> Result<MinorRules, String> {
         ),
         (half.coins_per_week > 0, "coinsPerWeek"),
         ((0..=100).contains(&half.opinion_per_week), "opinionPerWeek"),
+        (
+            (1..=careers::RANKS).contains(&usize::from(judge.from_rank)),
+            "fromRank",
+        ),
+        // Nothing may weigh against its name, or what is told of why would be false.
+        (
+            [-judge.need, -judge.truth, judge.usual, judge.denied]
+                .iter()
+                .chain([&judge.again, &judge.again_most])
+                .all(|points| (0..=1_000).contains(points)),
+            "weights of the judge",
+        ),
+        (judge.truth_from <= 100, "truthFrom"),
+        (judge.again_weeks > 0, "againWeeks"),
+        (judge.pardon_to < judge.hard_from, "pardonTo and hardFrom"),
+        (
+            (0..=100).contains(&judge.pardoned_opinion)
+                && (-100..=0).contains(&judge.unjust_home)
+                && (-100..=0).contains(&judge.unjust_friends)
+                && (1..=100).contains(&judge.friend_from),
+            "opinions of the judge",
+        ),
+        (judge.unjust_days > 0, "unjustDays"),
         (gossip.told_from_age <= rules.full_age, "toldFromAge"),
         (gossip.strength_percent <= 100, "strengthPercent"),
     ];
@@ -198,6 +253,9 @@ mod tests {
                 "hungerToldDays",
             ),
             (r#""hunger": 200"#, r#""hunger": 100001"#, "chances"),
+            (r#""need": -30"#, r#""need": 30"#, "weights of the judge"),
+            (r#""pardonTo": -40"#, r#""pardonTo": 15"#, "pardonTo"),
+            (r#""fromRank": 4"#, r#""fromRank": 0"#, "fromRank"),
             (r#""note""#, r#""notes""#, "notes"),
         ] {
             assert!(text.contains(good), "{good}");

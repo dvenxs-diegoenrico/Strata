@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn a_childs_case_is_told_only_in_their_life() {
         // Long enough for every sort of sentence to have been given.
-        let world = lived_with_minors(5, 20);
+        let world = lived_with_minors(18, 20);
         let campaign = world.campaign().unwrap();
         let of = |id| records(campaign, id, 0, usize::MAX - 1);
         let island = of(None);
@@ -214,9 +214,11 @@ mod tests {
             .collect();
         for text in [
             "se llevó",
-            "avisó",
+            "avisa a los suyos",
+            "ante el pueblo",
+            "le manda pedir perdón",
             "la mitad de la multa",
-            "trabajará",
+            "le manda trabajar",
             "terminó",
             "olvida",
         ] {

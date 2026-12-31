@@ -119,13 +119,19 @@ fn what_is_on_record_can_be_read_back() {
         let sentences = take(1).unwrap();
         take(3 * sentences);
         assert_eq!(take(1), Some(1), "one file");
-        // The theft, the child, the owner, the town, the reason and whose, the coins, foiled, public.
-        take(9);
+        // The theft, the child, the owner, the town, the reason and whose, the coins it was of
+        // and those still missing, foiled, public.
+        take(10);
         let knows = take(1).unwrap();
         take(knows);
         let steps = take(1).unwrap();
         take(3 * steps);
         assert_eq!((knows, steps), (1, 1));
+        assert_eq!(take(1), Some(1), "it was judged");
+        // The sentence, by whom, its event, unjust.
+        take(5);
+        let parts = take(1).unwrap();
+        take(2 * parts);
         assert_eq!(left.next(), None);
     }
 }
@@ -153,18 +159,25 @@ fn a_record_is_part_of_the_digest() {
         campaign.minors.sentences.insert(event, Sentence::Warning);
     });
     // And each thing in the file of the theft.
-    let changes: [fn(&mut CaseFile); 11] = [
+    let changes: [fn(&mut CaseFile); 18] = [
         |file| file.child += 1,
         |file| file.owner += 1,
         |file| file.town += 1,
         |file| file.reason = Reason::Dare(3),
         |file| file.reason = Reason::Dare(4),
+        |file| file.took += 1,
         |file| file.missing += 1,
         |file| file.foiled = false,
         |file| file.public = false,
         |file| file.knows.push(usize::MAX),
         |file| file.steps[0].1 = Step::Home(HomeAnswer::Talk),
         |file| file.steps[0].1 = Step::Home(HomeAnswer::Deny),
+        |file| file.judged.as_mut().unwrap().unjust = true,
+        |file| file.judged.as_mut().unwrap().judge = Some(0),
+        |file| file.judged.as_mut().unwrap().sentence = Sentence::Pardon,
+        |file| file.judged.as_mut().unwrap().event += 1,
+        |file| (file.judged.as_mut().unwrap().weighing.parts).push((Weighed::Usual, 1)),
+        |file| file.judged = None,
     ];
     for changed in changes {
         change(&mut case, &|campaign| {

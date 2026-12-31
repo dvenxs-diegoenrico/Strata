@@ -424,14 +424,14 @@ impl Campaign {
 
 /// What someone is to whoever they take in, from least to most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Bond {
+pub(super) enum Bond {
     None,
     Far,
     Near,
     Parent,
 }
 
-fn kinship(world: &World, a: usize, b: usize) -> Bond {
+pub(super) fn kinship(world: &World, a: usize, b: usize) -> Bond {
     let of = |id: usize| world.people[id].parents.unwrap_or([usize::MAX; 2]);
     let known = |id: &usize| *id != usize::MAX;
     let share = |one: [usize; 2], other: [usize; 2]| {

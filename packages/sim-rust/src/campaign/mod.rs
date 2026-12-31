@@ -153,8 +153,8 @@ pub use ledger::{FoodReport, Household, TownDeaths};
 pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use minors::{
-    CaseFile, HomeAnswer, MinorTotals, OwnerAnswer, Reason as TheftReason, Record, Sentence,
-    Step as CaseStep,
+    CaseFile, Hearing, HomeAnswer, Judgement, MinorTotals, OwnerAnswer, Reason as TheftReason,
+    Record, Sentence, Step as CaseStep, Weighed, Weighing,
 };
 pub use mint::MintTotals;
 pub use moments::{

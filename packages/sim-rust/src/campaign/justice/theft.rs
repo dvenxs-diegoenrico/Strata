@@ -42,7 +42,8 @@ impl Campaign {
         self.commit(world, theft)
     }
 
-    /// The theft itself: seen, it is judged (`minors/sentence.rs`) and nothing is taken; unseen,
+    /// The theft itself: seen, it is judged (a child's by somebody, `minors/judge.rs`) and nothing is
+    /// taken; unseen,
     /// the coin changes homes. `None` when there is nothing left to take.
     pub(in super::super) fn commit(
         &mut self,
@@ -75,18 +76,11 @@ impl Campaign {
         } else {
             format!("{who} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
         };
-        let sentence = noticed.then(|| self.sentence_for(world, thief, take));
-        let mut cost = [0; 2];
-        if let Some(sentence) = sentence {
-            let fine = sentence.fine();
+        // A child's case is judged once it has a file.
+        let sentence = (noticed && reason.is_none()).then(|| self.sentence_for(world, thief, take));
+        let cost = sentence.map_or([0; 2], |sentence| self.carry_out(thief, town, sentence));
+        if noticed {
             self.justice_totals.thieves_caught += 1;
-            transfer_to_treasury(&mut self.homes, &mut self.treasury, home, town, fine);
-            self.justice_totals.fines += fine;
-            let before = self.standing(thief);
-            self.shift_standing(thief, Self::sentence_standing(sentence));
-            // What it really took: standing has a floor.
-            let after = self.standing(thief);
-            cost = std::array::from_fn(|place| after[place].saturating_sub(before[place]));
         } else {
             transfer(&mut self.homes, victim, home, take);
             self.justice_totals.stolen += take;
@@ -95,18 +89,26 @@ impl Campaign {
         }
         let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
         if let Some(reason) = reason {
-            self.open_case(crime, reason, if noticed { 0 } else { take }, noticed);
+            self.open_case(crime, reason, take, noticed);
         }
-        if let Some(sentence) = sentence {
+        if noticed {
             // Nothing was taken: a scare for that home, and not a robbery.
             self.psyche_tone(crime, -1);
+            if reason.is_some() {
+                self.judge_case(
+                    world,
+                    minors::Hearing {
+                        theft: crime,
+                        denied: false,
+                        helped: false,
+                    },
+                );
+            }
+        }
+        if let Some(sentence) = sentence {
             let text = self.sentence_text(world, [thief, owner], sentence);
             let actors = [thief, owner];
-            let event = if reason.is_some() {
-                self.add_step(crime, minors::Step::Judged, &actors, crime, text)
-            } else {
-                self.event_add(EventKind::Justice, Some(town), &actors, Some(crime), text)
-            };
+            let event = self.event_add(EventKind::Justice, Some(town), &actors, Some(crime), text);
             if let Some(tone) = sentence.tone() {
                 self.psyche_tone(event, tone);
             }
@@ -128,15 +130,26 @@ impl Campaign {
             taken: if noticed { 0 } else { take },
         })
     }
-}
 
-fn transfer_to_treasury(
-    homes: &mut [Household],
-    treasury: &mut [u64; MAX_TOWNS],
-    home: usize,
-    town: usize,
-    amount: u64,
-) {
-    homes[home].coins -= amount;
-    treasury[town] += amount;
+    /// What a sentence does at once: the fine goes from the thief's home to the town's
+    /// treasury, and standing falls. Gives back what standing it really cost, which has a floor.
+    pub(in super::super) fn carry_out(
+        &mut self,
+        thief: usize,
+        town: usize,
+        sentence: minors::Sentence,
+    ) -> [i8; 2] {
+        let fine = sentence.fine();
+        self.homes[self.lives[thief].household].coins -= fine;
+        self.treasury[town] += fine;
+        self.justice_totals.fines += fine;
+        let shift = Self::sentence_standing(sentence);
+        if shift == [0; 2] {
+            return shift;
+        }
+        let before = self.standing(thief);
+        self.shift_standing(thief, shift);
+        let after = self.standing(thief);
+        std::array::from_fn(|place| after[place].saturating_sub(before[place]))
+    }
 }

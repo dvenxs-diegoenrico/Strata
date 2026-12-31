@@ -48,6 +48,8 @@ pub struct CaseFile {
     pub owner: usize,
     pub town: usize,
     pub reason: Reason,
+    /// Coins they took, or went to take.
+    pub took: u64,
     /// Coins still out of the owner's home.
     pub missing: u64,
     /// The guards saw it, and it took nothing.
@@ -58,6 +60,8 @@ pub struct CaseFile {
     pub knows: Vec<usize>,
     /// The event of each step, in order.
     pub steps: Vec<(usize, Step)>,
+    /// How it was judged, if it was.
+    pub judged: Option<Judgement>,
 }
 
 impl Step {
@@ -85,15 +89,17 @@ impl CaseFile {
             owner,
             town,
             reason,
+            took,
             missing,
             foiled,
             public,
             knows,
             steps,
+            judged,
         } = self;
         out.extend([child, owner, town].map(|&id| id as u32));
         let whose = reason.whose().map_or(0, |id| id as u32 + 1);
-        out.extend([reason.place() as u32, whose, *missing as u32]);
+        out.extend([reason.place() as u32, whose, *took as u32, *missing as u32]);
         out.extend([foiled, public].map(|&is| u32::from(is)));
         out.push(knows.len() as u32);
         out.extend(knows.iter().map(|&id| id as u32));
@@ -101,6 +107,10 @@ impl CaseFile {
         for &(event, step) in steps {
             out.push(event as u32);
             out.extend(step.written());
+        }
+        out.push(u32::from(judged.is_some()));
+        if let Some(judged) = judged {
+            judged.write(out);
         }
     }
 }
@@ -141,7 +151,7 @@ impl Campaign {
         &mut self,
         theft: usize,
         reason: Reason,
-        missing: u64,
+        took: u64,
         foiled: bool,
     ) {
         let event = &self.events[theft];
@@ -151,11 +161,13 @@ impl Campaign {
             owner,
             town: event.town.expect("a theft is in a town"),
             reason,
-            missing,
+            took,
+            missing: if foiled { 0 } else { took },
             foiled,
             public: foiled,
             knows: Vec::new(),
             steps: Vec::new(),
+            judged: None,
         };
         self.minors.files.insert(theft, file);
         self.tell_of_case(theft, &[child]);

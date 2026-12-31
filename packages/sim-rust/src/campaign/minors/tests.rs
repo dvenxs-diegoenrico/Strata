@@ -4,12 +4,14 @@ use super::*;
 
 mod file;
 mod gossip;
+mod judge;
 mod readers;
 mod reasons;
 mod record;
 mod sentence;
 mod tales;
 mod week;
+mod weighing;
 mod work;
 
 fn island(options: CampaignOptions) -> World {
@@ -137,7 +139,7 @@ impl Case {
         campaign.homes[victim].coins = 50_000;
         campaign.homes[home].coins = coins;
         let (total, chest) = (campaign.total_coins(), campaign.treasury[town]);
-        let sentence = campaign.sentence_for(&self.world, child, take);
+        let table = campaign.sentence_for(&self.world, child, take);
         // From 16 on it is an adult's theft, and has no file.
         let age = self.world.people[child].age(campaign.day / DAYS_PER_MONTH);
         let young = age < justice::adult_age();
@@ -152,6 +154,13 @@ impl Case {
             reason: young.then_some(Reason::Wanting),
         };
         let offence = campaign.commit(&self.world, attempt).unwrap();
+        // What each age is given, unless there was somebody to judge.
+        let judged = campaign.case_file(offence.crime).map(|file| {
+            let judged = file.judged.as_ref().unwrap();
+            assert!(judged.judge.is_some() || judged.sentence == table);
+            judged.sentence
+        });
+        let sentence = judged.unwrap_or(table);
         let fine = sentence.fine();
         assert_eq!(campaign.homes[home].coins, coins - fine);
         assert_eq!(campaign.homes[victim].coins, 50_000);
@@ -216,7 +225,7 @@ fn owing(options: CampaignOptions) -> (Case, usize, usize) {
     case.aged(case.child, 13);
     let owner = case.owner(case.world.campaign().unwrap());
     let child = case.child;
-    let (_, event) = case.caught(40, 0);
+    let (_, event) = case.caught(20, 0);
     let campaign = case.campaign();
     campaign.lives[child].offset = 3;
     campaign.lives[owner].offset = 5;

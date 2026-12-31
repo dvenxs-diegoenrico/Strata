@@ -29,7 +29,7 @@ fn it_starts_off_out_of_the_game_and_out_of_all() {
 
 #[test]
 fn the_layer_is_kept_in_a_save() {
-    let mut world = game(7, DAYS, ON);
+    let mut world = game(3, DAYS, ON);
     // Until somebody owes weeks of work, so the save has to bring that back too.
     let owes = |world: &World| {
         let campaign = world.campaign().unwrap();

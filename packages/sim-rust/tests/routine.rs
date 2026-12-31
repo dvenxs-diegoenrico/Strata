@@ -490,7 +490,7 @@ fn a_child_who_owes_a_week_spends_it_at_the_owners_home() {
         minors: true,
         ..CampaignOptions::GAME
     };
-    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Historical, options);
+    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Historical, options);
     let (mut days, mut shown) = (0, 0);
     for _ in 0..30 * 336 {
         world.advance_day();

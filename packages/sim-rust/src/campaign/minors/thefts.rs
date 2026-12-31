@@ -36,6 +36,11 @@ impl Reason {
         }
     }
 
+    /// Whether hunger led to it, theirs or a small one's.
+    pub fn is_need(self) -> bool {
+        matches!(self, Self::Hunger | Self::Sibling(_))
+    }
+
     /// Whom it was about: the small one, whoever was the example, or who dared them.
     pub fn whose(self) -> Option<usize> {
         match self {

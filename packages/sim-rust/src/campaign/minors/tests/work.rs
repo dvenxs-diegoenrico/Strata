@@ -93,6 +93,21 @@ fn a_week_owed_comes_before_an_order() {
     );
 }
 
+/// Where somebody judged it, it was their order and not the guards'.
+#[test]
+fn an_order_lost_names_who_sent_them_to_work() {
+    let (mut case, judge) = judge::before(judge::STERN, 13);
+    judge::purse(&mut case, 0);
+    let (given, _) = judge::judged(&mut case, Reason::Wanting);
+    assert!(matches!(given.sentence, Sentence::Work { .. }));
+    let child = case.child;
+    case.world.decide(child, Activity::Rest).unwrap();
+    turn(&mut case);
+    let end = format!("como mandó {}.", case.world.people[judge].name(judge));
+    let campaign = case.world.campaign().unwrap();
+    assert!(campaign.events().any(|event| event.text.ends_with(&end)));
+}
+
 /// Nobody ill is sent to work: the week is owed still, and an order goes on.
 #[test]
 fn an_illness_puts_the_work_off() {
@@ -164,7 +179,7 @@ fn a_new_debt_takes_the_old_one_along() {
         case.friends.reverse();
         let second = case.owner(case.world.campaign().unwrap());
         assert_ne!(first, second);
-        let (_, event) = case.caught(40, 0);
+        let (_, event) = case.caught(20, 0);
         let name = case.world.people[second].name(second);
         let what = if passes {
             format!("trabajará 2 semanas para {name}, a quien pasan las que debía a {told}; no")
@@ -195,7 +210,7 @@ fn more_weeks_for_the_same_owner_end_once() {
     let child = case.child;
     case.campaign().begin_owed_week(child);
     case.campaign().begin_owed_week(child);
-    let (_, event) = case.caught(40, 0);
+    let (_, event) = case.caught(20, 0);
     assert!(!event.text.contains("pasan"));
     let done = |case: &Case| {
         let told = justice_of(case, child);
