@@ -46,7 +46,7 @@ Todo lee el plan del día y la partida; no cambia la simulación ni los archivos
 
 - **Animales** (`habits.rs`): gaviotas sobre la orilla mientras alguien pesca, un gato junto al puesto que vende pescado y un perro con quien guarda el rebaño.
 - **La hora** (`kit/clocks.rs`, `timekeeper.rs`): estaca, reloj de sol, campana, sirena, reloj público, panel y columna; a las 6, 12 y 18 suenan campana, sirena o pitidos (desde la tercera era).
-- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca.
+- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca. Las tumbas van del sitio de duelo hacia la plaza, y dejan libre el lado donde se junta la gente.
 - **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
 - **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
 
