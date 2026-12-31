@@ -360,7 +360,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   The rules have levels (`SURPRISE_LEVEL` in `moments/rules.rs`, no flag: second byte of the balance revision's word): level 0 plays by
   `data/people/archive/surprises.v1.json`, so changing a number means a new level and archiving the old file (leaving and rising read the current
   file at every level). Level 1: the followed life is asked about the levy only when it and its fine are worth a day of the home's bread, homes in debt plead
-  too and for two to seven days of bread, and whoever is the fifth to believe a tale of an unseen theft, counting the one robbed, asks about it as well (`askerBelievers`). The dice are the same whoever is followed.
+  too and for two to seven days of bread, and whoever is the fifth to believe a tale of an unseen theft, counting the one robbed, asks about it as well (`askerBelievers`). Level 2 (same numbers): a day of bread in any card is what the market charges, one price a head
+  (`Campaign::day_cost`); before, tenths of a ration were counted as rations, some nine times as much. The dice are the same whoever is followed.
   Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
   kind is left to character and questions when it is not: they differ for the levy, which counts only chances worth
   a day's bread (level 1). Rules that read a home's coins on a month's last day use

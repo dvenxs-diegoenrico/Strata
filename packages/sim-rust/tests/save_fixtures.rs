@@ -89,10 +89,14 @@ fn a_save_of_the_inner_life_on_trial_is_refused_by_name() {
     );
 }
 
-/// Both sets of rules of surprises have a save that plays by them.
+/// Each set of rules of surprises has a save that plays by them.
 #[test]
 fn the_frozen_saves_cover_every_level_of_surprises() {
-    for (level, file) in [(0, "game_surprises.save"), (1, "game_surprises_1.save")] {
+    for (level, file) in [
+        (0, "game_surprises.save"),
+        (1, "game_surprises_1.save"),
+        (2, "game_surprises_2.save"),
+    ] {
         let world = replay::restore(&fs::read(dir().join(file)).unwrap()).unwrap();
         assert_eq!(world.campaign().unwrap().surprise_level(), level, "{file}");
     }
@@ -885,11 +889,11 @@ fn write_save_fixtures() {
     }));
     // Every kind of moment answered under the rules `--decisiones` had then, and a hundred days more.
     // `game_surprises.save` is frozen from seed 12, before credit and drive joined the game, and plays
-    // by the first rules of surprises (level 0); `game_surprises_1` by those of level 1. No save of
-    // level 0 can be written any more: were the first file lost, git has it.
-    // The second is frozen from seed 47, before ties joined the game; seed 34 meets them all now.
-    worlds.push(("game_surprises_1", {
-        let (mut world, asked) = every_kind::play(34, 30);
+    // by the first rules of surprises (level 0); `game_surprises_1`, of seed 47 before ties joined the
+    // game, by those of level 1. No save of either can be written any more: were a file lost, git has
+    // it. In the third a day of bread costs what the market charges (level 2).
+    worlds.push(("game_surprises_2", {
+        let (mut world, asked) = every_kind::play(7, 30);
         assert!(every_kind::all_asked(&asked), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();

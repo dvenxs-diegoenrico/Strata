@@ -208,12 +208,15 @@ fn a_save_says_which_rules_of_surprises_it_was_played_under() {
         replay::restore(&sealed(data))
     };
     let level = |world: &World| world.campaign().unwrap().surprise_level();
-    assert_eq!(level(&with(1 << 8).unwrap()), SURPRISE_LEVEL);
+    assert_eq!(level(&replay::restore(&bytes).unwrap()), SURPRISE_LEVEL);
+    for past in 1..=SURPRISE_LEVEL {
+        assert_eq!(level(&with(u32::from(past) << 8).unwrap()), past);
+    }
     let old = with(0).unwrap();
     assert_eq!(level(&old), 0);
     assert_eq!(level(&replay::restore(&replay::encode(&old)).unwrap()), 0);
     assert_eq!(
-        with(2 << 8).err(),
+        with(u32::from(SURPRISE_LEVEL + 1) << 8).err(),
         Some("La partida usa reglas de sorpresas más nuevas que este programa.")
     );
     assert_eq!(with(1 << 16).err(), Some("Archivo de partida inválido."));
@@ -305,7 +308,8 @@ fn the_first_two_kinds_are_refused_under_the_wider_tag() {
 
 /// Lives on until the followed life is accused and could pay; another is followed when it ends.
 fn until_accused() -> (World, usize) {
-    for seed in 1..=8 {
+    // With bread at what it costs (level 2) the first of them is past the eighth island.
+    for seed in 1..=24 {
         let mut world = new_game(seed, ON);
         let mut id = follow_young(&mut world);
         for _ in 0..40 * DAYS {
@@ -527,11 +531,13 @@ fn a_life_asked_about_everything_replays_and_makes_no_coin() {
 /// One game where someone followed answers each kind at least once, homes that leave included.
 #[test]
 fn answers_of_every_kind_replay_and_keep_the_coin() {
-    // An island where all of them come within thirty years, with credit and drive in the game.
-    let (mut world, asked) = every_kind::play(34, 30);
+    // The first island where all of them come within thirty years, with credit and drive in the game
+    // and bread at what it costs (level 2 of the surprises; it was 34 before).
+    const ISLAND: u32 = 7;
+    let (mut world, asked) = every_kind::play(ISLAND, 30);
     assert!(every_kind::all_asked(&asked), "{asked:?}");
     live(&mut world, DAYS);
-    let founders = new_game(34, ON).campaign().unwrap().total_coins();
+    let founders = new_game(ISLAND, ON).campaign().unwrap().total_coins();
     let (restored, fidelity) = replay::restore_checked(&replay::encode(&world)).unwrap();
     assert_eq!(fidelity, replay::Fidelity::Verified);
     for world in [&world, &restored] {
