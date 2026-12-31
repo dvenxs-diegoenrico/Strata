@@ -73,13 +73,14 @@ impl Campaign {
             return None;
         }
         let life = &self.lives[child];
-        if life.hunger > 0 {
+        if life.hunger >= rule.hunger_from {
             return Some(Reason::Hunger);
         }
         let members = || self.homes[life.household].members.iter().copied();
         let small = members()
             .filter(|&id| {
-                world.people[id].age(month) < rule.sibling_under_age && self.lives[id].hunger > 0
+                world.people[id].age(month) < rule.sibling_under_age
+                    && self.lives[id].hunger >= rule.hunger_from
             })
             .max_by_key(|&id| (self.lives[id].hunger, Reverse(id)));
         if let Some(small) = small {
@@ -99,6 +100,7 @@ impl Campaign {
             let other = &world.people[peer];
             other.died.is_none()
                 && other.town == person.town
+                && other.age(month) >= rule.from_age
                 && other.age(month).abs_diff(age) <= rule.dare_ages_apart
                 && self.lives[peer].traits[BOLDNESS] >= rule.dare_trait
         };
@@ -116,6 +118,14 @@ impl Campaign {
             .take_while(|event| event.day + lasts >= self.day)
             .find(|event| event.kind == EventKind::Justice && event.actors.first() == Some(&person))
             .map(|event| event.id)
+    }
+
+    /// The hunger they are going through, if it was told lately: the last one told stays noted
+    /// long after they ate again, and an old one did not lead to this.
+    fn late_hunger(&self, person: usize) -> Option<usize> {
+        let lasts = minors().hunger_told_days;
+        self.present_hunger(person)
+            .filter(|&event| self.events[event].day + lasts >= self.day)
     }
 
     /// Children on their weekly day, after the adults: some take something small.
@@ -175,12 +185,9 @@ impl Campaign {
     ) -> Option<Offence> {
         let name = |id: usize| world.people[id].name(id);
         let (cause, why) = match reason {
-            Reason::Hunger => (
-                self.present_hunger(child),
-                " porque pasaba hambre".to_owned(),
-            ),
+            Reason::Hunger => (self.late_hunger(child), " porque pasaba hambre".to_owned()),
             Reason::Sibling(small) => (
-                self.present_hunger(small),
+                self.late_hunger(small),
                 format!(" para dar de comer a {}", name(small)),
             ),
             Reason::Example(who) => (
@@ -199,7 +206,7 @@ impl Campaign {
                 victim,
                 noticed,
                 cause,
-                cap: minors().take_cap,
+                cap: minors().takes_at(age),
                 who: format!("{}, de {age} años,", name(child)),
                 why,
             },

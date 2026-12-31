@@ -29,7 +29,8 @@ fn it_starts_off_out_of_the_game_and_out_of_all() {
 
 #[test]
 fn the_layer_is_kept_in_a_save() {
-    let world = game(7, DAYS, ON);
+    let world = game(7, 3 * DAYS, ON);
+    assert!(world.campaign().unwrap().minor_totals().thefts > 0);
     let bytes = replay::encode(&world);
     let (back, fidelity) = replay::restore_checked(&bytes).unwrap();
     assert_eq!(fidelity, Fidelity::Verified);

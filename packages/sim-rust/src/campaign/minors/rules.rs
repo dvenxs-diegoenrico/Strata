@@ -15,8 +15,13 @@ pub(in super::super) struct MinorRules {
     pub adult_theft_age: u32,
     pub half_from_age: u32,
     pub full_age: u32,
-    /// The most coins a child carries off.
+    /// The most coins a child carries off, and how many for each year of age.
     pub take_cap: u64,
+    pub coins_per_year: u64,
+    /// From here on hunger, theirs or a small one's, is a reason.
+    pub hunger_from: u8,
+    /// How long a hunger that was told can be what led to a theft.
+    pub hunger_told_days: u32,
     pub chances: Chances,
     /// Under this age somebody at home is small enough to be fed by another child.
     pub sibling_under_age: u32,
@@ -24,7 +29,7 @@ pub(in super::super) struct MinorRules {
     pub example_weeks: u32,
     pub dare_ages_apart: u32,
     pub dare_opinion: i8,
-    /// How bold (trait 0) a friend is who dares others.
+    /// How bold (trait 0) a friend is who dares others; they are `from_age` too.
     pub dare_trait: u8,
     pub upset_from: u8,
     pub warning: Warning,
@@ -71,6 +76,13 @@ pub(in super::super) struct Gossip {
     pub strength_percent: u32,
 }
 
+impl MinorRules {
+    /// The most coins a child of this age carries off.
+    pub fn takes_at(&self, age: u32) -> u64 {
+        (u64::from(age) * self.coins_per_year).min(self.take_cap)
+    }
+}
+
 impl Chances {
     /// In the order the reasons are looked for.
     pub fn all(&self) -> [u32; 6] {
@@ -108,6 +120,9 @@ fn parse(text: &str) -> Result<MinorRules, String> {
             "siblingUnderAge",
         ),
         (rules.take_cap > 0, "takeCap"),
+        (rules.coins_per_year > 0, "coinsPerYear"),
+        ((1..=100).contains(&rules.hunger_from), "hungerFrom"),
+        (rules.hunger_told_days > 0, "hungerToldDays"),
         (
             rules.chances.all().iter().all(|&part| part <= CHANCE_OF),
             "chances",
@@ -167,6 +182,17 @@ mod tests {
                 r#""adultTheftAge": 16"#,
                 r#""adultTheftAge": 17"#,
                 "laws.json",
+            ),
+            (
+                r#""coinsPerYear": 4"#,
+                r#""coinsPerYear": 0"#,
+                "coinsPerYear",
+            ),
+            (r#""hungerFrom": 10"#, r#""hungerFrom": 0"#, "hungerFrom"),
+            (
+                r#""hungerToldDays": 28"#,
+                r#""hungerToldDays": 0"#,
+                "hungerToldDays",
             ),
             (r#""hunger": 200"#, r#""hunger": 100001"#, "chances"),
             (r#""note""#, r#""notes""#, "notes"),

@@ -16,7 +16,9 @@ use serde::Deserialize;
 use std::sync::OnceLock;
 
 mod evasion;
+mod theft;
 pub(super) use evasion::Filing;
+pub(super) use theft::Attempt;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -89,22 +91,6 @@ pub struct JusticeTotals {
 /// From this age on people steal by the rules of this file.
 pub(super) fn adult_age() -> u32 {
     rules().adult_age
-}
-
-/// A theft about to be committed, and how it is told.
-pub(super) struct Attempt {
-    pub thief: usize,
-    /// The home it is from.
-    pub victim: usize,
-    /// The guards see it: it is foiled.
-    pub noticed: bool,
-    /// The event that led to it.
-    pub cause: Option<usize>,
-    /// The most coins the thief carries off, besides what limits any theft.
-    pub cap: u64,
-    /// The thief as the event names them, and what it says of why.
-    pub who: String,
-    pub why: String,
 }
 
 /// 0 (no scruples) to 255, from the traits and values that make people law-abiding.
@@ -222,95 +208,6 @@ impl Campaign {
             .filter(|&other| self.theft_terms(other).0 > 0)
     }
 
-    /// A theft by an adult, a resident or by an answer (`cause`).
-    pub(super) fn steal(
-        &mut self,
-        world: &World,
-        thief: usize,
-        victim: usize,
-        noticed: bool,
-        cause: Option<usize>,
-    ) -> Option<rumors::Offence> {
-        let theft = Attempt {
-            thief,
-            victim,
-            noticed,
-            cause,
-            cap: rules().theft.take_cap,
-            who: world.people[thief].name(thief),
-            why: String::new(),
-        };
-        self.commit(world, theft)
-    }
-
-    /// The theft itself: seen, it is fined and nothing is taken; unseen, the coin changes homes.
-    /// `None` when there is nothing left to take.
-    pub(super) fn commit(&mut self, world: &World, theft: Attempt) -> Option<rumors::Offence> {
-        let Attempt {
-            thief,
-            victim,
-            noticed,
-            cause,
-            cap,
-            who,
-            why,
-        } = theft;
-        let rule = rules();
-        let town = world.people[thief].town;
-        let home = self.lives[thief].household;
-        let owner = *self.homes[victim].members.first()?;
-        let take = self.theft_terms(victim).0.min(cap);
-        let fine = take * rule.penalty.fine_multiple;
-        if take == 0 {
-            return None;
-        }
-        self.justice_totals.thefts += 1;
-        let name = world.people[thief].name(thief);
-        let text = if noticed {
-            format!("{who} intentó llevarse {take} monedas de un hogar vecino{why}.")
-        } else {
-            format!("{who} se llevó {take} monedas de un hogar vecino{why} y nadie lo vio.")
-        };
-        let fine = fine.min(self.homes[home].coins);
-        if noticed {
-            self.justice_totals.thieves_caught += 1;
-            transfer_to_treasury(&mut self.homes, &mut self.treasury, home, town, fine);
-            self.justice_totals.fines += fine;
-            self.shift_standing(
-                thief,
-                [rule.penalty.family_standing, rule.penalty.town_standing],
-            );
-        } else {
-            transfer(&mut self.homes, victim, home, take);
-            self.justice_totals.stolen += take;
-            self.unseen_thefts[town] += 1;
-        }
-        let crime = self.event_add(EventKind::Crime, Some(town), &[thief, owner], cause, text);
-        if noticed {
-            // Nothing was taken: a scare for that home, and not a robbery.
-            self.psyche_tone(crime, -1);
-            let sentence = self.event_add(
-                EventKind::Justice,
-                Some(town),
-                &[thief, owner],
-                Some(crime),
-                format!(
-                    "La guardia de {} sorprendió a {name} y le impuso {fine} monedas de multa; no se llevó nada.",
-                    TOWN_NAMES[town]
-                ),
-            );
-            self.psyche_tone(sentence, -1);
-        }
-        Some(rumors::Offence {
-            thief,
-            victim: owner,
-            crime,
-            town,
-            noticed,
-            taken: if noticed { 0 } else { take },
-        })
-    }
-
     /// Whether the guards saw this theft: then it took nothing, and their own event, right after it,
     /// names the thief to everyone. Nobody knows whose the others were.
     pub(super) fn was_foiled(&self, crime: &Event) -> bool {
@@ -373,17 +270,6 @@ impl Campaign {
         }
         offences
     }
-}
-
-fn transfer_to_treasury(
-    homes: &mut [Household],
-    treasury: &mut [u64; MAX_TOWNS],
-    home: usize,
-    town: usize,
-    amount: u64,
-) {
-    homes[home].coins -= amount;
-    treasury[town] += amount;
 }
 
 #[cfg(test)]

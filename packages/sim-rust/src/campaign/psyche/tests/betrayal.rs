@@ -233,3 +233,33 @@ fn a_thief_is_not_betrayed_by_the_talk_that_follows() {
         }
     }
 }
+
+/// A child steals as they saw at home, and a friend of the robbed home's points at whoever set the
+/// example. That one paid for a theft of their own, but this is not it: they are betrayed.
+#[test]
+fn an_old_theft_behind_another_does_not_excuse_the_accuser() {
+    let blow = |thief_of_this: bool| {
+        let mut world = island(1_100);
+        let [person, accuser] = pair(&mut world, FRIEND);
+        let child = neighbours(&world, 0, 3)[2];
+        let mut cause = None;
+        let thief = if thief_of_this { person } else { child };
+        for (kind, who) in [
+            (EventKind::Crime, person),
+            (EventKind::Justice, person),
+            (EventKind::Crime, thief),
+        ] {
+            let text = "Un robo.".into();
+            let told = campaign(&mut world).event_add(kind, Some(0), &[who], cause, text);
+            cause = Some(told);
+        }
+        campaign(&mut world).psyche_forget(&[person]);
+        let who = [accuser, person];
+        let text = "Una sospecha.".into();
+        campaign(&mut world).event_add(EventKind::Rumor, Some(0), &who, cause, text);
+        day_ends(&mut world);
+        lines(&world, person).join("\n").contains(" era su amig")
+    };
+    assert!(blow(false), "somebody else's theft");
+    assert!(!blow(true), "their own");
+}
