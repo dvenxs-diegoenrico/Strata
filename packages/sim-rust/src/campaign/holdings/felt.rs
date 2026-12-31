@@ -13,6 +13,7 @@ pub(super) const OWES: i8 = -1;
 pub(super) const PUT_OUT: i8 = -2;
 pub(super) const SEIZED: i8 = -3;
 pub(super) const NO_TIME: i8 = -4;
+const SHOP: i8 = 7;
 
 /// Who is touched by a sale, looked up before it.
 pub(super) struct Sale {
@@ -42,16 +43,16 @@ impl Campaign {
 
     fn owns_a(&self, home: usize, kind: HoldingKind) -> bool {
         let mut all = self.holdings.all.iter();
-        all.any(|thing| thing.kind == kind && !thing.gone && self.own_permille(home, thing) > 0)
+        all.any(|thing| {
+            alike(thing.kind, kind) && !thing.gone && self.own_permille(home, thing) > 0
+        })
     }
 
     pub(super) fn after_sale(&mut self, event: usize, sale: Option<Sale>, buyers: &[usize]) {
         let Some(sale) = sale.filter(|sale| sale.first || !sale.lost.is_empty()) else {
             return;
         };
-        let Some(tone) = tone_of(sale.kind) else {
-            return;
-        };
+        let tone = tone_of(sale.kind);
         let buyers = if sale.first {
             buyers.to_vec()
         } else {
@@ -70,13 +71,17 @@ impl Campaign {
     }
 }
 
-/// A workshop bought or sold is business: what working in one leaves is not felt yet.
-fn tone_of(kind: HoldingKind) -> Option<i8> {
+fn tone_of(kind: HoldingKind) -> i8 {
     match kind {
-        HoldingKind::House => Some(HOME),
-        HoldingKind::Field => Some(LAND),
-        HoldingKind::Workshop(_) => None,
+        HoldingKind::House => HOME,
+        HoldingKind::Field => LAND,
+        HoldingKind::Workshop(_) => SHOP,
     }
+}
+
+/// Whoever has a mill and buys an oven is in business already.
+fn alike(one: HoldingKind, other: HoldingKind) -> bool {
+    std::mem::discriminant(&one) == std::mem::discriminant(&other)
 }
 
 /// What the tests of the inner life ask of property.
@@ -89,6 +94,15 @@ impl Campaign {
                 self.holdings.all[id].parts = vec![Part { owner, permille }];
             }
         }
+    }
+
+    /// It is theirs in equal parts.
+    pub(in super::super) fn test_owners(
+        &mut self,
+        holding: usize,
+        owners: impl Iterator<Item = usize>,
+    ) {
+        self.holdings.all[holding].parts = shared(&owners.collect::<Vec<_>>());
     }
 
     pub(in super::super) fn test_roof(&mut self, home: usize, roof: Roof) {

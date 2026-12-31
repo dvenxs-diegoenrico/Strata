@@ -74,6 +74,14 @@ pub(super) struct Hours {
     pub chat: u16,
     /// The longest anybody comes early to a shut door.
     pub wait: u16,
+    /// What a walk takes of its usual time when whoever makes it is late, in percent.
+    pub hurry: u16,
+    /// The longest a keeper is away from their door for the midday meal: when neither home nor
+    /// the plaza is nearer than that, there and back, they eat at their post and it stays open.
+    #[serde(rename = "lunchAway")]
+    pub lunch_away: u16,
+    /// The least and the most somebody out for food stays out at it.
+    pub fend: [u16; 2],
     #[serde(rename = "lateWake")]
     pub late_wake: u16,
     pub nap: [u16; 2],
@@ -83,6 +91,8 @@ pub(super) struct Hours {
     #[serde(rename = "smallBed")]
     pub small_bed: u16,
     pub burial: [u16; 2],
+    /// When a town gathers on a day it keeps for its dead.
+    pub remembrance: [u16; 2],
     pub gathering: [u16; 2],
     pub calling: [u16; 2],
     pub crowd: [u16; 2],
@@ -165,10 +175,15 @@ pub(super) fn rules() -> &'static Rules {
             h.gathering,
             h.calling,
             h.crowd,
+            h.remembrance,
         ] {
             assert!(pair[0] < pair[1] && pair[1] < DAY_MINUTES);
         }
         assert!(h.bakers < h.boats && h.landing + h.landed < h.midday[1]);
+        assert!((50..=100).contains(&h.hurry));
+        assert!(h.remembrance[0] + 30 <= h.remembrance[1]);
+        assert!(0 < h.fend[0] && h.fend[0] <= h.fend[1] && h.fend[1] < DAY_MINUTES);
+        assert!(h.lunch_away < DAY_MINUTES);
         assert!(h.shift[0] < h.shift[1] && h.shift[1] < h.shift[2]);
         assert!(h.shift[2] < DAY_MINUTES);
         let a = rules.ages;

@@ -60,9 +60,9 @@ impl Campaign {
         today.max_by_key(|kept| kept.day.weight())
     }
 
-    /// Whether an event is of a day kept as every year, which is no news.
+    /// Whether an event is of a day kept, or a table laid, as every year, which is no news.
     pub fn is_routine(&self, event: usize) -> bool {
-        self.remembrance.routine.binary_search(&event).is_ok()
+        self.remembrance.routine.binary_search(&event).is_ok() || self.is_usual_table(event)
     }
 
     /// The next one to come, and how many days there are to it.

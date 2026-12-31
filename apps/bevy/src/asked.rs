@@ -3,7 +3,7 @@
 //! does for a player. And whose mind it shows (`--panel mente`).
 use strata_panels::Command;
 use strata_sim::campaign::{
-    Acquaintance, Act, Concern, Difficulty, EventKind, Feeling, Load, MomentKind,
+    Acquaintance, Act, Concern, Difficulty, EventKind, Feeling, Load, MomentKind, TableCard,
 };
 use strata_sim::demo_world::World;
 
@@ -41,6 +41,8 @@ pub enum Ask {
     Property(Matter),
     /// A card of whoever runs a workshop, by what it is about.
     Shop(Matter),
+    /// A table to begin, to help with or to take on.
+    Table(TableCard),
     /// A card of need: whoever has it is followed.
     Need(Matter),
     /// The seat waits for a birth, or the birth has come.
@@ -89,6 +91,9 @@ impl Ask {
             "taller-falta" => Self::Shop(Matter::ShopAbsence),
             "taller-mal-mes" => Self::Shop(Matter::ShopLean),
             "taller-puesto" => Self::Shop(Matter::ShopHire),
+            "mesa" => Self::Table(TableCard::Begin),
+            "mesa-ajena" => Self::Table(TableCard::Join),
+            "mesa-heredada" => Self::Table(TableCard::Take),
             _ => return None,
         })
     }
@@ -146,6 +151,7 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
         if let Some(kind) = sim.world().moment_kind(id) {
             let about = match sim.world().concern(id) {
                 Some(Concern::Seat { .. }) => Some(Ask::Seat),
+                Some(Concern::Custom { table, .. }) => Some(Ask::Table(table)),
                 Some(Concern::Visit { quarrel, .. }) => Some(Ask::Door { quarrel }),
                 Some(concern @ (Concern::Deal { .. } | Concern::Rent { .. })) => {
                     Some(Ask::Property(Matter::of(&concern)))
@@ -189,6 +195,15 @@ fn live_here(sim: &mut Sim, ask: Ask) -> bool {
             if (sim.world().tick() / 24 + 1).is_multiple_of(MONTH) {
                 follow(sim, about_property(sim.world(), matter));
             }
+        }
+        // Whoever is followed is asked to help before long.
+        if let Ask::Table(table @ (TableCard::Begin | TableCard::Take)) = ask {
+            let next = if table == TableCard::Take {
+                next_keeper(sim.world())
+            } else {
+                about_to_be_asked(sim.world(), MomentKind::Custom)
+            };
+            follow(sim, next);
         }
         if let Ask::Shop(_) = ask {
             if (sim.world().tick() / 24 + 1).is_multiple_of(MONTH) {
@@ -568,6 +583,15 @@ fn about_to_be_asked(world: &World, kind: MomentKind) -> Option<usize> {
         let mut gone = told.filter(|event| event.kind == EventKind::Relocation);
         return gone.find_map(|event| event.actors.first().copied().filter(|&id| grown(id)));
     }
+    if kind == MomentKind::Custom {
+        let mut begun = told.filter(|event| event.kind == EventKind::Custom);
+        let begun = begun.find(|event| {
+            campaign
+                .customs(event.town.unwrap())
+                .any(|c| c.event == event.id)
+        });
+        return begun.and_then(|event| event.actors.first().copied());
+    }
     let at_peace = |town: usize| {
         world
             .campaign()
@@ -581,6 +605,14 @@ fn about_to_be_asked(world: &World, kind: MomentKind) -> Option<usize> {
     ];
     let mut lives = night.residents(town);
     lives.find(|&id| grown(id) && !chosen.contains(&Some(id)))
+}
+
+/// Whoever would take on a table that is laid the day after tomorrow and has lost its keeper.
+fn next_keeper(world: &World) -> Option<usize> {
+    let campaign = world.campaign()?;
+    let tables = (0..world.town_count()).filter_map(|town| campaign.next_table(world, town));
+    let mut waits = tables.filter(|(table, to)| *to == 2 && table.handed_on);
+    waits.next().map(|(table, _)| table.custom.keeper)
 }
 
 #[cfg(test)]

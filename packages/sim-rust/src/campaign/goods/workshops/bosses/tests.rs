@@ -168,6 +168,42 @@ fn whoever_is_ill_loses_the_place_or_keeps_it() {
     assert!(says(&kind, EventKind::Work, "guarda"));
 }
 
+/// What the inner life is told of a place lost, kept or left. Most islands sack nobody in decades.
+#[test]
+fn each_end_of_a_place_says_what_news_it_is() {
+    type Act = fn(&mut Campaign, &World, usize, usize);
+    let cases: [(Act, i8); 4] = [
+        (|c, w, at, id| c.replace_absent(w, 0, at, id), -1),
+        (|c, w, at, _| c.send_home(w, 0, at), -3),
+        (|c, w, at, id| c.keep_worker(w, 0, at, id), 1),
+        (
+            |c, w, _, id| {
+                let boss = c.shop_boss(0, SHOP).unwrap();
+                c.move_opinion(id, boss, -100);
+                c.month_at_work(w, 0);
+            },
+            5,
+        ),
+    ];
+    for (act, tone) in cases {
+        let (mut world, baker, owner) = sold();
+        like(&mut world, owner, 10);
+        change(&mut world).psyche_turn_on();
+        let index = at(&world);
+        let home = world.campaign().unwrap().lives[owner].household;
+        let other = world.campaign().unwrap().homes[home].members[0];
+        change(&mut world).goods.shops.open[0][index].workers = vec![other, baker];
+        with(&mut world, |campaign, world| {
+            act(campaign, world, index, baker)
+        });
+        let campaign = world.campaign().unwrap();
+        let mut told = campaign.events();
+        let event = told.rfind(|event| event.kind == EventKind::Work).unwrap();
+        assert_eq!(event.actors.last(), Some(&baker), "{}", event.text);
+        assert_eq!(campaign.test_tone(event.id), Some(tone), "{}", event.text);
+    }
+}
+
 #[test]
 fn nobody_stands_a_hard_boss_for_ever() {
     let (mut world, baker, owner) = sold();

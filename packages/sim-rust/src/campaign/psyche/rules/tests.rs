@@ -62,6 +62,41 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "appraisals.Marriage.reach.rival",
         ),
         (
+            "\"tone\": -1, \"wears\": \"day\"",
+            "\"tone\": -1, \"wears\": \"week\"",
+            "appraisals.Remembrance.wears",
+        ),
+        (
+            "\"tone\": 3, \"wears\": \"day\"",
+            "\"tone\": 3, \"wears\": \"day\", \"countedApart\": true",
+            "appraisals.Custom.wears: what is remembered",
+        ),
+        (
+            "\"tone\": 1, \"wears\": \"whole\"",
+            "\"tone\": 1, \"wears\": \"day\"",
+            "appraisals.Custom.wears: what is remembered",
+        ),
+        (
+            "\"kind\": \"Fire\"",
+            "\"wears\": \"day\", \"kind\": \"Fire\"",
+            "appraisals.Fire.wears",
+        ),
+        (
+            "\"kind\": \"Fire\"",
+            "\"wears\": \"never\", \"kind\": \"Fire\"",
+            "appraisals.Fire.wears: what is remembered",
+        ),
+        (
+            "\"tone\": -1, \"wears\": \"day\"",
+            "\"tone\": -1, \"wears\": \"day\", \"countedApart\": true",
+            "appraisals.Remembrance.wears: what is remembered",
+        ),
+        (
+            "\"kind\": \"Fire\"",
+            "\"sparesNamed\": true, \"kind\": \"Fire\"",
+            "appraisals.Fire.sparesNamed",
+        ),
+        (
             "\"amount\": 160",
             "\"amount\": 260",
             "appraisals.Death.reach.household.amount",

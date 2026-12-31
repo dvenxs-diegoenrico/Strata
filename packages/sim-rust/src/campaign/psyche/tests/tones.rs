@@ -40,10 +40,14 @@ fn the_emit_sites_tell_good_news_from_bad() {
         campaign.test_opens_a_mill(world, somebody)
     });
     let campaign = world.campaign().unwrap();
-    let given: BTreeMap<usize, i8> = campaign.psyche.given.iter().copied().collect();
-    let mut seen = [0; 21];
+    let mut given: BTreeMap<usize, Vec<i8>> = BTreeMap::new();
+    for &(event, tone) in &campaign.psyche.given {
+        given.entry(event).or_default().push(tone);
+    }
+    let mut seen = [0; 34];
     for event in campaign.events() {
-        let tone = given.get(&event.id).copied();
+        let tones = given.get(&event.id).map_or(&[][..], |tones| tones);
+        let tone = tones.first().copied();
         let says = |words: &[&str]| words.iter().any(|word| event.text.contains(word));
         let expected = match event.kind {
             EventKind::Career if says(&["ascendió", "recuperó"]) => (Some(1), Some(0)),
@@ -70,6 +74,11 @@ fn the_emit_sites_tell_good_news_from_bad() {
             {
                 (Some(1), Some(10))
             }
+            // A workshop that closes on somebody, and one left to whoever learnt there.
+            EventKind::Goods if says(&["Cierra "]) => (tone.and(Some(-1)), Some(23)),
+            EventKind::Goods if says(&["que aprendió allí con"]) => (Some(2), None),
+            // Nothing for whoever is left it that very day (`tests/workshops.rs`).
+            EventKind::Goods if says(&["se hace cargo de"]) => (tone.and(Some(3)), None),
             // Whom the ones above or the town passed over, and who was given a post or lost it.
             EventKind::Career if says(&["tenía más mérito", " no quiso que "]) => {
                 (Some(-2), None)
@@ -93,6 +102,11 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Holding if says(&["levantar casa propia"]) => (Some(1), None),
             EventKind::Holding if says(&["vende una casa"]) => (tone.and(Some(1)), Some(11)),
             EventKind::Holding if says(&["vende un campo"]) => (tone.and(Some(2)), Some(12)),
+            EventKind::Holding
+                if says(&["vende el molino", "vende el horno", "vende la cervecería"]) =>
+            {
+                (tone.and(Some(7)), Some(26))
+            }
             EventKind::Holding if says(&["heredan"]) => (Some(3), None),
             EventKind::Holding if says(&["perdona a", "da por perdida"]) => (Some(4), None),
             EventKind::Holding if says(&["arreglan una deuda"]) => (Some(5), Some(14)),
@@ -121,9 +135,61 @@ fn the_emit_sites_tell_good_news_from_bad() {
             EventKind::Refuge if says(&["abre su casa", "acoge en su casa"]) => (Some(1), Some(19)),
             EventKind::Refuge if says(&["da de comer"]) => (Some(2), Some(20)),
             EventKind::Refuge if says(&["prefiere salir adelante"]) => (Some(3), None),
+            // Under the boss of a workshop. Few of them have to come in forty years: `tests/work.rs`
+            // has them all, and this list only says what each is told as.
+            EventKind::Work if says(&["busca a otra persona"]) && says(&["está de duelo"]) => {
+                (Some(-2), None)
+            }
+            EventKind::Work if says(&["busca a otra persona"]) => (Some(-1), None),
+            EventKind::Work if says(&["despide a"]) => (Some(-3), None),
+            EventKind::Work if says(&["guarda a"]) => (Some(1), None),
+            EventKind::Work if says(&["para pagar los sueldos"]) => (Some(2), None),
+            EventKind::Work if says(&["entra de aprendiz"]) => (Some(3), Some(24)),
+            EventKind::Work if says(&["termina su aprendizaje"]) => (Some(4), Some(25)),
+            EventKind::Work if says(&["no aguanta más"]) => (Some(5), None),
+            // A day of remembrance: kept, a feast, or the last time that anybody has it in mind.
+            EventKind::Remembrance
+                if says(&["guarda por primera vez", "recuerda el", "recuerda la"]) =>
+            {
+                (Some(-1), Some(21))
+            }
+            // Neither has to come in forty years: `tests/anniversary.rs` has both, and this list only
+            // says what each is told as (`at_the_feast_…`, `the_last_time_…`).
+            EventKind::Remembrance if says(&["Fiesta en", "hace fiesta"]) => (Some(1), None),
+            EventKind::Remembrance => (Some(-3), None),
+            // A table for the hungry, told once for each part of it: what was the first is here.
+            EventKind::Custom if says(&["empieza en"]) => (Some(1), Some(27)),
+            EventKind::Custom if says(&["Se acaba en"]) => (None, None),
+            EventKind::Custom if says(&["y se deja"]) => (Some(-2), None),
+            // Whoever ate comes first, then whoever took it on, then whoever kept it or paid.
+            EventKind::Custom if says(&[": come", "comen "]) => (Some(2), Some(28)),
+            EventKind::Custom if says(&[" toma de "]) => (Some(4), Some(29)),
+            EventKind::Custom if says(&["no puede poner"]) => (Some(-1), Some(30)),
+            EventKind::Custom if says(&["y nadie pasa hambre"]) => (Some(3), Some(31)),
             _ => (None, None),
         };
         assert_eq!(tone, expected.0, "{}", event.text);
+        if event.kind == EventKind::Custom {
+            // And then each of the rest, once: only who eats or takes it on leaves any.
+            let rest = tones.get(1..).unwrap_or_default();
+            let others: &[&[i8]] = match (tone, says(&[" toma de "])) {
+                (Some(2), true) => &[&[4, 3], &[4]],
+                (Some(2), false) => &[&[3], &[]],
+                _ => &[&[]],
+            };
+            assert!(others.contains(&rest), "{rest:?}: {}", event.text);
+            seen[32] += usize::from(rest == [3]);
+            seen[33] += usize::from(rest == [4, 3]);
+            if let Some(index) = expected.1 {
+                seen[index] += 1;
+            }
+            continue;
+        }
+        // A day that is kept is told once more, to the children who hear of it for the first time.
+        if let Some(again) = tones.get(1..).filter(|again| !again.is_empty()) {
+            assert!(expected.1 == Some(21) && again == [-2], "{}", event.text);
+            seen[22] += 1;
+        }
         if let Some(index) = expected.1 {
             seen[index] += 1;
         }

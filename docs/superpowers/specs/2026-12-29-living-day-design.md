@@ -1,6 +1,6 @@
 # The living day: every resident gets a real day, and one errand sets off the next
 
-Status: **steps 1 and 2 approved by Diego on 2026-12-29** (in the brief that opened this work); **step 3 waits for his OK** and no code of it is written. Built by two sessions at once: this
+Status: **steps 1 and 2 approved by Diego on 2026-12-29** (in the brief that opened this work) and on main since 2026-12-30; **step 3 approved on 2026-12-30** with a change (section 3). Built by two sessions at once: this
 one writes the planner, the clock and the walking; another (Sonnet) draws the places, objects, scenes, sound and the panel from the same data.
 
 ## Intent
@@ -79,6 +79,8 @@ The audit (2026-12-29). "Today" is what `people.rs` draws; "Missing" is what a r
 | Elder 65+ | as adults | — | short days: bench, chapel, grandchildren, a nap |
 | Ill, wounded | sits at the door | bed, carer, healer | in bed all day; one of the home stays to nurse; the healer calls |
 | Hungry, alms | grieves at the door, carries a sack all day | where from | to the granary at opening for the town's alms (one walk, real ration); else to a neighbour's door when a plea happened |
+| Home that cannot pay its bread (added 2026-12-30) | nothing | who goes out, how | each of the home the game sent out that day (`survival`) is seen at it: in the woods, at the shore with a line, carrying loads on the plaza, or asking; when a door gave, the giver hands the coin |
+| Day the town keeps for its dead (added 2026-12-30) | nothing | the gathering | at 15:30 whoever has a part (`remembrance`) leaves what they were at and goes to the graves, or to the plaza once it is a feast; one of them tells the story; home from there |
 | Mourner, burial | two by the bier | the burial | the home keeps to the house the day of a death, stands by the body, walks to the burial on its day with those the game names, led by the priest |
 | Birth, wedding | none | — | the home stays in; friends call in the afternoon; a wedding gathers both homes at the chapel at noon |
 | Protest, riot, rising | none on the map | — | on the day of a real event the plaza fills from the group that rises, the watch stands at the hall and doors shut |
@@ -119,15 +121,35 @@ its `Handover`s. The types are in `routine/mod.rs` and stay stable for the other
 **What an onlooker saw** (`campaign/onlooker.rs`, like `scene.rs`: no flag, never read by a rule, outside the digest): whom each person's week was spent with and how, who played with whom, who told whom a tale,
 and what trade and post the recently dead held. These are facts the game decides and forgets the same day.
 
-## 3. Fish between towns (step 3: needs Diego's OK)
+## 3. Fish with an owner (step 3)
 
-Today the catch is one number per town, eaten free the same day or lost, and never leaves its town. The proposal, to be detailed and measured before any code:
-- fishers of the sea hands each land a real share of the day's catch;
-- what their own town does not eat they sell to named stallholders, who sell it on; unsold fish spoils in two days;
-- a stallholder can carry fish by road to a town of the same island, or ship it with a cargo, and sell it there;
-- an option `fish_trade` (second flag word, the first bit free on main when it lands: 16 and 17 were taken on main on 2026-12-29 by `deals` and `landlords`, and 18 and
-  19 are claimed by the food-and-shelter branch, so likely 20), its own stream, events, data file, conservation tests for fish and coin,
-  and a century measured with and without it on 24 islands. It follows the companies design: "salt fish" is its second wave, and roads are where its products travel.
+**Approved by Diego on 2026-12-30**, with a change: "yes, but this develops later on in the game, with businesses, shipping, etc. right now they can fish it
+themselves, buy from a fisherman, steal, etc." So nothing here starts as a trade between towns. It begins on the shore and grows with what a town knows, as
+`2026-12-27-companies-design.md` asks of everything that is made ("It begins with time").
+
+**Today.** The catch is one number per town. Everybody eats from it in turn, free, and what is not eaten that day is gone. Nobody caught it and nobody sold it.
+
+**The rule** (option `fish_trade`, `campaign/fish_trade.rs`, `data/world/fish_trade.json`, event `Fish`, no dice, no new coin):
+
+| Step | What people do | Opens with |
+|---|---|---|
+| **The shore** | The catch belongs to whoever landed it. A boat's home eats its own fish first, for nothing. What it will not eat it sells at the landing to whoever comes, cheaper than bread: coin goes from the buyer's home to the fisher's. What does not sell keeps one night and is given away at the landing next morning, to those who cannot pay their bread first; then it is lost | the founding |
+| **The stalls** | The traders who keep a stall buy the boats' fish at the landing, below its price, and sell it on the plaza. They buy what their home can pay and no more than they sold the day before and a little over | the town holds `trade.weights` and has a working trader of the second rank |
+| **The road** *(next part)* | A stallholder carries fish to a town of the same island where it is dearer: a day on the road, sold there the next | both towns at the stalls, `trade.bookkeeping` |
+| **The ship** *(next part)* | Salted fish goes as cargo with the merchants' grain | `trade.charts`, a merchant of the third rank |
+
+- **Who the boats are:** the residents of the fisher ladder whose week is work and who are not ill. Each lands a share of the town's catch by skill. The town's catch itself is not changed: same formula, same stock.
+  A town with no such resident shares its catch as today.
+- **Fishing for oneself and stealing** are not new: a home that cannot pay goes out for food with the `survival` rules, and thefts are the `justice` rules'.
+- **A step can be lost** as any technique can, and the town goes back to the shore.
+- **On screen** (added 2026-12-31): homes buy at the landing while the boats are in; when the landing is over the boat carries up to the plaza what the stalls bought of it, and
+  homes buy at a stall only once it has come. The stallholder never leaves the stall for it.
+- **What is kept for the onlooker:** each sale of the day (who sold, which home bought, how much, for how many coins, at the landing or at whose stall), so the living day shows the real hands.
+- **Checks:** coin is only moved (the island's total never changes); every fish landed is eaten, given, kept for tomorrow or lost, and the books add up every day; a save replays
+  to the same world; with the rule off nothing changes; a century on 24 islands with and without it, read before it is switched on.
+
+**Calls made while writing, not by Diego:** fish is cheaper than bread (it does not keep); unsold fish keeps one night and is given to the poor first; no dice, so no stream of its own;
+the boats are the fisher ladder, not the day's count of hands at sea (which no one is named in).
 
 ## The experience
 

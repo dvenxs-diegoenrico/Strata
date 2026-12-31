@@ -3,6 +3,14 @@
 //! hidden levy found out, and what character would do) has no place here.
 use super::*;
 
+/// What is asked about a table of the town.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableCard {
+    Begin,
+    Join,
+    Take,
+}
+
 /// What the followed life is being asked, and who has to do with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Concern {
@@ -87,6 +95,11 @@ pub enum Concern {
         /// For a free place: who knows most, costs least and needs it most.
         picks: Option<[usize; 3]>,
     },
+    /// A table to begin after what happened to this person, to help them pay for or to take on from them.
+    Custom {
+        other: usize,
+        table: TableCard,
+    },
     /// From here on, those of childhood: who is ill at home.
     SickParent {
         parent: usize,
@@ -161,6 +174,7 @@ impl Campaign {
                 other: ask.other,
                 picks: (ask.matter == ShopMatter::Hire).then_some(ask.picks),
             },
+            About::Custom(ask) => self.custom_concern(ask)?,
             // Whether a dare or a fight would end in a wound is not on the card.
             About::Young(what) => what.concern(),
         })

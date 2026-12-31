@@ -23,6 +23,13 @@ impl Plan<'_> {
                 day.then(plan.ground, eat.least(10));
                 return day.after(plan.ground, place);
             }
+            if plan.walk(place, Place::Bench) * 2 + rule.call + 30 > rule.lunch_away {
+                // Home and the plaza are both too far for a meal: they eat at their post, as
+                // the stallholders do, and nobody finds the door shut.
+                let eat = Wish::new(place, from, from + 30, Doing::Eat, Because::Meal);
+                day.then(plan.ground, eat.least(10));
+                return from + 30;
+            }
             let stall = plan
                 .keepers
                 .stalls
@@ -253,18 +260,24 @@ impl Plan<'_> {
             why,
         );
         day.then(self.ground, fishing.least(60));
+        let part = self.goods.parts.get(&who.id).copied().unwrap_or(0);
         let land = Wish::new(
             Place::Dock,
             landing,
             landing + rule.landed,
             Doing::Carry,
             why,
-        )
-        .carrying(Good::Fish);
+        );
+        // Fish in hand only for a boat that landed some.
+        let land = if part > 0 {
+            land.carrying(Good::Fish)
+        } else {
+            land
+        };
         if let Some((from, _)) = day.then(self.ground, land.least(10)) {
-            let part = self.goods.parts.get(&who.id).copied().unwrap_or(0);
             match self.keepers.dock {
-                Some(head) if head != who.id && part > 0 => {
+                // (Where the catch has owners each boat keeps its own, to eat and to sell.)
+                Some(head) if head != who.id && part > 0 && !self.goods.owned => {
                     // Staggered along the quay, each boat in turn.
                     let minute = from + 2 + (who.id % 20) as u16;
                     let at = self.hand(
@@ -282,6 +295,15 @@ impl Plan<'_> {
         }
         let until = self.end_at(who, Place::Shore, frame.end);
         let [noon, after] = rule.midday;
+        if self.fish_to_the_stalls(&mut day, who, why) {
+            // Back to the nets only if the day still has room for it; else home from the plaza.
+            let back = day.after(self.ground, Place::Shore);
+            if u32::from(back) + 90 <= u32::from(until) {
+                let nets = Wish::new(Place::Shore, back, until, Doing::Fish, why);
+                day.then(self.ground, nets.least(30));
+            }
+            return day;
+        }
         let eat = Wish::new(
             Place::Shore,
             noon.max(landing + rule.landed),

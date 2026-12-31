@@ -16,15 +16,22 @@ use crate::scenery::{Houses, Point};
 use crate::seasons::Climate;
 
 /// How many times the common pace people cover ground at when their day is lived by the hour.
-/// At 1 a tile is an hour and a half of the game's day, and a town's day is mostly walking; a
-/// day seen in three minutes can bear a quicker step. Kept at the pace of every other speed
-/// until the user says otherwise (PROGRESS, 2026-12-30).
-pub const STRIDE: f32 = 1.0;
+/// A day seen in three minutes bears a quicker step than a loop watched for as long as one
+/// likes: at 1 a tile was an hour and a half of the game's day and a third of everybody's
+/// waking day went in walking. The user asked for it faster, "so we can see what they do", and
+/// faster still for whoever is in a rush (PROGRESS, 2026-12-30).
+pub const STRIDE: f32 = 2.0;
+/// How much faster than that somebody late for where they are going covers ground: at a run.
+/// The planner allows a late walk two thirds of its time (`hurry` in `routines.json`).
+pub const RUSH: f32 = 1.5;
 /// Game minutes it takes to walk one map unit: a day is `DAY_SECONDS` long at the living speed.
 pub const MINUTES_PER_UNIT: f32 = 1_440.0 / crate::sky::DAY_SECONDS / (PACE * STRIDE);
 /// A building farther than this from the plaza is where things are stored, not where people
 /// are served: the town's grain is handed out by the hall instead.
 const SERVED_WITHIN: f32 = 1.0;
+/// How far from where a walk to the graves is measured the farthest of a gathering stands: the
+/// step from that point to the graves and the widest of the ring round them.
+const GRAVE_RING: f32 = 0.1 + 0.09 + 0.035 * 4.0;
 /// The row out to where the boats fish, in game minutes: nobody is seen on the water.
 const ROW_OUT: u16 = 20;
 /// How far apart the stalls of a town stand round the plaza, in radians.
@@ -94,7 +101,7 @@ const BUILDINGS: [(&str, &str); 9] = [
     ("bakery", "building_bakery"),
     ("brewery", "building_brewery"),
     ("bank", "works_bank"),
-    ("library", "works_press"),
+    ("library", "building_library"),
 ];
 
 impl Spots {
@@ -259,7 +266,7 @@ impl Spots {
             Place::Granary => self.building("granary").unwrap_or(by_hall(3.2)),
             Place::Library => self
                 .building("library")
-                // Before a press or a library is drawn: by the written stone of the plaza.
+                // Where the town found no room for its library: by the written stone of the plaza.
                 .unwrap_or((around(hall, edge - 0.06, 1.5), around(hall, edge, 1.5))),
             Place::School => self.building("school").unwrap_or(by_hall(2.6)),
             Place::Chapel => self.building("chapel").unwrap_or(by_hall(4.4)),
@@ -310,6 +317,13 @@ impl Ground for Spots {
         }
         let row = u16::from(from == Place::Sea) + u16::from(to == Place::Sea);
         let far = flat(self.point(from), self.point(to));
+        // A gathering stands in a ring round the graves: the farthest of it is that much on.
+        let ring = from == Place::Graveyard || to == Place::Graveyard;
+        let far = if ring && far > 0.0 {
+            far + GRAVE_RING
+        } else {
+            far
+        };
         // A minute over, and two more for whoever stands a step aside from the spot itself.
         let walk = (far * MINUTES_PER_UNIT).ceil() as u16 + if far > 0.0 { 3 } else { 0 };
         walk + row * ROW_OUT
@@ -431,6 +445,18 @@ fn alone(spots: &Spots, place: Place, id: usize) -> Option<(Point, Point)> {
             around(spot.0, 0.05 + 0.03 * (id % 4) as f32, angle_of(id)),
             spots.hall,
         ),
+        // A gathering stands round the graves, not in a heap.
+        Place::Graveyard => {
+            let ring = 0.09 + 0.035 * (id % 5) as f32;
+            let at = around(spot.1, ring, angle_of(id));
+            // On the far side of the graves from the chapel, whose walls are on the plaza's.
+            let at = if flat(at, spots.hall) < flat(spot.1, spots.hall) {
+                around(spot.1, ring, angle_of(id) + std::f32::consts::PI)
+            } else {
+                at
+            };
+            (at, spot.1)
+        }
         _ => aside(id, spot),
     })
 }
@@ -449,6 +475,8 @@ fn standing(spots: &Spots, stop: &Stop, id: usize) -> Option<(Point, Point)> {
             | Doing::Heal
             | Doing::Lend
             | Doing::Collect
+            | Doing::Beg
+            | Doing::Give
     );
     let Some(with) = stop.with.filter(|_| together) else {
         return alone(spots, stop.place, id);
@@ -484,6 +512,14 @@ fn at_stop(
         Doing::Sleep | Doing::Wake | Doing::Travel => return None,
         // Out in the boat: nobody is drawn on the water.
         Doing::Fish | Doing::Sail if stop.place == Place::Sea => return None,
+        // Out for food with whatever hands they have: not at their trade, nor with its tool.
+        Doing::Forage | Doing::Offer => (stay(Pose::Idle), Act::Plain),
+        Doing::Fish if matches!(stop.because, routine::Because::Fends { .. }) => {
+            (stay(Pose::Idle), Act::Plain)
+        }
+        // Asking is not buying: no coin held out, nothing eaten.
+        Doing::Beg if stop.with.is_some() => (stay(Pose::Social), Act::Converse),
+        Doing::Beg => (stay(Pose::Idle), Act::Plain),
         Doing::Ail => (stay(Pose::Ill), Act::Plain),
         Doing::Eat => (stay(Pose::Eat), Act::Plain),
         Doing::Cook | Doing::Keep | Doing::Collect | Doing::Parley => {
@@ -500,7 +536,10 @@ fn at_stop(
             Act::Plain,
         ),
         Doing::Fetch => (stay(Pose::Idle), Act::Fetch),
-        Doing::Carry | Doing::Queue => (stay(Pose::Carry), Act::Plain),
+        Doing::Carry | Doing::Queue => {
+            let act = stop.carrying.and_then(held).map_or(Act::Plain, Act::Bears);
+            (stay(Pose::Carry), act)
+        }
         Doing::Farm => {
             let a = angle_of(id);
             (
@@ -523,7 +562,7 @@ fn at_stop(
         | Doing::Brew
         | Doing::Heal
         | Doing::Nurse => (stay(Pose::Idle), Act::Craft),
-        Doing::Sell | Doing::Lend | Doing::Dun => (stay(Pose::Idle), Act::Sell),
+        Doing::Sell | Doing::Lend | Doing::Dun | Doing::Give => (stay(Pose::Idle), Act::Sell),
         Doing::Buy => (stay(Pose::Eat), Act::Buy),
         Doing::Teach | Doing::Preach | Doing::Govern => (stay(Pose::Idle), Act::Preach),
         Doing::Learn | Doing::Read | Doing::Write | Doing::Judge => (stay(Pose::Idle), Act::Read),
@@ -568,7 +607,8 @@ fn at_stop(
         Doing::Rest => (stay(Pose::Idle), Act::Sit),
         Doing::Loaf if stop.place == Place::Bench => (stay(Pose::Idle), Act::Perch),
         Doing::Loaf => (stay(Pose::Idle), Act::Sit),
-        Doing::Grieve | Doing::Bury => (stay(Pose::Grieve), Act::Plain),
+        Doing::Grieve | Doing::Bury | Doing::Remember => (stay(Pose::Grieve), Act::Plain),
+        Doing::Recount => (stay(Pose::Idle), Act::Preach),
         Doing::Celebrate => (
             Errand::Circle {
                 centre: at,
@@ -580,6 +620,16 @@ fn at_stop(
         Doing::Protest | Doing::Rise => (stay(Pose::Argue), Act::Plain),
         _ => (stay(Pose::Idle), Act::Plain),
     })
+}
+
+/// What `carried.rs` hangs beside whoever carries a good of the plan across the map: the same
+/// table as the stage's. Water goes in the bucket of `Act::Fetch`, and what somebody found for
+/// their table in a sack on their back.
+fn held(good: routine::Good) -> Option<crate::kit::carry::Good> {
+    match good {
+        routine::Good::Water | routine::Good::Found => None,
+        good => crate::seats::hour::in_hand(good),
+    }
 }
 
 /// Whether a stop is walked round the plaza: the watch on its round, the militia at drill.
@@ -703,12 +753,21 @@ pub fn seen(
         // Never before half the stop is done: it was come to for something.
         let half = f32::from(from.from) + f32::from(from.until - from.from) / 2.0;
         let arrive = f32::from(to.from);
-        let depart = (arrive - far * MINUTES_PER_UNIT)
-            .max(half)
-            .min(arrive - 1e-3);
-        (far > 0.02 && minute >= depart).then_some((to, way, (minute - depart) / (arrive - depart)))
+        let need = far * MINUTES_PER_UNIT;
+        // Short of time they run before they leave early: they go when the stop ends if a run
+        // gets them there, and sooner only when not even that does.
+        let ends = f32::from(from.until);
+        let depart = if arrive - need >= ends {
+            arrive - need
+        } else {
+            ends.min(arrive - need / RUSH)
+        };
+        let depart = depart.max(half).min(arrive - 1e-3);
+        let running = need > (arrive - depart) * 1.15;
+        let part = (minute - depart) / (arrive - depart);
+        (far > 0.02 && minute >= depart).then_some((to, way, part, running))
     });
-    let Some((to, way, part)) = leg else {
+    let Some((to, way, part, running)) = leg else {
         // Not yet time to go, or nowhere to go: where they are, at what they are doing.
         return at_stop(
             spots,
@@ -720,14 +779,21 @@ pub fn seen(
         );
     };
     let (at, heading) = along(way, part);
-    let pose = if to.carrying.is_some() {
+    // A load is what can be seen: water in its bucket, a good in the hand. Coin is neither.
+    let water = to.carrying == Some(routine::Good::Water);
+    let found = to.carrying == Some(routine::Good::Found);
+    let bears = to.carrying.and_then(held);
+    let pose = if water || found || bears.is_some() {
         Pose::Carry
     } else {
         Pose::Walk
     };
-    let act = match to.carrying {
-        Some(routine::Good::Water) => Act::Fetch,
-        _ => Act::Plain,
+    let act = match bears {
+        _ if water => Act::Fetch,
+        Some(good) => Act::Bears(good),
+        // Late, and showing it.
+        None if running => Act::Run,
+        None => Act::Plain,
     };
     Some((Errand::Goes { at, heading, pose }, act))
 }
@@ -813,15 +879,23 @@ impl Lived {
             Place::School,
             Place::Library,
             Place::Shore,
+            Place::Dock,
             Place::Woods,
             Place::Pasture,
             Place::Field(0),
+            Place::Graveyard,
         ] {
+            // The tile is for aiming a capture at it: `--casilla N`.
+            let tile = self.spots.at(place).and_then(|(at, _)| {
+                let terrain = world.campaign()?.terrain();
+                crate::relief::tile_at(terrain, at[0], at[2])
+            });
             let _ = writeln!(
                 text,
-                "  de la plaza a {}: {} min",
+                "  de la plaza a {}: {} min{}",
                 place.told(world),
-                self.spots.minutes(Place::Plaza, place)
+                self.spots.minutes(Place::Plaza, place),
+                tile.map_or_else(String::new, |tile| format!(" (casilla {tile})"))
             );
         }
         let mut homes: Vec<u16> = self
@@ -868,6 +942,26 @@ impl Lived {
                 name(step.from),
                 name(step.to),
                 step.place.told(world)
+            );
+        }
+        // Every fish that changed hands, with whether both ends are among those shown.
+        let shown = |id: usize| self.cast.iter().any(|&(cast, _)| cast == id);
+        for step in &self.plan.handovers {
+            if step.good != routine::Good::Fish {
+                continue;
+            }
+            let _ = writeln!(
+                text,
+                "  pescado {} · {} → {} en {}{}",
+                routine::clock(step.minute),
+                name(step.from),
+                name(step.to),
+                step.place.told(world),
+                if shown(step.from) && shown(step.to) {
+                    " (se les ve)"
+                } else {
+                    ""
+                }
             );
         }
         let whole = (minute.max(0.0) as u16).min(routine::DAY_MINUTES - 1);
@@ -950,6 +1044,61 @@ mod tests {
     }
 
     #[test]
+    fn whoever_is_out_for_food_is_drawn_as_what_they_do() {
+        // Island 5, two years in: homes short of bread have their people out (`fending.rs`).
+        // Nobody who asks is drawn eating or holding out a coin, nobody who forages is drawn
+        // at their trade, and a good is in the hand exactly when the plan says it is carried.
+        let (_, towns) = lived(5, 672);
+        let (mut out, mut bearing) = (0, 0);
+        for town in &towns {
+            let kit = town.cast[0].1;
+            for (id, stops) in &town.plan.people {
+                let fends = |stop: &Stop| matches!(stop.because, routine::Because::Fends { .. });
+                for (at, stop) in stops.iter().enumerate() {
+                    if fends(stop) {
+                        out += 1;
+                        let minute = f32::from(stop.from) + 0.5;
+                        let Some((errand, act)) = seen(&town.spots, stops, *id, &kit, minute)
+                        else {
+                            continue;
+                        };
+                        let Errand::Stay { pose, .. } = errand else {
+                            panic!("{id} at a stop is drawn standing: {errand:?}");
+                        };
+                        assert_ne!(pose, Pose::Eat, "{id} asks or seeks: nothing is eaten");
+                        assert!(!matches!(act, Act::Buy | Act::Craft), "{id}: {act:?}");
+                    }
+                    // On the way to every stop: what is carried is what is held.
+                    let Some(to) = stops.get(at + 1) else {
+                        continue;
+                    };
+                    let (left, arrive) = (f32::from(stop.until), f32::from(to.from));
+                    if arrive - left < 4.0 {
+                        continue;
+                    }
+                    let minute = arrive - 1.0;
+                    if let Some((Errand::Goes { pose, .. }, act)) =
+                        seen(&town.spots, stops, *id, &kit, minute)
+                    {
+                        let bears = to.carrying.and_then(held);
+                        let water = to.carrying == Some(routine::Good::Water);
+                        assert_eq!(matches!(act, Act::Bears(_)), bears.is_some() && !water);
+                        let found = to.carrying == Some(routine::Good::Found);
+                        assert_eq!(
+                            pose == Pose::Carry,
+                            bears.is_some() || water || found,
+                            "{id}"
+                        );
+                        bearing += usize::from(bears.is_some());
+                    }
+                }
+            }
+        }
+        assert!(out > 0, "nobody went out for food that day");
+        assert!(bearing > 0, "nobody carried anything that day");
+    }
+
+    #[test]
     fn the_hours_of_the_planner_are_those_of_the_sky() {
         // Dawn and dusk of each month, against the sun the game draws.
         for month in 0..12 {
@@ -974,11 +1123,14 @@ mod tests {
 
     #[test]
     fn a_walk_is_as_long_as_the_clock_says() {
-        // One map unit at the walking pace, in the minutes of a day of three real minutes.
-        let seconds = 1.0 / PACE;
+        // One map unit at the pace of the living day, in the minutes of a day of three real
+        // minutes: twice the pace of the loops, by the user's choice of 2026-12-30.
+        let seconds = 1.0 / (PACE * STRIDE);
         let minutes = seconds / crate::sky::DAY_SECONDS * 1_440.0;
         assert!((minutes - MINUTES_PER_UNIT).abs() < 1e-3);
-        assert!((MINUTES_PER_UNIT - 88.9).abs() < 0.1);
+        assert!((MINUTES_PER_UNIT - 44.4).abs() < 0.1);
+        // The view runs as fast as the planner lets the late hurry.
+        assert!((RUSH - 100.0 / 67.0).abs() < 0.01);
     }
 
     #[test]
@@ -1005,7 +1157,8 @@ mod tests {
             let keepers: BTreeSet<usize> = lived.plan.openings.iter().map(|o| o.keeper).collect();
             assert!(keepers.iter().take(20).all(|keeper| shown.contains(keeper)));
             // Nobody jumps: from one minute to the next a person is where a walk could take them.
-            let stride = 1.2 / MINUTES_PER_UNIT + 0.13;
+            // (At a run when late.)
+            let stride = RUSH * 1.2 / MINUTES_PER_UNIT + 0.13;
             for &(id, kit) in &lived.cast {
                 let stops = lived.plan.of(id).unwrap();
                 let mut before: Option<Point> = None;

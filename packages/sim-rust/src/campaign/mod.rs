@@ -21,6 +21,7 @@ mod climate;
 mod codes;
 mod council;
 mod credit;
+mod customs;
 mod damage;
 mod diet;
 mod diplomacy;
@@ -37,6 +38,7 @@ mod era_repeal;
 mod era_rules;
 mod era_set;
 mod fire;
+mod fish_trade;
 mod floods;
 mod funerals;
 mod goods;
@@ -98,6 +100,7 @@ pub use childhood::Expecting;
 pub use climate::{climate_year, ClimatePhase, ClimateYear};
 pub use council::{Clout, CouncilTotals, GROUPS, STATUTE_COUNT};
 pub use credit::{BankView, Claims, CreditTotals, Lender, Loan, Manner, Purpose, TownCredit};
+pub use customs::{Custom, CustomKind, CustomTotals, Table};
 pub use damage::{DamageTotals, TownDamage};
 pub use diplomacy::{DiplomacyTotals, War};
 pub use discoveries::{
@@ -129,6 +132,7 @@ pub fn era_fingerprint_known(fingerprint: u32) -> bool {
 }
 pub use epidemics::{EpidemicTotals, EpidemicWatch, OutbreakCase};
 pub use fire::{FireTotals, FireWatch};
+pub use fish_trade::{Buyer, FishDay, FishDeal, FishPlace, FishStep, FishTotals};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
@@ -148,9 +152,9 @@ pub use lineage::{Candidate, LineageRisk, Relation};
 pub use migration::MigrationTotals;
 pub use mint::MintTotals;
 pub use moments::{
-    Answers, ChoiceTotals, Concern, MomentKind, Stakes, YoungTotals, SURPRISE_LEVEL,
+    Answers, ChoiceTotals, Concern, MomentKind, Stakes, TableCard, YoungTotals, SURPRISE_LEVEL,
 };
-pub use onlooker::{Left, PlaySeen, TaleSeen, WeekSeen};
+pub use onlooker::{FendSeen, Left, PlaySeen, TaleSeen, WeekSeen};
 pub(crate) use people::MADE_FRIENDS;
 pub use people::{Condition, DeathCause, Life};
 pub use polity::{PolityTotals, Seat};
@@ -574,6 +578,10 @@ pub enum EventKind {
     /// What happened between somebody and whoever runs the workshop they work or learn in: news for
     /// them, not for the island (`goods/workshops/bosses.rs`).
     Work,
+    /// A town takes up another way of selling its fish, or loses it (`fish_trade.rs`).
+    Fish,
+    /// A table laid every year for whoever is hungry (`customs.rs`).
+    Custom,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -808,6 +816,8 @@ pub struct Campaign {
     ties: ties::Ties,
     /// The days towns keep (`remembrance.rs`) and who holds them.
     remembrance: remembrance::Remembrance,
+    /// The tables towns lay every year (`customs.rs`).
+    customs: customs::Customs,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -820,6 +830,8 @@ pub struct Campaign {
     survival: survival::Survival,
     /// Who takes in those with nobody to keep them (`refuge.rs`).
     refuge: refuge::Refuge,
+    /// Whose the catch is, and who sells it to whom (`fish_trade.rs`).
+    fish: fish_trade::FishTrade,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
@@ -1050,12 +1062,14 @@ impl Campaign {
             holdings: holdings::Holdings::default(),
             ties: ties::Ties::default(),
             remembrance: remembrance::Remembrance::default(),
+            customs: customs::Customs::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             surprise_level: 0,
             provision: provision::Provision::default(),
             survival: survival::Survival::default(),
             refuge: refuge::Refuge::default(),
+            fish: fish_trade::FishTrade::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
@@ -1482,6 +1496,7 @@ impl Campaign {
             self.monthly_goods(world);
             self.monthly_careers(world);
             self.close_spells(world);
+            self.begin_customs(world);
             self.close_month(world);
             self.record_economy(world);
             for market in &mut self.markets {
@@ -1495,11 +1510,15 @@ impl Campaign {
             self.yearly_discoveries(world);
         }
         self.scene_day(world);
+        let thought = self.thought_before_tables(world);
+        self.lay_tables(world);
+        self.psyche_fed(thought);
         self.keep_days(world);
         self.watch_cradle(world);
         self.turn_year(world);
         self.daily_visits(world);
         self.property_evening(world);
+        self.customs_evening(world);
         self.shop_evening(world);
         self.monthly_pleas(world);
         self.monthly_leavings(world);
@@ -1774,6 +1793,8 @@ impl Campaign {
         self.pay_shops(world);
         self.note_day_wages(at_work, &paid);
         self.withhold_wages();
+        // With the fish trade the catch of a town with boats is theirs, not everybody's.
+        self.fish_morning(world, &mut fish_left);
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();
         let mut wild = self.wild_today();
@@ -1785,7 +1806,7 @@ impl Campaign {
             // What the wild gave today, already on the table.
             let mut found = self.seek_food(world, index, &mut wild);
             let just = self.indexed(u64::from(posito::just_price())).max(1);
-            let home = &mut self.homes[index];
+            let mut home = &mut self.homes[index];
             let market = &mut self.markets[home.town];
             let price = u64::from(market.price);
             let members = home.members.len();
@@ -1806,8 +1827,30 @@ impl Campaign {
                     market.daily.severe_hunger += u32::from(resident.hunger >= 70);
                     continue;
                 }
-                if fish_left[home.town] >= need {
-                    fish_left[home.town] -= need;
+                // Fish with an owner: the home's own, given away at the landing, or bought.
+                let owned = self.fish.on && {
+                    // Never dearer than the bread this meal would be: in a dearth the pósito
+                    // sells at the just price to whoever cannot pay the market's.
+                    let reserve = if self.posito_on {
+                        self.posito[home.town].min(market.grain)
+                    } else {
+                        0
+                    };
+                    let buys = market.grain - reserve >= need && home.coins >= price;
+                    let dear = if reserve >= need && price > just && !buys {
+                        just
+                    } else {
+                        price
+                    };
+                    let served = self.fish.serve(&mut self.homes, index, need, (price, dear));
+                    home = &mut self.homes[index];
+                    served
+                };
+                if owned || fish_left[home.town] >= need {
+                    if !owned {
+                        fish_left[home.town] -= need;
+                        self.fish.shared(home.town, need);
+                    }
                     self.diet.ate_fish(id, need);
                     market.daily.fish_served += need;
                     market.month.fish_served += need;
@@ -1908,6 +1951,7 @@ impl Campaign {
                 market.daily.severe_hunger += u32::from(resident.hunger >= 70);
             }
         }
+        self.fish_evening(&fish_left);
         for (town, ration_order) in self
             .ration_orders
             .iter_mut()
@@ -1983,6 +2027,7 @@ impl Campaign {
                 format!("{} pasó hambre: {reason}.", world.people[id].name(id)),
             );
             self.lives[id].hunger_cause = Some(event);
+            self.note_hungry(id, event);
         }
     }
 

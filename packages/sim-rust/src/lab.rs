@@ -457,10 +457,22 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "customs",
+        customs,
+        "Costumbres: quien vio pasar hambre pone cada año una mesa, y la pagan las casas que lo aprecian",
+        []
+    ),
+    layer!(
         "lore",
         lore,
         "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
         ["discoveries", "land"]
+    ),
+    layer!(
+        "fish_trade",
+        fish_trade,
+        "Pescado con dueño: la pesca es de quien la saca, que la come, la vende en la orilla y, con puestos, a los tenderos",
+        ["land"]
     ),
 ];
 
@@ -532,10 +544,12 @@ impl CampaignOptions {
         landlords: false,
         remembrance: false,
         bosses: false,
+        customs: false,
         ties: false,
         survival: false,
         refuge: false,
         lore: false,
+        fish_trade: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

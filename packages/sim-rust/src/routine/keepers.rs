@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::facts::{Stage, Town, Track, Who};
 use super::rules::rules;
 use super::{Closed, Place, Shut};
-use crate::campaign::{Left, Post, WorkshopKind};
+use crate::campaign::{Buyer, FishPlace, Left, Post, WorkshopKind};
 
 #[derive(Debug, Default)]
 pub(super) struct Keepers {
@@ -224,6 +224,21 @@ pub(super) fn keepers(town: &Town) -> Keepers {
         } else {
             pick.take(place, id);
             pick.keepers.stalls.push(id);
+        }
+    }
+    // Whoever the game has at a stall with fish today keeps one (`fish_trade`), whatever the
+    // count above.
+    for deal in campaign.fish_deals(town.town) {
+        let keeper = match (deal.place, deal.buyer) {
+            (FishPlace::Stall(keeper), _) | (_, Buyer::Stall(keeper)) => keeper,
+            _ => continue,
+        };
+        let place = Place::Stall(keeper);
+        let free = !pick.keepers.has.contains(&place) && !pick.keepers.keeps.contains_key(&keeper);
+        if free && town.get(keeper).is_some_and(|who| who.paid && who.able()) {
+            pick.keepers.has.insert(place);
+            pick.take(place, keeper);
+            pick.keepers.stalls.push(keeper);
         }
     }
     // The stall of a trader who died stays as they left it for some days.

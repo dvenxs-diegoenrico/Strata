@@ -26,6 +26,21 @@ pub struct Ear {
     pub hour: Option<Hubbub>,
 }
 
+/// The call of the town's timepiece when the clock passes six, noon or six: none before there is
+/// a bell (the rooster and the sun do), then the bell, the whistle and the pips.
+pub fn hour_call(look: u8, before: u16, now: u16) -> Option<Cue> {
+    let struck = [360, 720, 1_080]
+        .into_iter()
+        .any(|hour| before < hour && now >= hour && now - before < 120);
+    let call = match look {
+        0 | 1 => return None,
+        2 => Cue::Toll,
+        3 => Cue::Whistle,
+        _ => Cue::Pips,
+    };
+    struck.then_some(call)
+}
+
 /// What can be heard of a town at a minute of its day.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hubbub {
@@ -327,6 +342,20 @@ mod tests {
             ..dawn
         };
         assert_eq!(level(at(Some(later)), Bed::Rooster), 0.0);
+    }
+
+    #[test]
+    fn the_hour_is_struck_by_whatever_the_era_keeps_it_with() {
+        assert_eq!(hour_call(1, 355, 365), None);
+        assert_eq!(hour_call(2, 355, 365), Some(Cue::Toll));
+        assert_eq!(hour_call(3, 715, 720), Some(Cue::Whistle));
+        assert_eq!(hour_call(6, 1_075, 1_081), Some(Cue::Pips));
+        assert_eq!(hour_call(2, 365, 370), None, "struck once");
+        assert_eq!(
+            hour_call(2, 0, 700),
+            None,
+            "a jump of the clock is not heard"
+        );
     }
 
     #[test]

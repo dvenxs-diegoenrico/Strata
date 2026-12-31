@@ -1,5 +1,5 @@
 {
-  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone (the tone is given where the event is told; 2 and -2 are a second sort of good and of bad news: the seat of a town against a post in it, being passed over against being cast down; of a Choice, -1 is help refused, -2 a side taken, -3 somebody let down, -4 the truth told of whoever did it, -5 a wedding refused, 1 a kindness, 2 a goodbye and 3 something dared; of a Holding, 1 a first house and 2 a first field, with whoever had to sell what they used as other, 3 what the dead left, 4 a rent forgiven, 5 an old debt settled for a part, 6 time given to pay, -1 a rent owed, -2 an eviction, -3 what the town took and -4 time refused; of a Survival, -1 is a home of children alone, -2 a home short of bread, which shames those grown who earn it, and 1 coming of age alone; of a Refuge, -1 is that nobody could take them in, -2 being sent where nobody wanted them, 1 a door opened, 2 the bread of a town's house, 3 choosing to be alone, which scares the little ones who stay with whoever chose, and 4 the parent they have left, with whoever comes along and is no child of that parent as other: the death that left them so was judged when it came, so nobody is blamed for it again). subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, partner (whoever shares a home and a life with them), household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With lastAnswers it is the last of the people named, and not the first. countedApart is news nobody gets used to with the rest of its kind: a debt for rent does not prepare anybody for the street. weigh is what the memory weighs, in percent of the feeling; apart makes it a memory of its own, that renews no other of its kind but one they had the same place in; from a weight of forLife it is for life at any age. marks weigh it more, in percent, when it is that besides: their first child, a rank of their trade, being chosen over somebody (a rise that comes from another telling of careers), or a hard time (ill, or with hunger of hardHunger or grief of hardGrief). With betrays, whoever is blamed by name and was until that day a friend, family or partner makes it worse by the percents of betrayal, and the memory says what they were; never by who only is suspected, nor of who had it coming for a theft of theirs. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry. Crime is a theft, and with tone -1 one the guards stopped: nothing was taken, so it scares that home and nobody is robbed; the anger at the thief comes with the sentence (Justice), which names them. memory: an amount of keepFrom or more is remembered with that weight, up to most memories, the lightest giving way to a heavier one, and what finds no room still bends whoever lived it, whole the first time and from then on as what renews a memory does; past mostForLife of them for life the lightest is one like any other again, but for what they lived as a child; fadeWeeks take one of weight; under the age formativeBefore a weight of formativeFrom is for life; another event of the same kind and feeling, laid at the door of the same person if at anyone's, adds againPercent of its amount to the memory there is, which keeps the event it began with and also the latest that befell the person, their town or someone they know; a memory of woundFrom or more brings its feeling back up to woundPercent of itself when its kind strikes the town, once a day; whoever is blamed or thanked by name is thought the worse or better of by one for each opinionPer of the amount. bends: what forming a memory does to the character, per 100 of its weight and times the plasticity of the age, adding up every row whose feel, blame, kind, who (the roles of the person in the event) betrayed (by somebody dear), first (they remember no other of the kind, or it is their first child) and before (under an age) all fit; one left out fits anything. So do from (that age or more), alone (they had no partner then, or had), hard (a hard time, as in marks), temper (what they were born with, each disposition between two levels, both included: not what they have become, or one love would tip the next) and leans (born with more of the first than of the second). A love bends by temper and both ways, so that it can weigh a lot without pushing a whole island to one side. A row with again also acts when the event only renews what they remembered, by what that adds. For whoever has a pride of proudFrom, proud says which share of the bend is left and what comes besides; hardened replaces the bend from the third of the kind on (hardenedAfter). marked: how far from birth a disposition goes before the chronicle tells it, and the words, of a man and of a woman. stress: once a week, on the person's own day. fadePerWeek is what each feeling loses, times (resilience - 28) percent and never less than one; comfort is what is added for whoever has that devotion. An adult (fromAge) alone at home and with no opinion of friend or more of anyone alive gains perWeek of loneliness. Stress, from 0 to 1000, gains the sum of the burdens / per, loses always and the sum of the reliefs / per, and loses amount more after a week spent in one of the activities of rest, or praying with a devotion of prayFrom. tilts: what each feeling adds to the score of an activity (ids of verbs.lineage.json) when a week is chosen, weight x level / tiltPer. coping: from copeFrom of stress, the way with the most of base + the sum of percent x level / 100 (character and feelings), the first listed in the code when several tie; its tilt counts with that sum as the level, up to 255. crises: what happens to whoever is fromAge or older, carries base + perResilience x resilience of stress or more, has had none for quietDays and remembers something that hurts: the first of order that fits and is not what happened to them the last time, when another fits. Of a kind, from is the least character it asks for, any the levels of which one at least must hold, fromAge an age of its own, bend is added to the character as it is and load is the percent of the stress left afterwards. Besides, lossOfFaith needs the heaviest burden to blame God; turnToGod someone who copes by praying or has a devotion of devoutFrom, and comes once unless they lose their faith; vow a wrong by somebody alive whom they know and have not sworn against, with an anger of feltFrom or more now, and comes from the event that names them; reconciliation somebody alive of their family, or an old friend, of whom they think ill for a wrong they know of, and leaves an opinion of peace; givingUp a failure of their own (passed over, a rank, a post or a seat lost, a default or a punishment); collapse is for the rest and asks for collapseWeeks of rest. What they come out of, turn to God over, give up or forgive weighs nothing from then on, unless something of keepFrom or more befalls them again, which then weighs what it weighs by itself. A third collapse is the first of endings that fits instead, unless a blow that stirred heavyFrom or more has fallen on them within the year: that is another story. A death in their own home is such a blow from keepFrom on. After an ending no burden weighs, and only such a blow breaks them again. A vow and a giving up need a memory of keepFrom or more, and that nothing heavier has befallen them within the year. view: what the page of a mind shows and its words (campaign/psyche/view.rs); no rule reads it. feelFrom and most say which feelings are listed, load the stress from which it is middling and high, traitFrom how far from 128 a disposition is named, changeFrom how far from birth a change is, pullFrom how strong both sides of a pair of pulls must be, and rememberFrom the age from which people remember: what came before is told with early. strengths are the words of a feeling from that level on. traits are the words of a high and of a low disposition, of a man and of a woman. blamed says whom a feeling is about when someone is held answerable; otherwise about says it by the kind of event: own when the person is in it, other when they are not, fact for any feeling but grief, when grief says it otherwise, fault for who blames themselves, foiled for a theft the guards stopped. Both come from the latest event of the memory with the most left of the feeling; two feelings towards the same one say both, with why. {nombre} is the first of the event's people who is not the person, {otro} the last. unseen is what everyone but the first of its people remembers in place of what the chronicle says, unless the guards saw it. lines are the lines of the page, and a line without one of its gaps is refused; gone are the lines that are said otherwise of the dead; again is the year of a memory that came back in another, againFamily and againFriend when it was to one of theirs; built is said of a feeling of builtFrom or more with nothing they remember behind it; former is how whoever rules is said, and how when somebody else has come to rule since. wronged is for whoever is in the event without its having happened to them, and that of a tone comes before that of the kind. tones, inside about, are the words for an event of that tone; the words of blamed can have a place for {motivo}, and then always say why. reworded is how someone remembers what the chronicle tells with a nought: [what it says, what they do], in order. weighs are the feelings as lately says them: beside a crisis, what weighed on them in its last year. mourning (campaign/psyche/mourning.rs): the course a grief takes when somebody close dies (partner, child, parent, sibling, or a friend thought friendFrom of), for whoever is fromAge or more. sum adds up who they were born (resilience, belonging, each from 128), their opinion of the dead (unknown when they had none), alone when nobody dear is left at home, sudden for the causes of suddenCauses, loss for each other loss of the last lossesDays, and whom they lost (ties). From recoversFrom they fall and recover, from longFrom it is a long mourning, below both they hold up. fade is the percent of the ordinary fading for the first two; a long one eases at the ordinary pace down to settlesAt, and from there loses one point every longWeeks weeks: it weighs for years, but by itself it breaks nobody. Under the anger of a long mourning there is grief: what the anger loses comes out as grief, though not what is fed again nor beyond what they felt when they came to an extreme and what other losses have brought since. A long one lifts by any of lifts or by somebody who stayed from liftAfterDays on, at any time by coming to terms (acceptance, which is with all of them, or leaving that very death behind), after years, or from fadedYears on when less than fadedUnder of it is left; what did it is kept. What eases a grief (a funeral) never takes a long one under settlesAt, and a blow of less than fadedUnder begins none. extremes (extremes.rs): what a long mourning of afterDays comes to in someone of fromAge or more, the first that fits: blame needs somebody named by an event they know behind the death, no further back than an earlier death (culprits are the kinds of event with a hand in one), or that they blamed it when it came on whoever ruled that day, while they live, or on God (from the devotion of faithFrom); its anger does not fall under anger; a vow (told with vow) and the loss of a faith are crises, and wait for quietDays; toil is a load that eases only by the percent of drains: they wear out, and break if anything else comes; shut cools what they think of those outside their home by cools. text tells it and end its end. worst (worst.rs) is the rarest end and is told with nothing but its text: never write a method, a place, a detail, praise or relief. It takes all at once: an extreme that has lasted afterDays, collapses, a load at its breaking point, a fresh heavy blow, and nobody in town; warnDays before, at least twelve weeks, their page says it. Anybody of staysFrom or more stays with them instead, and load is the percent left of what they carried: their close family, down to grandchildren, unless their opinion of the person is under goodFrom (one that nobody has written down is not); a friend; and, from the day the page says it, whoever has been with them in company.visits different weeks with no more than company.withinDays between them (a chat, comfort, a gift, whichever of the two goes to the other), if they do not think ill of them either. crises.mark: each collapse lowers the breaking point by collapse, up to most, and the weight a new blow needs by blowPercent of that; beyond one collapse, everything they feel weighs heavier percent more for each hundred of it, so that after two smaller things are enough; every calmWeeks weeks without a crisis give calm of it back, or dear with somebody dear at home, and whoever has hardened gets back only hardened percent of it; no ending gives any back.",
+  "note": "The inner life of every resident (campaign/psyche.rs). character.birth: 128 + the sum of weight x (level - middle) / 100, where the middle is 50 for a trait or a value and 128 for a gene. character.plasticity: [age in years, percent of a blow that stays in the character], linear between points. appraisal: a repeated kind of event loses step percent each time down to floor percent; friend and rival are opinions of the subject; causeSteps is how far back the causes are searched; godAccepted and godDoubted are what devotion or doubt gain when God is blamed or thanked. appraisals: what each kind of event does to those it reaches, one entry per kind and tone (the tone is given where the event is told; 2 and -2 are a second sort of good and of bad news: the seat of a town against a post in it, being passed over against being cast down; of a Choice, -1 is help refused, -2 a side taken, -3 somebody let down, -4 the truth told of whoever did it, -5 a wedding refused, 1 a kindness, 2 a goodbye and 3 something dared; of a Holding, 1 a first house and 2 a first field, with whoever had to sell what they used as other, 3 what the dead left, 4 a rent forgiven, 5 an old debt settled for a part, 6 time given to pay, 7 a first workshop, -1 a rent owed, -2 an eviction, -3 what the town took and -4 time refused; of Goods, 1 a workshop opened by somebody, 2 one left to whoever learnt there, 3 one that somebody runs from now on, unless it is left to them that same day, and -1 one that closes, with its owners as other; of a Survival, -1 is a home of children alone, -2 a home short of bread, which shames those grown who earn it, and 1 coming of age alone; of a Refuge, -1 is that nobody could take them in, -2 being sent where nobody wanted them, 1 a door opened, 2 the bread of a town's house, 3 choosing to be alone, which scares the little ones who stay with whoever chose, and 4 the parent they have left, with whoever comes along and is no child of that parent as other: the death that left them so was judged when it came, so nobody is blamed for it again; of a Remembrance, -1 is the day kept, by whoever lost somebody as subject and whoever only lived it as other, -2 what the children hear of it for the first time, 1 a feast, by those who lost somebody and by everybody else, and -3 the last time, for whoever lived it: nobody is blamed anew, and whoever only knows it from being told feels nothing; of a Work, under the boss of a workshop, by who works there as subject and who runs it as other: -1 is a place given to somebody else while they were ill and -2 while they mourned, -3 being sent home in a bad month, 1 a place kept, 2 wages paid out of the owner's purse, 3 beginning to learn, 4 having learnt and 5 leaving a boss they could not stand; a hard boss who replaces somebody thinks it fair, and feels no more than an owner who puts a tenant out; of a Custom, a table laid every year for who is hungry (campaign/psyche/table.rs says who is who), 1 is beginning one, by the founder as subject and whoever had been hungry as other, 2 eating at it, with a keeper who eats at their own as other, 3 laying it, with the grown of the homes that pay as other, 4 taking it on, -1 a year without bread and -2 leaving it for want of bread, with those who had paid as other). subject says which of the event's actors it happened to (first, last or each); a person takes the first role listed that fits, in the order subject, other, partner (whoever shares a home and a life with them), household, kin, friend, rival, town. blame lists who may be answerable, and ifCause replaces that list when the event comes from another of that kind; a role without blame just feels. Whoever is blamed turns the feeling of bad news: a person, a group or the ruler into anger, and oneself into guilt, except where the feeling listed is shame, which stays shame. With lastAnswers it is the last of the people named, and not the first. countedApart is news nobody gets used to with the rest of its kind: a debt for rent does not prepare anybody for the street. wears takes a row out of all that: nobody's habits count it nor are counted in it. With day it loses step percent for each time the town had already kept that very day or, of a Custom, laid that very table, down to floor percent; with never it is always whole, and with whole too, but it can be remembered, and what it leaves in them is counted by its kind. weigh is what the memory weighs, in percent of the feeling, and at 0 it is felt and never remembered; apart makes it a memory of its own, that renews no other of its kind but one they had the same place in; from a weight of forLife it is for life at any age. marks weigh it more, in percent, when it is that besides: their first child, a rank of their trade, being chosen over somebody (a rise that comes from another telling of careers), or a hard time (ill, or with hunger of hardHunger or grief of hardGrief). With betrays, whoever is blamed by name and was until that day a friend, family or partner makes it worse by the percents of betrayal, and the memory says what they were; never by who only is suspected, nor of who had it coming for a theft of theirs. With thanks the event is good news and whoever is named is thanked. ease takes from a feeling instead. Fire, Flood, Volcano and Epidemic are only the blow itself (tone -1): warnings and false alarms have no entry. Crime is a theft, and with tone -1 one the guards stopped: nothing was taken, so it scares that home and nobody is robbed; the anger at the thief comes with the sentence (Justice), which names them. memory: an amount of keepFrom or more is remembered with that weight, up to most memories, the lightest giving way to a heavier one, and what finds no room still bends whoever lived it, whole the first time and from then on as what renews a memory does; past mostForLife of them for life the lightest is one like any other again, but for what they lived as a child; fadeWeeks take one of weight; under the age formativeBefore a weight of formativeFrom is for life; another event of the same kind and feeling, laid at the door of the same person if at anyone's, adds againPercent of its amount to the memory there is, which keeps the event it began with and also the latest that befell the person, their town or someone they know; a memory of woundFrom or more brings its feeling back up to woundPercent of itself when its kind strikes the town, once a day; whoever is blamed or thanked by name is thought the worse or better of by one for each opinionPer of the amount, unless the layer that told the event has already moved what they think. bends: what forming a memory does to the character, per 100 of its weight and times the plasticity of the age, adding up every row whose feel, blame, kind, who (the roles of the person in the event) betrayed (by somebody dear), first (they remember no other of the kind, or it is their first child) and before (under an age) all fit; one left out fits anything. So do from (that age or more), alone (they had no partner then, or had), hard (a hard time, as in marks), temper (what they were born with, each disposition between two levels, both included: not what they have become, or one love would tip the next) and leans (born with more of the first than of the second). A love bends by temper and both ways, so that it can weigh a lot without pushing a whole island to one side. A row with again also acts when the event only renews what they remembered, by what that adds. For whoever has a pride of proudFrom, proud says which share of the bend is left and what comes besides; hardened replaces the bend from the third of the kind on (hardenedAfter). marked: how far from birth a disposition goes before the chronicle tells it, and the words, of a man and of a woman. stress: once a week, on the person's own day. fadePerWeek is what each feeling loses, times (resilience - 28) percent and never less than one; comfort is what is added for whoever has that devotion. An adult (fromAge) alone at home and with no opinion of friend or more of anyone alive gains perWeek of loneliness. Stress, from 0 to 1000, gains the sum of the burdens / per, loses always and the sum of the reliefs / per, and loses amount more after a week spent in one of the activities of rest, or praying with a devotion of prayFrom. tilts: what each feeling adds to the score of an activity (ids of verbs.lineage.json) when a week is chosen, weight x level / tiltPer. coping: from copeFrom of stress, the way with the most of base + the sum of percent x level / 100 (character and feelings), the first listed in the code when several tie; its tilt counts with that sum as the level, up to 255. crises: what happens to whoever is fromAge or older, carries base + perResilience x resilience of stress or more, has had none for quietDays and remembers something that hurts: the first of order that fits and is not what happened to them the last time, when another fits. Of a kind, from is the least character it asks for, any the levels of which one at least must hold, fromAge an age of its own, bend is added to the character as it is and load is the percent of the stress left afterwards. Besides, lossOfFaith needs the heaviest burden to blame God; turnToGod someone who copes by praying or has a devotion of devoutFrom, and comes once unless they lose their faith; vow a wrong by somebody alive whom they know and have not sworn against, with an anger of feltFrom or more now, and comes from the event that names them; reconciliation somebody alive of their family, or an old friend, of whom they think ill for a wrong they know of, and leaves an opinion of peace; givingUp a failure of their own (passed over, a rank, a post or a seat lost, a default or a punishment); collapse is for the rest and asks for collapseWeeks of rest. What they come out of, turn to God over, give up or forgive weighs nothing from then on, unless something of keepFrom or more befalls them again, which then weighs what it weighs by itself. A third collapse is the first of endings that fits instead, unless a blow that stirred heavyFrom or more has fallen on them within the year: that is another story. A death in their own home is such a blow from keepFrom on. After an ending no burden weighs, and only such a blow breaks them again. A vow and a giving up need a memory of keepFrom or more, and that nothing heavier has befallen them within the year. view: what the page of a mind shows and its words (campaign/psyche/view.rs); no rule reads it. feelFrom and most say which feelings are listed, load the stress from which it is middling and high, traitFrom how far from 128 a disposition is named, changeFrom how far from birth a change is, pullFrom how strong both sides of a pair of pulls must be, and rememberFrom the age from which people remember: what came before is told with early. strengths are the words of a feeling from that level on. traits are the words of a high and of a low disposition, of a man and of a woman. blamed says whom a feeling is about when someone is held answerable; otherwise about says it by the kind of event: own when the person is in it, other when they are not, fact for any feeling but grief, when grief says it otherwise, fault for who blames themselves, foiled for a theft the guards stopped. Both come from the latest event of the memory with the most left of the feeling; two feelings towards the same one say both, with why. {nombre} is the first of the event's people who is not the person, {otro} the last. unseen is what everyone but the first of its people remembers in place of what the chronicle says, unless the guards saw it. lines are the lines of the page, and a line without one of its gaps is refused; gone are the lines that are said otherwise of the dead; again is the year of a memory that came back in another, againFamily and againFriend when it was to one of theirs; built is said of a feeling of builtFrom or more with nothing they remember behind it; former is how whoever rules is said, and how when somebody else has come to rule since. wronged is for whoever is in the event without its having happened to them, and that of a tone comes before that of the kind. tones, inside about, are the words for an event of that tone; the words of blamed can have a place for {motivo}, and then always say why. reworded is how someone remembers what the chronicle tells with a nought: [what it says, what they do], in order. weighs are the feelings as lately says them: beside a crisis, what weighed on them in its last year. mourning (campaign/psyche/mourning.rs): the course a grief takes when somebody close dies (partner, child, parent, sibling, or a friend thought friendFrom of), for whoever is fromAge or more. sum adds up who they were born (resilience, belonging, each from 128), their opinion of the dead (unknown when they had none), alone when nobody dear is left at home, sudden for the causes of suddenCauses, loss for each other loss of the last lossesDays, and whom they lost (ties). From recoversFrom they fall and recover, from longFrom it is a long mourning, below both they hold up. fade is the percent of the ordinary fading for the first two; a long one eases at the ordinary pace down to settlesAt, and from there loses one point every longWeeks weeks: it weighs for years, but by itself it breaks nobody. Under the anger of a long mourning there is grief: what the anger loses comes out as grief, though not what is fed again nor beyond what they felt when they came to an extreme and what other losses have brought since. A long one lifts by any of lifts or by somebody who stayed from liftAfterDays on, at any time by coming to terms (acceptance, which is with all of them, or leaving that very death behind), after years, or from fadedYears on when less than fadedUnder of it is left; what did it is kept. What eases a grief (a funeral) never takes a long one under settlesAt, and a blow of less than fadedUnder begins none. extremes (extremes.rs): what a long mourning of afterDays comes to in someone of fromAge or more, the first that fits: blame needs somebody named by an event they know behind the death, no further back than an earlier death (culprits are the kinds of event with a hand in one), or that they blamed it when it came on whoever ruled that day, while they live, or on God (from the devotion of faithFrom); its anger does not fall under anger; a vow (told with vow) and the loss of a faith are crises, and wait for quietDays; toil is a load that eases only by the percent of drains: they wear out, and break if anything else comes; shut cools what they think of those outside their home by cools. text tells it and end its end. worst (worst.rs) is the rarest end and is told with nothing but its text: never write a method, a place, a detail, praise or relief. It takes all at once: an extreme that has lasted afterDays, collapses, a load at its breaking point, a fresh heavy blow, and nobody in town; warnDays before, at least twelve weeks, their page says it. Anybody of staysFrom or more stays with them instead, and load is the percent left of what they carried: their close family, down to grandchildren, unless their opinion of the person is under goodFrom (one that nobody has written down is not); a friend; and, from the day the page says it, whoever has been with them in company.visits different weeks with no more than company.withinDays between them (a chat, comfort, a gift, whichever of the two goes to the other), if they do not think ill of them either. crises.mark: each collapse lowers the breaking point by collapse, up to most, and the weight a new blow needs by blowPercent of that; beyond one collapse, everything they feel weighs heavier percent more for each hundred of it, so that after two smaller things are enough; every calmWeeks weeks without a crisis give calm of it back, or dear with somebody dear at home, and whoever has hardened gets back only hardened percent of it; no ending gives any back.",
   "ownHome": "La familia de {nombre} empieza a levantar casa propia en {pueblo}.",
   "names": {
     "dispositions": {
@@ -112,6 +112,42 @@
         "household": { "feel": "fear", "amount": 60, "blame": ["ruler", "myself", "god", "nobody"] },
         "kin": { "feel": "fear", "amount": 20, "blame": ["ruler", "myself", "god", "nobody"] },
         "town": { "feel": "fear", "amount": 2, "blame": ["ruler", "myself", "god", "nobody"] }
+      }
+    },
+    {
+      "kind": "Custom", "tone": 1, "wears": "whole", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 60, "blame": ["myself"], "ease": { "feel": "fear", "amount": 20 } },
+        "other": { "feel": "gratitude", "amount": 50, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Custom", "tone": 2, "wears": "whole", "thanks": true,
+      "reach": {
+        "subject": { "feel": "gratitude", "amount": 40, "blame": ["person"], "ease": { "feel": "fear", "amount": 30 } },
+        "other": { "feel": "gratitude", "amount": 40, "blame": [], "ease": { "feel": "fear", "amount": 30 } }
+      }
+    },
+    {
+      "kind": "Custom", "tone": 3, "wears": "day", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 20, "weigh": 0, "blame": ["myself"] },
+        "other": { "feel": "joy", "amount": 10, "weigh": 0, "blame": [] }
+      }
+    },
+    {
+      "kind": "Custom", "tone": 4, "wears": "whole", "thanks": true,
+      "reach": { "subject": { "feel": "joy", "amount": 50, "blame": ["myself"] } }
+    },
+    {
+      "kind": "Custom", "tone": -1, "wears": "never",
+      "reach": { "subject": { "feel": "shame", "amount": 15, "weigh": 0, "blame": ["myself"] } }
+    },
+    {
+      "kind": "Custom", "tone": -2, "wears": "whole",
+      "reach": {
+        "subject": { "feel": "shame", "amount": 45, "blame": ["myself"] },
+        "other": { "feel": "grief", "amount": 15, "weigh": 0, "blame": [] }
       }
     },
     {
@@ -244,6 +280,85 @@
         "partner": { "feel": "joy", "amount": 60, "weigh": 120, "blame": ["myself", "nobody"] },
         "household": { "feel": "joy", "amount": 40, "blame": ["myself", "nobody"] },
         "rival": { "feel": "envy", "amount": 30, "blame": [] }
+      }
+    },
+    {
+      "kind": "Goods", "tone": 2, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "gratitude", "amount": 80, "weigh": 120, "blame": ["person"] },
+        "household": { "feel": "joy", "amount": 30, "blame": [] }
+      }
+    },
+    {
+      "kind": "Goods", "tone": 3, "sparesNamed": true, "countedApart": true, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 35, "blame": ["myself"] },
+        "household": { "feel": "joy", "amount": 10, "blame": [] }
+      }
+    },
+    {
+      "kind": "Goods", "tone": -1, "subject": "each",
+      "reach": {
+        "subject": { "feel": "fear", "amount": 40, "blame": [] },
+        "other": { "feel": "grief", "amount": 90, "weigh": 120, "blame": ["myself", "nobody"] },
+        "household": { "feel": "fear", "amount": 25, "blame": [] }
+      }
+    },
+    {
+      "kind": "Work", "tone": -1, "sparesNamed": true, "subject": "last",
+      "reach": {
+        "subject": { "feel": "anger", "amount": 42, "blame": ["person"], "betrays": true },
+        "household": { "feel": "fear", "amount": 20, "blame": [] }
+      }
+    },
+    {
+      "kind": "Work", "tone": -2, "sparesNamed": true, "subject": "last",
+      "reach": {
+        "subject": { "feel": "anger", "amount": 49, "blame": ["person"], "betrays": true },
+        "household": { "feel": "fear", "amount": 20, "blame": [] }
+      }
+    },
+    {
+      "kind": "Work", "tone": -3, "sparesNamed": true, "subject": "last",
+      "reach": {
+        "subject": { "feel": "fear", "amount": 35, "weigh": 115, "blame": ["nobody", "person"] },
+        "other": { "feel": "guilt", "amount": 20, "blame": ["myself"] },
+        "household": { "feel": "fear", "amount": 20, "blame": [] }
+      }
+    },
+    {
+      "kind": "Work", "tone": 1, "sparesNamed": true, "countedApart": true, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "gratitude", "amount": 60, "blame": ["person"] },
+        "household": { "feel": "gratitude", "amount": 20, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Work", "tone": 2, "countedApart": true, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "gratitude", "amount": 30, "blame": ["person"] }
+      }
+    },
+    {
+      "kind": "Work", "tone": 3, "countedApart": true, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "hope", "amount": 30, "blame": [] },
+        "other": { "feel": "joy", "amount": 10, "blame": [] },
+        "household": { "feel": "joy", "amount": 15, "blame": [] }
+      }
+    },
+    {
+      "kind": "Work", "tone": 4, "countedApart": true, "subject": "last", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 60, "blame": ["myself", "person"] },
+        "other": { "feel": "joy", "amount": 25, "blame": [] }
+      }
+    },
+    {
+      "kind": "Work", "tone": 5, "countedApart": true, "subject": "last",
+      "reach": {
+        "subject": { "feel": "hope", "amount": 30, "blame": [] },
+        "other": { "feel": "shame", "amount": 25, "blame": ["myself", "person"] }
       }
     },
     {
@@ -400,6 +515,16 @@
       }
     },
     {
+      "kind": "Holding", "tone": 7, "countedApart": true, "subject": "each", "thanks": true,
+      "reach": {
+        "subject": { "feel": "joy", "amount": 100, "weigh": 130, "apart": true, "blame": [] },
+        "other": { "feel": "grief", "amount": 70, "weigh": 120, "blame": ["nobody"] },
+        "household": { "feel": "joy", "amount": 50, "blame": ["myself", "nobody"] },
+        "kin": { "feel": "joy", "amount": 15, "blame": ["myself", "nobody"] },
+        "rival": { "feel": "envy", "amount": 40, "blame": [] }
+      }
+    },
+    {
       "kind": "Holding", "tone": 3, "subject": "each", "thanks": true,
       "reach": {
         "subject": { "feel": "gratitude", "amount": 50, "weigh": 120, "blame": ["person"] }
@@ -526,6 +651,28 @@
       "reach": {
         "subject": { "ease": { "feel": "grief", "amount": 60 } }
       }
+    },
+    {
+      "kind": "Remembrance", "tone": -1, "wears": "day",
+      "reach": {
+        "subject": { "feel": "grief", "amount": 40, "weigh": 0, "blame": [], "ease": { "feel": "loneliness", "amount": 30 } },
+        "other": { "feel": "gratitude", "amount": 15, "weigh": 0, "blame": [] }
+      }
+    },
+    {
+      "kind": "Remembrance", "tone": -2, "wears": "never",
+      "reach": { "subject": { "feel": "fear", "amount": 15, "weigh": 0, "blame": [] } }
+    },
+    {
+      "kind": "Remembrance", "tone": 1, "wears": "never",
+      "reach": {
+        "subject": { "feel": "loneliness", "amount": 20, "weigh": 0, "blame": [] },
+        "other": { "feel": "joy", "amount": 20, "weigh": 0, "blame": [] }
+      }
+    },
+    {
+      "kind": "Remembrance", "tone": -3, "wears": "never",
+      "reach": { "subject": { "feel": "loneliness", "amount": 40, "weigh": 0, "blame": [] } }
     }
   ],
   "memory": {
@@ -795,7 +942,33 @@
           "-2": { "own": "por el cargo que no le dieron", "other": "por el cargo que no le dieron a {nombre}" }
         }
       },
-      "Goods": { "own": "por el taller que abrió", "other": "por el taller que abrió {nombre}" },
+      "Goods": {
+        "wronged": "por el taller que perdió",
+        "own": "por el taller que abrió", "other": "por el taller que abrió {nombre}",
+        "tones": {
+          "2": { "own": "por dejarle el taller", "other": "por el taller que le dejaron a {otro}" },
+          "3": { "own": "por hacerse cargo del taller", "other": "por el nuevo cargo de {otro} en el taller" },
+          "-1": { "own": "por el cierre del taller", "other": "por el cierre del taller" }
+        }
+      },
+      "Work": {
+        "own": "por su trabajo", "other": "por el trabajo de {otro}",
+        "tones": {
+          "-1": { "own": "por haberle quitado el puesto durante su enfermedad", "other": "por el puesto que perdió {otro} durante su enfermedad" },
+          "-2": { "own": "por haberle quitado el puesto en pleno duelo", "other": "por el puesto que perdió {otro} en pleno duelo" },
+          "-3": { "own": "por el despido", "other": "por el despido de {otro}", "wronged": "por haber despedido a alguien" },
+          "1": { "own": "por haberle guardado el puesto", "other": "por haberle guardado el puesto a {otro}" },
+          "2": { "own": "por los sueldos que pagó con dinero propio", "other": "por los sueldos que pagó con dinero propio" },
+          "3": {
+            "own": "por haber entrado de aprendiz", "other": "por el aprendizaje de {otro}", "wronged": "por haber tomado aprendiz"
+          },
+          "4": { "own": "por haber terminado el aprendizaje", "other": "por el aprendizaje de {otro}", "wronged": "por haber enseñado el oficio" },
+          "5": {
+            "own": "por haber dejado de trabajar para {nombre}", "other": "por haber dejado {otro} de trabajar para {nombre}",
+            "wronged": "por una renuncia en el taller"
+          }
+        }
+      },
       "Choice": {
         "own": "por lo que decidió",
         "tones": {
@@ -816,6 +989,32 @@
           "-2": { "own": "por no tener para pan en casa", "other": "por no tener para pan en casa" }
         }
       },
+      "Remembrance": {
+        "own": "por un día en memoria de otros tiempos",
+        "tones": {
+          "-1": { "own": "por quienes perdió, al recordar {calamidad}", "other": "por haber dejado atrás {calamidad}" },
+          "-2": { "own": "por lo que le contaron {de_calamidad}", "other": "por lo que le contaron {de_calamidad}" },
+          "1": {
+            "own": "por echar en falta a los suyos en la fiesta de haber salido {de_calamidad}",
+            "other": "por la fiesta de haber salido {de_calamidad}"
+          },
+          "-3": { "own": "por no tener ya casi con quién recordar {calamidad}", "other": "por no tener ya casi con quién recordar {calamidad}" }
+        }
+      },
+      "Custom": {
+        "own": "por una mesa para quien no tiene pan",
+        "tones": {
+          "1": { "own": "por empezar una mesa para quien no tiene pan", "other": "por empezar una mesa para quien no tiene pan" },
+          "2": {
+            "own": "por el pan de la mesa para quien no tiene", "other": "por el pan de la mesa para quien no tiene",
+            "wronged": "por el pan de su propia mesa"
+          },
+          "3": { "own": "por poner la mesa para quien no tiene pan", "other": "por ayudar a pagar la mesa para quien no tiene pan" },
+          "4": { "own": "por hacerse cargo de la mesa para quien no tiene pan", "other": "por la mesa para quien no tiene pan" },
+          "-1": { "own": "por no poder poner la mesa para quien no tiene pan", "other": "por la mesa para quien no tiene pan" },
+          "-2": { "own": "por tener que dejar la mesa para quien no tiene pan", "other": "por el final de la mesa para quien no tiene pan" }
+        }
+      },
       "Refuge": {
         "wronged": "por la gente que les mandaron a casa",
         "own": "por abrirle su casa", "other": "por abrirles su casa",
@@ -825,7 +1024,7 @@
           "2": { "own": "por el pan de la casa de acogida", "other": "por el pan de la casa de acogida" },
           "3": {
             "own": "por vivir por su cuenta", "other": "por los días en que {nombre} prefirió vivir por su cuenta",
-            "wronged": "por quedarse en casa sin personas mayores"
+            "wronged": "por quedarse en casa sin nadie mayor"
           },
           "4": {
             "own": "por irse a vivir con quien le quedaba de sus padres", "other": "por irse a vivir con quien les quedaba de sus padres",
@@ -838,6 +1037,7 @@
         "tones": {
           "1": { "own": "por tener casa propia", "other": "por la casa nueva de {otro}" },
           "2": { "own": "por tener tierra propia", "other": "por la tierra nueva de {otro}" },
+          "7": { "own": "por tener un taller propio", "other": "por el taller nuevo de {otro}" },
           "3": { "own": "por lo que le dejó", "other": "por lo que les dejó" },
           "4": { "own": "por perdonarle el alquiler", "other": "por perdonarles el alquiler" },
           "5": { "own": "por perdonarle parte del alquiler", "other": "por perdonarles parte del alquiler" },

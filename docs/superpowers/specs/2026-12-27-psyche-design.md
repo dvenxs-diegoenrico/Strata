@@ -201,6 +201,31 @@ A master can be respected and feared without affection; a brother loved and envi
   rarest end asks for all of it at once and is only for adults: their page says it twelve weeks before, and family in
   town, a friend or whoever keeps coming in those weeks prevents it. It has an upper limit (0.2 % of the deaths of
   adults) and no lower one.
+  *Days of remembrance (task 8i):* the day a town keeps for a calamity (`remembrance`) is felt as what it was to each.
+  Whoever lost somebody grieves again for that day, a third of what the death of a parent stirs and less each year, and
+  is less alone; whoever only lived it is thankful; the children who hear of it for the first time are a little afraid.
+  At a feast whoever lost somebody feels alone among the others' joy, and the last time leaves alone whoever lived it.
+  Whoever only knows it from being told feels nothing. It is felt and not remembered: what people carry is the calamity,
+  so the day is never a loss, a comfort, a blow to break over nor a reason to blame somebody else. What wears off is each
+  solemn day by itself, by the times its town has kept it, and not a habit of such days: another calamity starts whole,
+  and so are always a story heard for the first time, a feast and a last time.
+  *Work under a boss (task 8j):* who works in a family's workshop is angry with a boss who gives their place away while
+  they are ill, more while they mourn, and betrayed if the boss was dear; sent home in a bad month, they fear for the
+  living and only the proud hold it against the boss, who feels some guilt. Whichever way the place is lost, their home
+  worries. A place kept, for which their home is grateful too, and wages paid out of the owner's purse are thanked; leaving a hard boss is a relief, and stings
+  the boss; learning a trade begins in hope and ends in joy. None of it weighs as an illness, but for one exception that
+  the owner wants, since betrayals weigh the most: a place given away by a boss who was dear weighs more, and still less
+  than a plea refused by a partner. Good news of work, and having left a boss, are counted apart, so they never make a
+  lost place forgettable. Workshops never read the inner life.
+  *A town's table for the hungry (task 8k):* whoever begins one is proud, and eased of some of the fear that hunger left;
+  whoever had gone hungry, if it was somebody else, thanks them. Whoever eats at it is grateful to its keeper and less
+  afraid, whole each year, for so is hunger; its keeper is glad, and the grown of the homes that pay a little, less each
+  year that it is laid. Taking it on is a joy of one's own merit and touches no mourning. A year without bread shames the
+  keeper a little, and leaving it for want of bread more, with some sorrow for whoever had paid; when nobody goes on with
+  it nobody feels anything. Each feels one thing of a table: who eats, then who keeps it, then who pays. Customs move the
+  opinion of whoever eats, and the table is the reason; they never read the inner life. Nothing of it is for life by
+  itself. The exception is a child fed year after year by the same person: the memory renews and may come to mark them for
+  life, by the ordinary rule of childhood, for that is what people do. One table alone never does, nor any number to an adult.
 
 ### 7. Life stages
 

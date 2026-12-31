@@ -154,13 +154,14 @@ const SEE_TAG: u8 = 229;
 const DELEGATE_VISIT_TAG: u8 = 230;
 /// How the followed life finds food and what it does if left alone: the place in `Fend::ALL`.
 const FEND_TAG: u8 = 232;
-/// The same for offers and rents, `person << 4 | place << 1 | on`: the place counts from `Deal`.
+/// The same for offers, rents and customs, `person << 4 | place << 1 | on`: the place counts from `Deal`.
 const DELEGATE_DEAL_TAG: u8 = 231;
 /// The same for the workshop they run, `person << 4 | on`.
 const DELEGATE_SHOP_TAG: u8 = 233;
-const DEAL_KINDS: [crate::campaign::MomentKind; 2] = [
+const DEAL_KINDS: [crate::campaign::MomentKind; 3] = [
     crate::campaign::MomentKind::Deal,
     crate::campaign::MomentKind::Rent,
+    crate::campaign::MomentKind::Custom,
 ];
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
@@ -770,6 +771,8 @@ struct Save<'a> {
     /// Days of remembrance; only layout 2 can record it.
     remembrance: bool,
     bosses: bool,
+    /// Customs; only layout 2 can record it.
+    customs: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Fending for oneself and shelter; only layout 2 can record them.
@@ -777,6 +780,8 @@ struct Save<'a> {
     refuge: bool,
     /// Lore; only layout 2 can record it.
     lore: bool,
+    /// Fish with an owner; only layout 2 can record it.
+    fish_trade: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -954,10 +959,12 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         landlords: false,
         remembrance: false,
         bosses: false,
+        customs: false,
         ties: false,
         survival: false,
         refuge: false,
         lore: false,
+        fish_trade: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -1024,10 +1031,12 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         landlords,
         remembrance,
         bosses,
+        customs,
         ties,
         survival,
         refuge,
         lore,
+        fish_trade,
         revision,
         surprise_level,
         end_month,
@@ -1097,6 +1106,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || deals && !(holdings && choices)
         || landlords && !holdings
         || bosses && !(goods && holdings)
+        || fish_trade && !land
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1188,10 +1198,12 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             landlords,
             remembrance,
             bosses,
+            customs,
             ties,
             survival,
             refuge,
             lore,
+            fish_trade,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
@@ -1286,6 +1298,12 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         }
         campaign.write_minds(&mut hasher);
         for told in campaign.what_is_remembered() {
+            hasher.u32(told);
+        }
+        for told in campaign.fish_told() {
+            hasher.u32(told);
+        }
+        for told in campaign.what_is_customary() {
             hasher.u32(told);
         }
     } else {

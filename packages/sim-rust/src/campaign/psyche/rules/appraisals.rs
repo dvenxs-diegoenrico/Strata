@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 pub(in super::super) const USED: u8 = 15;
 /// How many kinds of event the data may judge, with the tones that are counted apart: each person
 /// counts them all (`Mind::habits`).
-pub(in super::super) const MOST_KINDS: usize = 40;
+pub(in super::super) const MOST_KINDS: usize = 44;
 /// Feelings and what moves them stop here, so an amount above it is a mistake.
 const MAX_AMOUNT: u32 = 255;
 
@@ -41,9 +41,14 @@ pub(super) struct RawEntry {
     thanks: bool,
     #[serde(default)]
     last_answers: bool,
+    /// Whoever it names and did not befall is only that, even at home with whom it befell.
+    #[serde(default)]
+    spares_named: bool,
     /// Nobody gets used to it with other news of the kind, but only with more of the same.
     #[serde(default)]
     counted_apart: bool,
+    /// What it wears off with, when it is not with how often somebody has lived the kind.
+    wears: Option<String>,
     #[serde(default)]
     if_cause: BTreeMap<String, Vec<String>>,
     reach: BTreeMap<String, RawEffect>,
@@ -122,7 +127,7 @@ pub(in super::super) struct Blow {
     pub(in super::super) amount: u8,
     /// Empty when the person looks for nobody: the feeling is the one listed.
     pub(in super::super) blame: Vec<Candidate>,
-    /// What the memory weighs, in percent of the feeling.
+    /// What the memory weighs, in percent of the feeling: at 0 it is felt and never remembered.
     pub(in super::super) weigh: u32,
     /// A memory of its own among those of its kind.
     pub(in super::super) apart: bool,
@@ -140,6 +145,22 @@ pub(in super::super) struct Effect {
     pub(in super::super) ease: Option<(Feeling, u8)>,
 }
 
+/// What takes from a blow that comes again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in super::super) enum Wears {
+    /// How often they have lived its kind, by its place among those of the data: people get used to
+    /// kinds, not to tones.
+    Kind(usize),
+    /// Nothing, and it can be remembered: it is always felt whole, and what it leaves in them is
+    /// counted by its kind.
+    Whole(usize),
+    /// How many times the town had kept that very day (`anniversary.rs`), or laid that very table
+    /// (`table.rs`).
+    Day,
+    /// Nothing: it is always whole.
+    Never,
+}
+
 /// One kind of event, for one tone.
 #[derive(Debug)]
 pub(in super::super) struct Entry {
@@ -151,11 +172,12 @@ pub(in super::super) struct Entry {
     pub(in super::super) thanks: bool,
     /// Whoever is answerable is the last of the event's people, and not the first.
     pub(in super::super) last_answers: bool,
+    /// Whoever is named and is not the subject is never judged as their family or their friend.
+    pub(in super::super) spares_named: bool,
     pub(in super::super) if_cause: Vec<(EventKind, Vec<Candidate>)>,
     /// By `Role`.
     pub(in super::super) reach: [Option<Effect>; Role::ALL.len()],
-    /// The place of its kind among those of the data: people get used to kinds, not to tones.
-    pub(in super::super) habit: usize,
+    pub(in super::super) wears: Wears,
 }
 
 impl Entry {
@@ -203,8 +225,8 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
     for row in raw {
         let field = format!("appraisals.{}", row.kind);
         let kind = event_kind(&row.kind).ok_or(format!("{field}: no such kind of event"))?;
-        if !(-5..=6).contains(&row.tone) {
-            return Err(format!("{field}.tone: from -5 to 6"));
+        if !(-5..=7).contains(&row.tone) {
+            return Err(format!("{field}.tone: from -5 to 7"));
         }
         if entries.iter().any(|e| e.kind == kind && e.tone == row.tone) {
             return Err(format!("{field}: listed twice"));
@@ -233,20 +255,46 @@ pub(super) fn entries(raw: Vec<RawEntry>) -> Result<Vec<Entry>, String> {
                 .ok_or(format!("{field}: no such role"))?;
             reach[role as usize] = Some(effect(&field, raw)?);
         }
-        let counted = (kind, row.counted_apart.then_some(row.tone));
-        let habit = kinds.iter().position(|k| *k == counted).unwrap_or_else(|| {
-            kinds.push(counted);
-            kinds.len() - 1
-        });
+        if row.spares_named && reach[Role::Town as usize].is_some() {
+            return Err(format!("{field}.sparesNamed: a town is reached whole"));
+        }
+        let mut place = || {
+            let counted = (kind, row.counted_apart.then_some(row.tone));
+            let place = kinds.iter().position(|k| *k == counted);
+            place.unwrap_or_else(|| {
+                kinds.push(counted);
+                kinds.len() - 1
+            })
+        };
+        let wears = match row.wears.as_deref() {
+            None => Wears::Kind(place()),
+            Some("whole") => Wears::Whole(place()),
+            // Only what a town keeps every year has a count of its own.
+            Some("day") if matches!(kind, EventKind::Remembrance | EventKind::Custom) => Wears::Day,
+            Some("never") => Wears::Never,
+            Some(_) => {
+                return Err(format!(
+                    "{field}.wears: whole, never, or day for what is kept every year"
+                ))
+            }
+        };
+        let blows = || reach.iter().flatten().filter_map(|to| to.blow.as_ref());
+        let uncounted = matches!(wears, Wears::Day | Wears::Never);
+        if uncounted && (row.counted_apart || blows().any(|blow| blow.weigh > 0)) {
+            return Err(format!(
+                "{field}.wears: what is remembered is counted by its kind"
+            ));
+        }
         entries.push(Entry {
             kind,
             tone: row.tone,
             subject,
             thanks: row.thanks,
             last_answers: row.last_answers,
+            spares_named: row.spares_named,
             if_cause,
             reach,
-            habit,
+            wears,
         });
     }
     if kinds.len() > MOST_KINDS {
@@ -261,7 +309,10 @@ fn effect(field: &str, raw: RawEffect) -> Result<Effect, String> {
             feel: feeling(field, &feel)?,
             amount: amount(field, raw.amount)?,
             blame: candidates(&format!("{field}.blame"), &raw.blame)?,
-            weigh: percent(&format!("{field}.weigh"), raw.weigh)?,
+            weigh: match raw.weigh {
+                0 => 0,
+                weigh => percent(&format!("{field}.weigh"), weigh)?,
+            },
             apart: raw.apart,
             for_life: raw.for_life,
             betrays: raw.betrays,

@@ -12,6 +12,19 @@ pub const AGRARIAN: u8 = 1;
 /// A thing as the kit draws it and what stands in its place in each era, first to last. The
 /// second is always the thing itself. Repeating a model says on purpose that it stays.
 pub const FORMS: &[(&str, [&str; LOOKS as usize])] = &[
+    // What a town keeps the hour by.
+    (
+        "prop_sundial",
+        [
+            "prop_gnomon",
+            "prop_sundial",
+            "prop_bell_tower",
+            "prop_works_whistle",
+            "prop_public_clock",
+            "prop_time_board",
+            "prop_time_column",
+        ],
+    ),
     // The plaza, and the well of a hamlet.
     (
         "prop_well",

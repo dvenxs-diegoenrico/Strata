@@ -191,12 +191,12 @@ impl Campaign {
                 &[],
                 Some(war.event),
                 format!(
-                    "Combates en {name}, ronda {}: {lost} muertos; la ventaja es de {}.",
+                    "Combates en {name}, ronda {}: {lost} muertos; la ventaja es {}.",
                     war.rounds,
                     if war.momentum >= 0 {
-                        "los rebeldes"
+                        "de los rebeldes"
                     } else {
-                        "el gobierno"
+                        "del gobierno"
                     }
                 ),
             );

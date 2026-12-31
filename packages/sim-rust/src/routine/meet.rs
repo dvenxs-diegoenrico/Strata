@@ -12,13 +12,13 @@ use crate::campaign::{Act, Activity, Lender};
 
 /// Two people together for a while: the first goes to the second.
 #[derive(Debug, Clone, Copy)]
-struct Meet {
-    doing: (Doing, Doing),
-    because: (Because, Because),
-    len: u16,
+pub(super) struct Meet {
+    pub doing: (Doing, Doing),
+    pub because: (Because, Because),
+    pub len: u16,
     /// Not before this minute.
-    after: u16,
-    carrying: Option<Good>,
+    pub after: u16,
+    pub carrying: Option<Good>,
 }
 
 /// Whether somebody can come to a person at this stop.
@@ -54,7 +54,7 @@ fn open_air(place: Place) -> bool {
 
 impl Plan<'_> {
     /// Sends one person to another, where the second is, when both can: says when and where.
-    fn meet(&mut self, a: usize, b: usize, meet: Meet) -> Option<(u16, Place)> {
+    pub(super) fn meet(&mut self, a: usize, b: usize, meet: Meet) -> Option<(u16, Place)> {
         // A baby goes nowhere alone, and whoever calls on one calls on their home.
         let carried = |id: usize| {
             let who = self.town.get(id);
@@ -154,6 +154,7 @@ impl Plan<'_> {
         self.nursing();
         self.rounds();
         self.lendings();
+        self.fendings();
         self.comforts();
         self.tellings();
         self.weeks();

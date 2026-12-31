@@ -122,13 +122,12 @@ impl Campaign {
         }
         if self.opinion_of(id, boss) <= rule.leave_at {
             let kind = self.goods.shops.open[town][index].kind;
-            let names = [("{boss}", boss), ("{name}", id)];
             let cause = self.goods.shops.bosses.parted.get(&id).copied();
             let cause = cause
                 .filter(|&(old, _)| old == boss)
                 .map(|(_, event)| event);
-            let line = &rule.leaves;
-            let event = self.tell_shop(world, town, kind, EventKind::Work, line, &names, cause);
+            let (line, tone) = (&rule.leaves, felt::LEAVES);
+            let event = self.tell_work(world, (town, kind), line, [boss, id], cause, tone);
             self.part_with(town, index, id, event);
             self.goods.shops.bosses.totals.left += 1;
             self.live_work(boss, rule.walked_out);
@@ -211,27 +210,27 @@ impl Campaign {
         place: [usize; 2],
         id: usize,
         line: &str,
+        tone: i8,
     ) -> Option<usize> {
         let [town, index] = place;
         let shop = &self.goods.shops.open[town][index];
         let (boss, kind) = (shop.boss?, shop.kind);
         let (why, cause) = self.why_away(id);
-        let names = [("{boss}", boss), ("{name}", id)];
         let line = line.replace("{why}", why);
-        Some(self.tell_shop(world, town, kind, EventKind::Work, &line, &names, cause))
+        Some(self.tell_work(world, (town, kind), &line, [boss, id], cause, tone))
     }
 
     /// Somebody who has been away too long loses their place.
     pub(super) fn replace_absent(&mut self, world: &World, town: usize, index: usize, id: usize) {
         let rule = bossing();
-        let line = &rule.replaced_line;
-        let Some(event) = self.tell_absence(world, [town, index], id, line) else {
+        let (line, tone) = (&rule.replaced_line, self.replaced_tone(id));
+        let Some(event) = self.tell_absence(world, [town, index], id, line, tone) else {
             return;
         };
         let boss = self.goods.shops.open[town][index].boss;
         self.part_with(town, index, id, event);
         if let Some(boss) = boss {
-            self.move_opinion(id, boss, rule.replaced);
+            self.think_of_boss(id, boss, rule.replaced, event);
         }
         self.goods.shops.bosses.totals.replaced += 1;
     }
@@ -257,8 +256,10 @@ impl Campaign {
         boss: usize,
         id: usize,
     ) {
-        self.tell_absence(world, [town, index], id, &bossing().kept_line);
-        self.move_opinion(id, boss, bossing().kept);
+        let (place, line) = ([town, index], &bossing().kept_line);
+        if let Some(event) = self.tell_absence(world, place, id, line, felt::KEPT) {
+            self.think_of_boss(id, boss, bossing().kept, event);
+        }
     }
 
     /// A bad month sends home the last who came and is not of the house, if somebody else is left.
@@ -291,12 +292,11 @@ impl Campaign {
         let (Some(id), Some(boss)) = (self.last_come(world, town, shop), shop.boss) else {
             return;
         };
-        let (kind, names) = (shop.kind, [("{boss}", boss), ("{name}", id)]);
-        let line = &rule.laid_off_line;
-        let event = self.tell_shop(world, town, kind, EventKind::Work, line, &names, None);
+        let (kind, line) = (shop.kind, &rule.laid_off_line);
+        let event = self.tell_work(world, (town, kind), line, [boss, id], None, felt::SENT_HOME);
         self.part_with(town, index, id, event);
         self.goods.shops.open[town][index].smaller = true;
-        self.move_opinion(id, boss, rule.laid_off);
+        self.think_of_boss(id, boss, rule.laid_off, event);
         self.goods.shops.bosses.totals.laid_off += 1;
     }
 }

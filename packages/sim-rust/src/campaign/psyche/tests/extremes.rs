@@ -2,7 +2,7 @@
 use super::super::extremes::Extreme;
 use super::super::mourning::Course;
 use super::mourning::{griefs, long_mourning};
-use super::stress::week;
+use super::stress::{feel, week};
 use super::*;
 
 const LATER: u32 = DAYS_PER_YEAR;
@@ -261,5 +261,41 @@ fn it_ends_with_the_mourning_and_is_told() {
         campaign(&mut world).day += LATER;
         week(&mut world, person);
         assert!(mind(&world, person).extreme().is_none());
+    }
+}
+
+/// Two losses years apart, each half faded when the next comes, reach no further than what was felt.
+#[test]
+fn spaced_losses_deepen_an_extreme_no_further_than_what_is_felt() {
+    for (cause, feeling) in [
+        (DeathCause::OldAge, Feeling::Grief),
+        (DeathCause::Hunger, Feeling::Anger),
+    ] {
+        let mut world = island(1_100);
+        let people = neighbours(&world, 0, 9);
+        seat(&mut world, 0, people[4]);
+        let (person, _, death) = long_mourning(&mut world);
+        make(&mut world, person, Disposition::Trust, 0);
+        make(&mut world, person, Disposition::Resilience, 60);
+        let grief = &mut campaign(&mut world).psyche.minds[person].griefs[0];
+        (grief.extreme, grief.most) = (Some((Extreme::Toil, death)), 100);
+        let mut deepest = 100;
+        for friend in [people[3], people[5]] {
+            feel(&mut world, person, Feeling::Grief, 60);
+            campaign(&mut world).lives[person]
+                .opinions
+                .insert(0, (friend, 80));
+            let behind = (cause == DeathCause::Hunger)
+                .then(|| tell(&mut world, EventKind::Hunger, 0, &[friend]));
+            dies(&mut world, friend, cause, behind);
+            let events = &world.campaign().unwrap().events;
+            let event = events.iter().rfind(|event| event.kind == EventKind::Death);
+            let amount = judged(&world, event.unwrap().id, person).unwrap().amount;
+            day_ends(&mut world);
+            let griefs = &mind(&world, person).griefs;
+            assert_eq!(griefs.last().unwrap().feeling, feeling);
+            deepest = deepest.max(60 + amount);
+            assert_eq!(griefs[0].most, deepest, "{feeling:?}");
+        }
     }
 }

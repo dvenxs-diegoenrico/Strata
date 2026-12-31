@@ -65,7 +65,8 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                 fault(format!("in two places at minute {}", b.from));
                 continue;
             }
-            let walk = ground.minutes(a.place, b.place);
+            // (Whoever is late hurries: a walk can be made in less, never in less than that.)
+            let walk = super::build::hurried(ground.minutes(a.place, b.place));
             if b.from - a.until < walk {
                 fault(format!(
                     "{} minutes to walk {walk} at minute {}",
@@ -99,7 +100,7 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                 Because::Rumor { event, from } => campaign.event(event).is_some() && known(from),
                 Because::Event(event) => campaign.event(event).is_some(),
                 Because::Opens { keeper, at } => day.open(stop.place, at) == Some(keeper),
-                Because::LockedIn { keeper, until } => {
+                Because::LockedIn { keeper, until, .. } => {
                     day.open(stop.place, until) == Some(keeper) && stop.until == until
                 }
                 Because::ShutDoor { place, .. } => {
@@ -110,6 +111,15 @@ pub fn faults(world: &World, day: &TownDay, ground: &dyn Ground) -> Vec<String> 
                 Because::Keeps(place) => kept(place),
                 Because::Owes(home) | Because::Lends(home) => campaign.household(home).is_some(),
                 Because::Handover(at) => at < day.handovers.len(),
+                Because::Fends { way, dearth } => campaign.fend_seen().any(|seen| {
+                    let theirs = seen.town == day.town && seen.person == *id;
+                    theirs && seen.way == way && seen.dearth == dearth
+                }),
+                Because::Gives(asker) => campaign.fend_seen().any(|seen| {
+                    let home = campaign.life(*id).map(|life| life.household);
+                    let theirs = seen.town == day.town && seen.person == asker && seen.won;
+                    theirs && seen.giver.is_some() && seen.giver == home
+                }),
                 Because::Ill(_) => campaign.life(*id).is_some_and(|l| l.condition.is_some()),
                 Because::Job { track, rank } => campaign
                     .job(*id)

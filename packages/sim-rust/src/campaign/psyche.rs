@@ -16,6 +16,7 @@
 use super::*;
 
 mod about;
+mod anniversary;
 mod appraise;
 mod burdens;
 mod character;
@@ -30,6 +31,7 @@ mod mourning;
 mod reach;
 mod rules;
 mod stress;
+mod table;
 #[cfg(test)]
 mod tests;
 mod ties;
@@ -266,6 +268,8 @@ pub struct Mind {
     alone_since: Option<u32>,
     /// Who has been with them since then.
     company: Vec<worst::Company>,
+    /// The day of remembrance, or of a table, that last stirred them.
+    stirred: Option<anniversary::Stirred>,
     /// What moved their opinion of others the most, for those they have one of.
     reasons: Vec<memory::Reason>,
     /// The marked changes already told: two bits by `Disposition`, grown and shrunk.
@@ -290,6 +294,7 @@ impl Mind {
             griefs: Vec::new(),
             alone_since: None,
             company: Vec::new(),
+            stirred: None,
             reasons: Vec::new(),
             told: 0,
             habits: habits::Habits::default(),
@@ -315,11 +320,16 @@ pub(super) struct Psyche {
     /// By person and whom they think of: their opinion before the change that took it over the line
     /// of a friend or a rival. Only until the day is judged, too.
     before: BTreeMap<(usize, usize), i8>,
+    /// By event and person: whose opinion the layer that told of it has already moved. Only until the
+    /// day is judged.
+    opined: std::collections::BTreeSet<(usize, usize)>,
     mourning: MourningTotals,
     /// By event: what each `EventKind::Feeling` told, marked where it is told.
     news: BTreeMap<usize, InnerNews>,
     /// By death: who ruled that town when it came, if anybody did. Only until the day is judged.
     rulers: BTreeMap<usize, usize>,
+    /// By event: the days of remembrance kept today, and the tables laid. Only until the day is judged.
+    days: BTreeMap<usize, anniversary::Remembered>,
     /// Whoever takes their own life today, and the loss behind it. Empty at the end of the day.
     partings: Vec<(usize, usize)>,
     /// Every tone ever given, for the test of the places that give them.
@@ -335,6 +345,13 @@ impl Campaign {
     /// The inner life of a person, alive or dead; `None` with the layer off.
     pub fn mind(&self, person: usize) -> Option<&Mind> {
         self.psyche.minds.get(person)
+    }
+
+    /// What was said of an event, if anything was.
+    #[cfg(test)]
+    pub(super) fn test_tone(&self, event: usize) -> Option<i8> {
+        let mut given = self.psyche.given.iter();
+        given.find(|&&(id, _)| id == event).map(|&(_, tone)| tone)
     }
 
     /// Before the first day: the founders arrive with their character.
