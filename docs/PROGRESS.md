@@ -42,6 +42,8 @@ casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta is
 - `surprises_levy` mira más islas que antes: al menos dos, y sigue hasta que alguna casa tuvo un gravamen que valiera la pena ocultar.
 - `every_hunger_death_is_classified_once` necesita más de 50 muertes de hambre para decir algo; con la regla hay 37, así que la mira sin ella.
 - `a_workshop_left_to_character_is_run_as_by_anybody` cambia la isla 4 por la 6: con la regla, en la 4 quien lleva el taller también gobierna, y a quien gobierna y es seguido el juego le espera las órdenes.
+- `posito` mide lo que salvan los graneros con esta regla apagada, como ya hacía con `survival` y `refuge`. No se estorban: a esta regla le queda menos que dejarles. Muertes de hambre por isla en 70 años, sin refugios:
+  **182 con graneros y 226 sin ellos** cuando no hay pan del día (64 islas); **80 y 85** cuando lo hay (96 islas, −5 ± 10: dentro del azar). En el juego entero, 19 y 30 (64 islas, −11 ± 13).
 
 **De paso:** la crónica decía «la ventaja es de el gobierno»; ahora dice «del».
 
