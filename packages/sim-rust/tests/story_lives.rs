@@ -261,14 +261,30 @@ fn thefts_both_ways_are_between_the_same_two() {
 
 #[test]
 fn the_blamed_innocent_did_not_do_it() {
-    for (_, campaign, story) in told("El inocente señalado") {
-        let steps = events(campaign, &story);
-        let crime = steps[0];
+    for (world, campaign, story) in told("El inocente señalado") {
+        let mut steps = events(campaign, &story);
+        let first = steps[0];
+        // The theft opens the story unless a child did it: then only the suspicion points at it.
+        let crime = match first.kind {
+            EventKind::Crime => steps.remove(0),
+            _ => campaign.event(first.cause.unwrap()).unwrap(),
+        };
         assert_eq!(crime.kind, EventKind::Crime);
-        let (innocent, thief) = (story.cast[0], story.cast[1]);
-        assert_eq!(crime.actors[0], thief);
+        let (innocent, thief, victim) = (story.cast[0], crime.actors[0], crime.actors[1]);
         assert_ne!(innocent, thief);
-        assert!(steps[1..].iter().all(|e| e.actors.contains(&innocent)));
+        if campaign.is_young_case(crime) {
+            assert_eq!(first.kind, EventKind::Rumor);
+            assert_eq!(story.cast, [innocent, victim]);
+            let name = world.person(thief).name(thief);
+            let words = format!("{} {}", story.title, story.summary);
+            assert!(!words.contains(&name), "{words}");
+            assert!(steps.iter().all(|e| !e.actors.contains(&thief)));
+        } else {
+            assert_eq!(first.id, crime.id);
+            assert_eq!(story.cast, [innocent, thief, victim]);
+        }
+        assert_eq!(steps[0].cause, Some(crime.id));
+        assert!(steps.iter().all(|e| e.actors.contains(&innocent)));
         assert!(steps
             .last()
             .unwrap()

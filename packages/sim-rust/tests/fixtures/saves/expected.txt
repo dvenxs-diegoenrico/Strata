@@ -68,4 +68,3 @@ game_fish_trade.save 35 6846831226365fc6
 game_customs.save 35 afc45c34f8577a0e
 game_daily_bread.save 35 277ba1141691d4b9
 game_psyche.save 35 7db85134134e1323
-game_new_towns.save 35 a1408448a34e28c6

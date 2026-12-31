@@ -170,7 +170,7 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     // landlords, fending, shelter, remembrance, bosses and daily bread, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20, 22 and 24.
     // Customs, bit 21, are left out above.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 25
+    const FLAGS: u32 = 1 << 26
         | 1 << 24
         | 1 << 22
         | 1 << 20
@@ -196,9 +196,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 26 on nobody has asked for one.
+    // From bit 27 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 26)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 27)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }

@@ -15,7 +15,7 @@ use strata_sim::terrain::Freshwater;
 /// `run` lists the rules after it, by their names in `lab::LAYERS`.
 const USAGE: &str = "strata-report [--seed 42] [--years 100] [--founders 1100] [--historical] [--revision N]
               [--map] [--houses] [--family ID]
-              [--demography] [--juego] [--<regla>] [--without REGLA] [--live N [--islands M]] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--load FILE] [--record FILE]";
+              [--demography] [--juego] [--<regla>] [--without REGLA] [--live N [--islands M]] [--era-bundle FILE] [--era-json] [--stories] [--scene] [--series] [--tree auto|ID] [--stats] [--minors-list] [--load FILE] [--record FILE]";
 
 struct Options {
     seed: u32,
@@ -35,6 +35,7 @@ struct Options {
     era_bundle: Option<String>,
     era_json: bool,
     stats: bool,
+    minors_list: bool,
     stories: bool,
     scene: bool,
     series: bool,
@@ -66,6 +67,7 @@ fn options() -> Result<Option<Options>, String> {
         era_bundle: None,
         era_json: false,
         stats: false,
+        minors_list: false,
         stories: false,
         scene: false,
         series: false,
@@ -121,6 +123,8 @@ fn options() -> Result<Option<Options>, String> {
             }
             "--series" => options.series = true,
             "--stats" => options.stats = true,
+            // The cases of children, not the rule: that is `--minors`.
+            "--minors-list" => options.minors_list = true,
             "--era-bundle" => {
                 options.era_bundle = Some(value()?);
                 options.rules.era_rules = true;
@@ -731,6 +735,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if options.stats {
             print_stats(&reports::stats(&world, 10));
+        }
+        if options.minors_list {
+            println!("Menores y la ley:");
+            for line in reports::minors::lines(&world) {
+                println!("{line}");
+            }
         }
         if campaign.building_enabled() {
             let t = campaign.building_totals();
