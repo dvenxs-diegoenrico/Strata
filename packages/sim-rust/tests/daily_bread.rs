@@ -9,6 +9,11 @@ const YEAR: u32 = 336;
 fn island(seed: u32, daily_bread: bool, years: u32) -> World {
     let options = CampaignOptions {
         daily_bread,
+        // Its islands were chosen before towns could found others and strike coin (PROGRESS).
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);

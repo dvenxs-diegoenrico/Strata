@@ -13,6 +13,12 @@ fn game(seed: u32) -> World {
         // The four islands were picked before customs: with them, none asks its boss about anything but how to
         // run the shop in twelve years.
         customs: false,
+        // With the rules of 2026-12-30 one of these owners comes to rule their town, and a ruler who is
+        // followed waits for the player's orders: that history is not the one without a seat.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

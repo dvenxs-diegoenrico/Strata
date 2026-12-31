@@ -81,6 +81,40 @@ fn a_couple_that_cannot_pay_lodges_with_its_parents() {
     });
 }
 
+/// A family that rents moves, with the one it took in, to an empty house it has a part in; whoever
+/// owns the rest of that house and sleeps rough comes too late: there is room for two.
+#[test]
+fn whoever_lodges_takes_up_room_where_their_hosts_move() {
+    for (on, inside) in [(true, 2), (false, 3)] {
+        let mut world = start(1);
+        with(&mut world, |campaign, world| {
+            campaign.holdings.lodgers = on;
+            let (tenant, ..) = let_house(campaign, world);
+            let (rough, lodger) = (family(campaign, 0, 2), family(campaign, 0, 3));
+            let Roof::Own(empty) = campaign.roof(rough) else {
+                panic!("founders own their houses")
+            };
+            let heads = [tenant, rough].map(|home| campaign.heads(world, home)[0]);
+            campaign.holdings.all[empty].parts = shared(&heads);
+            campaign.holdings.set_roof(rough, Roof::Rough);
+            let Roof::Own(old) = campaign.roof(lodger) else {
+                panic!("founders own their houses")
+            };
+            campaign.holdings.all[old].parts = shared(&heads[..1]);
+            for dwelling in &mut campaign.scene.houses[0] {
+                if dwelling.holding == Some(old as u32) {
+                    dwelling.fallen = Some(Fall::Abandoned(campaign.day));
+                }
+            }
+            campaign.holdings.set_roof(lodger, Roof::Lodging(tenant));
+            campaign.weekly_roofs(world, 0, 0);
+            assert_eq!(campaign.roof(tenant), Roof::Own(empty));
+            assert_eq!(campaign.roof(lodger), Roof::Lodging(tenant));
+            assert_eq!(campaign.households_in(empty).len(), inside);
+        });
+    }
+}
+
 #[test]
 fn rent_moves_coin_and_makes_none() {
     let mut world = start(1);
