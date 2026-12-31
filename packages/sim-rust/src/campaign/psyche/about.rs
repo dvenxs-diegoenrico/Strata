@@ -4,6 +4,7 @@ use super::character::names;
 use super::rules::About;
 use super::view::sight;
 use super::*;
+use std::borrow::Cow;
 
 const MOTIVE: &str = "{motivo}";
 
@@ -118,6 +119,16 @@ impl Campaign {
                 let text = Self::reworded(event);
                 text.strip_suffix('.').unwrap_or(&text).to_owned()
             }
+        }
+    }
+
+    /// What the chronicle says of an event to whoever reads it on their own page: its text, but of a
+    /// child's case they may not know no more than `unseen` says. An adult's theft is told whole,
+    /// as it always was.
+    pub fn told_to<'a>(&self, person: usize, event: &'a Event) -> Cow<'a, str> {
+        match self.unseen(person, event) {
+            Some(words) if !self.may_know(person, event.id) => format!("{words}.").into(),
+            _ => Cow::Borrowed(&event.text),
         }
     }
 

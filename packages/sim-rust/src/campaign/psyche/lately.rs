@@ -23,9 +23,14 @@ impl Campaign {
                     return Some(memory.clone());
                 }
                 // It has come back since: what it was then, unless its words were lost with its tone.
-                let kept = about(memory.kind).is_some_and(|about| about.tones.is_empty());
+                // Those of a kind with tones are, but for an adult's sentence: its tone has none.
+                let first = self.event(memory.event)?;
+                let kept = about(memory.kind).is_some_and(|about| about.tones.is_empty())
+                    || self.is_adult_sentence(first);
                 (kept && within(memory.event, memory.day)).then(|| {
                     let mut then = memory.clone();
+                    // Not the words of what came later.
+                    then.latest.tone = 0;
                     (then.latest.event, then.latest.role) = (memory.event, memory.role);
                     then.latest.blame = memory.blame;
                     then

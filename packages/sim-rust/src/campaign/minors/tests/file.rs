@@ -74,6 +74,27 @@ fn whoever_cannot_know_reads_no_name() {
     }
 }
 
+/// What somebody reads on their own page: that they were robbed, and by whom once they know. An
+/// adult's theft is told whole, as without the layer.
+#[test]
+fn the_page_of_the_robbed_names_the_child_once_they_know() {
+    let mut case = case();
+    let (theft, owner) = unseen(&mut case);
+    let (child, grown) = (case.child, case.grown);
+    let name = case.world.people[child].name(child);
+    let campaign = case.campaign();
+    let event = campaign.events[theft].clone();
+    assert!(event.text.contains(&name));
+    assert_eq!(campaign.told_to(child, &event), event.text);
+    assert_eq!(campaign.told_to(owner, &event), format!("{UNSEEN}."));
+    campaign.tell_of_case(theft, &[owner]);
+    assert_eq!(campaign.told_to(owner, &event), event.text);
+    let text = "Robo de un adulto.".to_owned();
+    let other = campaign.event_add(EventKind::Crime, event.town, &[grown, owner], None, text);
+    let event = campaign.events[other].clone();
+    assert_eq!(campaign.told_to(owner, &event), event.text);
+}
+
 /// The step comes right after the theft, where the guards' sentence would be.
 #[test]
 fn a_step_is_no_sentence_and_no_news_of_the_island() {
@@ -121,7 +142,8 @@ fn the_guards_still_foil_what_they_see() {
     assert_eq!(case.campaign().case_files().count(), 1);
 }
 
-/// Whatever their nerves: a child can be marked for life by worse than a fine their home paid.
+/// Whatever their nerves: a child can be marked for life by worse than a fine their home paid. This
+/// is of one sentence; others that renew it can add up to more.
 #[test]
 fn half_a_fine_at_twelve_is_remembered_and_not_for_life() {
     for nerves in [50, 100] {

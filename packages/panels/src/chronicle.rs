@@ -1,5 +1,7 @@
 //! Crónica: the island's events newest first (or the followed life's own history), and the detail
 //! of one event with the event that caused it.
+use std::borrow::Cow;
+
 use strata_sim::campaign::{Campaign, Event, EventKind};
 use strata_sim::demo_world::World;
 
@@ -79,18 +81,29 @@ pub fn sheet(world: &World, personal: Option<usize>, page: usize, open: Option<u
     let Some(campaign) = world.campaign() else {
         return Sheet::new("Crónica de la isla");
     };
+    // On somebody's own page, no more than they know.
+    let told = |event| match personal {
+        Some(id) => campaign.told_to(id, event),
+        None => Cow::Borrowed(event.text.as_str()),
+    };
     if let Some(event) = open.and_then(|id| campaign.event(id)) {
         let mut sheet = Sheet::new("Detalle de la crónica");
         sheet.subtitle = date(event.day);
-        for line in wrap(&event.text, 70) {
+        for line in wrap(&told(event), 70) {
             sheet.line(line, Tone::Plain);
         }
-        if let Some(cause) = event.cause.and_then(|id| campaign.event(id)) {
+        let cause = event.cause.and_then(|id| campaign.event(id));
+        // Why a child took something says who it was; and the island's page tells no child's case.
+        let cause = cause.filter(|cause| match personal {
+            Some(id) => campaign.may_know(id, event.id),
+            None => !campaign.is_young_case(cause),
+        });
+        if let Some(cause) = cause {
             sheet.left.push(Item::Gap);
             sheet.left.push(Item::Heading("Causa".into()));
             sheet.left.push(Item::Row {
                 lead: date(cause.day),
-                text: shorten(&cause.text, 60),
+                text: shorten(&told(cause), 60),
                 action: Action::Open(cause.id),
                 selected: false,
             });
@@ -116,7 +129,7 @@ pub fn sheet(world: &World, personal: Option<usize>, page: usize, open: Option<u
     for event in found.iter().take(ROWS) {
         sheet.left.push(Item::Row {
             lead: date(event.day),
-            text: shorten(&event.text, 66),
+            text: shorten(&told(event), 66),
             action: Action::Open(event.id),
             selected: false,
         });
@@ -169,18 +182,23 @@ mod tests {
         (left_out, kept)
     }
 
-    /// What a child takes and how they are judged is on the page of their life, not in the island's.
-    #[test]
-    fn a_childs_case_is_told_only_in_their_life() {
+    fn lived_with_minors(seed: u32, years: u32) -> World {
         let options = CampaignOptions {
             minors: true,
             ..CampaignOptions::GAME
         };
-        let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);
-        // Long enough for every sort of sentence to have been given.
-        for _ in 0..20 * 336 {
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
+        for _ in 0..years * 336 {
             world.advance_day();
         }
+        world
+    }
+
+    /// What a child takes and how they are judged is on the page of their life, not in the island's.
+    #[test]
+    fn a_childs_case_is_told_only_in_their_life() {
+        // Long enough for every sort of sentence to have been given.
+        let world = lived_with_minors(5, 20);
         let campaign = world.campaign().unwrap();
         let of = |id| records(campaign, id, 0, usize::MAX - 1);
         let island = of(None);
@@ -208,5 +226,48 @@ mod tests {
                 .iter()
                 .any(|event| event.id == told.id));
         }
+    }
+
+    /// Whoever a child robbed unseen reads that they were robbed, and nowhere by whom.
+    #[test]
+    fn a_childs_secret_is_kept() {
+        let world = lived_with_minors(2, 10);
+        let world = &world;
+        let campaign = world.campaign().unwrap();
+        let read = |id: usize, open: usize| sheet(world, Some(id), 0, Some(open)).words().join(" ");
+        let (mut secrets, mut reasons, mut suspected) = (0, 0, 0);
+        for (theft, file) in campaign.case_files().filter(|(_, file)| !file.public) {
+            let name = world.person(file.child).name(file.child);
+            let event = campaign.event(theft).unwrap();
+            assert!(read(file.child, theft).contains(&name));
+            assert!(!campaign.may_know(file.owner, theft));
+            let page = read(file.owner, theft);
+            assert!(page.contains("Un robo en casa de los suyos."), "{page}");
+            assert!(!page.contains(&name) && !page.contains("Causa"), "{page}");
+            secrets += 1;
+            reasons += usize::from(event.cause.is_some());
+            // The list, on whichever of its pages it is.
+            let own = records(campaign, Some(file.owner), 0, usize::MAX - 1);
+            assert_eq!(own.len(), total(campaign, Some(file.owner)));
+            let place = own.iter().position(|event| event.id == theft).unwrap();
+            let list = sheet(world, Some(file.owner), place / ROWS, None);
+            assert_eq!(list.pages, own.len().div_ceil(ROWS));
+            let row = list.left.iter().find_map(|item| match item {
+                Item::Row { text, action, .. } if *action == Action::Open(theft) => Some(text),
+                _ => None,
+            });
+            assert_eq!(row.unwrap(), "Un robo en casa de los suyos.");
+            // Nor by asking where a suspicion of somebody else comes from, on either page.
+            for talk in campaign.events().filter(|e| e.cause == Some(theft)) {
+                if talk.kind == EventKind::Rumor && !talk.text.contains(&name) {
+                    assert!(!read(file.owner, talk.id).contains(&name));
+                    let island = sheet(world, None, 0, Some(talk.id)).words().join(" ");
+                    assert!(!island.contains(&name), "{island}");
+                    suspected += 1;
+                }
+            }
+        }
+        let seen = (secrets, reasons, suspected);
+        assert!(secrets > 0 && reasons > 0 && suspected > 0, "{seen:?}");
     }
 }

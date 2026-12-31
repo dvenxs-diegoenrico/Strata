@@ -162,7 +162,8 @@ impl Campaign {
     }
 
     /// Tells what comes next in a case that has a file. It gives no tone: only the caller knows
-    /// whether it is news for a mind.
+    /// whether it is news for a mind. Nor does being one of its actors make anybody know of the
+    /// case: that is only for `tell_of_case` to do.
     pub(in super::super) fn add_step(
         &mut self,
         theft: usize,

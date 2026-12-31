@@ -108,3 +108,43 @@ fn it_never_names_a_thief_they_did_not_see() {
     );
     assert!(!line.contains(&super::view::name(&world, thief)));
 }
+
+/// The line beside a crisis that came between two sentences of the same memory, the second in this
+/// tone. It has to be the same before and after the second.
+fn fined_twice(world: &mut World, whose: Role, tone: i8) -> String {
+    let (person, other) = old_mourner(world);
+    let fined = match whose {
+        Role::Subject => person,
+        _ => other,
+    };
+    let shame = (Feeling::Shame, 90, Blame::Myself, whose);
+    burden(world, person, EventKind::Justice, &[fined], shame);
+    breaks(world, person);
+    let then = lately(world, person).unwrap();
+    campaign(world).day += DAYS_PER_MONTH;
+    let again = tell(world, EventKind::Justice, 0, &[fined]);
+    let campaign = campaign(world);
+    let day = campaign.day;
+    campaign.psyche.minds[person].memories.change(|memories| {
+        let mut memories = memories.iter_mut();
+        let memory = memories.find(|memory| memory.kind == EventKind::Justice);
+        let latest = &mut memory.unwrap().latest;
+        (latest.event, latest.day, latest.tone) = (again, day, tone);
+    });
+    assert_eq!(lately(world, person).as_ref(), Some(&then));
+    then.replace(&super::view::name(world, other), "Ana")
+}
+
+/// An adult's sentence has no words of its own for its tone, so they are not lost when another
+/// renews the memory.
+#[test]
+fn a_punishment_that_comes_back_still_weighed_then() {
+    let mut world = island(1_100);
+    let line = fined_twice(&mut world, Role::Subject, -1);
+    assert_eq!(line, "Últimamente le pesaba: la vergüenza por su castigo.");
+    // Nor does it take the words of what came later, which was of somebody young.
+    let mut world = island(1_100);
+    let line = fined_twice(&mut world, Role::Household, -2);
+    let then = "Últimamente le pesaba: la vergüenza por el castigo de Ana.";
+    assert_eq!(line, then);
+}
