@@ -142,6 +142,8 @@ themselves, buy from a fisherman, steal, etc." So nothing here starts as a trade
   A town with no such resident shares its catch as today.
 - **Fishing for oneself and stealing** are not new: a home that cannot pay goes out for food with the `survival` rules, and thefts are the `justice` rules'.
 - **A step can be lost** as any technique can, and the town goes back to the shore.
+- **On screen** (added 2026-12-31): homes buy at the landing while the boats are in; when the landing is over the boat carries up to the plaza what the stalls bought of it, and
+  homes buy at a stall only once it has come. The stallholder never leaves the stall for it.
 - **What is kept for the onlooker:** each sale of the day (who sold, which home bought, how much, for how many coins, at the landing or at whose stall), so the living day shows the real hands.
 - **Checks:** coin is only moved (the island's total never changes); every fish landed is eaten, given, kept for tomorrow or lost, and the books add up every day; a save replays
   to the same world; with the rule off nothing changes; a century on 24 islands with and without it, read before it is switched on.

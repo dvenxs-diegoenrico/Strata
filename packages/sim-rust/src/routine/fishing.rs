@@ -2,7 +2,9 @@
 //!
 //! The game says what each boat landed and every sale of the day: seller, buyer, amount, coins
 //! and whether it was at the landing or at a stall. Here the hour is chosen, and who of a home
-//! goes for it. A sale is shown only when both can be there; none is made up.
+//! goes for it, and that a boat carries up to the plaza what the stalls bought of it (the game
+//! only says that they bought it of that boat). A sale is shown only when both can be there;
+//! none is made up.
 use super::build::{Day, Wish};
 use super::facts::Who;
 use super::goods::Errand;
@@ -58,7 +60,7 @@ impl Plan<'_> {
     }
 
     /// Goes for the fish their home bought: to the landing while the boats are in, or to the
-    /// stall once its keeper is back from there with it. Says whether they carry it home.
+    /// stall once the boat has brought it up. Says whether they carry it home.
     pub(super) fn buy_fish(
         &mut self,
         day: &mut Day,
@@ -130,39 +132,43 @@ impl Plan<'_> {
         true
     }
 
-    /// A stallholder goes down to the landing for the fish the game says they bought of the
-    /// boats, and the stall is shut meanwhile.
-    pub(super) fn fish_for_the_stall(&mut self, day: &mut Day, who: &Who) {
+    /// A boat carries up to the plaza the fish the game says the stalls bought of it, once the
+    /// landing is over: stall by stall, fish for coin. Says whether it went.
+    pub(super) fn fish_to_the_stalls(&mut self, day: &mut Day, who: &Who, why: Because) -> bool {
         let town = self.town;
-        let rule = rules().hours;
-        let bought: Vec<_> = town
+        if !self.goods.owned {
+            return false;
+        }
+        let sold: Vec<_> = town
             .campaign
             .fish_deals(town.town)
             .iter()
-            .filter(|deal| deal.buyer == Buyer::Stall(who.id))
-            .filter(|deal| self.goods.parts.contains_key(&deal.seller))
-            .copied()
+            .filter(|deal| deal.seller == who.id)
+            .filter_map(|deal| match deal.buyer {
+                Buyer::Stall(keeper) => Some((keeper, deal.tenths, deal.coins)),
+                Buyer::Home(_) => None,
+            })
             .collect();
-        if bought.is_empty() {
-            return;
+        let mut went = false;
+        for (keeper, tenths, coins) in sold {
+            let stall = Place::Stall(keeper);
+            // Only to a stall that is set up and open when they get there.
+            let at = day.after(self.ground, stall);
+            let open = |hours: &super::Opening| hours.from <= at && at + 6 <= hours.until;
+            if !self.hours(stall).iter().any(open) {
+                continue;
+            }
+            let wish = Wish::new(stall, at, at + 6, Doing::Carry, why).carrying(Good::Fish);
+            let Some((from, _)) = day.then(self.ground, wish.with(keeper).least(3)) else {
+                continue;
+            };
+            let fish = self.sale(from + 1, (who.id, keeper), stall, (tenths, coins), None);
+            self.goods
+                .fish_stock
+                .entry(keeper)
+                .or_insert((fish, from + 2));
+            went = true;
         }
-        let stall = Place::Stall(who.id);
-        let at = day.stops.len() - 1;
-        let from = rule.landing + 8;
-        let until = from + rule.call;
-        let wish = Wish::new(Place::Dock, from, until, Doing::Buy, Because::Keeps(stall));
-        let Some(at) = day.leave(self.ground, at, wish) else {
-            return;
-        };
-        let Some(back) = day.stops.get(at + 1).map(|stop| stop.from) else {
-            return;
-        };
-        for (turn, deal) in bought.iter().enumerate() {
-            // Each stallholder in turn along the quay.
-            let minute = (from + 1 + (who.id % 6) as u16 * 2 + turn as u16).min(until - 1);
-            let ends = (deal.seller, who.id);
-            let fish = self.sale(minute, ends, Place::Dock, (deal.tenths, deal.coins), None);
-            self.goods.fish_stock.entry(who.id).or_insert((fish, back));
-        }
+        went
     }
 }

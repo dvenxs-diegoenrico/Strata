@@ -484,7 +484,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   boats shares its catch as before. Coins only go from home to home (`ledger::transfer`); no dice. `feed` calls `fish_morning`, `FishTrade::serve` for
   each meal and `fish_evening`; every day `caught + yesterday's kept == own + bought + given + kept + spoiled` (`fish_day`, tested). For the onlooker,
   never read by a rule: `fish_deals(town)` and `fish_landings(town)`. **Off in the game and out of `all`** until the user decides (PROGRESS, 2026-12-30:
-  24 islands with and without it). `strata-report --fish-trade` prints it. The road and the ship are the next part.
+  24 islands with and without it). `strata-report --fish-trade` prints it; `strata-day --fish-trade` and `STRATA_PESCA=1` (the game, `sim.rs`) live a game with it. The road and the ship are the next part.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
@@ -580,7 +580,7 @@ change tick semantics.
   `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--fish-trade`, `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
-  [--everyone] [--trace] [--busiest] [--historical]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
+  [--everyone] [--trace] [--busiest] [--historical] [--kept] [--fish-trade] [--long]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the
   cost of planning it, faults) and a person's day by the number after their name.
 - `strata-crisis`: `cargo run --release -p strata-sim --bin strata-crisis -- [--seeds 4] [--first-seed 1] [--years 100]
   [--rules all] [--threads 8] [--json] [--no-repeat]`.

@@ -223,6 +223,8 @@ impl<'a> Plan<'a> {
                 Some(Place::Bakery | Place::Brewery | Place::Stall(_)) => 2,
                 Some(_) => 3,
                 None if Some(who.id) == self.keepers.dock => 1,
+                // A boat with fish of its own: the stalls and the homes that buy of it come after.
+                None if self.goods.owned && self.goods.parts.contains_key(&who.id) => 3,
                 None if who.shop.is_some_and(|(_, today)| today) => 2,
                 None if who.stage == Stage::Baby => 6,
                 None if who.stage <= Stage::Child => 5,
