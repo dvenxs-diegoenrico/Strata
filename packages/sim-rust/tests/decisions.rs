@@ -92,7 +92,8 @@ fn with_everything_left_to_character_there_is_no_telling_who_is_followed() {
             .unwrap();
         drop(lives);
         seat.follow(id).unwrap();
-        for kind in MomentKind::ALL.into_iter().chain(MomentKind::YOUNG) {
+        let kinds = seat.campaign().unwrap().moment_kinds();
+        for kind in kinds.into_iter().chain(MomentKind::YOUNG) {
             seat.delegate(id, kind, true).unwrap();
         }
         for day in 0..9 * DAYS {

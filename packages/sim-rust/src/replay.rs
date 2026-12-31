@@ -154,13 +154,14 @@ const SEE_TAG: u8 = 229;
 const DELEGATE_VISIT_TAG: u8 = 230;
 /// How the followed life finds food and what it does if left alone: the place in `Fend::ALL`.
 const FEND_TAG: u8 = 232;
-/// The same for offers and rents, `person << 4 | place << 1 | on`: the place counts from `Deal`.
+/// The same for offers, rents and customs, `person << 4 | place << 1 | on`: the place counts from `Deal`.
 const DELEGATE_DEAL_TAG: u8 = 231;
 /// The same for the workshop they run, `person << 4 | on`.
 const DELEGATE_SHOP_TAG: u8 = 233;
-const DEAL_KINDS: [crate::campaign::MomentKind; 2] = [
+const DEAL_KINDS: [crate::campaign::MomentKind; 3] = [
     crate::campaign::MomentKind::Deal,
     crate::campaign::MomentKind::Rent,
+    crate::campaign::MomentKind::Custom,
 ];
 /// Workshops (goods rules): `town << 3 | kind << 1 | open`, and brewing forbidden `town << 1 | on`.
 const WORKSHOP_TAG: u8 = 218;
@@ -772,6 +773,8 @@ struct Save<'a> {
     bosses: bool,
     /// Daily bread; only layout 2 can record it.
     daily_bread: bool,
+    /// Customs; only layout 2 can record it.
+    customs: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Fending for oneself and shelter; only layout 2 can record them.
@@ -959,6 +962,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         remembrance: false,
         bosses: false,
         daily_bread: false,
+        customs: false,
         ties: false,
         survival: false,
         refuge: false,
@@ -1031,6 +1035,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         remembrance,
         bosses,
         daily_bread,
+        customs,
         ties,
         survival,
         refuge,
@@ -1198,6 +1203,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             remembrance,
             bosses,
             daily_bread,
+            customs,
             ties,
             survival,
             refuge,
@@ -1300,6 +1306,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             hasher.u32(told);
         }
         for told in campaign.fish_told() {
+            hasher.u32(told);
+        }
+        for told in campaign.what_is_customary() {
             hasher.u32(told);
         }
     } else {

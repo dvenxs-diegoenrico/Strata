@@ -116,6 +116,7 @@ fn a_save_without_them_has_no_second_word() {
         lore: false,
         remembrance: false,
         daily_bread: false,
+        customs: false,
         ..PLAIN
     };
     let mut world = start(42, plain);
@@ -130,8 +131,8 @@ fn a_save_without_them_has_no_second_word() {
     assert_eq!(bytes.len(), HEADER + 4 + 8);
     assert_eq!(
         word(&bytes, HEADER),
-        1 << 23 | 1 << 20 | 1 << 19 | 1 << 18 | 1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
-        "hands, and the game's necessity, drive, era steps, temper, provision, ties, lore, fending, shelter, remembrance and daily bread"
+        1 << 24 | 1 << 21 | 1 << 20 | 1 << 19 | 1 << 18 | 1 << 15 | 1 << 14 | 1 << 13 | 1 << 11 | 1 << 10 | 1 << 9 | 2 | 1,
+        "hands, and the game's necessity, drive, era steps, temper, provision, ties, lore, fending, shelter, remembrance, customs and daily bread"
     );
 }
 

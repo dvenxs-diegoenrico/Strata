@@ -382,16 +382,18 @@ fn childhood_surprises(seed: u32) -> Option<World> {
 
 /// A new game exactly as it starts, lived from a birth: the life plans its years and answers in turn
 /// whatever comes until 40, asked as a child, about its first trade and as an adult.
-fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
-    let [property, deals, landlords, remembrance] = rules;
+fn whole_game(seed: u32, rules: [bool; 5]) -> Option<World> {
+    let [property, deals, landlords, remembrance, customs] = rules;
     let options = CampaignOptions {
         holdings: property,
         posts: property,
         deals,
         landlords,
-        bosses: false,
+        // Workshops of families came right before customs.
+        bosses: customs,
         remembrance,
         daily_bread: false,
+        customs,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -399,6 +401,7 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
     world.expect_next(0).unwrap();
     let (mut young, mut trade, mut grown) = (0, 0, 0);
     let mut property = [0; 2];
+    let mut asked_customs = 0;
     for day in 0..60 * DAYS {
         if let Some(id) = world.campaign()?.followed() {
             if !world.alive(id) {
@@ -408,6 +411,7 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
             while let Some(kind) = world.moment_kind(id) {
                 property[0] += u32::from(kind == MomentKind::Deal);
                 property[1] += u32::from(kind == MomentKind::Rent);
+                asked_customs += u32::from(kind == MomentKind::Custom);
                 *match kind {
                     MomentKind::FirstTrade => &mut trade,
                     kind if MomentKind::YOUNG.contains(&kind) => &mut young,
@@ -439,10 +443,13 @@ fn whole_game(seed: u32, rules: [bool; 4]) -> Option<World> {
     }
     let whole = young >= 3 && trade == 1 && grown >= 4;
     let kept = world.campaign()?.remembrance_totals();
-    let remembers = !remembrance || kept.kept >= 20 && kept.ended >= 1;
+    let remembers = !remembrance || kept.kept >= 20 && (customs || kept.ended >= 1);
+    // Tables begun, laid and handed on, and the followed life asked about one.
+    let tables = world.campaign()?.custom_totals();
+    let shares = !customs || asked_customs >= 1 && tables.laid >= 20 && tables.handed_on >= 1;
     // `game_deals` and `game_landlords` keep the offers and rents; the last is there for its days.
     let asked = !deals || remembrance || property[0] >= 2 && property[1] >= 1;
-    (whole && remembers && asked).then_some(world)
+    (whole && remembers && shares && asked).then_some(world)
 }
 
 /// Whether a save is already frozen. One searched for among many islands is not looked for again: it stays
@@ -456,6 +463,8 @@ fn frozen(name: &str) -> bool {
 fn fish_trade(seed: u32) -> Option<World> {
     let options = CampaignOptions {
         fish_trade: true,
+        // Frozen before customs joined the game.
+        customs: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -470,7 +479,11 @@ fn fish_trade(seed: u32) -> Option<World> {
 /// A new game where somebody who runs a workshop of their family's answers whatever it asks for eight
 /// years, leaves it to character and takes it back.
 fn bosses(seed: u32) -> Option<World> {
-    let options = CampaignOptions::GAME;
+    // Frozen before customs joined the game.
+    let options = CampaignOptions {
+        customs: false,
+        ..CampaignOptions::GAME
+    };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
     world.use_end_month(LONG_END_MONTH).unwrap();
     let owner = |world: &World| {
@@ -883,13 +896,14 @@ fn write_save_fixtures() {
     }));
     // The first was made before property and named posts joined the game; the second has them,
     // the third asks about offers and rents too, in the fourth very old rent debts end, and in the
-    // last the towns keep the days of their calamities.
+    // next the towns keep the days of their calamities, and in the last they lay their tables.
     for (name, rules) in [
-        ("game_decisions", [false; 4]),
-        ("game_decisions_1", [true, false, false, false]),
-        ("game_deals", [true, true, false, false]),
-        ("game_landlords", [true, true, true, false]),
-        ("game_remembrance", [true; 4]),
+        ("game_decisions", [false; 5]),
+        ("game_decisions_1", [true, false, false, false, false]),
+        ("game_deals", [true, true, false, false, false]),
+        ("game_landlords", [true, true, true, false, false]),
+        ("game_remembrance", [true, true, true, true, false]),
+        ("game_customs", [true; 5]),
     ] {
         if frozen(name) {
             continue;

@@ -410,6 +410,13 @@ impl Campaign {
 
     /// Daily food multipliers from land skill, in permille per town: (harvest, catch).
     /// Both are 1000 everywhere without the land layer.
+    /// Whether somebody's trade is of the sea.
+    pub(super) fn fishes(&self, id: usize) -> bool {
+        let mut catch = careers().catch.sources.iter();
+        let job = self.jobs.get(&id);
+        self.land && job.is_some_and(|job| catch.any(|&(track, _)| track == job.track))
+    }
+
     pub fn land_food(&self, world: &World) -> ([u64; MAX_TOWNS], [u64; MAX_TOWNS]) {
         let mut harvest = [1_000; MAX_TOWNS];
         let mut catch = [1_000; MAX_TOWNS];

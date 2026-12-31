@@ -20,6 +20,7 @@ pub mod inspector;
 pub mod lab;
 pub mod life;
 pub mod lineage;
+mod memory;
 pub mod menu;
 pub mod mind;
 pub mod moment;

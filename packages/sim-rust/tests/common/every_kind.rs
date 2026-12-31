@@ -33,6 +33,7 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
         refuge: false,
         remembrance: false,
         daily_bread: false,
+        customs: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
@@ -63,12 +64,17 @@ pub fn play(seed: u32, years: u32) -> (World, [u32; KINDS]) {
     (world, asked)
 }
 
-/// Whether every kind came, but deals, rents and workshops, which need property: the tests of
-/// `campaign/holdings/asked` and `tests/bosses.rs` have theirs.
+/// Whether every kind came, but deals, rents and workshops, which need property, and customs: the tests
+/// of `campaign/holdings/asked`, `tests/bosses.rs` and `campaign/customs` have theirs.
 pub fn all_asked(asked: &[u32; KINDS]) -> bool {
-    let property = [MomentKind::Deal, MomentKind::Rent, MomentKind::Shop];
+    let elsewhere = [
+        MomentKind::Deal,
+        MomentKind::Rent,
+        MomentKind::Shop,
+        MomentKind::Custom,
+    ];
     let mut kinds = MomentKind::ALL.into_iter();
-    kinds.all(|kind| property.contains(&kind) || asked[kind as usize] > 0)
+    kinds.all(|kind| elsewhere.contains(&kind) || asked[kind as usize] > 0)
 }
 
 fn grown_up(world: &World) -> Option<usize> {

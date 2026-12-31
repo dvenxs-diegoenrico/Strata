@@ -10,6 +10,9 @@ const SEEDS: [u32; 4] = [3, 4, 5, 10];
 fn game(seed: u32) -> World {
     let options = CampaignOptions {
         bosses: true,
+        // The four islands were picked before customs: with them, none asks its boss about anything but how to
+        // run the shop in twelve years.
+        customs: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)

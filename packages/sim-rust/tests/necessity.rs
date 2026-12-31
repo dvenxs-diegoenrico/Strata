@@ -35,6 +35,7 @@ const ALONE: CampaignOptions = CampaignOptions {
     lore: false,
     remembrance: false,
     daily_bread: false,
+    customs: false,
     ..ON
 };
 const NEITHER: CampaignOptions = CampaignOptions {
