@@ -8,7 +8,6 @@ use super::rules::rules;
 use super::view::sight;
 use super::*;
 
-const KIND: EventKind = EventKind::Remembrance;
 /// How a day went, as its event is told (`Psyche::tones`).
 const KEPT: i8 = -1;
 const HEARD: i8 = -2;
@@ -25,7 +24,7 @@ pub(super) struct Remembered {
     pub hears: Vec<usize>,
 }
 
-/// The last of these days that stirred somebody: words for a page, which no rule reads.
+/// The last of these days, or of those of a table (`table.rs`), that stirred somebody: words for a page, which no rule reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Stirred {
     pub event: usize,
@@ -135,7 +134,8 @@ impl Campaign {
         }
         let left = stirred.left(until);
         let more = memory.is_none_or(|memory| left > memory.left(until));
-        (left > 0 && more).then(|| (stirred.words(), stirred.event))
+        let words = || stirred.words(self.events[stirred.event].kind);
+        (left > 0 && more).then(|| (words(), stirred.event))
     }
 }
 
@@ -145,8 +145,9 @@ impl Stirred {
         left(self.feeling, self.amount.into(), self.day, day)
     }
 
-    pub(super) fn words(&self) -> String {
-        let toned = about(KIND).and_then(|about| about.tones.get(&self.tone));
+    /// The words for it, by the kind of its event.
+    pub(super) fn words(&self, of: EventKind) -> String {
+        let toned = about(of).and_then(|about| about.tones.get(&self.tone));
         let words = toned.map_or("", |toned| match self.role {
             Role::Subject => &toned.own,
             _ => &toned.other,
@@ -157,12 +158,12 @@ impl Stirred {
 
     /// The words for what it weighed on somebody who broke that day, if it was something: it came
     /// before, it hurts, it was as much as what is remembered, and some of it was left.
-    pub(super) fn weighed(&self, crisis: &Event) -> Option<String> {
+    pub(super) fn weighed(&self, of: EventKind, crisis: &Event) -> Option<String> {
         let hurts = rules().stress.burdens.contains(&self.feeling);
         let enough = hurts && self.amount >= rules().memory.keep_from;
         let there = self.event < crisis.id && self.left(crisis.day) > 0;
         let what = &sight().weighs[self.feeling as usize];
-        (enough && there).then(|| format!("{what} {}", self.words()))
+        (enough && there).then(|| format!("{what} {}", self.words(of)))
     }
 }
 

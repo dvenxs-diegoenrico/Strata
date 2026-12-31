@@ -4,11 +4,11 @@ use super::rules::{Entry, Wears, MOST_KINDS, USED};
 use super::*;
 
 impl Mind {
-    /// One more of a kind of event in a role; says how many that makes. What nobody gets used to is
-    /// always the first.
+    /// One more of a kind of event in a role; says how many that makes. What is never remembered
+    /// is always the first.
     pub(super) fn grow_used(&mut self, entry: &Entry, role: Role) -> u8 {
         match entry.wears {
-            Wears::Kind(kind) => self.habits.once_more(slot(kind, role)),
+            Wears::Kind(kind) | Wears::Whole(kind) => self.habits.once_more(slot(kind, role)),
             Wears::Day | Wears::Never => 1,
         }
     }
@@ -29,7 +29,7 @@ impl Campaign {
                 .times(slot(kind, role))
                 .into(),
             Wears::Day => self.psyche.days.get(&event).map_or(0, |day| day.before),
-            Wears::Never => 0,
+            Wears::Whole(_) | Wears::Never => 0,
         }
     }
 }
