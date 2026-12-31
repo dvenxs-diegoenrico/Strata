@@ -19,10 +19,10 @@
 //! what every game now has, are still accepted and do nothing.
 //! A capture's `--panel` also takes `brazos` (how a town shares out its hands) and `talleres` (who
 //! makes its flour, bread and beer).
-//! `--mente` starts games where everyone has an inner life (off by default), and the sheet of the life
-//! you follow a tab for it; with it a capture's `--panel` also takes `mente`, and who to look at:
+//! Everyone has an inner life too, with a tab in the sheet of the life you follow: a capture's `--panel`
+//! also takes `mente`, and who to look at:
 //! `mente:duelo`, `mente:carga`, `mente:calma`, `mente:recuerdos`, `mente:infancia` or
-//! `mente:dilema`.
+//! `mente:dilema`. `--mente`, which used to turn that on, is accepted and does nothing too.
 //! `--hasta` lets the island live until it brings an `incendio`, a `volcan`, a `guerra` or an
 //! `alzamiento`, or a family moving house is half way (`mudanza`), and turns the view there; `--luego` then lives some days more.
 //! `--hora H` holds the sky at that hour, and people are seen at it too. `--vivir si` puts the clock on the
@@ -191,21 +191,10 @@ impl LabShot {
 
 fn main() -> AppExit {
     let mut args = strata_bevy::start::arguments();
-    let mut given = |flag: &str| {
-        let before = args.len();
-        args.retain(|arg| arg != flag);
-        args.len() < before
-    };
-    // Every new game asks the followed life and has every trade: old commands that ask for them still
-    // work.
-    given("--decisiones");
-    given("--carreras");
-    let mind = given("--mente");
+    // Every new game asks the followed life, has every trade and an inner life for everyone: old
+    // commands that ask for them still work.
+    args.retain(|arg| !["--decisiones", "--carreras", "--mente"].contains(&arg.as_str()));
     let capture = match capture_from_args(args) {
-        Ok(Some(capture)) if capture.mind.is_some() && !mind => {
-            eprintln!("Strata: --panel mente va con --mente");
-            std::process::exit(2);
-        }
         Ok(capture) => capture,
         Err(message) => {
             eprintln!("Strata: {message}");
@@ -228,7 +217,6 @@ fn main() -> AppExit {
     .add_plugins((
         StrataPlugin {
             title: capture.is_none(),
-            mind,
             seed: (capture.as_ref())
                 .and_then(|capture| capture.seed)
                 .unwrap_or(strata_bevy::SEED),
@@ -610,7 +598,7 @@ fn capture_from_args(args: Vec<String>) -> Result<Option<Capture>, &'static str>
             }
             _ => {
                 return Err(
-                    "opciones: [--mente] --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--vivir si] [--puertas abiertas|cerradas|tarde] [--mirar G] [--rumbo G] [--semilla N]",
+                    "opciones: --captura archivo.png [--cuadros N] [--distancia D] [--pueblo P] [--dias N] [--panel P] [--escena E] [--sigue OFICIO] [--menu si] [--modo M[:N]] [--inicio si] [--hd no] [--catalogo G] [--pagina N] [--animar N] [--crisis si] [--oficios si] [--cargar si] [--era 1-7] [--obra 0-8] [--desgaste 0-3] [--hasta H] [--luego N] [--fueros si] [--duenos si] [--casilla N] [--hora H] [--vivir si] [--puertas abiertas|cerradas|tarde] [--mirar G] [--rumbo G] [--semilla N]",
                 )
             }
         }

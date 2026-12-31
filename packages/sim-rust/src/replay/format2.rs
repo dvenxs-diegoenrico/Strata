@@ -162,10 +162,11 @@ const KNOWN_MORE: u32 = NECESSITY
     | FISH_TRADE
     | DAILY_BREAD;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
-/// level and still replay the games of this one. Level 1 was the layer on trial, before new games had
-/// it: its rules are gone, and a save made with `--mente` then is refused instead of replayed into
-/// another history.
-pub const PSYCHE_LEVEL: u32 = 2;
+/// level and still replay the games of this one. Levels 1 and 2 were the layer on trial, before new
+/// games had it: their rules are gone, and a save made with `--mente` then is refused instead of
+/// replayed into another history. The first level after this one has to keep in `Campaign` the level a
+/// game is played by, and archive the `psyche.json` of this one, as surprises do.
+pub const PSYCHE_LEVEL: u32 = 3;
 /// Indexation (`CampaignOptions::indexation`).
 const INDEXATION: u32 = 1 << 25;
 const KNOWN_EXTRA: u32 = TRAITS

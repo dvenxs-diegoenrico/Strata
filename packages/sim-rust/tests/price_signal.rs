@@ -42,6 +42,8 @@ const ON: CampaignOptions = CampaignOptions {
     customs: false,
     // So does fish that is bought and not shared: 72 rises in 161 drought years.
     fish_trade: false,
+    // So does the inner life, which has people save and help more: 71 rises in 153 drought years.
+    psyche: false,
     ..CampaignOptions::GAME
 };
 const SEEDS: [u32; 4] = [1, 2, 3, 4];

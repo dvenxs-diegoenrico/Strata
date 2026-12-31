@@ -291,8 +291,19 @@ mod tests {
         let (mut sim, hit) = after_a(Kind::Eruption);
         let now = ash(sim.world().campaign().unwrap(), hit.town);
         assert!(now >= 50, "{now} %");
-        sim.skip_days(2 * 336);
-        assert!(ash(sim.world().campaign().unwrap(), hit.town) < now);
+        // Year by year, while the volcano is quiet: it can erupt again before the second one is over.
+        let (mut left, mut quiet) = (now, 0);
+        for _ in 0..2 {
+            sim.skip_days(336);
+            let mut struck = struck(sim.world().campaign().unwrap(), 335).into_iter();
+            if struck.any(|s| s.kind == Kind::Eruption) {
+                break;
+            }
+            let later = ash(sim.world().campaign().unwrap(), hit.town);
+            assert!(later < left, "{later} % after {left} %");
+            (left, quiet) = (later, quiet + 1);
+        }
+        assert!(quiet > 0, "it erupts again within the year");
     }
 
     #[test]

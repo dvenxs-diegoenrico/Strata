@@ -69,6 +69,9 @@ fn a_resident_and_a_player_leave_the_same_state_the_next_day() {
                     let people = u64::from(case.world.towns[town].population);
                     case.edit().treasury[town] = people * 10;
                 }
+                // Here this home alone pays its town's levy, so the news of it is told with the
+                // answer, a day late, and the whole town feels it then.
+                case.edit().psyche = Default::default();
                 let mut tried = case.world.clone();
                 tried.advance_day();
                 (tried.moment_kind(case.couple[0]) == Some(MomentKind::Levy)).then_some(case)

@@ -72,27 +72,29 @@ fn reading_the_series_does_not_disturb_the_simulation() {
 
 #[test]
 fn every_hunger_death_is_classified_once() {
-    // Without daily bread, with which too few starve here for the count to say much (37 in forty years).
+    // Without daily bread, with which too few starve for the count to say much, and two islands: with an
+    // inner life fewer starve too.
     let options = CampaignOptions {
         daily_bread: false,
         ..CampaignOptions::ALL
     };
-    let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
-    run(&mut world, 40);
-    let campaign = world.campaign().unwrap();
-    let starved = (0..world.people().len())
-        .filter(|&id| campaign.life(id).unwrap().death == Some(DeathCause::Hunger))
-        .count() as u32;
-    let by_town: u32 = (0..TOWN_COUNT)
-        .map(|t| campaign.town_deaths(t).hunger)
-        .sum();
-    let classified = campaign.hunger_deaths();
-    assert!(
-        starved > 50,
-        "the fixture needs hunger deaths (got {starved})"
-    );
-    assert_eq!(by_town, starved);
-    assert_eq!(classified.no_grain + classified.unaffordable, starved);
+    let mut all = 0;
+    for seed in [42, 7] {
+        let mut world = World::new_campaign_with_options(seed, 1_100, Difficulty::Gentle, options);
+        run(&mut world, 40);
+        let campaign = world.campaign().unwrap();
+        let starved = (0..world.people().len())
+            .filter(|&id| campaign.life(id).unwrap().death == Some(DeathCause::Hunger))
+            .count() as u32;
+        let by_town: u32 = (0..TOWN_COUNT)
+            .map(|t| campaign.town_deaths(t).hunger)
+            .sum();
+        let classified = campaign.hunger_deaths();
+        assert_eq!(by_town, starved);
+        assert_eq!(classified.no_grain + classified.unaffordable, starved);
+        all += starved;
+    }
+    assert!(all > 50, "the fixture needs hunger deaths (got {all})");
 }
 
 #[test]

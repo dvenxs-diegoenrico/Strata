@@ -8,7 +8,8 @@ fn open() -> (World, usize, View) {
         choices: true,
         ..CampaignOptions::GAME
     };
-    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, options);
+    // On island 3 the one followed dies of pox before their birthday.
+    let mut world = World::new_seeded_campaign(4, 1_100, Difficulty::Gentle, options);
     let id = world
         .residents(0)
         .find(|&id| world.person(id).born % 12 == 0 && (30..45).contains(&world.person(id).age(0)))
@@ -196,6 +197,7 @@ fn a_birthday_tells_the_year_before() {
     let (mut world, id, mut view) = open();
     world.begin_year(id).unwrap();
     while !world.year_due(id) {
+        assert!(world.alive(id), "they died before their birthday");
         world.advance_day();
     }
     view.press(Action::Year, &Sheet::default());
@@ -222,7 +224,7 @@ fn the_life_panel_is_unchanged_without_the_layer() {
         choices: false,
         ..CampaignOptions::GAME
     };
-    let mut without = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, old);
+    let mut without = World::new_seeded_campaign(4, 1_100, Difficulty::Gentle, old);
     without.follow(id).unwrap();
     let view = View::new(Kind::Life, 0);
     let (with, without) = (view.sheet(&with), view.sheet(&without));
@@ -241,7 +243,7 @@ fn the_life_panel_is_unchanged_without_the_layer() {
     // Even a view that asks for the page shows the life when there is none.
     let mut asking = View::new(Kind::Life, 0);
     asking.press(Action::Year, &Sheet::default());
-    let mut plain = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, old);
+    let mut plain = World::new_seeded_campaign(4, 1_100, Difficulty::Gentle, old);
     plain.follow(id).unwrap();
     assert_eq!(asking.sheet(&plain), view.sheet(&plain));
 }

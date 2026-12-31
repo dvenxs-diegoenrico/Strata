@@ -226,10 +226,11 @@ fn children_make_friends_by_playing_and_the_rules_stay_the_same_without_it() {
             .filter(|&id| (6..=12).contains(&world.person(id).age(world.month())) && of(id))
             .count()
     };
-    // Four islands, with the limits of one for each: alone, an island has from none to seven without playing
-    // (eight islands, with the days of remembrance and without them) and more than sixty with it.
+    // The first sixteen islands, with the limits of one for each: an island has from none to eleven without
+    // playing (4.6 on average with an inner life, which makes some dear to each other, and 2.8 without
+    // it) and more than sixty with it.
     let (mut playing, mut idle) = (0, 0);
-    let islands = 1..=4;
+    let islands = 1..=16;
     let count = islands.clone().count();
     let lives = islands.map(|seed| {
         std::thread::spawn(move || {

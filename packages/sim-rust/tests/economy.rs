@@ -92,6 +92,9 @@ fn centuries() -> &'static [Century] {
         posts: false,
         holdings: false,
         ties: false,
+        // The inner life, too, changes which islands are lucky: seed 2 lands at 115 %. The game of
+        // today, feelings and all, is measured below.
+        psyche: false,
         // Nor the land and office careers: with them today's harvest is 111 % over seeds 1-12.
         land: false,
         offices: false,
@@ -194,12 +197,13 @@ fn starved(runs: &[Century]) -> (u32, u32) {
 }
 
 /// While each town had only its own grain, both causes killed. Provision (2026-12-28, asked by the
-/// user: grain comes to a town without it) is there to end the first, so this looks without it
-/// and asks that with it most of those deaths are gone.
+/// user: grain comes to a town without it) is there to end the first and daily bread (2026-12-30) the
+/// second, so this looks without them and asks that with them most of the first deaths are gone.
 #[test]
 fn people_starve_from_both_causes_until_grain_travels() {
     let alone = CampaignOptions {
         provision: false,
+        daily_bread: false,
         ..CampaignOptions::ALL
     };
     let before = simulate_all(TODAY, alone);

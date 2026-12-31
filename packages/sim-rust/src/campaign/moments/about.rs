@@ -282,7 +282,7 @@ impl Campaign {
             }
             About::Leaving(leaving) => self.act_leaving(world, leaving, option),
             About::Rising { town, event } => {
-                self.act_rising(world, moment.person, town, event, option);
+                self.act_rising(world, moment.person, (town, event), option, chosen);
             }
             About::Visit { visitor, quarrel } => {
                 self.act_visit(world, moment.person, visitor, quarrel, option);

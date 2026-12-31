@@ -49,11 +49,7 @@ fn app_on_menu(seed: u32) -> App {
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
             250,
         )))
-        .add_plugins(StrataPlugin {
-            seed,
-            title: true,
-            ..default()
-        });
+        .add_plugins(StrataPlugin { seed, title: true });
     app
 }
 
@@ -838,6 +834,7 @@ fn old_game(seed: u32) -> World {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        psyche: false,
         ..CampaignOptions::GAME
     };
     World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options)
@@ -1109,7 +1106,6 @@ fn begun(presses: usize) -> App {
     let mut app = app_with(StrataPlugin {
         seed: 3,
         title: true,
-        ..default()
     });
     app.update();
     for _ in 0..presses {
@@ -1309,19 +1305,14 @@ fn a_game_of_before_the_posts_keeps_its_own_rules() {
     assert!(on(&sim), "a new one has them again");
 }
 
+/// A game saved before the inner life goes on without it; the next new one has it again.
 #[test]
-fn mente_joins_the_other_flags_and_a_loaded_game_keeps_its_own() {
+fn a_new_game_has_an_inner_life_and_a_loaded_one_keeps_its_own() {
     let on = |sim: &Sim| {
         let campaign = sim.world().campaign().unwrap();
         (campaign.psyche_enabled(), campaign.choices_enabled())
     };
-    assert_eq!(on(&Sim::new(3)), (false, true));
-    // As the game itself is started, with its flag.
-    let mut app = app_with(StrataPlugin {
-        mind: true,
-        ..default()
-    });
-    let mut sim = app.world_mut().resource_mut::<Sim>();
+    let mut sim = Sim::new(3);
     assert_eq!(on(&sim), (true, true));
     let saved = strata_sim::replay::encode(&old_game(3));
     sim.replace(strata_sim::replay::restore(&saved).unwrap());
@@ -1333,10 +1324,7 @@ fn mente_joins_the_other_flags_and_a_loaded_game_keeps_its_own() {
 /// Another tab is read from its top, and one drawn again stays where it was being read.
 #[test]
 fn each_tab_of_a_life_keeps_its_own_place() {
-    let mut app = app_with(StrataPlugin {
-        mind: true,
-        ..default()
-    });
+    let mut app = app_with(StrataPlugin::default());
     app.update();
     let mut sim = app.world_mut().resource_mut::<Sim>();
     let id = strata_bevy::sim::first_adult(sim.world()).unwrap();
@@ -1367,10 +1355,7 @@ fn each_tab_of_a_life_keeps_its_own_place() {
 /// from the cause of the event.
 #[test]
 fn an_event_starts_at_its_top_and_the_way_back_keeps_the_place() {
-    let mut app = app_with(StrataPlugin {
-        mind: true,
-        ..default()
-    });
+    let mut app = app_with(StrataPlugin::default());
     app.update();
     let mut sim = app.world_mut().resource_mut::<Sim>();
     let id = strata_bevy::sim::first_adult(sim.world()).unwrap();
@@ -1449,20 +1434,24 @@ fn the_lab_gives_verdicts_and_its_islands_can_be_lived_on_and_saved() {
     }
     assert_eq!(count_of::<table::Model>(&mut app), 2);
     press_lab(&mut app, Press::Speed(Speed::Skip));
-    let start = std::time::Instant::now();
-    while !app
-        .world()
-        .resource::<Bench>()
-        .islands
-        .as_ref()
-        .unwrap()
-        .finished()
-    {
-        app.update();
+    // How long it all takes depends on what else the machine does (a Mac of GitHub needs five minutes, a free
+    // computer one), so what fails is an experiment that stops: no day lived and no repeat finished.
+    let mut reached = None;
+    let mut last = std::time::Instant::now();
+    loop {
+        let islands = app.world().resource::<Bench>().islands.as_ref().unwrap();
+        if islands.finished() {
+            break;
+        }
+        let now = Some((islands.day(), islands.progress().0));
+        if now != reached {
+            (reached, last) = (now, std::time::Instant::now());
+        }
         assert!(
-            start.elapsed() < Duration::from_secs(300),
-            "the islands live on"
+            last.elapsed() < Duration::from_secs(120),
+            "the islands stopped at {reached:?}"
         );
+        app.update();
     }
     let bench = app.world().resource::<Bench>();
     let (lab, islands) = (bench.lab.as_ref().unwrap(), bench.islands.as_ref().unwrap());
