@@ -24,24 +24,32 @@ impl Psyche {
         opinions: &mut [(usize, i8)],
         warm: bool,
     ) {
-        let mind = self
-            .minds
-            .get(person)
-            .filter(|mind| mind.memories.name_someone());
+        // One look at the memories serves every opinion, and most name nobody.
+        let mind = self.minds.get(person);
+        let mind = mind.filter(|mind| mind.memories.name_someone());
+        let memories = mind.into_iter().flat_map(|mind| mind.memories.iter());
+        let names = memories.flat_map(|memory| [named(memory.blame), memory.sworn]);
+        let named: Vec<usize> = names.flatten().collect();
         for (peer, opinion) in opinions {
-            let about = |memory: &Memory| {
-                memory.blame == Blame::Person(*peer) || memory.sworn == Some(*peer)
-            };
             let wears = warm || *opinion < 0;
-            if wears && !mind.is_some_and(|mind| mind.memories.iter().any(about)) {
+            if wears && !named.contains(peer) {
                 *opinion -= opinion.signum();
             }
         }
     }
 
     /// Forgets the reasons of the opinions a person no longer has. After every change to them, for
-    /// a peer forgotten and met again starts anew.
-    pub(in super::super) fn keep_reasons(&mut self, person: usize, opinions: &[(usize, i8)]) {
+    /// a peer forgotten and met again starts anew. There are none to forget unless the change
+    /// `forgot` somebody, or a reason was given for an opinion they did not have (`give_reason`).
+    pub(in super::super) fn keep_reasons(
+        &mut self,
+        person: usize,
+        opinions: &[(usize, i8)],
+        forgot: bool,
+    ) {
+        if !self.stray.remove(&person) && !forgot {
+            return;
+        }
         if let Some(mind) = self.minds.get_mut(person) {
             mind.reasons
                 .retain(|reason| opinions.iter().any(|&(peer, _)| peer == reason.peer));

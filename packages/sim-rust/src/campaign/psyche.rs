@@ -321,6 +321,9 @@ pub(super) struct Psyche {
     /// By event and person: whose opinion the layer that told of it has already moved. Only until the
     /// day is judged.
     opined: std::collections::BTreeSet<(usize, usize)>,
+    /// Those with a reason for an opinion they do not have, which goes with the next change to those
+    /// they do (`keep_reasons`).
+    stray: std::collections::BTreeSet<usize>,
     mourning: MourningTotals,
     /// By event: what each `EventKind::Feeling` told, marked where it is told.
     news: BTreeMap<usize, InnerNews>,
