@@ -14,6 +14,10 @@ use strata_sim::campaign::{Absence, WorkshopKind};
 const DESK: Point = [0.095, 0.0, -0.005];
 const MINE: Point = [0.145, 0.0, 0.03];
 const THEIRS: Point = [0.045, 0.0, 0.05];
+/// Whoever goes on working stands aside, by the fire or the stones: the middle is for whoever the card
+/// is about, and in front of the trough stands whoever is taken on.
+const HAND: Point = [-0.13, 0.0, -0.035];
+const STONES: Point = [-0.05, 0.0, -0.05];
 
 /// The building itself, for whoever talks before it.
 pub fn stand(board: &mut Board, kind: WorkshopKind, at: Point) {
@@ -24,13 +28,17 @@ pub fn stand(board: &mut Board, kind: WorkshopKind, at: Point) {
 /// Its room with the accounts on a desk, and those who work there at it but for the ones named.
 fn room<'a, 'w>(seen: &'a Seen<'w>, kind: WorkshopKind, but: &[usize]) -> Board<'a, 'w> {
     let mut board = Board::room(seen, Use::Shop);
-    let (at, gesture, yaw) = pantry::fit_out(&mut board, kind, true);
+    let (_, gesture, _) = pantry::fit_out(&mut board, kind, true);
     board.thing(Thing::Desk, DESK, 0.0);
     board.put(Prop::kit("tool_ledger", [DESK[0], TABLE, DESK[2]], 0.2));
     let mut hands = pantry::workers(seen, kind, None).into_iter();
     if let Some(id) = hands.find(|id| *id != seen.id && !but.contains(id)) {
-        board.who(id, gesture, at, yaw);
-        board.name(id, [at[0], 0.0, at[2].max(0.045)], "");
+        let fire = match kind {
+            WorkshopKind::Mill => STONES,
+            WorkshopKind::Bakery | WorkshopKind::Brewery => pantry::OVEN,
+        };
+        board.who(id, gesture, HAND, toward(HAND, fire));
+        board.name(id, [HAND[0], 0.0, 0.0], "");
     }
     board
 }

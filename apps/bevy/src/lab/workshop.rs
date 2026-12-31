@@ -122,8 +122,8 @@ fn tool(rule: &str) -> &'static str {
         "minors" => "prop_baskets",
         // Where the bread is laid out.
         "customs" => "prop_bench",
-        // Where what is told of somebody is written.
-        "fame" => "prop_notice_board",
+        // Where people sit and tell of others.
+        "fame" => "prop_campfire",
         _ => RULE_BOOK,
     }
 }
