@@ -34,7 +34,9 @@ salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerm
 antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
 la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
 
-`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. Las vidas de `wording` se
+`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. `economy` mira las dos causas del hambre sin el abasto ni el pan del día, que
+están para acabar con ellas. `goods` pide que los pueblos lleguen a los talleres con cinco años de diferencia en sus cuatro islas sin el pan del día, y lo demás también en el juego de hoy: con las dos capas, una de las dieciséis primeras islas (la 2) se
+queda en cuatro años (la media es 20; 24 sin vida interior). `era_crossing` pasa de la isla 5 a la 1: viven las siete eras sin perder ninguna cinco de las ocho primeras (1, 2, 4, 7 y 8), tantas como antes. Las vidas de `wording` se
 siguen sin el pan del día. Al mirar otras se ha visto que una misma petición de mano puede volver con las mismas palabras: esa carta nunca tuvo varias, y queda pendiente.
 
 **Conocido y aceptado**
