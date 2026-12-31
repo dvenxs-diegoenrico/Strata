@@ -113,7 +113,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and
   replay with it instead of being refused. Councils repeal era laws they now oppose (`era_repeal.rs`,
   `data/world/era_council.json`). (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
-  It is off in the game and out of the Lab's `all` until calibrated.
+  **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version (the first bundle's old text goes to the archive, as above).
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
   (can fall back). Techniques marked `late` (printing, steam, banking, electricity... up to eras 4-7) act only with
@@ -166,14 +166,14 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   routes are per game (`Campaign::island`, `sea_days`); `island_of` and `sea_travel_days` know the founding towns only.
 - Town charters (`campaign/charters.rs`, `data/world/charters.json`, option `charters`, layout-2 extra flag 17, event
   `Charter`, needs hamlets): a town with all its hamlets that stays crowded turns its oldest hamlet into a town in the
-  next free slot, with a quarter of its people, grain and coin and the hamlet's land (`Terrain::split_town`). **Off in
-  the game and out of `all`**: riots and wars double with it, and the 3D models branch still draws five towns. Saves
+  next free slot, with a quarter of its people, grain and coin and the hamlet's land, three tiles at least (`Terrain::split_town`). **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  With daily bread and `psyche` a typical island has three riots in a century, and one in five ends in a cycle of them (PROGRESS). Saves
   with it store town pairs in base 12. A town and the towns chartered out of it are one district
   (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
 - Districts (`campaign/districts.rs`, `data/world/districts.json`, option `districts`, layout-2 extra flag 23, needs
   charters): towns of one district never war on each other and only the mother town declares wars; the yearly chance of
   a fire, epidemic or flood in a town of a district of several is scaled by its people over 500 (`hazard_shares`); a blight strikes the whole
-  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **Off in the game and out of `all`.**
+  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
 - Indexation (`campaign/indexation.rs`, `data/world/indexation.json`, option `indexation`, layout-2 extra flag 25, needs
   the state and the economy layer): coin is fixed while people multiply, so amounts written in founders' coins (bread price
   band and the pósito's just price, levy exemptions, riot thresholds, council treasury lines, works reserve, watch pay,
@@ -183,7 +183,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Minting (`campaign/mint.rs`, `data/world/mint.json`, option `mint`, layout-2 extra flag 21, event `Mint`, needs the
   state and the economy layer): the island starts with unissued coin (the vault, counted by `total_coins`); a ruler with
   an empty treasury and a hungry or restless town strikes coin into the treasury, and the bread price floor follows the
-  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **Off in the game and out of `all`.**
+  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
   `Campaign::trade_flow(town)` is each town's balance of trade in coin (read-only, no flag). Extra flags 19 and 20
   are left for the `arable` and game-length branches.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
@@ -200,7 +200,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Price signal (`campaign/economy.rs`, `market::step_to_cover`, `priceSignal` in `data/world/economy.json`, option
   `price_signal`, layout-2 extra flag 18, needs `economy`): the weekly quote moves towards floor × 180 / days of grain in
   store, with its own ceiling, instead of asking for grain until next summer (which pinned every game at 68). Off in the
-  game and out of `all`. `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
+  game and out of `all`: with it bread sits at its floor and towns stop telling their neighbours apart, past the limits of `tests/economy.rs` (PROGRESS, 2026-12-31). `Campaign::price_response` (read-only) measures it in `--series` and in the audit.
 - Government orders (player commands, replay tags 206-208, no flag): `World::open_posito` (free bread for a month, once a
   year per town; in the game), `order_mint` (needs `mint`; twice the legitimacy cost) and `grant_charter` (needs `charters`;
   the oldest hamlet becomes a town now). The Gobierno panel offers each only when `can_*` allows it.
@@ -459,6 +459,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   `greed` (with what lending taught) plus what they have lived with rents (`lived_with_rents`) and what they think of the tenant; patience says how
   many months they wait (`waits_for_rents`: 8, 12 or 24). The player's own tenants still wait for the player's answer. No dice, no coin moved. **On in the game and in `all`** since
   2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `psyche` does not move it yet.
+- Lodgers (`campaign/holdings/homes.rs`, option `lodgers`, second flag word, bit 26, needs `holdings`): whoever lodges is counted in the house their hosts move to. Without it a
+  third family could be let into a full house (older saves replay that way). No dice, no data. On in the game and in `all` since 2026-12-31.
 - Days of remembrance (`campaign/remembrance.rs` + `remembrance/{rules,toll,day,view}.rs`, `data/world/remembrance.json`, option `remembrance`, second flag
   word, bit 20, event `Remembrance`): the dead of a famine, epidemic, war, fire, eruption or flood (and the homes it wrecks) gather per town until it has
   been quiet for two months; if they are enough, the town keeps that day every year, one per kind and three at most. The memory belongs to people, not to the town: each holds
@@ -493,6 +495,10 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`is_young_case`), and no story of a theft is about the child who did it («El inocente señalado» stays and leaves out who it was). Suspicion alone never brings a
   sentence, and there is no violence against children, in rules or words. **Off in the game and out of `all`** until stage D of
   `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md`. `strata-report --minors --minors-list` lists the cases.
+- Thrift (`campaign/thrift.rs`, `data/world/thrift.json`, option `thrift`, second flag word, bit 26, needs `provision`): a town whose
+  homes and business hold less than `coinDays` days of bread a head neither buys grain nor owes for it unless it is hungry. No dice,
+  no coin moved. **Off in the game and out of `all`**: on 50 islands it did not lower hunger deaths beyond chance, doubled those without
+  grain and raised riots (PROGRESS, 2026-12-31).
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
@@ -516,7 +522,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread` and 25 `minors`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread`, 25 `minors` and 26 `lodgers`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and
@@ -604,7 +610,7 @@ change tick semantics.
   enables) or the rule layers one by one, each
   implying the earlier ones where noted: `--careers --trade --state --justice --rumors --unrest
   --polity --council --rebellion --diplomacy --migration --funerals --floods --spoilage --economy`, plus `--series` (monthly economy table),
-  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--fish-trade`, `--minors`, `--minors-list` (the cases of children and how often they come; not a rule), `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
+  `--discoveries` (knowledge, techniques, eras and readers per town), `--later-eras`, `--letters`, `--politics`, `--learned-health`, `--treasury`, `--posito`, `--hamlets`, `--building`, `--husbandry`, `--wounds`, `--largesse`, `--charters`, `--districts`, `--indexation`, `--mint`, `--price-signal`, `--empty-hamlets`, `--ecology`, `--diseases`, `--climate`, `--diet`, `--credit`, `--temper`, `--provision`, `--necessity`, `--drive`, `--promotions`, `--goods`, `--hands`, `--posts`, `--ties`, `--survival`, `--refuge`, `--fish-trade`, `--minors`, `--minors-list` (the cases of children and how often they come; not a rule), `--choices` (with `--live N`: N lives under six simple plans, and what they were asked about by kind; `--islands M` measures how often a life is asked, over M islands), `--surprises`, `--without RULE` (after `--juego`: the game without that rule), `--era-rules` (embedded bundle), `--era-bundle FILE` (a candidate; not with `--load`/`--record`) and `--era-json`
   (one machine-readable line, also without the layer as a baseline).
 - `strata-day`: `cargo run --release -p strata-sim --bin strata-day -- [--seed 42] [--years 30] [--days 0] [--town 1] [--person N]
   [--everyone] [--trace] [--busiest] [--historical] [--kept] [--fish-trade] [--long]`: a town's living day (openings, shut doors, handovers, what people do at six hours, the

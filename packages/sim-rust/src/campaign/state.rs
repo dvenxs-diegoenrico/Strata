@@ -212,6 +212,9 @@ pub struct CampaignOptions {
     /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
     /// would go on waiting ends it as they are and as they have lived.
     pub landlords: bool,
+    /// Whoever lodges is counted in the house their hosts move to (needs `holdings`). Without it a
+    /// third family could be let into a house that was full.
+    pub lodgers: bool,
     /// Bosses (`data/world/bosses.json`, needs `goods` and `holdings`): families can own a workshop, and
     /// each boss runs theirs as they are and as they have lived.
     pub bosses: bool,
@@ -322,6 +325,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        lodgers: true,
         remembrance: true,
         bosses: true,
         daily_bread: true,
@@ -334,6 +338,10 @@ impl CampaignOptions {
         land: true,
         offices: true,
         lore: true,
+        charters: true,
+        districts: true,
+        mint: true,
+        era_rules: true,
         ..Self::NONE
     };
 }
@@ -692,6 +700,9 @@ impl World {
             }
             if options.landlords && options.holdings {
                 campaign.landlords_turn_on();
+            }
+            if options.lodgers && options.holdings {
+                campaign.lodgers_turn_on();
             }
             if options.bosses && options.holdings && options.goods {
                 campaign.bosses_turn_on();

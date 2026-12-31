@@ -9,6 +9,8 @@ pub(super) fn settled() -> (World, Campaign) {
     let options = CampaignOptions {
         credit: true,
         temper: false,
+        // The tests that need a vault put one in: with the rule on, it would already lend.
+        mint: false,
         ..CampaignOptions::GAME
     };
     let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);

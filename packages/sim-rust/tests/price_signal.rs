@@ -40,6 +40,12 @@ const ON: CampaignOptions = CampaignOptions {
     daily_bread: false,
     // Tables laid every year move who has grain as well: 75 rises in 151 drought years, not over half.
     customs: false,
+    // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+    // coin and eras to bring their own laws.
+    charters: false,
+    districts: false,
+    mint: false,
+    era_rules: false,
     // So does the inner life, which has people save and help more: 71 rises in 153 drought years.
     psyche: false,
     ..CampaignOptions::GAME

@@ -14,6 +14,11 @@ fn followed(seed: u32) -> (World, usize) {
         land: false,
         offices: false,
         lore: false,
+        // Nor the rules of 2026-12-30: another history, where no card comes back in three years.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         daily_bread: false,
         ..CampaignOptions::GAME
     };

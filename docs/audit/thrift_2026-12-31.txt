@@ -1,0 +1,16 @@
+# thrift, 50 islas (semillas 1-50), strata-audit --parallel; off = --rules game, on = --rules game,thrift
+== 100 years
+off broke mean 9.8 med 5.0 | nograin mean 5.3 | total 15.1 max 149 | riots 1.40 protests mean 15.6 med 3.5 quiet 9 | wars 1.82 | wealth med 1593.0 gini 654 top10 49.1 pop 2908
+    endings {'civil_war': 2, 'deposition': 0, 'famine': 0, 'riot_cycle': 1, 'continuity': 47}
+on  broke mean 8.2 med 5.0 | nograin mean 10.1 | total 18.3 max 167 | riots 2.12 protests mean 15.4 med 1.0 quiet 13 | wars 1.74 | wealth med 1607.0 gini 653 top10 49.2 pop 2924
+    endings {'civil_war': 0, 'deposition': 0, 'famine': 0, 'riot_cycle': 0, 'continuity': 50}
+    hunger on-off 3.3 +- 4.0; better 21 worse 21 same 8; worst [38, 109, 131] best [-81, -39, -8]
+    isle31 off 35 1 on 37 0
+== 200 years
+off broke mean 28.0 med 6.0 | nograin mean 5.4 | total 33.4 max 876 | riots 1.66 protests mean 36.8 med 16.0 quiet 3 | wars 3.30 | wealth med 2220.0 gini 639 top10 47.3 pop 2840
+    endings {'civil_war': 0, 'deposition': 0, 'famine': 0, 'riot_cycle': 0, 'continuity': 50}
+on  broke mean 9.4 med 5.5 | nograin mean 10.1 | total 19.5 max 168 | riots 2.30 protests mean 25.8 med 3.5 quiet 11 | wars 2.56 | wealth med 2271.5 gini 626 top10 46.1 pop 2855
+    endings {'civil_war': 0, 'deposition': 0, 'famine': 0, 'riot_cycle': 0, 'continuity': 50}
+    hunger on-off -13.9 +- 17.9; better 24 worse 21 same 5; worst [39, 109, 139] best [-867, -83, -16]
+    isle31 off 35 1 on 37 0
+

@@ -93,7 +93,7 @@ fn tells_a_step(text: &str) -> bool {
     })
 }
 
-/// A century, checked each month; when each town first reached the workshops, by month.
+/// A century, checked each month; when each founding town first reached the workshops, by month.
 ///
 /// They get there five years apart on each of these islands as they were before daily bread, and on
 /// three of the four in today's game: with an inner life as well, island 2 has its towns four years
@@ -122,6 +122,11 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                     let campaign = world.campaign().unwrap();
                     for town in 0..world.town_count() {
                         let step = campaign.goods_step(town);
+                        // A hamlet that got its charter this month starts where its techniques let it.
+                        if town == before.len() {
+                            before.push(step);
+                            deserted.push(false);
+                        }
                         let held = campaign.techniques(town);
                         // The year's discoveries are settled after the month's step: look the month after.
                         if month % 12 != 11 {
@@ -135,15 +140,16 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                         }
                         // An abandoned town goes back without news, and whoever settles it again starts at
                         // the step its techniques allow, also without news.
-                        let empty = eve[town] || world.towns()[town].population == 0;
+                        let slept = eve.get(town).copied().unwrap_or(false);
+                        let empty = slept || world.towns()[town].population == 0;
                         let settled_again = deserted[town] && !empty;
                         if step > before[town] && !settled_again {
                             assert!(step as u8 == before[town] as u8 + 1, "one step at a time");
                         }
                         changes += usize::from(step != before[town] && !empty && !settled_again);
-                        deserted[town] = empty || eve[town];
+                        deserted[town] = empty;
                         before[town] = step;
-                        if step == GoodsStep::Workshops {
+                        if step == GoodsStep::Workshops && town < reached.len() {
                             reached[town].get_or_insert(month);
                         }
                     }

@@ -4,10 +4,14 @@ use strata_sim::demo_world::{World, TOWN_COUNT};
 use strata_sim::replay;
 
 const DAYS: u32 = 336;
-const ON: CampaignOptions = CampaignOptions::GAME;
+const ON: CampaignOptions = CampaignOptions {
+    // Nothing is struck here: the coin is that of the founders (`mint.rs`).
+    mint: false,
+    ..CampaignOptions::GAME
+};
 const OFF: CampaignOptions = CampaignOptions {
     indexation: false,
-    ..CampaignOptions::GAME
+    ..ON
 };
 
 fn game(seed: u32, years: u32, options: CampaignOptions) -> World {

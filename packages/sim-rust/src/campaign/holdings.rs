@@ -174,6 +174,8 @@ pub(super) struct Holdings {
     deals: bool,
     asked: asked::Asked,
     landlords: landlords::Landlords,
+    /// Whoever lodges is counted in the house their hosts move to (option `lodgers`).
+    lodgers: bool,
     all: Vec<Holding>,
     /// Where each person works, by id.
     toil: Vec<fields::Toil>,

@@ -196,11 +196,12 @@ fn a_bundle_that_never_fires_leaves_history_untouched() {
 }
 
 #[test]
-fn the_lab_pulls_in_the_council_and_keeps_era_rules_out_of_all() {
+fn the_lab_pulls_in_the_council_and_all_has_the_era_rules() {
     let options = lab::parse_rules("era_rules").unwrap();
     assert!(options.era_rules && options.council && options.polity && options.state);
     let all = CampaignOptions::ALL;
-    assert!(!all.era_rules);
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    assert!(all.era_rules && CampaignOptions::GAME.era_rules);
     let code = lab::share_code(7, &options);
     assert_eq!(lab::parse_share_code(&code).unwrap(), (7, options));
     assert!(!lab::parse_rules("era_rules,-council").unwrap().era_rules);

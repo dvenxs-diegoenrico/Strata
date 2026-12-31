@@ -48,7 +48,8 @@ const GAME: u32 = NECESSITY
     | REMEMBRANCE
     | CUSTOMS
     | BOSSES
-    | DAILY_BREAD;
+    | DAILY_BREAD
+    | LODGERS;
 const CHILDHOOD_SURPRISES: u32 = 1 << 12;
 const TIES: u32 = 1 << 14;
 const LORE: u32 = 1 << 15;
@@ -60,6 +61,7 @@ const REMEMBRANCE: u32 = 1 << 20;
 const CUSTOMS: u32 = 1 << 21;
 const BOSSES: u32 = 1 << 22;
 const DAILY_BREAD: u32 = 1 << 24;
+const LODGERS: u32 = 1 << 26;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";
@@ -217,7 +219,11 @@ fn a_save_in_the_middle_of_a_day_that_waits_goes_on_the_same() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
+<<<<<<< HEAD
     // From 26 on nobody has asked for a bit.
+=======
+    // From 27 on nobody has asked for a bit.
+>>>>>>> origin/main
     for bit in 27..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");

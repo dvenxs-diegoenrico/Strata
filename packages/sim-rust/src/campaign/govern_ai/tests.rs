@@ -86,6 +86,11 @@ fn family_minded_rulers_name_more_relatives() {
         promotions: false,
         childhood: false,
         childhood_surprises: false,
+        // Nor the towns chartered, coin struck and era laws of 2026-12-31: 39 against 20 with them.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..RULED
     };
     // Twelve islands: with five the two counts are too small to tell apart from luck.

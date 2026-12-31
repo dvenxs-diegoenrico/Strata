@@ -31,10 +31,14 @@ fn game(seed: u32, years: u32, options: CampaignOptions) -> World {
 }
 
 #[test]
-fn the_game_still_has_five_towns_and_charters_stay_out_of_it_for_now() {
-    // The view and the panels draw five towns; a sixth would be invisible or crash them.
-    const { assert!(!CampaignOptions::GAME.charters && !CampaignOptions::ALL.charters) };
-    let world = game(42, 100, CampaignOptions::GAME);
+fn new_games_charter_towns_and_without_the_rule_there_are_five() {
+    // On since 2026-12-30, by the user's decision (PROGRESS).
+    const { assert!(CampaignOptions::GAME.charters && CampaignOptions::ALL.charters) };
+    let without = CampaignOptions {
+        charters: false,
+        ..CampaignOptions::GAME
+    };
+    let world = game(42, 100, without);
     assert_eq!(world.town_count(), TOWN_COUNT);
     assert_eq!(world.towns().len(), TOWN_COUNT);
     assert!(world.campaign().unwrap().charters().is_empty());
@@ -114,7 +118,11 @@ fn a_charter_makes_and_loses_no_coin_and_the_island_grows() {
     let start = game(42, 0, ON).campaign().unwrap().total_coins();
     let with = game(42, 100, ON);
     assert_eq!(with.campaign().unwrap().total_coins(), start);
-    let without = game(42, 100, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        charters: false,
+        ..ON
+    };
+    let without = game(42, 100, without);
     assert!(
         with.population() > without.population(),
         "{} with charters, {} without",
@@ -195,7 +203,11 @@ fn a_game_with_charters_replays_exactly_orders_between_new_towns_included() {
     assert!(a.events().eq(b.events()));
     assert_eq!(replay::encode(&restored), bytes);
 
-    let off = replay::encode(&game(42, 3, CampaignOptions::GAME));
+    let off = CampaignOptions {
+        charters: false,
+        ..CampaignOptions::GAME
+    };
+    let off = replay::encode(&game(42, 3, off));
     assert_eq!(
         u32::from_le_bytes(off[28..32].try_into().unwrap()) >> 17 & 1,
         0
