@@ -894,6 +894,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if campaign.customs_enabled() {
             print_customs(&world, campaign);
         }
+        if campaign.fame_enabled() {
+            print_fame(&world, campaign);
+        }
         if campaign.goods_enabled() {
             println!("Del campo a la mesa:");
             for line in goods.lines(&world) {
@@ -1233,6 +1236,33 @@ fn print_days_kept(world: &World, campaign: &strata_sim::campaign::Campaign) {
                 count.hold,
                 count.of,
                 count.lived
+            );
+        }
+    }
+}
+
+/// Of whom each town tells its children, what happened and what is said of it by now.
+fn print_fame(world: &World, campaign: &strata_sim::campaign::Campaign) {
+    let totals = campaign.fame_totals();
+    println!(
+        "Fama (oficio, mesa, guardia, buen y mal gobierno): empezadas {:?}, de ellas en lugar de otra {:?}, acabadas {:?} · oída {} veces · {} primeros oficios del maestro oído",
+        totals.begun, totals.passed_on, totals.ended, totals.told, totals.followed
+    );
+    for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
+        for fame in campaign.fames(town) {
+            let said = campaign.fame_said(world, fame);
+            println!(
+                "  {name} · {} · {} · desde el año {} · fue {} · se dice {} (de {} a {}) · lo saben {} de {}, lo vieron {}",
+                fame.kind.name(),
+                world.person(fame.person).name(fame.person),
+                fame.since / 336 + 1,
+                fame.fact.unit.count(fame.fact.number),
+                said.figure,
+                said.least,
+                said.most,
+                said.hold,
+                said.of,
+                said.lived
             );
         }
     }

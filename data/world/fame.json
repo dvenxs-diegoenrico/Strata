@@ -2,15 +2,15 @@
   "note": "Fama local (capa fame, bit 26 de la segunda palabra de banderas). Cada pueblo cuenta como mucho una historia de cada clase, sobre alguien real. earns: lo que hace falta. master, años en el rango topRank o más de un oficio; giver, comidas servidas en mesas que puso; watch, robos parados mientras mandó la guardia; good, años enteros en el gobierno sin revueltas y con menos de un muerto de hambre por cada yearsPerDeath; bad, muertos de hambre en su tiempo, o risings revueltas si fueron menos de los que hacen falta; una revuelta pesa como risingWeighs muertos. Quien la tiene la pierde ante quien pasa su hecho en passes por mil. tells: la conoce quien vivía allí con grownFrom años; la oye en casa, una sola vez, quien tiene de fromAge a untilAge; lived es la fuerza (0-100) de quien lo conoció y no se pierde; lo contado queda en percent de la fuerza de quien lo cuenta, más o menos según le importen la familia y la lealtad, pierde fade al año y por debajo de least se olvida. Se acaba si la cuenta menos de heldBelow por mil del pueblo. drift: cuánto agranda o encoge la cifra quien la cuenta, en por mil por cada punto de afán de estatus por encima de 50 y de lo que piensa de esa persona; entre leastPermille y mostPermille de lo que pasó; cada uno guarda cuánto se aparta, así que la historia de quien sigue vivo crece con lo que hace. effects: quien la oye piensa bond puntos mejor (o peor, de un mal gobierno) de esa persona si vive, sin pasar de bondTo; pull es lo que tira del oficio de un maestro al elegir el primero, donde el azar pone de 0 a 63. Sin dados, sin mover moneda ni grano.",
   "earns": {
     "topRank": 5,
-    "floors": [15, 100, 200, 20, 8],
+    "floors": [15, 150, 300, 25, 8],
     "yearsPerDeath": 6,
     "risings": 2,
     "risingWeighs": 4,
     "passes": 200
   },
   "tells": { "grownFrom": 16, "fromAge": 5, "untilAge": 15, "lived": 80, "percent": 80, "fade": 1, "least": 15, "heldBelow": 200 },
-  "drift": { "status": 4, "opinion": 3, "mostPermille": 3000, "leastPermille": 500 },
-  "effects": { "bond": 6, "bondTo": 40, "pull": 40 },
+  "drift": { "status": 8, "opinion": 6, "mostPermille": 3000, "leastPermille": 500 },
+  "effects": { "bond": 6, "bondTo": 40, "pull": 12 },
   "kinds": [
     { "name": "Quien mejor sabe su oficio", "begins": "En {town} se habla ya de {name}: {fact} de {title}.", "takes": "En {town} ya no se cuenta de {old}: quien mejor sabe su oficio es {name}, con {fact} de {title}." },
     { "name": "Quien da de comer", "begins": "En {town} se cuenta que {name} dio {fact}.", "takes": "En {town} ya no es {old} de quien se cuenta que da de comer, sino {name}, que dio {fact}." },
