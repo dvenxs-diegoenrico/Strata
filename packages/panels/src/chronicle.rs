@@ -261,6 +261,14 @@ mod tests {
             for talk in campaign.events().filter(|e| e.cause == Some(theft)) {
                 if talk.kind == EventKind::Rumor && !talk.text.contains(&name) {
                     assert!(!read(file.owner, talk.id).contains(&name));
+                    // Nobody robbed whoever is wrongly suspected.
+                    let suspect = talk.actors[1];
+                    for open in [talk.id, theft] {
+                        let page = read(suspect, open);
+                        assert!(page.contains("Un robo en un hogar vecino."), "{page}");
+                        assert!(!page.contains(&name), "{page}");
+                        assert!(!page.contains("en casa de los suyos"), "{page}");
+                    }
                     let island = sheet(world, None, 0, Some(talk.id)).words().join(" ");
                     assert!(!island.contains(&name), "{island}");
                     suspected += 1;

@@ -135,6 +135,59 @@ fn fined_twice(world: &mut World, whose: Role, tone: i8) -> String {
     then.replace(&super::view::name(world, other), "Ana")
 }
 
+/// The words of a sentence of somebody young went with its tone: an adult's that renews the memory
+/// lends it none, and nothing is said.
+#[test]
+fn a_sentence_of_somebody_young_does_not_come_back_as_an_adults() {
+    // With a file, and at 16 or 17 where the full age is higher, which has only its sentence.
+    for filed in [true, false] {
+        let mut world = island(1_100);
+        let (person, young) = old_mourner(&mut world);
+        let actors = [young, person];
+        let theft = tell(&mut world, EventKind::Crime, 0, &actors);
+        let law = campaign(&mut world);
+        let sentence = if filed {
+            law.open_case(theft, minors::Reason::Wanting, 0, true);
+            let text = String::new();
+            law.add_step(theft, minors::Step::Judged, &actors, theft, text)
+        } else {
+            let (kind, cause) = (EventKind::Justice, Some(theft));
+            law.event_add(kind, Some(0), &actors, cause, String::new())
+        };
+        law.keep_case(minors::Case {
+            thief: young,
+            owner: person,
+            town: 0,
+            sentence: minors::Sentence::Half { fine: 20 },
+            cost: [0; 2],
+            event: sentence,
+        });
+        let shame = (Feeling::Shame, 90, Blame::Myself, Role::Household);
+        burden(&mut world, person, EventKind::Justice, &[young], shame);
+        fn law_memory(world: &mut World, person: usize, change: impl FnOnce(&mut Memory)) {
+            let mind = &mut campaign(world).psyche.minds[person];
+            mind.memories.change(|memories| {
+                let mut memories = memories.iter_mut();
+                change(memories.find(|m| m.kind == EventKind::Justice).unwrap());
+            });
+        }
+        law_memory(&mut world, person, |memory| {
+            (memory.event, memory.latest.event, memory.latest.tone) = (sentence, sentence, -2);
+        });
+        breaks(&mut world, person);
+        let then = lately(&world, person).unwrap();
+        assert!(then.contains("tras un hurto"), "{then}");
+        campaign(&mut world).day += DAYS_PER_MONTH;
+        let again = tell(&mut world, EventKind::Justice, 0, &[young]);
+        let day = campaign(&mut world).day;
+        law_memory(&mut world, person, |memory| {
+            let latest = &mut memory.latest;
+            (latest.event, latest.day, latest.tone) = (again, day, -1);
+        });
+        assert_eq!(lately(&world, person), None, "filed: {filed}");
+    }
+}
+
 /// An adult's sentence has no words of its own for its tone, so they are not lost when another
 /// renews the memory.
 #[test]

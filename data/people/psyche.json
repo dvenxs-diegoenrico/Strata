@@ -947,7 +947,7 @@
       "Hunger": { "own": "por el hambre", "other": "por el hambre de {nombre}" },
       "Illness": { "own": "por su enfermedad", "other": "por la enfermedad de {nombre}" },
       "Recovery": { "own": "por haber sanado", "other": "por la salud de {nombre}" },
-      "Crime": { "own": "por un robo", "other": "por un robo", "fault": "por haber robado a {nombre}", "unseen": "Un robo en casa de los suyos", "foiled": { "own": "por un intento de robo", "fault": "por haber intentado robar a {nombre}" } },
+      "Crime": { "own": "por un robo", "other": "por un robo", "fault": "por haber robado a {nombre}", "unseen": "Un robo en casa de los suyos", "unseenCase": { "elsewhere": "Un robo en un hogar vecino", "step": "Lo que siguió a un robo en casa de los suyos", "stepElsewhere": "Lo que siguió a un robo en un hogar vecino" }, "foiled": { "own": "por un intento de robo", "fault": "por haber intentado robar a {nombre}" } },
       "Justice": { "wronged": "por el robo", "own": "por su castigo", "other": "por el castigo de {nombre}",
         "tones": {
           "-2": { "own": "por lo que mandó el pueblo tras un hurto", "other": "por lo que mandó el pueblo a {nombre} tras un hurto" },

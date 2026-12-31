@@ -18,6 +18,8 @@ pub(in super::super) struct About {
     /// What everyone but the first of its people remembers, when the chronicle says more than they
     /// know.
     pub(in super::super) unseen: Option<String>,
+    /// The same for a child's case (`Campaign::may_know`), where `unseen` is only for the home robbed.
+    pub(in super::super) unseen_case: Option<UnseenCase>,
     /// For whoever is in the event and it did not happen to: the robbed, of the thief's sentence.
     pub(in super::super) wronged: Option<String>,
     /// By tone (`Psyche::tones`), when what the event was changes the words: a post lost is not one
@@ -26,6 +28,16 @@ pub(in super::super) struct About {
     pub(in super::super) tones: BTreeMap<i8, Toned>,
     /// When it came to nothing.
     pub(in super::super) foiled: Option<Foiled>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(in super::super) struct UnseenCase {
+    /// The theft, for whoever does not live in the home robbed.
+    pub(in super::super) elsewhere: String,
+    /// What came of it, which is no other robbery: for the home robbed, and for anybody else.
+    pub(in super::super) step: String,
+    pub(in super::super) step_elsewhere: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -65,6 +77,15 @@ impl About {
         // Money can be owed to a treasury or a bank, which are nobody.
         if let Some(words) = &self.wronged {
             not_empty(&format!("{field}.wronged"), words)?;
+        }
+        // Without them a page would say who it was.
+        if kind == EventKind::Crime && (self.unseen.is_none() || self.unseen_case.is_none()) {
+            return Err(format!("{field}: unseen and unseenCase are needed"));
+        }
+        if let Some(case) = &self.unseen_case {
+            for words in [&case.elsewhere, &case.step, &case.step_elsewhere] {
+                not_empty(&format!("{field}.unseenCase"), words)?;
+            }
         }
         let fault: &[&str] = if kind == EventKind::Default { &[] } else { ONE };
         let foiled = self.foiled.as_ref().map(|foiled| &foiled.fault);

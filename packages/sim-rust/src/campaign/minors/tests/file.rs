@@ -2,6 +2,12 @@
 use super::*;
 
 const UNSEEN: &str = "Un robo en casa de los suyos";
+const ELSEWHERE: &str = "Un robo en un hogar vecino";
+/// A step, which is no other robbery: to the robbed, and to anybody else.
+const STEP: [&str; 2] = [
+    "Lo que siguió a un robo en casa de los suyos",
+    "Lo que siguió a un robo en un hogar vecino",
+];
 
 /// A theft nobody saw, and whose home it was from.
 fn unseen(case: &mut Case) -> (usize, usize) {
@@ -62,15 +68,15 @@ fn whoever_cannot_know_reads_no_name() {
     let text = format!("Riñeron a {name}.");
     let step = Step::Home(HomeAnswer::Scold);
     let scold = campaign.add_step(theft, step, &[child, grown], theft, text);
-    for event in [theft, scold] {
-        assert_eq!(campaign.recalled(owner, event), UNSEEN);
-        assert_eq!(campaign.recalled(grown, event), UNSEEN);
+    for (event, words) in [(theft, [UNSEEN, ELSEWHERE]), (scold, STEP)] {
+        assert_eq!(campaign.recalled(owner, event), words[0]);
+        assert_eq!(campaign.recalled(grown, event), words[1]);
         assert!(campaign.recalled(child, event).contains(&name));
     }
     campaign.tell_of_case(theft, &[owner]);
-    for event in [theft, scold] {
+    for (event, words) in [(theft, ELSEWHERE), (scold, STEP[1])] {
         assert!(campaign.recalled(owner, event).contains(&name));
-        assert_eq!(campaign.recalled(grown, event), UNSEEN);
+        assert_eq!(campaign.recalled(grown, event), words);
     }
 }
 
@@ -93,6 +99,41 @@ fn the_page_of_the_robbed_names_the_child_once_they_know() {
     let other = campaign.event_add(EventKind::Crime, event.town, &[grown, owner], None, text);
     let event = campaign.events[other].clone();
     assert_eq!(campaign.told_to(owner, &event), event.text);
+}
+
+/// Only the home it was taken from was robbed: whoever is suspected of it, or has at home the child
+/// who did it, reads of somebody else's.
+#[test]
+fn only_the_home_robbed_reads_that_it_was() {
+    let mut case = case();
+    let (theft, owner) = unseen(&mut case);
+    let (child, grown, small) = (case.child, case.grown, case.small);
+    let campaign = case.campaign();
+    let home = campaign.lives[owner].household;
+    let homes = [home, campaign.lives[child].household];
+    let mut folk = 0..campaign.lives.len();
+    let mate = folk.find(|&id| id != owner && campaign.lives[id].household == home);
+    let mate = mate.expect("somebody else lives there");
+    let mut folk = 0..campaign.lives.len();
+    let suspect = folk.find(|&id| !homes.contains(&campaign.lives[id].household));
+    let suspect = suspect.expect("a town has more homes");
+    let text = "Lo hablaron.".to_owned();
+    let step = Step::Home(HomeAnswer::Talk);
+    let step = campaign.add_step(theft, step, &[child, grown], theft, text);
+    for (event, [robbed, others]) in [(theft, [UNSEEN, ELSEWHERE]), (step, STEP)] {
+        let event = campaign.events[event].clone();
+        for (person, words) in [
+            (owner, robbed),
+            (mate, robbed),
+            (suspect, others),
+            (grown, others),
+            (small, others),
+        ] {
+            assert_eq!(campaign.recalled(person, event.id), words);
+            assert_eq!(campaign.told_to(person, &event), format!("{words}."));
+        }
+        assert_eq!(campaign.told_to(child, &event), event.text);
+    }
 }
 
 /// The step comes right after the theft, where the guards' sentence would be.

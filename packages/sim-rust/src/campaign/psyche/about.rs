@@ -93,12 +93,27 @@ impl Campaign {
     /// What someone remembers of an event whose telling says more than they know (who robbed them);
     /// `None` when they know it all. Of a child's case that goes by its file, theft and steps alike.
     fn unseen(&self, person: usize, event: &Event) -> Option<&'static str> {
-        if self.case_of(event.id).is_some() {
-            let words = about(EventKind::Crime)?.unseen.as_deref();
-            return words.filter(|_| !self.may_know(person, event.id));
+        if let Some(theft) = self.case_of(event.id) {
+            let hidden = !self.may_know(person, event.id);
+            return hidden.then(|| self.unseen_case(person, theft, event.id))?;
         }
         let words = about(event.kind)?.unseen.as_deref();
         words.filter(|_| event.actors.first() != Some(&person) && !self.was_foiled(event))
+    }
+
+    /// The words for an event of a child's case for whoever may not know of it: only who lives in the
+    /// home robbed is told that theirs was, and a step is never told as another robbery.
+    fn unseen_case(&self, person: usize, theft: usize, event: usize) -> Option<&'static str> {
+        let home = |id: usize| Some(self.life(id)?.household);
+        let robbed = home(person) == home(self.case_file(theft)?.owner);
+        let words = about(EventKind::Crime)?;
+        let case = words.unseen_case.as_ref()?;
+        match (event == theft, robbed) {
+            (true, true) => words.unseen.as_deref(),
+            (true, false) => Some(&case.elsewhere),
+            (false, true) => Some(&case.step),
+            (false, false) => Some(&case.step_elsewhere),
+        }
     }
 
     /// The event, if this person may read all that the chronicle says of it.
