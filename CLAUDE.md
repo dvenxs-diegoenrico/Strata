@@ -412,7 +412,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   they act is only partly known). The balance is measured again once the lending and grain rules are merged. It costs about +28 % of a century's time (+14 to
   +35 % on islands 42, 7 and 1; +39 % before task 9) against a budget of +20 %: PROGRESS, 2026-12-31, and `docs/audit/psyche_1_2026-12-28.txt`. What makes it fast is derived, never saved nor in the digest: the counts of `kept.rs`, `Psyche::minded_by` (who may hold
   whom for a friend or a rival, written down in `note_crossing`) and `Psyche::stray`; a test compares each with the slow way over years. `audit/inner.rs` measures weeks,
-  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2; level 3 is the first in new games: from then on a
+  feelings, crises and friendships. `game_ties.save` was frozen with it on trial (level 1) and is refused since level 2; level 3 (`game_psyche.save`) is the first in new games: from then on a
   change of behaviour needs a new level, with the rules of the old one kept.
 - Ties (`campaign/ties.rs` + `ties/{rules,friends,acts,orders,seeing,view}.rs`, `data/people/{ties,visits}.json`, option `ties`, second flag
   word, bit 14, command tags 228-230, event `Talk`, stream `campaign.ties` for who opens the door): a visit goes to whoever thinks best of
@@ -481,7 +481,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   all), whoever is well works that week when the hunger at home is `seriousHunger` and there is no coin for today's bread (`must_earn`: an order, a visit or a planned
   week come first; at 35 instead of 55 protests nearly vanish), and the rent of a field is taken only from what is past the day's bread (`past_the_bread`): fields
   bought from other towns drained a town for decades until nobody could buy. No dice, no coin made. **On in the game and in `all`** since 2026-12-30, by the
-  user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. `must_earn` also gets up whoever a collapse laid low or who shut themselves
+  away (`psyche`'s `BARRED`): on purpose, a parent rises when the children starve (tested; under 1 % of those weeks).
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the

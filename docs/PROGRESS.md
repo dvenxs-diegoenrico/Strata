@@ -20,13 +20,18 @@ pregunta al carácter también cierra el día esa misma tarde, y la última tard
 | Cosecha frente a lo que se come y se bebe | 112,2 % | 113,0 % (+0,8 ± 0,6) |
 
 La media de muertes la sube la isla 4 sola (185). Allí el quinto pueblo se queda sin una moneda hacia el año 75, **con la capa y sin ella**: con ella mueren 169 vecinos entre los años 95 y 100 junto a un granero
-lleno, y sin ella se libran. Es lo que el pan del día dejó pendiente (pueblos que gastan toda su moneda en comercio), no algo de la vida interior. Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
+lleno, y sin ella se libran. Es lo que el pan del día dejó pendiente (pueblos que gastan toda su moneda en comercio), no algo de la vida interior. Repasado aparte: la misma isla desde los años 75 y 90 con otros ocho dados, encendiendo o apagando
+la capa, no da una diferencia clara; decide cómo llega el pueblo. En el mapa de las partidas nuevas, 24 islas suman 328 muertes por hambre con la capa y 820 sin ella (dentro del azar de cada isla; 12 y 11 pueblos arruinados), y allí la isla 4 va al revés: 21 con ella y 462 sin ella. Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
 
 **La cosecha, cerca de su tope.** `economy.rs` pide, como mucho, el 112 % (redondeado hacia abajo) en las islas 1-12: con la capa sale 112,8 % y pasa; sin ella, 112,05 %. Antes del pan del día salía 113 % y no pasaba. No se ha tocado el límite, y
 la próxima capa que mueva algo el grano puede volver a pasarlo.
 
 **Un fallo de las costumbres, arreglado para las partidas nuevas.** A quien detestaba de verdad (−78 o menos) a quien guarda una mesa y comía en ella, la cuenta de «piensa un poco mejor» se le daba la vuelta y pasaba a −100. Con la vida
 interior hay odios así. Las partidas sin ella se siguen repitiendo como se jugaron, con el fallo.
+
+**Partida congelada:** `game_psyche.save`, doce años del juego de hoy en la isla 11: alguien que habla con los suyos, elige a quién ver y recibe una visita (órdenes 228-230). Es la primera del nivel 3; `game_ties.save` (nivel 1) se sigue rechazando con su mensaje.
+
+**Tumbado y con hambre en casa.** Quien está hundido, o se ha encerrado, se levanta y trabaja esa semana si en casa el hambre es seria y no hay para el pan de hoy (`must_earn`). Es a propósito, pasa en menos del 1 % de esas semanas y está probado.
 
 **Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas (sin el pan del día), porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida al 52 % de quienes
 salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.

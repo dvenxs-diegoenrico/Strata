@@ -12,7 +12,9 @@ pub(super) const MOST: u16 = 1_000;
 /// What each activity gains or loses in a week's choice, by its place in `Activity::ALL`.
 pub(in super::super) type Tilt = [i32; Activity::ALL.len()];
 
-/// The tilt of what cannot be done at all this week, however much it would suit.
+/// The tilt of what cannot be done at all this week, however much it would suit. Only serious hunger
+/// at home without a coin for today's bread goes past it (`Campaign::must_earn`): whoever is laid low, or
+/// has shut themselves away, gets up and works that week.
 pub(in super::super) const BARRED: i32 = i32::MIN;
 
 /// Whether this is the week of someone a collapse has laid low.
