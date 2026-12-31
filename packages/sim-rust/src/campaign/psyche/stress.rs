@@ -67,10 +67,12 @@ impl Campaign {
         if !mind.griefs.is_empty() {
             self.mourn(world, person);
         }
-        let home = self.psyche.minds[person].is_worn() && self.has_dear_at_home(world, person);
-        let mended = self.days_since_crisis(person);
+        if self.psyche.minds[person].is_worn() {
+            let home = self.has_dear_at_home(world, person);
+            let mended = self.days_since_crisis(person);
+            self.psyche.minds[person].mend(mended, home);
+        }
         let mind = &mut self.psyche.minds[person];
-        mind.mend(mended, home);
         mind.hold_on();
         mind.weigh(last);
         let mut tilt = mind.lean();
@@ -115,6 +117,9 @@ impl Mind {
         let faithful = self.character[Disposition::Devotion as usize] >= tuning.comfort_from;
         let mut lost = [0; 10];
         for (i, feeling) in Feeling::ALL.into_iter().enumerate() {
+            if self.feelings[i] == 0 {
+                continue;
+            }
             let fades = nearest(i32::from(tuning.fade[i]) * (100 + resilience - 128), 100).max(1);
             let comfort = if faithful { tuning.comfort[i] } else { 0 };
             let mut fades = fades + i32::from(comfort);
@@ -180,7 +185,11 @@ impl Mind {
             add(&tuning.coping[coping as usize].tilt, drawn.clamp(0, 255));
             self.coping = Some(coping);
         }
-        tilt.map(|sum| nearest(sum, tuning.tilt_per))
+        // Most of a week is not tilted at all.
+        tilt.map(|sum| match sum {
+            0 => 0,
+            _ => nearest(sum, tuning.tilt_per),
+        })
     }
 
     /// What draws them the most, and how strongly.
