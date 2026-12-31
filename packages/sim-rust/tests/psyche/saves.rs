@@ -219,8 +219,8 @@ fn a_save_in_the_middle_of_a_day_that_waits_goes_on_the_same() {
 fn a_bad_second_word_or_level_is_refused() {
     let bytes = replay::encode(&live(new_game(7, ON), 1));
     assert!(replay::restore(&bytes).is_ok());
-    // From 26 on nobody has asked for a bit.
-    for bit in 26..32 {
+    // From 27 on nobody has asked for a bit (26 is fish by road).
+    for bit in 27..32 {
         let forged = with_word(&bytes, OPTIONAL, PSYCHE | 1 << bit);
         assert_eq!(replay::restore(&forged).err(), Some(OTHER_VERSION), "{bit}");
     }

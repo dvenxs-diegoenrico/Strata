@@ -410,7 +410,7 @@ fn fish_changes_hands_as_the_game_says() {
     // it yet, and whoever is shown buying or carrying fish has the sale that says so.
     let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Historical, FISH);
     // The game's sales and those shown: homes at the landing, stalls of the boats, homes at stalls.
-    let (mut deals, mut shown) = ([0_u32; 3], [0_u32; 3]);
+    let (mut deals, mut shown) = ([0_u32; 4], [0_u32; 4]);
     let (mut traced, mut days_with_stalls, mut two_boats) = (0, 0, 0);
     for day in 0..70 * 336 {
         world.advance_day();
@@ -430,6 +430,8 @@ fn fish_changes_hands_as_the_game_says() {
                 (FishPlace::Landing, Buyer::Home(_)) => 0,
                 (FishPlace::Landing, Buyer::Stall(_)) => 1,
                 (FishPlace::Stall(_), _) => 2,
+                // (Carried off to another town: `fish_road`, not in this game.)
+                (FishPlace::Landing, Buyer::Visitor(_)) => 3,
             };
             for deal in all {
                 deals[kind(deal)] += 1;
@@ -445,14 +447,16 @@ fn fish_changes_hands_as_the_game_says() {
                 let which = all.iter().position(|deal| {
                     let buyer = match deal.buyer {
                         Buyer::Home(buyer) => home(hand.to) == Some(buyer),
-                        Buyer::Stall(keeper) => hand.to == keeper,
+                        Buyer::Stall(keeper) | Buyer::Visitor(keeper) => hand.to == keeper,
                     };
                     // (What a stall bought of a boat, the boat brings up to it.)
                     let place = match (deal.place, deal.buyer) {
                         (FishPlace::Landing, Buyer::Stall(keeper)) => {
                             hand.place == Place::Stall(keeper)
                         }
-                        (FishPlace::Landing, Buyer::Home(_)) => hand.place == Place::Dock,
+                        (FishPlace::Landing, Buyer::Home(_) | Buyer::Visitor(_)) => {
+                            hand.place == Place::Dock
+                        }
                         (FishPlace::Stall(keeper), _) => hand.place == Place::Stall(keeper),
                     };
                     deal.seller == hand.from && Some(deal.tenths) == hand.amount && buyer && place

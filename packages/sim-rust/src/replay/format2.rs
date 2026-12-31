@@ -138,6 +138,8 @@ const FISH_TRADE: u32 = 1 << 23;
 const DAILY_BREAD: u32 = 1 << 24;
 /// Children and the law (`CampaignOptions::minors`).
 const MINORS: u32 = 1 << 25;
+/// Fish by road (`CampaignOptions::fish_road`).
+const FISH_ROAD: u32 = 1 << 26;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -163,7 +165,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | BOSSES
     | FISH_TRADE
     | DAILY_BREAD
-    | MINORS;
+    | MINORS
+    | FISH_ROAD;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one. Levels 1 and 2 were the layer on trial, before new
 /// games had it: their rules are gone, and a save made with `--mente` then is refused instead of
@@ -310,7 +313,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.bosses_enabled(), BOSSES)
         | bit(campaign.fish_trade_enabled(), FISH_TRADE)
         | bit(campaign.daily_bread_enabled(), DAILY_BREAD)
-        | bit(campaign.minors_enabled(), MINORS);
+        | bit(campaign.minors_enabled(), MINORS)
+        | bit(campaign.fish_road_enabled(), FISH_ROAD);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -483,6 +487,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         lore: more & LORE != 0,
         fish_trade: more & FISH_TRADE != 0,
         minors: more & MINORS != 0,
+        fish_road: more & FISH_ROAD != 0,
         revision,
         surprise_level,
         end_month,

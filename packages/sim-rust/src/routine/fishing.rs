@@ -175,7 +175,8 @@ impl Plan<'_> {
             .filter(|deal| deal.seller == who.id)
             .filter_map(|deal| match deal.buyer {
                 Buyer::Stall(keeper) => Some((keeper, deal.tenths, deal.coins)),
-                Buyer::Home(_) => None,
+                // (Whoever came from another town for it carries it away themselves.)
+                Buyer::Home(_) | Buyer::Visitor(_) => None,
             })
             .collect();
         let mut went = false;

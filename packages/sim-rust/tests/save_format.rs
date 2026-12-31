@@ -162,8 +162,9 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche/saves.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
     // 13 temper, 14 ties, 15 lore, 16 deals, 17 landlords, 18 fending, 19 shelter, 20 remembrance, 21 customs,
-    // 22 bosses, 23 fish with an owner, 24 daily bread and 25 children and the law are known.
-    for bit in 26..32 {
+    // 22 bosses, 23 fish with an owner, 24 daily bread, 25 children and the law and 26 fish by road
+    // are known.
+    for bit in 27..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -249,6 +250,34 @@ fn children_and_the_law_without_the_gossip_is_refused() {
         let forged = with_word(&bytes, SECOND, word(&bytes, SECOND) | MINORS);
         match replay::restore(&forged) {
             Ok(world) => assert!(loads && world.campaign().unwrap().minors_enabled()),
+            Err(error) => assert!(!loads && error == "Archivo de partida inválido.", "{error}"),
+        }
+    }
+}
+
+/// Fish by road (bit 26 of the second flag word) is a step of fish with an owner: a save that says
+/// it has the one without the other is no game this program writes.
+#[test]
+fn fish_by_road_without_fish_with_an_owner_is_refused() {
+    const SECOND: usize = 56;
+    const ROAD: u32 = 1 << 26;
+    for (fish_trade, loads) in [(false, false), (true, true)] {
+        let options = CampaignOptions {
+            fish_trade,
+            ..CampaignOptions::GAME
+        };
+        let bytes = replay::encode(&game(6, 1, options));
+        assert_eq!(word(&bytes, SECOND) & ROAD, 0);
+        // Asking for the road without the rule it is a step of writes no flag.
+        let asked = CampaignOptions {
+            fish_road: true,
+            ..options
+        };
+        let written = replay::encode(&game(6, 1, asked));
+        assert_eq!(word(&written, SECOND) & ROAD != 0, loads);
+        let forged = with_word(&bytes, SECOND, word(&bytes, SECOND) | ROAD);
+        match replay::restore(&forged) {
+            Ok(world) => assert!(loads && world.campaign().unwrap().fish_road_enabled()),
             Err(error) => assert!(!loads && error == "Archivo de partida inválido.", "{error}"),
         }
     }

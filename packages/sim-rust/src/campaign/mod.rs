@@ -134,7 +134,9 @@ pub fn era_fingerprint_known(fingerprint: u32) -> bool {
 }
 pub use epidemics::{EpidemicTotals, EpidemicWatch, OutbreakCase};
 pub use fire::{FireTotals, FireWatch};
-pub use fish_trade::{Buyer, FishDay, FishDeal, FishPlace, FishStep, FishTotals};
+pub use fish_trade::{
+    Buyer, FishDay, FishDeal, FishPlace, FishRoadTotals, FishStep, FishTotals, FishTrip,
+};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{

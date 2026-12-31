@@ -1,0 +1,10 @@
+{
+  "note": "El pescado por el camino (capa fish_road, bit 26 de la segunda palabra de banderas; necesita fish_trade; diseño: docs/superpowers/specs/2026-12-29-living-day-design.md, parte 3, «The road»). Un pueblo que vende su pescado en los puestos y sabe llevar cuentas (techniques) manda cada día a un tendero —el de menos rango de los que ese día podrían tener puesto, y nunca el único— al pueblo de su misma isla donde el pescado es más barato, si en casa vale al menos dearerPercent de lo que vale allí y no están en guerra. Compra en aquella orilla al precio de allí, por lotes y antes que los puestos del lugar (paga más que ellos), hasta load lotes, sin tocar el pan de hoy de su casa, y entre todos los que llegan no se llevan más de takePercent de lo que las barcas ofrecen. Nadie sale por menos de least lotes: ni si la orilla no los tiene para él, ni si su casa no puede pagarlos. Vuelve de noche y lo vende al día siguiente en su puesto, al precio de su pueblo; lo que no vende ese día se pierde (ya pasó su noche). El día que viaja no tiene puesto; el día que vende no viaja. Sin dados y sin crear moneda: las monedas van de la casa del tendero a las de las barcas.",
+  "techniques": ["trade.bookkeeping"],
+  "dearerPercent": 130,
+  "load": 20,
+  "least": 5,
+  "takePercent": 50,
+  "opens": "Los tenderos de {town} traen ya pescado de {from} por el camino.",
+  "closes": "Los tenderos de {town} dejan de traer pescado por el camino."
+}

@@ -19,7 +19,10 @@ use super::*;
 use serde::Deserialize;
 use std::sync::OnceLock;
 
+pub use road::{FishRoadTotals, FishTrip};
+
 mod day;
+mod road;
 #[cfg(test)]
 mod tests;
 
@@ -85,18 +88,20 @@ fn rules() -> &'static Rules {
     })
 }
 
-/// How a town sells its fish.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// How a town sells its fish: each step keeps what the one before it does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum FishStep {
     /// Each boat sells its own at the landing.
     #[default]
     Shore,
     /// The traders' stalls buy at the landing and sell on the plaza.
     Stalls,
+    /// Its stallholders also fetch fish by road from a town where it is cheaper (`fish_road`).
+    Road,
 }
 
 /// A town's fish in one day, in tenths of a ration. Every day
-/// `caught + yesterday's kept == own + bought + given + kept + spoiled`.
+/// `caught + yesterday's kept + arrived == own + bought + given + kept + spoiled + sent`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct FishDay {
     /// The day's catch.
@@ -111,8 +116,12 @@ pub struct FishDay {
     pub shared: u32,
     /// Unsold tonight: given away at the landing tomorrow.
     pub kept: u32,
-    /// Lost: what nobody took of what was given away.
+    /// Lost: what nobody took of what was given away, and of what came by road.
     pub spoiled: u32,
+    /// Brought last night by road from another town, to be sold today (`fish_road`).
+    pub arrived: u32,
+    /// Bought at this landing today by stallholders of other towns, who carry it away.
+    pub sent: u32,
     /// Coins that changed hands for fish, at the landing and at the stalls.
     pub coins: u64,
 }
@@ -147,6 +156,8 @@ pub enum Buyer {
     Home(usize),
     /// The stall of this keeper, to sell it on.
     Stall(usize),
+    /// This stallholder of another town, who carries it home to sell tomorrow (`fish_road`).
+    Visitor(usize),
 }
 
 /// Where a sale was made.
@@ -189,6 +200,8 @@ struct Stall {
     home: usize,
     stock: u32,
     sold: u32,
+    /// Of `stock`, what came by road last night: sold first, and lost if it is not sold today.
+    old: u32,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -218,6 +231,8 @@ pub(super) struct FishTrade {
     /// For the onlooker, never read by a rule: today's sales and what each boat landed.
     deals: [Vec<FishDeal>; MAX_TOWNS],
     landings: [Vec<(usize, u32)>; MAX_TOWNS],
+    /// The road between towns (`fish_road`).
+    pub(super) road: road::Road,
 }
 
 /// What `tenths` cost at `price` a lot, rounded up: nothing is ever sold for nothing.
@@ -297,6 +312,7 @@ impl Campaign {
             out.extend([total as u32, (total >> 32) as u32]);
         }
         out.extend([opened, closed]);
+        self.road_told(&mut out);
         out
     }
 

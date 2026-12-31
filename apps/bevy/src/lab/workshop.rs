@@ -118,6 +118,8 @@ fn tool(rule: &str) -> &'static str {
         "bosses" => "building_bakery",
         // Where the catch is landed and sold.
         "fish_trade" => "prop_dock",
+        // What goes from one landing to another town's plaza.
+        "fish_road" => "prop_cart",
         // What a small hand reaches for.
         "minors" => "prop_baskets",
         // Where the bread is laid out.

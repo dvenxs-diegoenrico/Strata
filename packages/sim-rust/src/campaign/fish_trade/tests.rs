@@ -36,6 +36,7 @@ fn stall(keeper: usize, home: usize, stock: u32) -> Stall {
         home,
         stock,
         sold: 0,
+        old: 0,
     }
 }
 

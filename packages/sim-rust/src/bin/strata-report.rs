@@ -1198,6 +1198,19 @@ fn print_fish(world: &World, campaign: &strata_sim::campaign::Campaign) {
         totals.wholesale / 10,
         totals.to_stalls
     );
+    if campaign.fish_road_enabled() {
+        let road = campaign.fish_road_totals();
+        println!(
+            "  por el camino: {} viajes ({} de vacío) · {} raciones llevadas a otro pueblo, {} sin vender · {} monedas a las barcas de allí · {} pueblos lo empezaron, {} lo dejaron",
+            road.trips,
+            road.empty,
+            road.carried / 10,
+            road.spoiled / 10,
+            road.coins,
+            road.opened,
+            road.closed
+        );
+    }
     for (town, name) in TOWN_NAMES.iter().enumerate().take(world.town_count()) {
         let told = campaign
             .events()
@@ -1210,6 +1223,7 @@ fn print_fish(world: &World, campaign: &strata_sim::campaign::Campaign) {
             match campaign.fish_step(town) {
                 FishStep::Shore => "en la orilla",
                 FishStep::Stalls => "en los puestos",
+                FishStep::Road => "en los puestos y por el camino",
             },
             campaign.fish_price(town),
             if years.is_empty() {

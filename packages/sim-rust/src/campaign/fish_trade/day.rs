@@ -67,10 +67,19 @@ impl Campaign {
             let working = lands && !keepers[town].is_empty();
             self.fish_step_today(world, town, traders[town], working);
             if !lands {
+                boats[town].clear();
                 continue;
             }
             self.land_catch(town, &boats[town], std::mem::take(&mut catch[town]));
-            if self.fish.step[town] == FishStep::Stalls {
+        }
+        // Whoever goes to another town for fish buys before the stalls there (`road.rs`).
+        self.road_morning(world, &mut keepers);
+        for town in 0..self.town_count {
+            // The stalls buy of the boats that landed; one with fish from the road is set up
+            // on any day.
+            let brought = |&(_, at): &(u32, usize)| at == town;
+            let stocked = !boats[town].is_empty() || self.fish.road.selling.values().any(brought);
+            if stocked && self.fish.step[town] >= FishStep::Stalls {
                 self.stock_stalls(town, &mut keepers[town]);
             }
         }
@@ -95,7 +104,7 @@ impl Campaign {
         let knows = traders > 0 && held;
         let now = match before {
             FishStep::Shore if knows && working => FishStep::Stalls,
-            FishStep::Stalls if knows => FishStep::Stalls,
+            FishStep::Stalls | FishStep::Road if knows => before,
             _ => FishStep::Shore,
         };
         if now == before {
@@ -165,7 +174,12 @@ impl Campaign {
     /// can pay it and they are under what they sold yesterday and a little over.
     fn stock_stalls(&mut self, town: usize, keepers: &mut Vec<(u8, u16, usize)>) {
         let rule = rules();
-        keepers.sort_unstable_by(|a, b| (b.0, b.1, a.2).cmp(&(a.0, a.1, b.2)));
+        // (Whoever came back with fish last night sells it today, whatever their rank.)
+        let selling = self.fish.road.selling.clone();
+        let load = |keeper: usize| selling.get(&keeper).map_or(0, |load| load.0);
+        keepers.sort_unstable_by(|a, b| {
+            (load(b.2) > 0, b.0, b.1, a.2).cmp(&(load(a.2) > 0, a.0, a.1, b.2))
+        });
         keepers.truncate(rule.max_stalls);
         if keepers.is_empty() {
             return;
@@ -181,8 +195,9 @@ impl Campaign {
             .map(|&(_, _, keeper)| Stall {
                 keeper,
                 home: self.lives[keeper].household,
-                stock: 0,
+                stock: load(keeper),
                 sold: 0,
+                old: load(keeper),
             })
             .collect();
         let lot = u64::from(rule.lot);
@@ -190,7 +205,8 @@ impl Campaign {
             .iter()
             .map(|stall| {
                 let sold = u64::from(fish.sold.get(&stall.keeper).copied().unwrap_or(0));
-                sold * rule.cap_percent / 100 / lot + rule.cap_floor
+                let most = sold * rule.cap_percent / 100 / lot + rule.cap_floor;
+                most.saturating_sub(u64::from(stall.old) / lot)
             })
             .collect();
         let wholesale = Self::wholesale_price(fish.price[town]);
@@ -249,10 +265,15 @@ impl Campaign {
             let tables = fish.tables[town]
                 .iter()
                 .map(|table| table.own + table.offer);
-            let stalls = fish.stalls[town].iter().map(|stall| stall.stock);
+            let stalls = fish.stalls[town]
+                .iter()
+                .map(|stall| stall.stock - stall.old);
+            // What came by road and did not sell has had its night.
+            let old: u32 = fish.stalls[town].iter().map(|stall| stall.old).sum();
+            fish.road.spoil(old);
             let book = &mut fish.book[town];
             book.kept = tables.chain(stalls).sum();
-            book.spoiled = fish.free[town] + shared[town];
+            book.spoiled = fish.free[town] + shared[town] + old;
             fish.free[town] = book.kept;
             for stall in &fish.stalls[town] {
                 fish.sold.insert(stall.keeper, stall.sold);
@@ -296,6 +317,7 @@ impl FishTrade {
         let own = |stall: &&mut Stall| stall.home == home && stall.stock >= need;
         if let Some(stall) = stalls.iter_mut().find(own) {
             stall.stock -= need;
+            stall.old = stall.old.saturating_sub(need);
             book.own += need;
             return true;
         }
@@ -344,6 +366,7 @@ impl FishTrade {
         match (stall, table) {
             (Some(at), _) => {
                 stalls[at].stock -= need;
+                stalls[at].old = stalls[at].old.saturating_sub(need);
                 stalls[at].sold += need;
                 self.totals.at_stalls += u64::from(need);
                 self.totals.to_stalls += due;

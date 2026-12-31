@@ -234,6 +234,10 @@ pub struct CampaignOptions {
     /// Fish with an owner (`data/world/fish_trade.json`): the catch belongs to the boats that land
     /// it, who eat it, sell it at the landing and, once a town keeps stalls, to its traders.
     pub fish_trade: bool,
+    /// Fish by road (`data/world/fish_road.json`, needs `fish_trade`): a town that keeps stalls and
+    /// accounts sends a stallholder to buy at the landing of a town of its island where fish is
+    /// cheaper, and sells it at home the next day.
+    pub fish_road: bool,
     /// Children and the law (`data/world/minors.json`, needs `justice` and `rumors`): some steal
     /// something small for a reason that is told, and are judged by their age.
     pub minors: bool,
@@ -647,6 +651,7 @@ impl World {
             campaign.remembrance.on = options.remembrance;
             // The boats are of the fisher ladder: without the land ladders there are none.
             campaign.fish.on = options.fish_trade && options.land;
+            campaign.fish.road.on = campaign.fish.on && options.fish_road;
             campaign.customs.on = options.customs;
             campaign.lore_on =
                 options.lore && options.discoveries && (options.land || options.offices);

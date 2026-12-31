@@ -73,11 +73,12 @@ fn check_day(world: &World, kept: &mut [u32]) -> [usize; 3] {
         let report = campaign.food_report(town).unwrap();
         let eaten = book.own + book.bought + book.given;
         assert_eq!(
-            book.caught + *kept,
-            eaten + book.kept + book.spoiled,
+            book.caught + *kept + book.arrived,
+            eaten + book.kept + book.spoiled + book.sent,
             "day {}, town {town}: {book:?}",
             campaign.day()
         );
+        assert!(campaign.fish_road_enabled() || (book.arrived, book.sent) == (0, 0));
         assert_eq!(book.caught, report.fish_caught);
         assert_eq!(eaten, report.fish_served);
         *kept = book.kept;
@@ -89,7 +90,7 @@ fn check_day(world: &World, kept: &mut [u32]) -> [usize; 3] {
         }
         let price = campaign.fish_price(town);
         let wholesale = (price * 70 / 100).max(1);
-        let (mut coins, mut bought) = (0, 0);
+        let (mut coins, mut bought, mut sent) = (0, 0, 0);
         for deal in campaign.fish_deals(town) {
             let home = |id: usize| campaign.life(id).unwrap().household;
             let town_of = |home: usize| campaign.household(home).unwrap().town;
@@ -112,12 +113,24 @@ fn check_day(world: &World, kept: &mut [u32]) -> [usize; 3] {
                     assert_eq!(place, FishPlace::Landing);
                     assert_eq!(deal.tenths % 10, 0);
                     assert_eq!(deal.coins, u64::from(deal.tenths / 10) * wholesale);
-                    assert_eq!(campaign.fish_step(town), FishStep::Stalls);
+                    assert!(campaign.fish_step(town) >= FishStep::Stalls);
                     sales[2] += 1;
+                }
+                // A stallholder of another town of the island, who pays what anybody pays here
+                // and carries whole lots away (`fish_road`).
+                (Buyer::Visitor(carrier), place) => {
+                    assert!(campaign.fish_road_enabled());
+                    assert_eq!(place, FishPlace::Landing);
+                    let from = world.person(carrier).town;
+                    assert!(!settled || from != town);
+                    assert_eq!(campaign.island(from), campaign.island(town));
+                    assert_eq!(deal.tenths % 10, 0);
+                    assert_eq!(deal.coins, u64::from(deal.tenths / 10) * price);
+                    sent += deal.tenths;
                 }
             }
         }
-        assert_eq!((coins, bought), (book.coins, book.bought));
+        assert_eq!((coins, bought, sent), (book.coins, book.bought, book.sent));
     }
     sales
 }

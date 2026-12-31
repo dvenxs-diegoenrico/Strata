@@ -486,6 +486,12 @@ pub const LAYERS: &[Layer] = &[
         "Los menores y la ley: a veces un menor se lleva algo pequeño, por un motivo que se cuenta, y la ley le responde según su edad",
         ["justice", "rumors"]
     ),
+    layer!(
+        "fish_road",
+        fish_road,
+        "El pescado por el camino: los tenderos de un pueblo van a comprarlo a la orilla de otro de su isla donde es más barato",
+        ["fish_trade"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -564,6 +570,7 @@ impl CampaignOptions {
         lore: false,
         fish_trade: false,
         minors: false,
+        fish_road: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
