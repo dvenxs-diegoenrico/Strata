@@ -1129,15 +1129,16 @@ mod tests {
                 })
             })
         };
+        // Island 6 has such days from its first spring.
         let mut world =
-            World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+            World::new_seeded_campaign(6, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
         let days = (1..=2 * 336).filter(|_| {
             world.advance_day();
             taken(&world)
         });
         let mut along = 0;
         for day in days.take(3).collect::<Vec<u32>>() {
-            let (_, towns) = lived(5, day);
+            let (_, towns) = lived(6, day);
             for town in &towns {
                 let kit = town.cast[0].1;
                 for (id, stops) in &town.plan.people {

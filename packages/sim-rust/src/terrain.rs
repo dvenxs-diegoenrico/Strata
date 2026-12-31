@@ -9,6 +9,9 @@ mod hydrology;
 pub use geography::{Climate, Geography};
 pub use hydrology::{Freshwater, WaterAccess};
 
+/// The fewest tiles a chartered town starts with, its own included.
+const CHARTER_LAND: usize = 3;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MapRules {
     Original,
@@ -414,6 +417,7 @@ impl Terrain {
             }
         }
         self.tiles[tile].town = town as u8 + 1;
+        self.spare_land(parent, town, tile, centre);
         self.towns.push(TownSite {
             tile,
             land_points: 0,
@@ -426,6 +430,23 @@ impl Terrain {
         self.total_yields();
         self.add_town_fisheries();
         town
+    }
+
+    /// No town lives off the tile it stands on: where the mother town's centre is as near as the
+    /// hamlet to everything around, she gives the nearest of what is left to her.
+    fn spare_land(&mut self, parent: usize, town: usize, tile: usize, centre: usize) {
+        let owned = |tiles: &[Tile], by: usize| {
+            let theirs = tiles.iter().enumerate();
+            let theirs = theirs.filter(|(_, land)| usize::from(land.town) == by + 1);
+            theirs.map(|(index, _)| index).collect::<Vec<_>>()
+        };
+        let missing = CHARTER_LAND.saturating_sub(owned(&self.tiles, town).len());
+        let mut near = owned(&self.tiles, parent);
+        near.retain(|&index| index != centre);
+        near.sort_by_key(|&index| (hex_distance(index, tile, self.width), index));
+        for index in near.into_iter().take(missing) {
+            self.tiles[index].town = town as u8 + 1;
+        }
     }
 
     pub(crate) fn adjacent_fish(&self, index: usize) -> Option<u32> {
@@ -442,6 +463,51 @@ impl Terrain {
         }
         for town in &mut self.towns {
             town.land_points = town.yields.food;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn land(terrain: &Terrain, town: usize) -> usize {
+        let owned = |tile: &&Tile| usize::from(tile.town) == town + 1;
+        terrain.tiles.iter().filter(owned).count()
+    }
+
+    /// A mother town that already gave land away can have a hamlet with nothing of its own around
+    /// (island 4 had one with a single tile): wherever its hamlets stand (`data/world/hamlets.json`:
+    /// two tiles apart or more), each charter leaves both with land and loses no tile.
+    #[test]
+    fn a_chartered_town_never_starts_with_the_tile_it_stands_on_alone() {
+        let map = Terrain::watersheds(4);
+        for parent in 0..map.towns.len() {
+            let centre = map.towns[parent].tile;
+            let sites = |terrain: &Terrain, taken: &[usize]| -> Vec<usize> {
+                let free = |&i: &usize| {
+                    usize::from(terrain.tiles[i].town) == parent + 1
+                        && taken
+                            .iter()
+                            .all(|&t| hex_distance(i, t, terrain.width) >= 2)
+                };
+                (0..terrain.tiles.len()).filter(free).collect()
+            };
+            for first in sites(&map, &[centre]) {
+                let mut once = map.clone();
+                let elder = once.split_town(parent, first);
+                let before = land(&once, parent);
+                for second in sites(&once, &[centre, first]) {
+                    let mut twice = once.clone();
+                    let town = twice.split_town(parent, second);
+                    let taken = land(&twice, town);
+                    assert!(taken >= 3, "{first}, then {second}: {taken}");
+                    assert_eq!(land(&twice, parent) + taken, before);
+                    assert_eq!(land(&twice, elder), land(&once, elder));
+                    let whose = |index: usize| usize::from(twice.tiles[index].town) - 1;
+                    assert_eq!((whose(second), whose(centre)), (town, parent));
+                }
+            }
         }
     }
 }

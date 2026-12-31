@@ -138,6 +138,8 @@ const FISH_TRADE: u32 = 1 << 23;
 const DAILY_BREAD: u32 = 1 << 24;
 /// Children and the law (`CampaignOptions::minors`).
 const MINORS: u32 = 1 << 25;
+/// Lodgers counted in the house their hosts move to (`CampaignOptions::lodgers`).
+const LODGERS: u32 = 1 << 26;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -163,7 +165,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | BOSSES
     | FISH_TRADE
     | DAILY_BREAD
-    | MINORS;
+    | MINORS
+    | LODGERS;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one. Levels 1 and 2 were the layer on trial, before new
 /// games had it: their rules are gone, and a save made with `--mente` then is refused instead of
@@ -303,6 +306,7 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.lore_enabled(), LORE)
         | bit(campaign.deals_enabled(), DEALS)
         | bit(campaign.landlords_enabled(), LANDLORDS)
+        | bit(campaign.lodgers_enabled(), LODGERS)
         | bit(campaign.survival_enabled(), SURVIVAL)
         | bit(campaign.refuge_enabled(), REFUGE)
         | bit(campaign.remembrance_enabled(), REMEMBRANCE)
@@ -476,6 +480,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         survival: more & SURVIVAL != 0,
         deals: more & DEALS != 0,
         landlords: more & LANDLORDS != 0,
+        lodgers: more & LODGERS != 0,
         remembrance: more & REMEMBRANCE != 0,
         bosses: more & BOSSES != 0,
         daily_bread: more & DAILY_BREAD != 0,

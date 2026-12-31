@@ -58,7 +58,11 @@ fn the_player_opens_a_posito_once_a_year_and_it_feeds_the_penniless() {
 
 #[test]
 fn the_player_orders_a_mint_only_where_the_game_mints() {
-    let plain = game(42, 5, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        mint: false,
+        ..CampaignOptions::GAME
+    };
+    let plain = game(42, 5, without);
     assert_eq!(
         plain.can_order_mint(0),
         Err("Esta partida no acuña moneda.")
@@ -108,7 +112,11 @@ fn the_player_orders_a_mint_only_where_the_game_mints() {
 
 #[test]
 fn the_player_grants_a_charter_before_the_town_would_ask() {
-    let plain = game(42, 5, CampaignOptions::GAME);
+    let without = CampaignOptions {
+        charters: false,
+        ..CampaignOptions::GAME
+    };
+    let plain = game(42, 5, without);
     assert_eq!(
         plain.can_grant_charter(0),
         Err("Esta partida no da cartas de pueblo.")

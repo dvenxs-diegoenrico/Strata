@@ -161,8 +161,8 @@ fn unknown_flags_and_newer_revisions_are_refused() {
     // holdings, 4 goods, 5 psyche (which brings a word of its own, `tests/psyche/saves.rs`), 6 promotions, 7
     // surprises, 8 childhood, 9 drive, 10 era steps, 11 provision, 12 the surprises of childhood,
     // 13 temper, 14 ties, 15 lore, 16 deals, 17 landlords, 18 fending, 19 shelter, 20 remembrance, 21 customs,
-    // 22 bosses, 23 fish with an owner, 24 daily bread and 25 children and the law are known.
-    for bit in 26..32 {
+    // 22 bosses, 23 fish with an owner, 24 daily bread, 25 children and the law and 26 lodgers are known.
+    for bit in 27..32 {
         let forged = with_word(&bytes, 56, word(&bytes, 56) | 1 << bit);
         assert_eq!(
             replay::restore(&forged).err(),
@@ -276,6 +276,12 @@ fn older_saves_still_load_but_cannot_be_checked() {
         land: false,
         offices: false,
         lore: false,
+        // The island as it was before 2026-12-30, when towns began to charter others, rulers to strike
+        // coin and eras to bring their own laws.
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::GAME
     };
     let world = game(7, 30, options);

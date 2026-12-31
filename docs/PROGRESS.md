@@ -1,5 +1,49 @@
 # STRATA — progress log
 
+## Las cinco reglas viejas, medidas para encenderlas (2026-12-31, rama `claude/relaxed-volta-qg0ad0`)
+
+**Por qué.** Diego pidió encender lo que quedaba apagado: cartas de pueblo (`charters`), distritos, moneda (`mint`), leyes de era (`era_rules`) y señal de precios (`price_signal`).
+En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-12-31): estas cuatro sí; `price_signal` sigue apagada.** Llegan a main después de la mente (`psyche`), no antes.
+
+**Medido: 24 islas de cien años, todas con la mente (`psyche`)** (`strata-audit --seeds 24 --years 100`; medianas)
+
+| | ninguna de las cinco | moneda y leyes | esas y pueblos nuevos | las cinco |
+|---|---|---|---|---|
+| Gente al final | 2 929 | 2 898 | 5 477 | 5 546 |
+| Motines | 0 | 0 | 3 | 0 |
+| Muertes de hambre | 4 | 3 | 6 | 3 |
+| Riqueza mediana de un hogar | 1 582 | 2 533 | 1 353 | 1 426 |
+| Islas que acaban en ciclo de motines | 1 | 0 | **5** | 2 |
+
+- Medido con el pan del día y las costumbres ya en el juego. Antes del pan del día, con los pueblos nuevos había 39 motines y 50 muertes de hambre, y 8 islas acababan en ciclo de motines.
+- **El límite del hambre no se toca (Diego, 2026-12-31):** `tests/economy.rs` pide que en cada isla de la 1 a la 12 muera alguien de hambre en un siglo. Con las cuatro y sin la mente, en la 2 no muere nadie y la prueba falla;
+  con la mente encendida mueren en todas (de 4 a 128; en la 2, 10). Por eso la prueba solo pasa cuando la mente está en el juego.
+- **La señal de precios pasa dos límites de `tests/economy.rs`** (islas 1 a 4): el pan está sobre su mínimo el 23, 8, 25 y 9 % de los meses (se pide 15 en cada una y 20 de media) y
+  casi ningún pueblo distingue ya a sus vecinos (0, 2, 0 y 0 de 5; se piden 4). Sin ella: 42, 22, 44 y 21 %, y 5 de 5 en todas.
+
+**Arreglado al encenderlas**
+- **Una carta deja al pueblo nuevo tres casillas de tierra como poco** (`Terrain::split_town`); antes podía nacer solo con la que pisa.
+- **Tres familias en una casa** (`lodgers`, segunda palabra, bit 26): cuando una familia que alquila se muda a una casa suya, la acogida que va con ella cuenta en la nueva. Es de
+  `holdings`, que ya estaba encendida: por eso lleva bandera propia, y las partidas guardadas se repiten como eran.
+- **La puerta 4 de las leyes de era comparaba una partida con leyes con otra que también las tenía.** `strata-report --without REGLA` quita una regla de `--juego`, y la referencia la usa.
+
+**Pruebas cambiadas a propósito** (ningún límite se ha movido)
+- Las escritas sobre una isla anterior nombran las cuatro reglas apagadas, con su porqué al lado, o miran otra isla.
+- `diet`: que los niños crezcan menos cuando la isla se llena se pide sin pueblos nuevos. Con ellos, en 6 de 8 islas los de las últimas décadas son **más altos** (sin ninguna de las cuatro, en 3 de 8).
+- `bosses`: con las reglas nuevas un dueño seguido llega a gobernar su pueblo, y un gobernante seguido espera las órdenes de quien juega.
+- `routine`: a quien sale a buscar comida se le ve cerca de la mitad de las veces con cualquier conjunto; la prueba usa la isla 3, donde es claramente más.
+- `economy`: las dos causas del hambre se miran en la isla de antes de estas reglas y del pan del día, que están para acabar con la segunda.
+- En el juego en 3D, quien sale a buscar comida se mira en la isla 7, y la página de «Gente» se enseña un día en que hay con quién hablar. `era_crossing` sigue la isla 7: cinco de las ocho primeras viven las siete eras sin perder ninguna (3, 4, 6, 7 y 8), las mismas que antes en número.
+- `charters`, `economy_series`, `goods` y `mint` contaban solo los cinco pueblos fundadores: ahora cuentan todos.
+
+**Preguntas abiertas.** Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
+**Con la mente ya encendida (d7c02fb4).** Partida congelada `game_new_towns.save`: el juego de hoy, con un pueblo nacido de una carta y moneda acuñada. `moments` deja también al carácter las preguntas del taller, para que nada más
+distinga las dos vidas que compara. `govern_ai` cuenta los parientes con las cuatro reglas apagadas: con ellas son 39 contra 20, y se piden más del doble.
+La del cumpleaños (`panels/year`) apaga `deals`: salía a la venta una casa justo en esos días. La del niño que va al bosque mira la isla 6 y la de las guerras de pueblos nuevos la 42; en las de antes ya no pasaba.
+La del pan del día (`daily_bread`) deja fuera las cuatro reglas: con ellas, en sus islas, el pan salva a menos gente (97 muertes por falta de monedas en vez de 168, y pide menos de la mitad). Por qué, no se ha medido.
+**Corregido en el dibujo:** una casa que se terminaba la misma semana de un incendio caía con las demás sin haberse visto arder (`blows.rs`). `lodgers` pasa al bit 26: `minors` llegó antes a main con el 25.
+**Siguiente.** El enlace para jugar.
+
 ## Los menores y la ley, etapa A: roban poco, por algo que se cuenta, y se les juzga por su edad (capa `minors`, apagada) (2026-12-31, rama `minors-a`)
 
 Diseño: `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md` (partes 1, 4, 9, 12 y 15). **Apagada en el juego y fuera de «all»** hasta la etapa D. Opción `minors`, segunda palabra de banderas, **bit 25**

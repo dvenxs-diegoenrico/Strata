@@ -165,7 +165,7 @@ pub const LAYERS: &[Layer] = &[
     layer!(
         "era_rules",
         era_rules,
-        "Leyes, sucesos de facción y modificadores de la era (data/era_rules); fuera de «all» hasta calibrarla",
+        "Leyes, sucesos de facción y modificadores de la era (data/era_rules)",
         ["council"]
     ),
     layer!(
@@ -409,6 +409,12 @@ pub const LAYERS: &[Layer] = &[
         ["holdings"]
     ),
     layer!(
+        "lodgers",
+        lodgers,
+        "Quien vive acogido cuenta en la casa a la que se mudan los suyos: nunca tres familias bajo un techo",
+        ["holdings"]
+    ),
+    layer!(
         "bosses",
         bosses,
         "Jefes: las familias pueden tener un taller, y cada cual lo lleva y trata a su gente a su manera",
@@ -554,6 +560,7 @@ impl CampaignOptions {
         holdings: false,
         deals: false,
         landlords: false,
+        lodgers: false,
         remembrance: false,
         bosses: false,
         daily_bread: false,
@@ -566,7 +573,7 @@ impl CampaignOptions {
         minors: false,
         codes: false,
     };
-    /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).
+    /// Every calibrated layer. `price_signal` stays out until calibrated (PROGRESS.md).
     pub const ALL: Self = Self {
         careers: true,
         trade: true,
@@ -623,6 +630,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        lodgers: true,
         remembrance: true,
         bosses: true,
         daily_bread: true,
@@ -635,6 +643,10 @@ impl CampaignOptions {
         offices: true,
         lore: true,
         codes: true,
+        charters: true,
+        districts: true,
+        mint: true,
+        era_rules: true,
         ..Self::NONE
     };
 
