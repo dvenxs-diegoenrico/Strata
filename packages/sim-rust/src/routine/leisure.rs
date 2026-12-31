@@ -162,18 +162,30 @@ impl Plan<'_> {
         self.retire(day, who, frame.bed)
     }
 
-    /// A week of work owed for a theft: the day goes in the chores of the owner's home.
+    /// A week of work owed for a theft: the morning goes in the chores of the owner's home, as at
+    /// their own in a week of chores. Then they eat at home and the rest of the day is theirs.
     pub(super) fn owed_day(&mut self, who: &Who, owner: usize) -> Day {
         let frame = self.town.frame;
         let rule = rules().hours;
         let bed = frame.bed.saturating_sub(rule.child_bed).max(frame.end + 90);
+        let home = self.home(who);
+        let green = self.green(who);
+        let week = Because::Week(who.activity);
+        let [noon, after] = rule.midday;
+        let out = frame.wake + 20 + rule.meal;
+        let dusk = frame.set.saturating_sub(20).min(bed.saturating_sub(100));
         let mut day = self.rise(who, frame.wake + 20);
         let owner_home = self.town.get(owner).map(|owner| self.home(owner));
         if let Some(place) = owner_home {
-            let until = self.end_at(who, place, frame.end);
-            let hours = (frame.wake + 20 + rule.meal, until);
-            self.labour(&mut day, place, hours, Doing::Cook, Because::MakesUp(owner));
+            let why = Because::MakesUp(owner);
+            let work = Wish::new(place, out, noon, Doing::Cook, why);
+            day.then(self.ground, work.least(30));
         }
+        let back = day.after(self.ground, home).max(noon);
+        let eat = Wish::new(home, back, back + 40, Doing::Eat, Because::Meal);
+        day.then(self.ground, eat.least(10));
+        let play = Wish::new(green, after + 60, dusk, Doing::Play, week).free();
+        day.then(self.ground, play.least(20));
         self.retire(day, who, bed)
     }
 

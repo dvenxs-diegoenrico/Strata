@@ -144,7 +144,7 @@ pub fn lines(world: &World) -> Vec<String> {
         often.judged, often.person_years
     ));
     out.push(format!(
-        "Hurtos de mayores · {} · motines {}",
+        "Hurtos de adultos · {} · motines {}",
         often.by_adults, often.riots
     ));
     out

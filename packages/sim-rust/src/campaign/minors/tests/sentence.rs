@@ -53,13 +53,24 @@ fn the_same_theft_is_judged_by_age() {
     }
 }
 
-/// A home with fewer coins than half the fine keeps them all.
+/// What a home has over its bread of the day pays half the fine; with one coin less it keeps them all.
 #[test]
 fn a_home_that_cannot_pay_sends_the_child_to_work() {
-    for (take, weeks) in [(20, 2), (40, 2), (60, 3), (300, 6)] {
-        let mut case = case();
+    // The bread stays at home whether rents and wages leave it there (`daily_bread`) or not.
+    let with_bread = CampaignOptions {
+        daily_bread: true,
+        ..CampaignOptions::NONE
+    };
+    for (take, weeks, options) in [
+        (20, 2, CampaignOptions::NONE),
+        (40, 2, with_bread),
+        (60, 3, CampaignOptions::NONE),
+        (300, 6, with_bread),
+    ] {
+        let mut case = case_on(options);
         case.aged(case.child, 13);
-        let (given, event) = case.caught(take, take - 1);
+        let bread = case.bread();
+        let (given, event) = case.caught(take, bread + take - 1);
         assert_eq!(given, Sentence::Work { weeks }, "for {take}");
         let (name, owner, town) = told(&case);
         assert_eq!(
@@ -73,9 +84,15 @@ fn a_home_that_cannot_pay_sends_the_child_to_work() {
         assert_eq!(record.owed, Some((whom, weeks)));
         assert_eq!(record.standing, [-5, -10]);
         // With one coin more it pays.
-        let mut case = super::case();
+        let mut case = case_on(options);
         case.aged(case.child, 13);
-        assert_eq!(case.caught(take, take).0, Sentence::Half { fine: take });
+        assert_eq!(
+            case.caught(take, bread + take).0,
+            Sentence::Half { fine: take }
+        );
+        let campaign = case.world.campaign().unwrap();
+        let home = campaign.lives[case.child].household;
+        assert_eq!(campaign.homes[home].coins, bread);
     }
 }
 

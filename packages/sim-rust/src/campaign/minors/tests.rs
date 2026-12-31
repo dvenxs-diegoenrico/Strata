@@ -7,6 +7,7 @@ mod readers;
 mod reasons;
 mod record;
 mod sentence;
+mod tales;
 mod week;
 mod work;
 
@@ -157,6 +158,15 @@ impl Case {
         assert_eq!(event.actors, [child, self.owner(&campaign)]);
         self.world.campaign = Some(campaign);
         (sentence, event)
+    }
+
+    /// A day's bread for the child's home.
+    fn bread(&self) -> u64 {
+        let campaign = self.world.campaign().unwrap();
+        let home = &campaign.homes[campaign.lives[self.child].household];
+        let price = u64::from(campaign.markets[home.town].price);
+        assert!(price > 0);
+        price * home.members.len() as u64
     }
 
     fn owner(&self, campaign: &Campaign) -> usize {

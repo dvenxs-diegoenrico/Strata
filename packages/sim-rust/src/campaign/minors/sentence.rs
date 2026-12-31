@@ -10,7 +10,7 @@ pub enum Sentence {
     Warning,
     /// The home pays part of an adult's fine.
     Half { fine: u64 },
-    /// The home cannot pay it: they work for whom they went to rob.
+    /// The home cannot pay it all and keep its bread of the day: they work for whom they went to rob.
     Work { weeks: u32 },
     /// An adult's fine, or what the home has of it.
     Full { fine: u64 },
@@ -41,11 +41,11 @@ impl Campaign {
     /// What the law gives this thief for so much. Everybody answers as an adult without the layer.
     pub fn sentence_for(&self, world: &World, thief: usize, take: u64) -> Sentence {
         let fine = justice::adult_fine(take);
-        let coins = self.homes[self.lives[thief].household].coins;
+        let home = self.lives[thief].household;
         let age = world.people[thief].age(self.day / DAYS_PER_MONTH);
         if !self.minors.on || age >= self.full_age(world.people[thief].town) {
             return Sentence::Full {
-                fine: fine.min(coins),
+                fine: fine.min(self.homes[home].coins),
             };
         }
         let rule = minors();
@@ -54,7 +54,7 @@ impl Campaign {
         }
         let half = &rule.half;
         let fine = fine * half.fine_percent / 100;
-        if self.has_somebody_grown(world, thief) && coins >= fine {
+        if self.has_somebody_grown(world, thief) && self.over_the_bread(home) >= fine {
             return Sentence::Half { fine };
         }
         // Whoever owes weeks already never owes fewer for having stolen again.

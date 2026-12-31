@@ -201,7 +201,7 @@ impl Campaign {
             ),
             Reason::Example(who) => (
                 self.late_sentence(who),
-                " como había visto hacer en casa".to_owned(),
+                format!(", siguiendo el ejemplo de {}", name(who)),
             ),
             Reason::Upset => (None, " en un mal momento".to_owned()),
             Reason::Dare(friend) => (None, format!(" por un reto de {}", name(friend))),

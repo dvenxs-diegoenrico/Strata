@@ -107,7 +107,7 @@ impl Campaign {
                 let seat = world.rng.stream("campaign.seat").expect("seat stream");
                 let dice = roll(seat, 100);
                 // They ask whoever it names, as anyone who comes to believe it does.
-                let believed = self.retell(&world.people, peer, news, dice);
+                let believed = self.retell(&world.people, [person, peer], news, dice);
                 let grown = world.people[peer].age(world.month) >= 16;
                 asks = (believed && grown && self.believer_asks(news.tale)).then_some(news.tale);
             }

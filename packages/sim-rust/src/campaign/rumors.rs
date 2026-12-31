@@ -137,12 +137,12 @@ impl Campaign {
             .copied()
     }
 
-    /// Tells `peer` a tale. With this throw of a hundred they believe it or not, a little less firmly
+    /// `teller` tells `peer` a tale. With this throw of a hundred they believe it or not, a little less firmly
     /// than the teller, and then think worse of whom it names. Whether they came to believe it.
     pub(super) fn retell(
         &mut self,
         people: &[Person],
-        peer: usize,
+        [teller, peer]: [usize; 2],
         told: Hearsay,
         dice: u32,
     ) -> bool {
@@ -153,7 +153,7 @@ impl Campaign {
         if dice >= u32::from(told.strength) {
             return false;
         }
-        let firmly = self.told_firmly(people, told);
+        let firmly = self.told_firmly(people, teller, told);
         let strength = (firmly * rule.retain_percent / 100) as u8;
         // A reader who finds the gazette says otherwise does not take a false tale in.
         if self.tales[told.tale].is_false() && self.checks_tale(town, peer, told.tale) {
@@ -270,7 +270,7 @@ impl Campaign {
             }
             let peer = peers[roll(rng, peers.len() as u64) as usize];
             let dice = roll(rng, 100);
-            let believed = self.retell(&world.people, peer, told, dice);
+            let believed = self.retell(&world.people, [holder, peer], told, dice);
             self.onlooker.saw_tale(TaleSeen {
                 day: self.day,
                 teller: holder,

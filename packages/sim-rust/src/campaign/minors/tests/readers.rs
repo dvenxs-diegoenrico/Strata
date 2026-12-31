@@ -115,7 +115,18 @@ fn a_week_owed_is_seen_at_the_owners_home() {
         let campaign = case.world.campaign().unwrap();
         assert_eq!(minutes > 0, campaign.works_for(child).is_some());
         if minutes > 0 {
-            assert!(minutes > 300, "{minutes}");
+            // A morning, as in a week of chores at home: from the meal after waking, which moves
+            // with the sun, to midday. What is left of the day is a child's: they eat and play.
+            assert!((270..=360).contains(&minutes), "{minutes}");
+            assert!(
+                works.clone().all(|stop| stop.until <= 720),
+                "over by midday"
+            );
+            let plays = stops
+                .iter()
+                .filter(|stop| stop.doing == routine::Doing::Play);
+            let plays: u16 = plays.map(|stop| stop.until - stop.from).sum();
+            assert!(plays >= 120, "{plays}");
             let name = case.world.people[owner].name(owner);
             let told = format!("Trabaja esta semana para {name}, por lo que hizo.");
             assert_eq!(why.told(&case.world), told);

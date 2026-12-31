@@ -146,6 +146,7 @@ fn a_theft_is_told_with_its_reason() {
     let sentence = case.sentence(grown, friend);
     let name = |case: &Case, id: usize| case.world.people[id].name(id);
     let (who, fed, dared) = (name(&case, child), name(&case, small), name(&case, friend));
+    let shown = name(&case, grown);
     let age = case.world.people[child].age(0);
     let take = u64::from(age) * 4;
     for (reason, why, cause) in [
@@ -161,7 +162,7 @@ fn a_theft_is_told_with_its_reason() {
         ),
         (
             Reason::Example(grown),
-            " como había visto hacer en casa".to_owned(),
+            format!(", siguiendo el ejemplo de {shown}"),
             Some(sentence),
         ),
         (Reason::Upset, " en un mal momento".to_owned(), None),

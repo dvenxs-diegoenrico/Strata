@@ -2,7 +2,8 @@
 use super::*;
 use crate::demo_world::campaign::rumors::Tale;
 
-/// Twelve grown neighbours who know each other, and a tale the first one believes about somebody else.
+/// Twelve grown neighbours who know each other, and a tale about somebody else: the first one was
+/// robbed, and tells it.
 struct Talk {
     world: World,
     folk: Vec<usize>,
@@ -23,12 +24,14 @@ fn talk(age: u32) -> Talk {
         let peers = folk.iter().filter(|&&peer| peer != id);
         campaign.lives[id].opinions = peers.map(|&peer| (peer, 5)).collect();
     }
+    let (told, text) = ([folk[0], child], "sospecha".to_owned());
+    let event = campaign.event_add(EventKind::Rumor, Some(town), &told, None, text);
     campaign.tales.push(Tale {
         subject: child,
         culprit: folk[5],
         origin: 0,
         believers: 0,
-        event: 0,
+        event,
         taken: 0,
     });
     campaign.learn(folk[0], 0, 100);
@@ -51,10 +54,15 @@ impl Talk {
 
     /// The first one tells the second: how firmly it is believed, and what it costs the name in it.
     fn told(&mut self) -> (u8, i8) {
-        let (teller, peer) = (self.folk[0], self.folk[1]);
+        self.passed(0)
+    }
+
+    /// The same for the next one after so many.
+    fn passed(&mut self, from: usize) -> (u8, i8) {
+        let (teller, peer) = (self.folk[from], self.folk[from + 1]);
         let mut campaign = self.world.campaign.take().unwrap();
         let news = campaign.news_for(&self.world.people, teller, peer).unwrap();
-        assert!(campaign.retell(&self.world.people, peer, news, 0));
+        assert!(campaign.retell(&self.world.people, [teller, peer], news, 0));
         let out = (
             campaign.belief(peer, 0),
             campaign.opinion_of(peer, self.subject),
@@ -108,6 +116,39 @@ fn a_tale_about_a_child_is_believed_by_halves() {
     for age in [7, 15] {
         assert_eq!(talk(age).told(), (35, -5), "at {age}");
     }
+}
+
+/// Only the one robbed is half believed: whoever heard it passes it on as any other tale.
+#[test]
+fn a_tale_about_a_child_is_halved_only_once() {
+    let mut young = talk(9);
+    assert_eq!([young.passed(0), young.passed(1)], [(35, -5), (24, -3)]);
+    let mut grown = talk(20);
+    assert_eq!([grown.passed(0), grown.passed(1)], [(70, -10), (49, -7)]);
+}
+
+/// A second-hand tale about a child is worth the turn it takes from a weaker one about an adult.
+#[test]
+fn a_second_hand_tale_about_a_child_still_goes_on() {
+    let mut talk = talk(9);
+    let (teller, listener, other) = (talk.folk[1], talk.folk[2], talk.folk[11]);
+    talk.told();
+    let campaign = talk.world.campaign.as_mut().unwrap();
+    let weaker = Tale {
+        subject: other,
+        believers: 0,
+        ..campaign.tales[0].clone()
+    };
+    campaign.tales.push(weaker);
+    campaign.learn(teller, 1, 30);
+    let people = &talk.world.people;
+    let mut campaign = talk.world.campaign.take().unwrap();
+    let mut news = || {
+        let news = campaign.news_for(people, teller, listener).unwrap();
+        let believed = campaign.retell(people, [teller, listener], news, 0);
+        (news.tale, believed)
+    };
+    assert_eq!([news(), news()], [(0, true), (1, true)]);
 }
 
 #[test]
