@@ -53,24 +53,36 @@ impl Campaign {
     }
 
     /// Whoever has eaten thinks of the keeper what customs have made them think: the table is why,
-    /// and judging it moves nothing more. Call it right after the tables.
+    /// and judging it moves nothing more. Of a keeper with several tables that day, each is why of an
+    /// equal part, the first of what is odd. Call it right after the tables.
     pub(in super::super) fn psyche_fed(&mut self, thought: Thought) {
         if !self.psyche.on {
             return;
         }
+        // By who ate and at whose table.
+        let mut fed: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
         for event in thought.from..self.events.len() {
             let Some(table) = self.table_of(event) else {
                 continue;
             };
-            let (keeper, eats) = (table.custom.keeper, table.eats.clone());
-            for id in eats {
-                let known = thought.of.get(&id).into_iter().flatten();
-                let before = known.into_iter().find(|(peer, _)| *peer == keeper);
-                let before = before.map_or(0, |&(_, opinion)| opinion);
-                let now = self.opinion(id, keeper).unwrap_or(0);
-                match now.saturating_sub(before) {
+            for &id in &table.eats {
+                let of = fed.entry((id, table.custom.keeper)).or_default();
+                of.push(event);
+            }
+        }
+        for ((id, keeper), events) in fed {
+            let known = thought.of.get(&id).into_iter().flatten();
+            let before = known.into_iter().find(|(peer, _)| *peer == keeper);
+            let before = before.map_or(0, |&(_, opinion)| opinion);
+            let now = self.opinion(id, keeper).unwrap_or(0);
+            let mut change = now.saturating_sub(before);
+            let mut left = events.len() as i8;
+            for event in events {
+                let part = change / left + (change % left).signum();
+                (change, left) = (change - part, left - 1);
+                match part {
                     0 => _ = self.psyche.opined.insert((event, id)),
-                    change => self.psyche_opined(id, keeper, event, change),
+                    part => self.psyche_opined(id, keeper, event, part),
                 }
             }
         }
@@ -83,15 +95,19 @@ impl Campaign {
         if told.kind != KIND {
             return Vec::new();
         }
-        let Some(table) = self.table_of(event) else {
-            return self.parts_of_beginning(told);
+        // The day is that of a hunger, and wears off by the years a table has been laid.
+        let (parts, since, before) = match self.table_of(event) {
+            Some(table) => (
+                self.parts_of_table(world, table),
+                table.custom.since,
+                table.custom.times.saturating_sub(1),
+            ),
+            None => (self.parts_of_beginning(told), told.day, 0),
         };
-        let parts = self.parts_of_table(world, table);
-        // The day of a table is that of a hunger, and wears off by the years it has been laid.
         let day = Remembered {
             kind: Calamity::Hunger,
-            year: table.custom.since / DAYS_PER_YEAR + 1,
-            before: table.custom.times.saturating_sub(1),
+            year: since / DAYS_PER_YEAR + 1,
+            before,
             hears: Vec::new(),
         };
         self.psyche.days.insert(event, day);

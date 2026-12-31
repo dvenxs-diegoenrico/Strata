@@ -55,7 +55,8 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 
 - **Una sola cosa por persona y mesa:** come, si no la guarda, si no la paga.
 - **Comer nunca se gasta; la alegría de ponerla y de pagarla, sí**, por las veces que se ha puesto esa mesa. Nada de esto acostumbra a otras noticias.
-- Se recuerdan empezarla, tomarla y dejarla por falta de pan, y lo que siente quien come. Ninguna fila es para siempre.
+- Se recuerdan empezarla, tomarla y dejarla por falta de pan, y lo que siente quien come. Ninguna fila es para siempre, con una excepción decidida en la revisión: un niño al que la misma persona da de comer año tras año puede llevarlo toda la vida, por la regla de siempre de la infancia. Una sola mesa, o un adulto, nunca.
+- Lo que se recuerda de una mesa no ocupa el sitio de lo que se siente y no se recuerda: quien come y llora a los suyos el mismo día sigue penando por ese día.
 - La opinión de quien come la mueven las costumbres (`grateful`), una vez: la mesa queda como su motivo.
 - Se usan 44 de 44 clases de sucesos (`MOST_KINDS`): **no queda sitio** para otra que se cuente.
 
@@ -74,7 +75,7 @@ La capa sigue **apagada en el juego y fuera de «all»**. Sin dados y sin mover 
 
 Ni la ira ni las crisis cambian más de lo que cabe en la suerte.
 
-**Queda.** Nadie orgulloso siente vergüenza de que le den de comer: lo que hay para el orgullo (`proud`) solo cambia cómo marca una vergüenza ya sentida, y aquí cada cual siente una sola cosa. Sin medir: un siglo, más islas y el tiempo de cálculo.
+**Queda.** Nadie orgulloso siente vergüenza de que le den de comer: lo que hay para el orgullo (`proud`) solo cambia cómo marca una vergüenza ya sentida, y aquí cada cual siente una sola cosa. Una casa que paga y se muda esa misma noche no siente nada. Sin medir: un siglo, más islas y el tiempo de cálculo.
 
 ## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
 

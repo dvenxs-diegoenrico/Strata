@@ -1,7 +1,7 @@
 //! What a day of remembrance stirs (`remembrance.rs`), in each as what that day is to them: whom it
 //! mourns, whom it is glad for, who hears of it for the first time. It is felt and never remembered:
 //! what they carry is the calamity itself. A page still says which day it was, for as long as
-//! something of it is left.
+//! something of it is left. What is felt of a table (`table.rs`) and not remembered is kept here too.
 use super::about::about;
 use super::appraise::Appraised;
 use super::rules::rules;
@@ -24,7 +24,8 @@ pub(super) struct Remembered {
     pub hears: Vec<usize>,
 }
 
-/// The last of these days, or of those of a table (`table.rs`), that stirred somebody: words for a page, which no rule reads.
+/// The last of these days, or of those of a table, that stirred somebody and left no memory: words for
+/// a page, which no rule reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Stirred {
     pub event: usize,
@@ -95,7 +96,8 @@ impl Campaign {
         true
     }
 
-    /// Keeps which day it was that stirred this, unless there is more left of another.
+    /// Keeps which day it was that stirred this, unless they remember it, and then the memory says so,
+    /// or there is more left of another.
     pub(super) fn note_day(&mut self, role: Role, judgement: &Appraised) {
         let event = judgement.event;
         let Some(of) = self.psyche.days.get(&event) else {
@@ -111,7 +113,11 @@ impl Campaign {
             kind: of.kind,
             year: of.year,
         };
-        let stirred = &mut self.psyche.minds[judgement.person].stirred;
+        let mind = &mut self.psyche.minds[judgement.person];
+        if mind.memories.iter().any(|of| of.latest.event == event) {
+            return;
+        }
+        let stirred = &mut mind.stirred;
         if stirred.is_none_or(|before| before.left(self.day) <= now.left(self.day)) {
             *stirred = Some(now);
         }
@@ -134,7 +140,7 @@ impl Campaign {
         }
         let left = stirred.left(until);
         let more = memory.is_none_or(|memory| left > memory.left(until));
-        let words = || stirred.words(self.events[stirred.event].kind);
+        let words = || stirred.words(person, &self.events[stirred.event]);
         (left > 0 && more).then(|| (words(), stirred.event))
     }
 }
@@ -145,11 +151,13 @@ impl Stirred {
         left(self.feeling, self.amount.into(), self.day, day)
     }
 
-    /// The words for it, by the kind of its event.
-    pub(super) fn words(&self, of: EventKind) -> String {
-        let toned = about(of).and_then(|about| about.tones.get(&self.tone));
-        let words = toned.map_or("", |toned| match self.role {
-            Role::Subject => &toned.own,
+    /// The words for it, as a memory of its event would have them.
+    pub(super) fn words(&self, person: usize, of: &Event) -> String {
+        let toned = about(of.kind).and_then(|about| about.tones.get(&self.tone));
+        let own = of.actors.contains(&person);
+        let words = toned.map_or("", |toned| match (self.role, &toned.wronged) {
+            (Role::Subject, _) => &toned.own,
+            (_, Some(beside)) if own => beside,
             _ => &toned.other,
         });
         let words = words.replace("{calamidad}", &self.kind.title(self.year));
@@ -158,12 +166,12 @@ impl Stirred {
 
     /// The words for what it weighed on somebody who broke that day, if it was something: it came
     /// before, it hurts, it was as much as what is remembered, and some of it was left.
-    pub(super) fn weighed(&self, of: EventKind, crisis: &Event) -> Option<String> {
+    pub(super) fn weighed(&self, person: usize, of: &Event, crisis: &Event) -> Option<String> {
         let hurts = rules().stress.burdens.contains(&self.feeling);
         let enough = hurts && self.amount >= rules().memory.keep_from;
         let there = self.event < crisis.id && self.left(crisis.day) > 0;
         let what = &sight().weighs[self.feeling as usize];
-        (enough && there).then(|| format!("{what} {}", self.words(of)))
+        (enough && there).then(|| format!("{what} {}", self.words(person, of)))
     }
 }
 

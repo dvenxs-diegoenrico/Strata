@@ -223,7 +223,9 @@ A master can be respected and feared without affection; a brother loved and envi
   year that it is laid. Taking it on is a joy of one's own merit and touches no mourning. A year without bread shames the
   keeper a little, and leaving it for want of bread more, with some sorrow for whoever had paid; when nobody goes on with
   it nobody feels anything. Each feels one thing of a table: who eats, then who keeps it, then who pays. Customs move the
-  opinion of whoever eats, and the table is the reason; they never read the inner life.
+  opinion of whoever eats, and the table is the reason; they never read the inner life. Nothing of it is for life by
+  itself. The exception is a child fed year after year by the same person: the memory renews and may come to mark them for
+  life, by the ordinary rule of childhood, for that is what people do. One table alone never does, nor any number to an adult.
 
 ### 7. Life stages
 

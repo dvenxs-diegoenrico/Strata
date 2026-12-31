@@ -2,9 +2,8 @@
 //! on, a year without bread, its end, and two on one day.
 use super::super::super::customs::Asked;
 use super::super::rules::{rules, Wears};
-use super::anniversary::{famine_in, lived};
 use super::stress::feel;
-use super::table::{Case, NO, NOBODY, TOWN, YES};
+use super::table_case::{case_after_a_famine, Case, NO, NOBODY, TOWN, YES};
 use super::*;
 use Feeling::{Fear, Gratitude, Grief, Joy, Shame};
 
@@ -83,7 +82,7 @@ fn only_what_comes_every_year_wears_off() {
         for to in entry.reach.iter().flatten() {
             let blow = to.blow.as_ref().unwrap();
             assert!(blow.for_life.is_none() && !blow.apart && !blow.betrays);
-            // Nor could a child of ordinary nerves or the worst there are be marked by it for life.
+            // Nor could a child of ordinary nerves or the worst there are be marked for life by one alone.
             assert!(u32::from(blow.amount) * 150 / 100 < rules().memory.formative_from.into());
         }
     }
@@ -205,21 +204,11 @@ fn nobody_feels_the_end_of_one_that_nobody_takes_on() {
 /// Each is felt by its own people, with its own keeper and its own years.
 #[test]
 fn two_tables_on_one_day_are_two() {
-    let mut world = island(1_100);
-    // The famine falls on the day of the first catch.
-    campaign(&mut world).day = DAYS_PER_YEAR + 60;
-    let famine = famine_in(world, &[]);
-    let (event, about) = (famine.event, famine.about);
-    assert_eq!(about % DAYS_PER_YEAR, 60);
-    let adults = neighbours(&famine.world, TOWN, 12);
-    let world = famine.world;
-    let mut case = Case { world, adults }.fed();
+    let (mut case, event) = case_after_a_famine();
     let [one, hungry, other, eats, payer] = case.adults[..5] else {
         unreachable!()
     };
-    with(&mut case.world, |campaign, world| {
-        campaign.test_holds(world, &[(other, lived(event, true))]);
-    });
+    case.mourn(event, &[other]);
     let cause = case.went_hungry(hungry);
     case.begins(one, cause, CustomKind::FirstCatch);
     case.lay();
@@ -252,4 +241,76 @@ fn two_tables_on_one_day_are_two() {
         let table = case.campaign().table_of(reason).unwrap();
         assert_eq!(table.custom.keeper, keeper);
     }
+}
+
+/// Whoever keeps two is thanked for each, and the reason kept is one of them with its own part, not with
+/// what both have done.
+#[test]
+fn a_keeper_with_two_tables_on_one_day_is_thought_better_of_for_each() {
+    // As it always is, and with little left to go to where bread takes nobody.
+    for (before, after, part) in [(0, 12, 6), (47, 50, 2), (50, 50, 0)] {
+        let (mut case, event) = case_after_a_famine();
+        let [one, hungry, keeper, eats] = case.adults[..4] else {
+            unreachable!()
+        };
+        case.mourn(event, &[keeper]);
+        let cause = case.went_hungry(hungry);
+        case.begins(one, cause, CustomKind::FirstCatch);
+        case.likes(keeper, one, 20);
+        case.hungry(&[eats]);
+        case.lay();
+        case.goes(one);
+        case.begins(keeper, cause, CustomKind::TableOfTheDay);
+        case.forget();
+        case.hungry(&[eats]);
+        case.likes(eats, keeper, before);
+        case.lay();
+        let events = case.campaign().events().rev();
+        let told = events.filter(|event| event.kind == EventKind::Custom);
+        let mut told: Vec<usize> = told.take(2).map(|event| event.id).collect();
+        told.sort_unstable();
+        for &event in &told {
+            let table = case.campaign().table_of(event).unwrap();
+            assert_eq!(
+                (table.custom.keeper, &table.eats[..]),
+                (keeper, &[eats][..])
+            );
+        }
+        assert_eq!(case.campaign().opinion_of(eats, keeper), after, "{before}");
+        let reasons = mind(&case.world, eats).reasons.iter();
+        let reasons = reasons.filter(|of| of.peer == keeper);
+        let given: Vec<(usize, u8)> = reasons.map(|of| (of.event, of.change)).collect();
+        let first = (part > 0).then_some((told[0], part));
+        assert_eq!(given, Vec::from_iter(first), "{before}");
+    }
+}
+
+/// What people do: a child fed year after year by the same person carries it for life, by the rule of
+/// every childhood. One table alone does not reach it, nor does an adult in as many.
+#[test]
+fn only_a_child_fed_for_years_by_the_same_person_carries_it_for_life() {
+    let for_life = |age: i32| -> Vec<bool> {
+        let mut case = Case::kept(&[]);
+        let (keeper, eats) = (case.adults[0], case.adults[3]);
+        aged(&mut case.world, eats, age);
+        let years = (0..7).map(|_| {
+            // What they remember fades between one and the next.
+            for _ in 0..47 {
+                campaign(&mut case.world).day += DAYS_PER_WEEK;
+                campaign(&mut case.world).fade_memories(&[eats]);
+            }
+            case.hungry(&[eats]);
+            case.lay();
+            let [memory] = &mind(&case.world, eats).memories[..] else {
+                panic!("one, of the same keeper")
+            };
+            assert_eq!(memory.blame, Blame::Person(keeper));
+            memory.formative
+        });
+        years.collect()
+    };
+    let child = for_life(5);
+    assert!(!child[0] && !child[1], "{child:?}");
+    assert!(child[6], "{child:?}");
+    assert_eq!(for_life(40), [false; 7]);
 }

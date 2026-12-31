@@ -98,6 +98,10 @@ fn a_plague_day_saturates_and_ends() {
     }
 }
 
+/// Every row of `psyche.json` happens in one day, in the order of the data, and the last line asks for
+/// some fear at the end of it. So a row that eases fear goes before one that frightens, as those of
+/// `Custom` do, right after `Hunger`: at the end of the list, nothing would frighten them again. The order
+/// of the rows matters to nothing else but which slot of the habits is whose.
 #[test]
 fn events_without_actors_or_town_do_not_panic() {
     let mut world = island(1_100);

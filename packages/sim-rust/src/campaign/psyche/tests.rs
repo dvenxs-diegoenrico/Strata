@@ -45,6 +45,7 @@ mod scars;
 mod shelter;
 mod stress;
 mod table;
+mod table_case;
 mod table_page;
 mod table_years;
 mod tempers;
