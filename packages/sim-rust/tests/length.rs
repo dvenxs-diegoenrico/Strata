@@ -138,7 +138,7 @@ fn a_classic_game_still_stops_at_year_100_and_a_long_one_goes_on() {
 #[test]
 fn a_long_game_lives_through_the_seven_eras() {
     // About one island in four skips the automation era; this one lives through them all.
-    let mut world = World::new_seeded_campaign(3, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+    let mut world = World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
     world.use_end_month(LONG_END_MONTH).unwrap();
     let world = play(world, 200 * DAYS);
     assert!(world.finished());

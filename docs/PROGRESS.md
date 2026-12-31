@@ -24,7 +24,9 @@ pasó, y quien más, el 139 %; en el extremo, la mitad y casi el doble. En la pr
 Medida antes de unir la capa apagada de los menores, que no cambia una partida.
 
 **Pruebas atadas a una isla.** Con el precio nuevo y la fama, otras vidas: el alzamiento de las noticias del laboratorio sale con otros dados (2), y los talleres dejados al carácter se miran en las islas 3, 4, 6 y 10 (antes la 5 y no la 4: en la 5 quien lleva el taller también gobierna, y espera
-las órdenes de quien juega). Ningún límite se ha movido.
+las órdenes de quien juega). La partida larga que vive las siete eras es la isla 1 (era la 3). Ningún límite se ha movido.
+
+**La partida larga, isla a isla** (200 años, islas 1 a 14, antes y ahora). A la automatización llegaban las 14 y llegan 13, y la mayoría algo antes. La 3 se queda en Internet y la 9 llega en el año 187. No se ve un freno general.
 
 ## Un día de pan cuesta en las cartas lo que cuesta de verdad (nivel 2 de las sorpresas) (2026-12-31)
 
