@@ -15,12 +15,13 @@ Quien la perdió y la recupera tiene su cifra entera. Un año en lo más alto es
 
 | Por isla | sin | con | diferencia |
 |---|---|---|---|
-| Muertes por hambre | 18,6 | 16,4 | −2,2 ± 1,0 |
-| Vivos al acabar | 2 911 | 2 907 | −5 ± 15 |
-| Motines y revueltas | 23,7 | 25,4 | +1,8 ± 2,8 |
+| Muertes por hambre | 18,6 | 16,3 | −2,3 ± 0,9 |
+| Vivos al acabar | 2 911 | 2 883 | −29 ± 18 |
+| Motines y revueltas | 23,7 | 22,0 | −1,7 ± 3,1 |
 
-Al acabar el siglo, los 60 pueblos hablan de 174 personas; 19 pueblos tienen las cuatro clases corrientes y los demás, mezclas distintas. Un mal gobierno se cuenta diez veces en las doce islas. Quien menos dice cuenta, en el pueblo típico, el 76 % de lo que
-pasó, y quien más, el 139 %; en el extremo, la mitad y casi el doble. En la primera medida tiraba tanto del oficio del maestro que la labranza pasaba del 16 al 25 % de los oficios: ahora es el 19 %. No cuesta tiempo que se note.
+Al acabar el siglo, los 60 pueblos hablan de 172 personas; 16 pueblos tienen las cuatro clases corrientes y los demás, mezclas distintas. El mal gobierno aparece en 9 noticias de las doce islas. Quien menos dice cuenta, en el pueblo típico, el 77 % de lo que
+pasó, y quien más, el 139 %; en el extremo, la mitad y casi el doble. En la primera medida tiraba tanto del oficio del maestro que la labranza pasaba del 16 al 25 % de los oficios: ahora es el 20 %. No cuesta tiempo que se note (medido solo; la última vez la máquina hacía otras cosas).
+Medida antes de unir la capa apagada de los menores, que no cambia una partida.
 
 **Pruebas atadas a una isla.** Con el precio nuevo y la fama, otras vidas: el alzamiento de las noticias del laboratorio sale con otros dados (2), y los talleres dejados al carácter se miran en las islas 3, 4, 6 y 10 (antes la 5 y no la 4: en la 5 quien lleva el taller también gobierna, y espera
 las órdenes de quien juega). Ningún límite se ha movido.
