@@ -31,7 +31,7 @@ jobs:
       - name: Clippy (simulation, panels and tools)
         if: runner.os == 'Linux'
         run: cargo clippy --workspace --all-targets --locked --exclude strata-bevy -- -D warnings
-      - run: cargo test --workspace --locked --release --exclude strata-bevy
+      - run: cargo test --workspace --locked --release --exclude strata-bevy --no-fail-fast
       - name: Validate game art
         if: runner.os == 'Linux'
         run: cargo strata arte validate
@@ -71,7 +71,7 @@ jobs:
       - name: Clippy (Bevy)
         if: runner.os == 'Linux'
         run: cargo clippy --locked -p strata-bevy --all-targets -- -D warnings
-      - run: cargo test --locked -p strata-bevy
+      - run: cargo test --locked -p strata-bevy --no-fail-fast
       # Draws one frame on a software GPU, so a shader that fails to compile fails the job.
       - name: Render one frame (Linux, software GPU)
         if: runner.os == 'Linux'
