@@ -190,7 +190,7 @@ pub(super) fn fit_out(board: &mut Board, kind: WorkshopKind, open: bool) -> Post
 }
 
 /// Where the oven or the boiler of a workshop is.
-const OVEN: Point = [-0.145, 0.0, -0.105];
+pub(super) const OVEN: Point = [-0.145, 0.0, -0.105];
 
 fn staff(
     board: &mut Board,

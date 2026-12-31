@@ -248,3 +248,32 @@ fn the_page_of_the_year_shows_what_is_marked_on_it() {
     assert!(show(&mut stage, &view, Some(Action::Lean(play.index))));
     assert_eq!(stage.scene(), Some(Act::Life(life::Scene::Visit)));
 }
+
+/// Whoever goes on working in a workshop leaves room for whoever the card is about, and for their name.
+#[test]
+fn nobody_stands_over_whoever_goes_on_working() {
+    let (world, id) = asked("taller-puesto", SEED);
+    let Some(Concern::Shop { kind, picks, .. }) = world.concern(id) else {
+        panic!("a place in a workshop");
+    };
+    let seen = Seen::of(&world, id).unwrap();
+    let picks = picks.unwrap();
+    let mut sets = Vec::new();
+    for option in [None, Some(0), Some(1), Some(2)] {
+        sets.push(shop::manner(&seen, kind, option));
+        sets.push(shop::absence(&seen, kind, picks[0], option));
+        sets.push(shop::lean(&seen, kind, Some(picks[0]), option));
+        sets.push(shop::hire(&seen, kind, picks, option));
+    }
+    let working = crate::seats::pantry::workers(&seen, kind, None);
+    let at_work = |set: &&Set| {
+        let mut others = set.actors.iter().filter(|actor| actor.id != id);
+        others.any(|actor| working.contains(&actor.id))
+    };
+    let shown = sets.iter().filter(at_work);
+    // All but the two scenes at the home of whoever is away.
+    assert!(shown.count() >= sets.len() - 2);
+    for (n, set) in sets.iter().enumerate() {
+        all_in_sight(set, &format!("scene {n}"));
+    }
+}
