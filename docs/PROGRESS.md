@@ -103,6 +103,7 @@ casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta is
 - `every_hunger_death_is_classified_once` necesita más de 50 muertes de hambre para decir algo; con la regla hay 37, así que la mira sin ella.
 - `a_workshop_left_to_character_is_run_as_by_anybody` cambia la isla 4 por la 6: con la regla, en la 4 quien lleva el taller también gobierna, y a quien gobierna y es seguido el juego le espera las órdenes.
 - En el juego en 3D, `era_crossing` sigue la isla 5 en vez de la 3: con la regla, cinco de las ocho primeras islas viven las siete eras sin perder ninguna (1, 4, 5, 6 y 7; antes, cuatro). La escena de los talleres cuenta también como enfermo a quien
+- La prueba del laboratorio (`headless.rs`) falló en el Mac de GitHub al subir a `main`: daba 300 segundos en total a las islas, y ese Mac ya tardaba unos 287 antes de esta regla (60 en un equipo libre). Ahora falla si las islas pasan 120 segundos sin vivir un día ni acabar una repetición. Lo que comprueba después no cambia.
   tiene la fiebre de una epidemia, y `childhood_surprises` deja al carácter todas las preguntas del juego: le faltaban las visitas.
 - `posito` mide lo que salvan los graneros con esta regla apagada, como ya hacía con `survival` y `refuge`. No se estorban: a esta regla le queda menos que dejarles. Muertes de hambre por isla en 70 años, sin refugios:
   **182 con graneros y 226 sin ellos** cuando no hay pan del día (64 islas); **80 y 85** cuando lo hay (96 islas, −5 ± 10: dentro del azar). En el juego entero, 19 y 30 (64 islas, −11 ± 13).
