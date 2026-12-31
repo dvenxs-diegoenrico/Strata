@@ -18,9 +18,6 @@ const GATHER: u8 = 0;
 const TRAP: u8 = 1;
 const ERRANDS: u8 = 2;
 
-/// How long after sunset there is still light to see who asks on the plaza.
-const DUSK: u16 = 40;
-
 impl Plan<'_> {
     pub(super) fn fendings(&mut self) {
         if self.today.fends.is_empty() {
@@ -109,7 +106,7 @@ impl Plan<'_> {
             None => {
                 let light = (frame.rise, frame.set);
                 let dusk = match place {
-                    Place::Plaza => (frame.rise, frame.set + DUSK),
+                    Place::Plaza => (frame.rise, frame.set + rule.fend_dusk),
                     _ => light,
                 };
                 // Whoever has a wage has only part of the day for it.

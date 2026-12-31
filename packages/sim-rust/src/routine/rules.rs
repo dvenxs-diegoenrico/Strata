@@ -82,6 +82,19 @@ pub(super) struct Hours {
     pub lunch_away: u16,
     /// The least and the most somebody out for food stays out at it.
     pub fend: [u16; 2],
+    /// How many times that most they may be out when it is the next thing of their day that says
+    /// when they are back.
+    #[serde(rename = "fendLonger")]
+    pub fend_longer: u16,
+    /// The least of a stretch of work done before leaving it for food: they did go to work.
+    #[serde(rename = "fendWorked")]
+    pub fend_worked: u16,
+    /// How long after sunset there is still light to see who asks on the plaza.
+    #[serde(rename = "fendDusk")]
+    pub fend_dusk: u16,
+    /// The longest sleep by day that is only a nap, and can be missed.
+    #[serde(rename = "napMost")]
+    pub nap_most: u16,
     #[serde(rename = "lateWake")]
     pub late_wake: u16,
     pub nap: [u16; 2],
@@ -183,6 +196,9 @@ pub(super) fn rules() -> &'static Rules {
         assert!((50..=100).contains(&h.hurry));
         assert!(h.remembrance[0] + 30 <= h.remembrance[1]);
         assert!(0 < h.fend[0] && h.fend[0] <= h.fend[1] && h.fend[1] < DAY_MINUTES);
+        assert!((1..=4).contains(&h.fend_longer) && h.fend[1] * h.fend_longer < DAY_MINUTES);
+        assert!(0 < h.fend_worked && h.fend_worked < DAY_MINUTES);
+        assert!(h.fend_dusk <= 60 && h.nap[1] - h.nap[0] <= h.nap_most);
         assert!(h.lunch_away < DAY_MINUTES);
         assert!(h.shift[0] < h.shift[1] && h.shift[1] < h.shift[2]);
         assert!(h.shift[2] < DAY_MINUTES);

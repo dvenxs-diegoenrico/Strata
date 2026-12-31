@@ -647,7 +647,8 @@ impl Plan<'_> {
         }
     }
 
-    /// The smallest go where whoever minds them goes.
+    /// The smallest go where whoever minds them goes: to the woods only with somebody who gathers
+    /// there, and only when nobody else of their home can mind them.
     fn carry(&mut self) {
         let babies: Vec<&Who> = self
             .town
@@ -665,6 +666,20 @@ impl Plan<'_> {
                     ) && stop.doing != Doing::Locked
                 })
             };
+            // In the woods for food, or stopped there by somebody: not at work with an axe.
+            let gathers = |day: &Day| {
+                day.stops.iter().all(|stop| match stop.place {
+                    Place::Woods => matches!(
+                        stop.because,
+                        Because::Fends { .. }
+                            | Because::Friend(_)
+                            | Because::Rival(_)
+                            | Because::Rumor { .. }
+                    ),
+                    Place::Sea | Place::Rounds | Place::Rock | Place::Graveyard => false,
+                    _ => stop.doing != Doing::Locked,
+                })
+            };
             let stays = |day: &Day| day.stops.iter().all(|stop| stop.place == home);
             let members = self.town.members(baby.home);
             let minder = members
@@ -672,9 +687,10 @@ impl Plan<'_> {
                 .filter_map(|&id| self.town.get(id))
                 .filter(|who| who.id != baby.id && who.age >= 10)
                 .filter_map(|who| Some((who, self.days.get(&who.id)?)))
-                .filter(|(_, day)| tame(day))
+                .filter(|(_, day)| gathers(day))
                 .min_by_key(|(who, day)| {
                     (
+                        !tame(day),
                         // Whoever is home all day first, then the mother, then the eldest.
                         !stays(day),
                         Some(who.id) != baby.mother,
