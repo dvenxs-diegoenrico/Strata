@@ -379,7 +379,8 @@ impl Campaign {
             };
             let names = [("{old}", old), ("{name}", new)];
             let event = self.tell_shop(world, town, kind, EventKind::Goods, line, &names, cause);
-            self.takes_over(event, new);
+            let holding = self.goods.shops.open[town][index].holding;
+            self.takes_over(event, holding, [old, new]);
         }
     }
 

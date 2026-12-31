@@ -82,6 +82,11 @@ fn a_bad_file_is_refused_by_the_name_of_its_field() {
             "appraisals.Remembrance.wears: what is remembered",
         ),
         (
+            "\"kind\": \"Fire\"",
+            "\"sparesNamed\": true, \"kind\": \"Fire\"",
+            "appraisals.Fire.sparesNamed",
+        ),
+        (
             "\"amount\": 160",
             "\"amount\": 260",
             "appraisals.Death.reach.household.amount",

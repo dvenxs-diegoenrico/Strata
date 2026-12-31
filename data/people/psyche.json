@@ -254,7 +254,7 @@
       }
     },
     {
-      "kind": "Goods", "tone": 3, "countedApart": true, "subject": "last", "thanks": true,
+      "kind": "Goods", "tone": 3, "sparesNamed": true, "countedApart": true, "subject": "last", "thanks": true,
       "reach": {
         "subject": { "feel": "joy", "amount": 35, "blame": ["myself"] },
         "household": { "feel": "joy", "amount": 10, "blame": [] }
@@ -269,21 +269,21 @@
       }
     },
     {
-      "kind": "Work", "tone": -1, "subject": "last",
+      "kind": "Work", "tone": -1, "sparesNamed": true, "subject": "last",
       "reach": {
         "subject": { "feel": "anger", "amount": 42, "blame": ["person"], "betrays": true },
         "household": { "feel": "fear", "amount": 20, "blame": [] }
       }
     },
     {
-      "kind": "Work", "tone": -2, "subject": "last",
+      "kind": "Work", "tone": -2, "sparesNamed": true, "subject": "last",
       "reach": {
         "subject": { "feel": "anger", "amount": 49, "blame": ["person"], "betrays": true },
         "household": { "feel": "fear", "amount": 20, "blame": [] }
       }
     },
     {
-      "kind": "Work", "tone": -3, "subject": "last",
+      "kind": "Work", "tone": -3, "sparesNamed": true, "subject": "last",
       "reach": {
         "subject": { "feel": "fear", "amount": 35, "weigh": 115, "blame": ["nobody", "person"] },
         "other": { "feel": "guilt", "amount": 20, "blame": ["myself"] },
@@ -291,7 +291,7 @@
       }
     },
     {
-      "kind": "Work", "tone": 1, "countedApart": true, "subject": "last", "thanks": true,
+      "kind": "Work", "tone": 1, "sparesNamed": true, "countedApart": true, "subject": "last", "thanks": true,
       "reach": {
         "subject": { "feel": "gratitude", "amount": 60, "blame": ["person"] },
         "household": { "feel": "gratitude", "amount": 20, "blame": ["person"] }
