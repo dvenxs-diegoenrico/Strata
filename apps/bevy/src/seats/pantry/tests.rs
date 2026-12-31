@@ -126,7 +126,8 @@ fn whoever_works_in_a_shop_is_at_its_main_task() {
                         continue;
                     }
                     let scene = life::Scene::of_shop(shop.kind);
-                    let ill = seen.life.condition.is_some();
+                    // In bed with what goes about the town as well: then the reel leaves the shop out.
+                    let ill = seen.life.condition.is_some() || seen.ill(id).is_some();
                     assert!(ill || life::reel(&seen).contains(&scene));
                     let set = life::set(&seen, scene);
                     assert_eq!(set.actors[0].id, id);
