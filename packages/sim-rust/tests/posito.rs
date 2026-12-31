@@ -62,10 +62,13 @@ fn granaries_mean_fewer_hunger_deaths() {
     };
     // Since people fend for themselves and are taken in (2026-12-29), so few starve that the pósito
     // no longer changes how many (50 seeds, 70 years: 50 an island with it, 54 without, within luck;
-    // riots still fall from 9 to 5). What it does alone is measured on the game without those two.
+    // riots still fall from 9 to 5). Daily bread (2026-12-30) leaves it little to save as well: over 96
+    // seeds without those two, 80 an island with it and 85 without, against 182 and 226 when nobody has
+    // daily bread (64 seeds). What it does alone is measured on the game without those three.
     let alone = |options| CampaignOptions {
         survival: false,
         refuge: false,
+        daily_bread: false,
         ..options
     };
     let (with, without) = (hunger(alone(CampaignOptions::GAME)), hunger(alone(WITHOUT)));

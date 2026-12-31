@@ -4,7 +4,7 @@
 //!
 //! Needs `rumors`, and with it `justice`: without them the layer stays off. Its dice are its own
 //! (stream `campaign.minors`), and every coin only changes hands. Switched on per game
-//! (`CampaignOptions::minors`, bit 24 of the save's second flag word), so earlier saves replay as
+//! (`CampaignOptions::minors`, bit 25 of the save's second flag word), so earlier saves replay as
 //! they did.
 use super::rumors::Offence;
 use super::*;

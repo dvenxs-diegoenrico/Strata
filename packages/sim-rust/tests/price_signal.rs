@@ -20,7 +20,8 @@ const DAYS: u32 = 336;
 /// (`landlords`) came later too, and moves who has grain after a drought.
 /// So did fending and shelter (`survival`, `refuge`): who finds food in the wild buys less of it.
 /// The workshops of families (`bosses`) came last: with them exactly half of these islands' 128 dry years see
-/// the price go up, and more than half is asked.
+/// the price go up, and more than half is asked. Daily bread (`daily_bread`) came after them: who has no coin
+/// for bread works for it, and 59 of 158 dry years see the price go up.
 const ON: CampaignOptions = CampaignOptions {
     price_signal: true,
     indexation: false,
@@ -36,6 +37,7 @@ const ON: CampaignOptions = CampaignOptions {
     survival: false,
     refuge: false,
     bosses: false,
+    daily_bread: false,
     // Tables laid every year move who has grain as well: 75 rises in 151 drought years, not over half.
     customs: false,
     ..CampaignOptions::GAME

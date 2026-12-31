@@ -22,6 +22,7 @@ mod codes;
 mod council;
 mod credit;
 mod customs;
+mod daily_bread;
 mod damage;
 mod diet;
 mod diplomacy;
@@ -806,6 +807,8 @@ pub struct Campaign {
     moments: moments::Moments,
     /// Necessity (`necessity.rs`): people choose their week by their household's hunger.
     necessity_on: bool,
+    /// Wages, work and rents that put the day's bread first (`daily_bread.rs`).
+    daily_bread_on: bool,
     /// Drive (`drive.rs`): the purse, not comfort, says what people do.
     drive_on: bool,
     /// Era steps (`discoveries.rs`): no era is skipped.
@@ -1060,6 +1063,7 @@ impl Campaign {
             year: None,
             moments: moments::Moments::default(),
             necessity_on: false,
+            daily_bread_on: false,
             drive_on: false,
             era_steps_on: false,
             lore_on: false,
@@ -1623,6 +1627,8 @@ impl Campaign {
     }
 
     fn feed(&mut self, world: &mut World) {
+        let kept: [u64; MAX_TOWNS] =
+            std::array::from_fn(|town| self.kept_from_wages(world.towns[town].population));
         let mut workers = [0; MAX_TOWNS];
         let mut pay_workers = [0; MAX_TOWNS];
         let mut at_work = [0; MAX_TOWNS];
@@ -1769,7 +1775,7 @@ impl Campaign {
             market.month.produced += stored;
             market.grain += stored;
             if workers[i] > 0 {
-                pays[i] = (market.firm / 3).saturating_sub(1_000);
+                pays[i] = (market.firm / 3).saturating_sub(kept[i]);
             }
         }
         self.fish_landed(&fish_left);

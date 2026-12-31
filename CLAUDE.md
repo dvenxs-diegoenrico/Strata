@@ -475,6 +475,12 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   (`MomentKind::Shop`, four cards; tag 233 leaves them to character, `person << 4 | on`). No dice. The user approved this for workshops only: ask before the same manner guides anything
   else. **On in the game and in `all`** since 2026-12-29, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Read-only for the view:
   `shop_boss`, `workplace`, `at_shop_today`. What work and workshops are to people is `bosses/felt.rs` (tones, and which opinions have already moved; read by `psyche`). Captures `--panel taller-manera|taller-falta|taller-mal-mes|taller-puesto`.
+- Daily bread (`campaign/daily_bread.rs`, `data/world/daily_bread.json`, option `daily_bread`, second flag word, bit 24): three causes of people starving
+  beside a full granary. The town's business keeps back by the size of the town before it pays wages (`kept_from_wages`, founders' coins, indexed; it was 1 000 for
+  all), whoever is well works that week when the hunger at home is `seriousHunger` and there is no coin for today's bread (`must_earn`: an order, a visit or a planned
+  week come first; at 35 instead of 55 protests nearly vanish), and the rent of a field is taken only from what is past the day's bread (`past_the_bread`): fields
+  bought from other towns drained a town for decades until nobody could buy. No dice, no coin made. **On in the game and in `all`** since 2026-12-30, by the
+  user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
@@ -498,7 +504,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses` and 23 `fish_trade`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade` and 24 `daily_bread`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and

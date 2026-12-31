@@ -98,8 +98,9 @@ fn centuries() -> &'static [Century] {
         lore: false,
         survival: false,
         refuge: false,
-        // Nor the days of remembrance: today's islands are asked with them.
+        // Nor the days of remembrance and daily bread: today's islands are asked with them.
         remembrance: false,
+        daily_bread: false,
         customs: false,
         ..CampaignOptions::ALL
     };

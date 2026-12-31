@@ -70,7 +70,7 @@ fn stocks_stay_between_their_refuge_and_their_full_size() {
 /// return. Every event walks back to the one before it.
 #[test]
 fn a_growing_town_overfishes_closes_its_grounds_and_sees_the_fish_return() {
-    // Without fishers by trade nor an end to old rent debts, as when this was written, and with them.
+    // Without fishers by trade nor an end to old rent debts nor daily bread, as when this was written, and with them.
     let plain = CampaignOptions {
         land: false,
         offices: false,
@@ -78,6 +78,7 @@ fn a_growing_town_overfishes_closes_its_grounds_and_sees_the_fish_return() {
         survival: false,
         refuge: false,
         landlords: false,
+        daily_bread: false,
         ..ON
     };
     std::thread::scope(|scope| {
