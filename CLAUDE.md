@@ -481,13 +481,16 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   week come first; at 35 instead of 55 protests nearly vanish), and the rent of a field is taken only from what is past the day's bread (`past_the_bread`): fields
   bought from other towns drained a town for decades until nobody could buy. No dice, no coin made. **On in the game and in `all`** since 2026-12-30, by the
   user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
-- Children and the law (`campaign/minors.rs` + `minors/{thefts,sentence,record,gossip,rules}.rs`, `data/world/minors.json`, option `minors`, second flag word, bit 25,
-  stream `campaign.minors`, needs `justice` and `rumors`): from 7 to 15 a child now and then takes something small (60 coins at most) for a `Reason` that is kept and told.
-  The law answers by age: a warning, from 12 half the fine or weeks of work for the owner, from the full age as an adult. A week owed comes before a plan and an order,
-  never before illness (`works_for`; the living day shows it at the owner's home). At full age the town forgets (`clean_start`), people do not. Anybody can be suspected; a
-  tale about a child under 7 is never retold and one about somebody young is believed by halves. A case is told in each life, not in the island's chronicle
-  (`is_young_case`). Suspicion alone never brings a sentence, and there is no violence against children, in rules or words. **Off in the game and out of `all`** until
-  stage D of `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md`. `strata-report --minors --minors-list` lists the cases.
+- Children and the law (`campaign/minors.rs` + `minors/{thefts,sentence,record,gossip,rules}.rs`, `data/world/minors.json`, option `minors`, second flag word, bit
+  25, stream `campaign.minors`, needs `justice` and `rumors`): from 7 to 15 a child now and then takes something small (60 coins at most) for a `Reason` that is kept
+  and told. The law answers by age: a warning, from 12 half the fine if the home can pay it all with what is past its bread of the day (`over_the_bread`, with or
+  without `daily_bread`), else weeks of work for the owner, from the full age as an adult. A week owed comes before a plan and an order, never before illness
+  (`works_for`; the living day shows the morning at the owner's home and leaves the afternoon free). At full age the town forgets and gives back the standing its
+  sentences took (`clean_start`), never what gossip cost; people do not forget. Anybody can be suspected; a tale about a child under 7 is never retold and what the
+  one robbed says of somebody young is believed by halves, once: from there it goes on as any other. A case is told in each life, not in the island's chronicle
+  (`is_young_case`), and the stories of thefts leave children out. Suspicion alone never brings a sentence, and there is no violence against children, in rules or
+  words. **Off in the game and out of `all`** until stage D of `docs/superpowers/specs/2026-12-29-minors-and-the-law-design.md`. `strata-report --minors
+  --minors-list` lists the cases.
 - Fish with an owner (`campaign/fish_trade.rs` + `fish_trade/day.rs`, `data/world/fish_trade.json`, option `fish_trade`, second flag word, bit 23, event
   `Fish`; the first two parts of step 3 of `docs/superpowers/specs/2026-12-29-living-day-design.md`): a town's catch is the same number, but it is its
   boats' (residents of the fisher ladder at work that week and well), split by 1000 + skill. A boat's home eats its own for nothing and sells the rest at the
