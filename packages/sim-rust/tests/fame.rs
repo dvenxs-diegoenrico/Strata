@@ -26,7 +26,7 @@ fn a_save_remembers_the_layer() {
         // On the eve of a year, when it is told.
         let mut world = game(5, 2 * DAYS - 1, options);
         let bytes = replay::encode(&world);
-        assert_eq!(word(&bytes) >> 26 & 1 == 1, on);
+        assert_eq!(word(&bytes) >> 27 & 1 == 1, on);
         let (mut restored, fidelity) = replay::restore_checked(&bytes).unwrap();
         assert_eq!(fidelity, replay::Fidelity::Verified);
         assert_eq!(restored.campaign().unwrap().fame_enabled(), on);
