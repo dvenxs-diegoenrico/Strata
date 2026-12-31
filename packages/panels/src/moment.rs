@@ -258,10 +258,16 @@ mod tests {
     #[test]
     fn an_answer_that_leaves_no_event_says_what_was_chosen() {
         let (mut world, id) = asked_about(MomentKind::Accusation);
-        let events = world.campaign().unwrap().events().count();
+        // With the last answer of an evening the day is judged, and what somebody feels about it is told.
+        let count = |world: &World| {
+            let events = world.campaign().unwrap().events();
+            let others = events.filter(|event| event.kind != EventKind::Feeling);
+            others.count()
+        };
+        let events = count(&world);
         let told = Command::Answer(id, Some(0)).run(&mut world).unwrap();
         assert_eq!(told, "Elegiste «Callar».");
-        assert_eq!(world.campaign().unwrap().events().count(), events);
+        assert_eq!(count(&world), events);
     }
 
     /// Someone who heads a post and whose home leaves: they are told they moved, not that they left
