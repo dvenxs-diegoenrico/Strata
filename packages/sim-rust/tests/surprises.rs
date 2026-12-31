@@ -424,6 +424,7 @@ fn a_save_with_choices_alone_keeps_its_digest() {
         remembrance: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         ..CHOICES
     };
     let mut world = new_game(2, options);

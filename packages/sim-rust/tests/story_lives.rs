@@ -38,6 +38,7 @@ fn islands() -> &'static [World] {
                 daily_bread: false,
                 // Nor customs: of these four, none has the story of one blood on several thrones with them.
                 customs: false,
+                fame: false,
                 ..CampaignOptions::GAME
             };
             let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, game);

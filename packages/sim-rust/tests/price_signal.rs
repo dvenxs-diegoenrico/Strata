@@ -40,6 +40,7 @@ const ON: CampaignOptions = CampaignOptions {
     daily_bread: false,
     // Tables laid every year move who has grain as well: 75 rises in 151 drought years, not over half.
     customs: false,
+    fame: false,
     // So does the inner life, which has people save and help more: 71 rises in 153 drought years.
     psyche: false,
     ..CampaignOptions::GAME
