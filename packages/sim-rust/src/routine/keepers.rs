@@ -50,7 +50,16 @@ struct Picker<'a, 't> {
 
 impl<'a> Picker<'a, '_> {
     fn free(&self, who: &Who) -> bool {
-        !self.keepers.keeps.contains_key(&who.id) && who.stage >= Stage::Grown
+        !self.keepers.keeps.contains_key(&who.id)
+            && who.stage >= Stage::Grown
+            && !self.on_the_road(who)
+    }
+
+    /// Away all day for fish at another town's landing (`fish_road`): they keep nothing today,
+    /// and the next of the ladder does. (Ill or in mourning they stayed, as far as the day shows.)
+    fn on_the_road(&self, who: &Who) -> bool {
+        let trips = self.town.campaign.fish_trips(self.town.town);
+        who.able() && trips.iter().any(|trip| trip.carrier == who.id)
     }
 
     /// The members of a ladder who keep nothing yet, in order.
@@ -337,6 +346,7 @@ pub(super) fn keepers(town: &Town) -> Keepers {
             .iter()
             .filter(|who| who.reads && who.stage >= Stage::Grown && who.able())
             .filter(|who| !pick.keepers.keeps.contains_key(&who.id) && !who.rules)
+            .filter(|who| !pick.on_the_road(who))
             .filter(|who| !who.paid || who.stage == Stage::Elder)
             .max_by_key(|who| (who.age, std::cmp::Reverse(who.id)))
             .map(|who| who.id);

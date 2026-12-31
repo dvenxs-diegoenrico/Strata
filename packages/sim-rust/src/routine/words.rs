@@ -266,7 +266,7 @@ impl Because {
                         .unwrap_or("otro pueblo")
                 };
                 format!(
-                    "Tiene puesto en {}: compra pescado en la orilla de {} para venderlo mañana.",
+                    "Tiene puesto en {}: ha ido a la orilla de {} por pescado para venderlo mañana.",
                     town(home),
                     town(landing)
                 )

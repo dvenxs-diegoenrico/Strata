@@ -25,7 +25,7 @@ resultado que antes: con la regla apagada nada cambia. Partida congelada nueva: 
 **En el día vivo** (`routine/fishing.rs`). En su pueblo, el tendero sale al camino temprano y vuelve por la tarde con el pescado a cuestas (`Place::Road`, motivo
 `Because::FishRoad`); ese día su puesto no está. En el otro pueblo aparece como **visitante** (`TownDay::visitors`, nuevo: quien viene de fuera a pasar el día) y se
 le ve comprar a las barcas que el juego nombra, con su moneda de vuelta. Al día siguiente su puesto tiene pescado desde la primera hora, aunque ese día no pesque
-nadie. En la isla 42 (años 32-43): 54 viajes, 51 vistos comprando en la otra orilla; de 119 ventas del día siguiente se ven 104 (`tests/routine.rs`).
+nadie. En la isla 42 con el juego de hoy: de 80 viajes, 80 se ven salir y 78 comprar en la otra orilla; de 269 ventas del día siguiente se ven 200, todas de pescado que ninguna barca subió ese día (`tests/routine.rs`).
 En la vista, quien sale al camino camina hasta la salida del pueblo hacia el otro (antes habría ido a la orilla) y el visitante se dibuja entre los que se ven.
 **No comprobado:** ninguna captura todavía de un viaje; nadie camina aún por el camino entre los dos pueblos (se le ve salir de uno y llegar al otro).
 
@@ -33,6 +33,25 @@ En la vista, quien sale al camino camina hasta la salida del pueblo hacia el otr
 las 24 islas lo usan. Población +5 ± 13, muertes −17 ± 51, sucesos de hambre −418 ± 1 241, robos +38 ± 117, motines +0,1 ± 0,1: nada se distingue del azar. Lo único
 que asoma: la riqueza mediana baja un 6 % (−91 ± 69) y el reparto es algo más desigual (Gini +13 ± 11 milésimas); las corridas bancarias bajan (−0,5 ± 0,4). Finales
 iguales (24 de 24 continuidad). En la isla 42: 1 571 viajes en cien años, 11 947 raciones llevadas, 94 sin vender, 76 382 monedas a las barcas del otro pueblo.
+
+**Revisión independiente** (tres lectores, tres escépticos; 14 puntos confirmados, corregidos todos menos uno que no es mío):
+- *Regla.* El sitio para visitantes se contaba sobre la suma de lo ofrecido, pero se compra por raciones enteras de cada barca: se podía salir para volver con menos
+  de cinco, o con nada. Ahora se cuentan las raciones enteras de cada barca y ningún viaje vuelve de vacío. Un pueblo que perdía los puestos dejaba el camino sin
+  contarlo ni decirlo: ahora lo cuenta y lo dice (con la noticia del cierre de los puestos como causa). Lo que se regala porque quien lo trajo no tuvo puesto al día
+  siguiente (empezó su semana de descanso, enfermó) se cuenta aparte (`FishRoadTotals::given`): en la isla 42 es un 9 % de lo llevado, y lo que se pierde sin vender menos del 1 %.
+- *Día vivo.* El visitante se sacaba de las ventas y de la casa de ahora: se veía en la otra orilla a quien había muerto, enfermado o mudado esa tarde. Ahora sale de
+  los viajes del juego y solo se le ve si su propio pueblo le tiene en el camino. A quien viaja no se le da puesto, banco ni banco de la plaza ese día (lo lleva el
+  siguiente del escalafón). Nadie lleva a un niño ni a un bebé por el camino.
+- *Pruebas.* Nuevas de una sola mañana (`campaign/fish_trade/road_tests.rs`: el 130 %, el único tendero, la guerra, la mitad de lo ofrecido, las cinco raciones, la
+  moneda, lo que no se vende, lo que se regala, el pueblo que vuelve a la orilla). La de la isla comprueba además que cada viaje es lo que la otra orilla vendió, que
+  nadie viaja estando en guerra, que quien viaja no compra para un puesto, y que los totales son la suma de lo visto; la partida guardada con pescado en camino sigue
+  igual que la que no se guardó. Una prueba en la vista con el camino encendido sobre el terreno real (`people/living.rs`).
+- *Sin tocar, avisado a la sesión de la vista:* al pulsar sobre un visitante, la página del día abre su pueblo y la cámara no le sigue donde se le dibuja (`daypage.rs`).
+- *Decidido y escrito, no cambiado:* un día sin barcas, el puesto con pescado del camino vende antes de que se reparta la pesca común; quien tiene moneda paga ese día
+  por pescado que antes era gratis.
+
+**Con el juego de hoy** (desde esta tarde las islas fundan pueblos nuevos, que comparten isla con su madre) el camino se usa mucho más: en la isla 42, 469 viajes
+en 60 años y 3 171 en cien; en las islas 1, 2, 3 y 7 lo toman entre 2 y 7 pueblos. Las cifras de arriba (24 islas) son del juego de ayer.
 
 **Sin hacer:** el barco (pescado salado como carga, última parte); la balanza de comercio (`trade_flow`) no cuenta estas monedas.
 

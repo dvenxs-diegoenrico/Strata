@@ -5,8 +5,6 @@
 //! goes for it, and that a boat carries up to the plaza what the stalls bought of it (the game
 //! only says that they bought it of that boat). A sale is shown only when both can be there;
 //! none is made up.
-use std::collections::BTreeMap;
-
 use super::build::{Day, Wish};
 use super::facts::Who;
 use super::goods::Errand;
@@ -242,44 +240,60 @@ impl Plan<'_> {
         self.retire(day, who, self.town.frame.bed)
     }
 
-    /// Stallholders of other towns who bought at this landing today (`fish_road`): each is seen
+    /// Stallholders of other towns who came to this landing today (`fish_road`): each is seen
     /// coming off the road while the boats are in, buying of the boats the game names, and
-    /// leaving with it. Laid last, when every boat's day is settled.
+    /// leaving with it. Laid last, when every boat's day is settled. Only whoever their own
+    /// town's day has on the road: alive that evening, still living there, not ill nor mourning.
     pub(super) fn receive_visitors(&mut self) {
-        let campaign = self.town.campaign;
+        let (world, campaign) = (self.town.world, self.town.campaign);
         let town = self.town.town;
-        let rule = rules().hours;
-        // By visitor: what each boat sold them.
-        let mut bought: BTreeMap<usize, Vec<(usize, u32, u64)>> = BTreeMap::new();
-        for deal in campaign.fish_deals(town) {
-            if let Buyer::Visitor(carrier) = deal.buyer {
-                let line = (deal.seller, deal.tenths, deal.coins);
-                bought.entry(carrier).or_default().push(line);
+        let rule = rules();
+        let mut trips: Vec<FishTrip> = (0..world.town_count())
+            .filter(|&other| other != town)
+            .flat_map(|other| campaign.fish_trips(other).iter().copied())
+            .filter(|trip| trip.to == town)
+            .collect();
+        trips.sort_unstable_by_key(|trip| trip.carrier);
+        for trip in trips {
+            let carrier = trip.carrier;
+            let there = world
+                .try_person(carrier)
+                .is_some_and(|person| person.died.is_none() && person.town == trip.town);
+            let well = campaign.life(carrier).is_some_and(|life| {
+                let lives_there = campaign.household(life.household);
+                life.condition.is_none() && lives_there.is_some_and(|home| home.town == trip.town)
+            });
+            let mourns = campaign
+                .mourning(carrier)
+                .and_then(|death| campaign.event(death))
+                .is_some_and(|death| death.day + rule.limits.mourn_days > self.town.day);
+            if !there || !well || mourns || self.town.get(carrier).is_some() {
+                continue;
             }
-        }
-        for (carrier, sales) in bought {
-            let Some(life) = campaign.life(carrier) else {
-                continue;
-            };
-            let from = campaign.household(life.household).map(|home| home.town);
-            let Some(from) = from.filter(|&from| from != town) else {
-                continue;
-            };
             let why = Because::FishRoad {
-                home: from,
+                home: trip.town,
                 landing: town,
             };
             // (The same road in and out: the one between their town and this one.)
-            let road = Place::Road { from, to: town };
+            let road = Place::Road {
+                from: trip.town,
+                to: town,
+            };
             let mut day = Day::at(road, Doing::Carry, why);
             let walk = self.walk(road, Place::Dock);
-            let at = rule.landing + 25;
+            let at = rule.hours.landing + 25;
             day.stops[0].until = at.saturating_sub(walk);
             let stay = Wish::new(Place::Dock, at, at + 20, Doing::Buy, why).least(10);
             let Some((from_minute, until)) = day.then(self.ground, stay) else {
                 continue;
             };
             // Only of the boats that are at the landing then.
+            let sales: Vec<(usize, u32, u64)> = campaign
+                .fish_deals(town)
+                .iter()
+                .filter(|deal| deal.buyer == Buyer::Visitor(carrier))
+                .map(|deal| (deal.seller, deal.tenths, deal.coins))
+                .collect();
             let mut carried = false;
             for (nth, (boat, tenths, coins)) in sales.into_iter().enumerate() {
                 let minute = (from_minute + 1 + nth as u16 * 2).min(until - 1);

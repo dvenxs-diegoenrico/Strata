@@ -676,7 +676,12 @@ impl Plan<'_> {
                             | Because::Rival(_)
                             | Because::Rumor { .. }
                     ),
-                    Place::Sea | Place::Rounds | Place::Rock | Place::Graveyard => false,
+                    Place::Sea
+                    | Place::Rounds
+                    | Place::Rock
+                    | Place::Graveyard
+                    | Place::Road { .. }
+                    | Place::Away(_) => false,
                     _ => stop.doing != Doing::Locked,
                 })
             };

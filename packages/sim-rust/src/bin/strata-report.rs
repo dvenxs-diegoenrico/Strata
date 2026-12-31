@@ -1208,11 +1208,12 @@ fn print_fish(world: &World, campaign: &strata_sim::campaign::Campaign) {
     if campaign.fish_road_enabled() {
         let road = campaign.fish_road_totals();
         println!(
-            "  por el camino: {} viajes ({} de vacío) · {} raciones llevadas a otro pueblo, {} sin vender · {} monedas a las barcas de allí · {} pueblos lo empezaron, {} lo dejaron",
+            "  por el camino: {} viajes ({} de vacío) · {} raciones llevadas a otro pueblo, {} sin vender y {} regaladas porque quien las trajo no tuvo puesto · {} monedas a las barcas de allí · {} pueblos lo empezaron, {} lo dejaron",
             road.trips,
             road.empty,
             road.carried / 10,
             road.spoiled / 10,
+            road.given / 10,
             road.coins,
             road.opened,
             road.closed

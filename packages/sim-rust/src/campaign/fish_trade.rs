@@ -24,6 +24,8 @@ pub use road::{FishRoadTotals, FishTrip};
 mod day;
 mod road;
 #[cfg(test)]
+mod road_tests;
+#[cfg(test)]
 mod tests;
 
 #[derive(Deserialize)]

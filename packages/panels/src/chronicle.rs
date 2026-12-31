@@ -174,6 +174,8 @@ mod tests {
     fn a_childs_case_is_told_only_in_their_life() {
         let options = CampaignOptions {
             minors: true,
+            // (Island 5 as it was when these cases were looked for, before the catch had owners.)
+            fish_trade: false,
             ..CampaignOptions::GAME
         };
         let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, options);

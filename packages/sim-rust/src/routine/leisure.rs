@@ -252,13 +252,14 @@ impl Plan<'_> {
                     let work = stops.iter().filter(|stop| {
                         !matches!(stop.because, Because::Event(_) | Because::Mourns(_))
                     });
-                    let work = work.max_by_key(|stop| {
-                        let away =
-                            stop.place != Place::Home(parent.home) && stop.place != Place::Sea;
-                        (away, stop.until - stop.from)
-                    })?;
-                    (work.place != Place::Home(parent.home) && work.place != Place::Sea)
-                        .then_some((parent.id, *work))
+                    // (No child goes along to sea, nor out of town.)
+                    let reach = |place: Place| {
+                        let out = matches!(place, Place::Sea | Place::Road { .. } | Place::Away(_));
+                        place != Place::Home(parent.home) && !out
+                    };
+                    let work =
+                        work.max_by_key(|stop| (reach(stop.place), stop.until - stop.from))?;
+                    reach(work.place).then_some((parent.id, *work))
                 });
                 match along {
                     Some((parent, work)) => {

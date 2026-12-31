@@ -266,7 +266,7 @@ fn a_meal_too_large_for_the_landing_does_not_shut_it_to_a_smaller_one() {
     assert_eq!(fish.tables[TOWN][0].offer, 2);
 }
 
-fn game(seed: u32) -> World {
+pub(super) fn game(seed: u32) -> World {
     let options = CampaignOptions {
         fish_trade: true,
         ..CampaignOptions::GAME
@@ -278,7 +278,7 @@ fn game(seed: u32) -> World {
     world
 }
 
-fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &mut World) -> T) -> T {
+pub(super) fn with<T>(world: &mut World, act: impl FnOnce(&mut Campaign, &mut World) -> T) -> T {
     let mut campaign = world.campaign.take().unwrap();
     let result = act(&mut campaign, world);
     world.campaign = Some(campaign);
@@ -300,7 +300,7 @@ fn know_since(campaign: &mut Campaign, town: usize, since: Option<usize>) {
 }
 
 /// Grown residents of `town`, each of another home: `count` of them.
-fn grown(campaign: &Campaign, world: &World, town: usize, count: usize) -> Vec<usize> {
+pub(super) fn grown(campaign: &Campaign, world: &World, town: usize, count: usize) -> Vec<usize> {
     let mut homes = Vec::new();
     let mut found = Vec::new();
     for &id in &world.living {
@@ -319,7 +319,14 @@ fn grown(campaign: &Campaign, world: &World, town: usize, count: usize) -> Vec<u
 }
 
 /// Puts `id` on a ladder at work and in good health; nobody else of the town stays on it.
-fn hire(campaign: &mut Campaign, world: &World, ids: &[usize], ladder: &str, rank: u8, skill: u16) {
+pub(super) fn hire(
+    campaign: &mut Campaign,
+    world: &World,
+    ids: &[usize],
+    ladder: &str,
+    rank: u8,
+    skill: u16,
+) {
     let track = careers::track_by_id(ladder).unwrap() as u8;
     let town = world.people[ids[0]].town;
     let others = |&id: &usize, job: &mut Job| job.track != track || world.people[id].town != town;

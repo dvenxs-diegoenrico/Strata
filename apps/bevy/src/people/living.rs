@@ -1056,8 +1056,16 @@ mod tests {
 
     /// The towns of an island on the first day, from this one on, that has what is looked for.
     fn lived_until(seed: u32, days: u32, has: impl Fn(&World) -> bool) -> (World, Vec<Lived>) {
-        let mut world =
-            World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        lived_with(CampaignOptions::GAME, seed, days, has)
+    }
+
+    fn lived_with(
+        options: CampaignOptions,
+        seed: u32,
+        days: u32,
+        has: impl Fn(&World) -> bool,
+    ) -> (World, Vec<Lived>) {
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Gentle, options);
         for _ in 0..days {
             world.advance_day();
         }
@@ -1206,6 +1214,76 @@ mod tests {
             }
         }
         assert!(along > 0, "no baby was taken along in two years");
+    }
+
+    #[test]
+    fn whoever_fetches_fish_by_road_is_seen_leaving_one_town_and_buying_in_the_other() {
+        // A stallholder who goes to another town's landing (`fish_road`): on the real ground
+        // both days can be lived, they are among those shown in both towns, they walk out by
+        // the side of the other town and nobody jumps on the way.
+        const ROAD: CampaignOptions = CampaignOptions {
+            fish_road: true,
+            ..CampaignOptions::GAME
+        };
+        let trip = |world: &World| {
+            let campaign = world.campaign().unwrap();
+            let mut towns = 0..world.town_count();
+            towns.find_map(|town| campaign.fish_trips(town).first().copied())
+        };
+        let (world, towns) = lived_with(ROAD, 42, 44 * 336, |world| trip(world).is_some());
+        let trip = trip(&world).unwrap();
+        let road = Place::Road {
+            from: trip.town,
+            to: trip.to,
+        };
+        let stride = RUSH * 1.2 / MINUTES_PER_UNIT + 0.13;
+        let mut seen_in = 0;
+        for lived in towns
+            .iter()
+            .filter(|lived| [trip.town, trip.to].contains(&lived.plan.town))
+        {
+            let faults = routine::faults(&world, &lived.plan, &lived.spots);
+            assert!(faults.is_empty(), "town {}: {faults:#?}", lived.plan.town);
+            let Some(stops) = lived.plan.of(trip.carrier) else {
+                continue;
+            };
+            if !stops.iter().any(|stop| stop.place == road) {
+                continue;
+            }
+            seen_in += 1;
+            let kit = lived.cast.iter().find(|(id, _)| *id == trip.carrier);
+            let kit = kit.expect("whoever is on the road is among those shown").1;
+            // The way out is on the side of the other town.
+            let other = if lived.plan.town == trip.town {
+                trip.to
+            } else {
+                trip.town
+            };
+            let out = lived.spots.leaves(road).expect("a way out of town");
+            let hall = towns.iter().find(|lived| lived.plan.town == other);
+            let hall = hall.expect("the other town").spots.hall;
+            assert!(flat(out, hall) < flat(lived.spots.hall, hall));
+            // On the road they are not drawn; off it, never a jump.
+            let (mut before, mut shown): (Option<Point>, u32) = (None, 0);
+            for minute in 0..routine::DAY_MINUTES {
+                let now = seen(&lived.spots, stops, trip.carrier, &kit, f32::from(minute));
+                let at = now.map(|(errand, _)| about(errand));
+                if let (Some(a), Some(b)) = (before, at) {
+                    assert!(flat(a, b) <= stride, "jumps {} at {minute}", flat(a, b));
+                }
+                shown += u32::from(at.is_some());
+                before = at;
+            }
+            assert!(
+                shown > 20,
+                "seen for {shown} minutes in town {}",
+                lived.plan.town
+            );
+        }
+        assert_eq!(
+            seen_in, 2,
+            "seen in the town they left and in the one they went to"
+        );
     }
 
     #[test]

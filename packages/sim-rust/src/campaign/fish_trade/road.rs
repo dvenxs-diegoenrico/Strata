@@ -55,6 +55,12 @@ fn road_rules() -> &'static RoadRules {
     })
 }
 
+/// The techniques the road needs, for the tests that hand them to a town.
+#[cfg(test)]
+pub(super) fn techniques() -> &'static [String] {
+    &road_rules().techniques
+}
+
 /// A stallholder's day on the road for fish.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FishTrip {
@@ -75,9 +81,11 @@ pub struct FishRoadTotals {
     /// Days on the road, and those that came back with nothing.
     pub trips: u32,
     pub empty: u32,
-    /// Tenths of a ration carried from one town to another, and those nobody bought the next day.
+    /// Tenths of a ration carried from one town to another; those nobody bought the next day;
+    /// and those given away at the landing because whoever brought them kept no stall that day.
     pub carried: u64,
     pub spoiled: u64,
+    pub given: u64,
     /// Coins paid to the homes of the boats of the other town.
     pub coins: u64,
     /// Times a town took up the road, and times one left it.
@@ -155,12 +163,13 @@ impl Campaign {
             empty,
             carried,
             spoiled,
+            given,
             coins,
             opened,
             closed,
         } = road.totals;
         out.extend([trips, empty, opened, closed]);
-        for total in [carried, spoiled, coins] {
+        for total in [carried, spoiled, given, coins] {
             out.extend([total as u32, (total >> 32) as u32]);
         }
     }
@@ -196,13 +205,16 @@ impl Campaign {
             } else {
                 // Ill, resting, gone: it is given away at the landing with yesterday's.
                 self.fish.free[town] += load.tenths;
+                self.fish.road.totals.given += u64::from(load.tenths);
             }
         }
-        // The lots each landing has for visitors today: a part of what its boats offer.
+        // The lots each landing has for visitors today: a part of the whole lots its boats
+        // offer, so that each of them is on some boat's table.
         let mut room = [0_u32; MAX_TOWNS];
         for (town, room) in room.iter_mut().enumerate().take(self.town_count) {
-            let offered: u32 = self.fish.tables[town].iter().map(|table| table.offer).sum();
-            *room = (u64::from(offered) * u64::from(rule.take_percent) / 100) as u32 / lot;
+            let tables = self.fish.tables[town].iter();
+            let whole: u32 = tables.map(|table| table.offer / lot).sum();
+            *room = (u64::from(whole) * u64::from(rule.take_percent) / 100) as u32;
         }
         // Who goes where: nobody for less than is worth the walk.
         let mut left = room;
@@ -354,6 +366,15 @@ impl Campaign {
         }
         fish.book[to].sent += bought * lot;
         (bought * lot, u64::from(bought) * price)
+    }
+
+    /// A town that fetched fish by road is back at the shore: with its stalls it leaves the road
+    /// too, and says so; `cause` is the news of the stalls closing.
+    pub(super) fn road_lost(&mut self, world: &mut World, town: usize, cause: usize) {
+        self.fish.road.totals.closed += 1;
+        let text = road_rules().closes.replace("{town}", TOWN_NAMES[town]);
+        self.event_add(EventKind::Fish, Some(town), &[], Some(cause), text.clone());
+        world.log(text);
     }
 
     /// A town takes up the road (`to` is where its first trip goes) or leaves it.

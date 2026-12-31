@@ -111,7 +111,7 @@ impl Campaign {
             return;
         }
         self.fish.step[town] = now;
-        let text = if now == FishStep::Stalls {
+        let text = if now != FishStep::Shore {
             self.fish.totals.opened += 1;
             &rule.opens
         } else {
@@ -124,7 +124,7 @@ impl Campaign {
         // back to the shore still knowing how has lost its last trader of the rank: no one
         // news tells of that.
         let grounds = &self.fish.grounds[town];
-        let cause = if now == FishStep::Stalls {
+        let cause = if now != FishStep::Shore {
             grounds.iter().copied().max()
         } else if held {
             None
@@ -136,8 +136,11 @@ impl Campaign {
             };
             self.events.iter().rev().find(undone).map(|e| e.id)
         };
-        self.event_add(EventKind::Fish, Some(town), &[], cause, text.clone());
+        let told = self.event_add(EventKind::Fish, Some(town), &[], cause, text.clone());
         world.log(text);
+        if before == FishStep::Road {
+            self.road_lost(world, town, told);
+        }
     }
 
     /// The catch goes to the boats by weight, the remainder to the first, and each boat's share
