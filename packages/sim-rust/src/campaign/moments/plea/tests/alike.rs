@@ -121,6 +121,7 @@ fn a_death_of_that_evening_is_judged_once_with_the_day() {
         case.world.people[one].partner = Some(other);
         case.edit().lives[one].opinions = vec![(other, 90)];
     }
+    case.edit().psyche_know_opinions();
     let griefs = case.campaign().psyche_griefs(left);
     case.edit().psyche_will_part(gone, 0);
     case.world.advance_day();
@@ -174,6 +175,7 @@ fn a_death_the_morning_after_a_day_that_waited_is_judged_once() {
         case.edit().lives[one].opinions = vec![(other, 90)];
     }
     case.edit().lives[second].opinions = vec![(first, 90), (last, 90)];
+    case.edit().psyche_know_opinions();
     case.world.people[second].partner = Some(first);
     let griefs = |case: &Case, id: usize| case.campaign().psyche_griefs(id);
     let before = [second, last].map(|id| griefs(&case, id));

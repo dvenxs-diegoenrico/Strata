@@ -174,6 +174,12 @@ impl Campaign {
         self.psyche.partings.push((person, loss));
     }
 
+    /// Opinions set by hand are written down as those of a day are.
+    #[cfg(test)]
+    pub(in super::super) fn psyche_know_opinions(&mut self) {
+        self.psyche.note_all(&self.lives);
+    }
+
     #[cfg(test)]
     pub(in super::super) fn psyche_griefs(&self, person: usize) -> usize {
         self.psyche.minds[person].griefs.len()

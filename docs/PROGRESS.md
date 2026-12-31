@@ -1,5 +1,39 @@
 # STRATA — progress log
 
+## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 2) (2026-12-31)
+
+**Encendida en el juego y en «all»**, como pidió Diego. Todos tienen sentimientos, recuerdos y un carácter que cambia, y la ficha de la vida seguida tiene siempre la pestaña «Mente». `--mente` se acepta y no hace nada. Las partidas
+guardadas conservan sus reglas; las que se guardaron con `--mente` en el nivel 1 ya no se abren. Desde ahora, cambiar sus reglas o `psyche.json` pide un nivel nuevo.
+
+**El día se juzga cuando se ha contestado.** Si la vida seguida tiene una pregunta abierta por la noche, nadie siente aún lo de ese día: se siente al contestar o, si nadie contesta, al amanecer (`psyche_evening`, `psyche_answered`, `psyche_dawn`). Que
+un día espera entra en el resumen de la partida. Probado: una mesa, un día de recuerdo y una muerte en una noche que espera se sienten una vez, y una partida guardada a medias sigue igual.
+
+**Medido, 24 islas de un siglo con «all», con la capa y sin ella**
+
+| | sin | con |
+|---|---|---|
+| Muertes por hambre, por isla | 81 | 58 |
+| Cosecha frente a lo que se come (sin contar la cerveza) | 111,7 % | 113,4 % (+1,6 ± 1,2) |
+
+La tierra da lo mismo; se compra algo menos de grano (−1,3 %).
+
+**Sin resolver: el tope de la cosecha.** `economy.rs` pide, como mucho, el 112 % en las islas 1-12, un límite que aprobó Diego, y con la capa sale 113 %. No es suerte. No se ha tocado el límite: lo decide él.
+
+**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas, porque en la 42 ya solo mueren 47. `routine` mira dos islas: en las difíciles se ve buscando comida a cerca de la mitad de quienes salen (51 % en
+cinco islas); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` admite que lo que tienta a alguien ya no esté esa misma noche. `price_signal` (apagada en el juego) y `provision` dejan
+la capa fuera por su nombre: son de islas concretas.
+
+**Conocido y aceptado**
+- Un recuerdo renovado por tres muertes o más guarda solo la primera y la última.
+- El suceso público de la casa de acogida dice «con quien le queda de sus padres» de un grupo entero.
+- Los niños que no piensan mal de alguien cuentan como cercanos, y los vecinos salvan pocas veces a quien está avisado.
+- Quien pierde a alguien en una calamidad menor sumada a un día antiguo empieza con ese día ya gastado.
+- Quien se encierra en su duelo acude aun así al día de recuerdo.
+- Que te manden a casa y que te sustituyan gastan la misma costumbre.
+- Quien lleva un taller mientras el dueño está enfermo, y luego lo hereda, siente las dos cosas.
+- Una casa que paga una mesa y se marcha esa misma noche no siente nada.
+- Con dos mesas del mismo dueño en un día y la opinión casi al tope, el tamaño de un motivo puede fallar en uno o dos puntos; la opinión es la correcta.
+
 ## La vida interior, más rápida y con los mismos resultados (capa `psyche`, apagada; nivel 2; pieza 1, tarea 9) (2026-12-31)
 
 Ninguna regla, número ni partida cambia: solo se deja de mirar lo que no puede cambiar nada. **No llega al +20-25 % que se buscaba: se queda en +28 %.**
