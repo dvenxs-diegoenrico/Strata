@@ -771,6 +771,8 @@ struct Save<'a> {
     /// Days of remembrance; only layout 2 can record it.
     remembrance: bool,
     bosses: bool,
+    /// Daily bread; only layout 2 can record it.
+    daily_bread: bool,
     /// Customs; only layout 2 can record it.
     customs: bool,
     /// Ties; only layout 2 can record it.
@@ -959,6 +961,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         landlords: false,
         remembrance: false,
         bosses: false,
+        daily_bread: false,
         customs: false,
         ties: false,
         survival: false,
@@ -1031,6 +1034,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         landlords,
         remembrance,
         bosses,
+        daily_bread,
         customs,
         ties,
         survival,
@@ -1198,6 +1202,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             landlords,
             remembrance,
             bosses,
+            daily_bread,
             customs,
             ties,
             survival,
