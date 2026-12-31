@@ -1,5 +1,33 @@
 # STRATA — progress log
 
+## El pescado con dueño, encendido en las partidas nuevas (2026-12-31)
+
+**Decisión de Diego**, vistos los números de ayer: «On, and pushed to main». `fish_trade` entra en `CampaignOptions::GAME` y en «all». Desde hoy un cambio en sus
+reglas o en `fish_trade.json` necesita su propia bandera, nivel o versión. Una prueba o un experimento sobre una isla de antes la deja fuera con `fish_trade: false`.
+
+**Medido otra vez sobre el juego de hoy** (que desde anoche lleva además el pan diario y las costumbres): 24 islas de cien años con la regla y sin ella
+(`strata-audit --seeds 24 --years 100 --rules game,-fish_trade` contra `game`; diferencia media isla a isla ± error de 95 %).
+
+| | mediana sin | mediana con | media sin | media con | diferencia | suben / bajan |
+|---|---|---|---|---|---|---|
+| Gente al final | 2 910 | 2 905 | 2 881 | 2 881 | +0 ± 37 | 10 / 13 |
+| Muertes de hambre | 5 | 4 | 34 | 14 | −21 ± 33 | 10 / 14 |
+| Riqueza mediana de un hogar | 1 653 | 1 644 | 1 616 | 1 744 | +127 ± 192 | 14 / 10 |
+| Tesoros de los pueblos | 11 525 | 13 193 | 12 544 | 13 110 | +566 ± 1 997 | 13 / 11 |
+| Motines | 0 | 0 | 3,3 | 4,8 | +1,5 ± 1,8 | 8 / 3 |
+| Protestas | 4 | 2 | 25,8 | 24,6 | −1,2 ± 5,6 | 8 / 8 |
+| Préstamos | 72 876 | 72 766 | 78 788 | 75 271 | −3 518 ± 8 208 | 13 / 11 |
+| Hurtos | 7 915 | 8 497 | 7 644 | 8 181 | **+538 ± 340** | 16 / 8 |
+| Lectores (‰) | 962 | 966 | 947 | 940 | −6 ± 15 | 9 / 15 |
+| Finales | | | 22 continuidad, 1 hambruna, 1 ciclo de motines | 23 continuidad, 1 ciclo de motines | | |
+
+- **Lo único claro son los hurtos: un 7 % más.** Los préstamos y los tesoros, que ayer se movían, hoy no: el pan diario ya hacía parte de ese trabajo.
+- Los motines suben de media sin que se pueda afirmar (suben en 8 islas, bajan en 3, igual en 13); el ciclo de motines aparece en una isla con la regla y en una sin ella.
+- Pendiente de mirar: por qué suben los hurtos (lo más probable, casas que gastan en pescado las monedas que les quedaban y se quedan más cerca de la tentación).
+
+**Hecho al encenderla.** Las pruebas que daban por hecho que empezaba apagada dicen ahora lo contrario y guardan el caso «sin ella» por su nombre. La partida congelada
+`game_fish_trade.save` ya era el juego con la regla. Quitado `STRATA_PESCA` (ya no hace falta para verla).
+
 ## Quien sale a buscar comida se ve también si trabaja (el día vivido; rama `seen-fending`) (2026-12-31)
 
 **Por qué.** Con la vida interior encendida, el día vivido enseñaba a menos de la mitad de quienes de verdad salieron a buscar comida (86 184 de 177 021 en cinco islas; sin ella, 24 503 de 48 175 en la isla 5). Dos causas, las dos de lo que se enseña:
