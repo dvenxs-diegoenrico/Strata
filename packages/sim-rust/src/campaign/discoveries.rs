@@ -526,6 +526,14 @@ impl Campaign {
         self.discovery.as_ref().map(|d| d.totals)
     }
 
+    /// The news by which a town came to hold a technique it holds now: its `Discovery` event.
+    pub(super) fn held_since(&self, town: usize, id: &str) -> Option<usize> {
+        let d = self.discovery.as_ref()?;
+        let techniques = &self.drules().techniques;
+        let at = techniques.iter().position(|t| t.id == id)?;
+        d.held.get(at)?.get(town).copied().flatten()
+    }
+
     /// Ids of the techniques a town holds now.
     pub fn techniques(&self, town: usize) -> Vec<&'static str> {
         let Some(d) = self.discovery.as_ref() else {

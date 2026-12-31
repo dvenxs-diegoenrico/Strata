@@ -276,7 +276,8 @@ impl Plan<'_> {
         };
         if let Some((from, _)) = day.then(self.ground, land.least(10)) {
             match self.keepers.dock {
-                Some(head) if head != who.id && part > 0 => {
+                // (Where the catch has owners each boat keeps its own, to eat and to sell.)
+                Some(head) if head != who.id && part > 0 && !self.goods.owned => {
                     // Staggered along the quay, each boat in turn.
                     let minute = from + 2 + (who.id % 20) as u16;
                     let at = self.hand(
@@ -294,6 +295,15 @@ impl Plan<'_> {
         }
         let until = self.end_at(who, Place::Shore, frame.end);
         let [noon, after] = rule.midday;
+        if self.fish_to_the_stalls(&mut day, who, why) {
+            // Back to the nets only if the day still has room for it; else home from the plaza.
+            let back = day.after(self.ground, Place::Shore);
+            if u32::from(back) + 90 <= u32::from(until) {
+                let nets = Wish::new(Place::Shore, back, until, Doing::Fish, why);
+                day.then(self.ground, nets.least(30));
+            }
+            return day;
+        }
         let eat = Wish::new(
             Place::Shore,
             noon.max(landing + rule.landed),

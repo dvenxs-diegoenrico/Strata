@@ -7,7 +7,7 @@
 2. En esas casas los adultos trabajaban tres de cada diez días de su último mes: descansaban, visitaban o estudiaban.
 3. **Los campos comprados desde otros pueblos** se llevaban la renta durante décadas. En la isla 19 un pueblo de casi 600 vecinos y con grano de sobra pasó de 230 000 a 6 000 monedas en 25 años.
 
-**Decisión de Diego:** «Súbelas encendidas». Queda **encendida en el juego y en «all»** (opción `daily_bread`, segunda palabra de banderas, bit 23). Las partidas guardadas conservan sus reglas.
+**Decisión de Diego:** «Súbelas encendidas». Queda **encendida en el juego y en «all»** (opción `daily_bread`, segunda palabra de banderas, bit 24: el 23 lo tomó antes `fish_trade`). Las partidas guardadas conservan sus reglas.
 
 **Construido** (`campaign/daily_bread.rs`, `data/world/daily_bread.json`)
 - **Sueldos a la medida del pueblo:** lo que se aparta va según los vecinos (completo desde 220) y sigue a la moneda por vecino.
@@ -46,6 +46,99 @@ casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta is
 **De paso:** la crónica decía «la ventaja es de el gobierno»; ahora dice «del».
 
 **Pendiente.** Alguna isla (la 7) sigue perdiendo un pueblo: gasta casi toda su moneda en comercio en los primeros años, porque lo que guarda un comerciante (`wageReservePerPerson`) no sigue a la moneda.
+
+## Pescado con dueño: la orilla y los puestos (capa `fish_trade`, apagada) (2026-12-30, paso 3 del día vivo, partes 1 y 2 de 4)
+
+**Por qué.** La pesca de cada pueblo era un número: todos comían de él por turno, gratis, y lo que sobraba esa tarde desaparecía. Nadie lo pescaba ni lo vendía, así que el día
+vivo no podía enseñar de qué manos venía. Diego aprobó el paso 3 con un cambio: «yes, but this develops later on in the game, with businesses, shipping, etc. right now they can
+fish it themselves, buy from a fisherman, steal, etc.». Por eso empieza en la orilla y crece con lo que el pueblo sabe; el camino y el barco son la parte siguiente.
+Queda **apagada en el juego y fuera de «all»** (opción `fish_trade`, segunda palabra de banderas, **bit 23**: el 21 está anunciado para las costumbres de los pueblos) hasta que
+Diego lea lo medido. Con ella apagada no cambia nada: las 24 islas de cien años dan lo mismo, isla por isla, con el programa de antes y con este.
+
+**Construido** (`campaign/fish_trade.rs`, `campaign/fish_trade/day.rs`, `data/world/fish_trade.json`, suceso `Fish`)
+- **La pesca del día es la misma** (misma fórmula, mismo caladero). Deja de ser de todos: es de **las barcas**, que son los vecinos del escalafón de pesca que trabajan esa semana
+  y están sanos. Se reparte a razón de 1 000 + su destreza, y lo que no sale exacto es de la primera. Un pueblo sin barcas ese día reparte su pesca como siempre.
+- **La orilla.** La casa de una barca come de lo suyo sin pagar. Lo que pasa de las raciones de los suyos lo vende en la orilla a quien llegue con moneda, al 80 % del precio del pan.
+  Lo que no se vende aguanta una noche y a la mañana siguiente se regala, solo a las casas que no llegan al precio del pan; lo que tampoco entonces se come se pierde.
+- **Los puestos.** Con `trade.weights` y un tendero de rango 2, los tenderos que trabajan ese día (seis como mucho) compran a las barcas antes de que nadie coma, de ración en ración
+  y por turnos, al 70 % del precio, mientras su casa pueda pagarlo y sin pasar del 120 % de lo que su puesto vendió ayer más diez raciones. Las casas compran primero en los puestos y
+  después en la orilla. La casa del tendero come de su puesto. El paso se pierde con la técnica o cuando no queda ningún tendero, y la crónica lo cuenta una vez por cambio.
+- **Las monedas solo cambian de manos**, de la casa que compra a la que vende. Sin dados y sin cuenta nueva.
+- **El libro de cada día**, por pueblo: lo pescado más lo guardado ayer es lo comido en casa, lo comprado, lo regalado, lo guardado y lo perdido (`fish_day`, `fish_totals`).
+- **Para quien mira** y ninguna regla lee: cada venta del día, con quién vendió, qué casa o qué puesto compró, cuánto, por cuántas monedas y dónde (`fish_deals`), y lo que
+  desembarcó cada barca (`fish_landings`). `strata-report --fish-trade` lo imprime todo. Partida congelada: `game_fish_trade.save`.
+
+**Decidido al construir, no por Diego**
+- **El pescado se paga por décimas de ración, no por comida.** El pan cuesta lo mismo para un niño que para un adulto; el pescado, lo que cada uno se lleva. Lo que una casa compra a
+  un mismo vendedor en el día cuesta sus décimas por el precio entre diez, redondeado hacia arriba: nunca sale gratis.
+- **El paso de los puestos no baila con las semanas de descanso.** Se abre el primer día en que un tendero de rango 2 trabaja, y dura mientras el pueblo tenga la técnica y un tendero
+  así, trabaje o no. La semana en que ninguno trabaja el pescado se vende en la orilla, sin que la crónica cuente nada. Sale a unos ocho cambios por isla y siglo.
+- Lo que un puesto puede comprar se mide por lo que vendió a otras casas, no por lo que comió la suya.
+- Una comida se compra entera a un solo vendedor. Los restos más pequeños que una comida van al montón que se regala al día siguiente.
+
+**Medido: 24 islas de cien años, las mismas con la regla y sin ella** (`strata-audit --seeds 24 --years 100 --rules game[,fish_trade] --parallel`; medido de nuevo el
+2026-12-31 con la regla ya revisada; diferencia media isla a isla ± error de 95 %)
+
+| | mediana sin | mediana con | media sin | media con | diferencia | islas que suben / bajan |
+|---|---|---|---|---|---|---|
+| Gente al final | 2 906 | 2 931 | 2 818 | 2 874 | +56 ± 76 | 16 / 7 |
+| Muertes de hambre | 18,5 | 19,5 | 69 | 67 | −2 ± 18 | 11 / 13 |
+| Riqueza mediana de un hogar | 1 653 | 1 458 | 1 742 | 1 637 | −104 ± 195 | 11 / 13 |
+| Gini (‰) | 658 | 667 | 655 | 654 | −1 ± 19 | 10 / 13 |
+| Tesoros de los pueblos | 14 903 | 12 316 | 14 391 | 12 502 | **−1 890 ± 1 549** | 8 / 16 |
+| Motines | 1 | 0 | 3,4 | 6,2 | +2,8 ± 3,3 | 5 / 7 |
+| Protestas | 13 | 2,5 | 25,6 | 25,4 | −0,2 ± 7,1 | 9 / 11 |
+| Préstamos | 82 426 | 71 432 | 83 395 | 73 675 | **−9 720 ± 7 782** | 7 / 17 |
+| Hurtos | 7 859 | 8 176 | 7 652 | 8 178 | **+526 ± 393** | 18 / 6 |
+| Lectores (‰) | 965,5 | 949,5 | 949 | 940 | −9 ± 13 | 8 / 14 |
+| Islas en la última era | | | 10 | 11 | | |
+| Finales | | | 23 continuidad, 1 hambruna | 22 continuidad, 2 ciclo de motines | | |
+| Tiempo de las 24 islas | | | 246 s | 222 s | | |
+
+- **Tres diferencias son claras:** menos préstamos para pan (−12 %), **más hurtos (+7 %, en 18 de las 24 islas)** y tesoros más bajos (−13 %).
+- **Los motines no se pueden decir:** la mediana baja de 1 a 0, pero la media sube porque unas pocas islas tienen muchos más, y dos acaban en «ciclo de motines» donde
+  antes no había ninguna. Con 24 islas puede ser azar; es la razón de no encenderla sin que Diego lo vea.
+- Gente, hambre, riqueza, desigualdad, protestas y lectura: sin diferencia que se pueda afirmar.
+- (Las cifras de abajo, de adónde va el pescado y de las monedas, son de la primera medición, antes de la revisión: valen como orden de magnitud.)
+- **Adónde va el pescado** (islas 1 a 6, cien años, 9,9 millones de raciones, unas 50 al día por isla: un 2 % de lo que se come): 42 % lo come la casa de quien lo sacó o lo vende,
+  36 % se compra (15 % en puestos), 21 % se regala y 1 % se pierde. De lo regalado, cuatro quintos son la pesca de pueblos **sin ninguna barca ese día**, que se reparte como antes.
+- **Monedas:** 54 millones a las casas de las barcas en las seis islas (unas 90 000 al año por isla, donde hay 2,5 millones en total) y 17 millones a las de los tenderos.
+- **Los puestos** llegan entre los años 22 y 62; a los cien años los tienen 28 de los 30 pueblos de esas seis islas.
+
+**Revisión (2026-12-30, cinco lectores y cinco escépticos; 22 puntos confirmados, todos resueltos antes de llegar a main)**
+- **El pescado nunca sale más caro que el pan que esa comida costaría.** En la carestía el pósito vende a su precio justo a quien no llega al del mercado; el pescado, al
+  80 % del mercado, se le adelantaba y una casa daba de comer a menos gente que sin la regla. Ahora `serve` recibe lo que costaría esa comida de pan y no vende por más.
+- **Un puesto deja a su casa el pan del día**: compra lotes mientras le queden además las monedas del pan de los suyos. Antes podía gastarlo todo al alba y pedir fiado después.
+- **Los puestos se abren el día en que las barcas desembarcan** y un tendero trabaja; un pueblo sin pesca ya no «vende el pescado en los puestos».
+- **El aviso de un cambio de paso tiene su causa exacta**: la noticia de que el pueblo domina pesas y medidas, o la de que las pierde (la que deshace aquella), no la última
+  noticia de su saber. Si cierra porque se quedó sin tendero, no tiene causa.
+- **Lo que una casa lleva comprado en el día lo lleva la propia regla** (`tab`), no la lista para quien mira (`fish_deals`), que ahora solo se escribe.
+- **El estado de la regla entra en el resumen de una partida** (`fish_told`): paso, pescado guardado, ventas de ayer de cada puesto y totales.
+- **Necesita los escalafones de la tierra** (las barcas son del de pesca): sin ellos queda apagada, y una partida guardada que diga lo contrario se rechaza.
+- `FishDeal` lleva la casa que cobró (`seller_home`). La partida congelada `game_fish_trade.save` se ha vuelto a congelar (no estaba en main).
+- **Aviso para otra rama:** la regla del pan diario (`claude/elegant-curie-xsy2o1`) usa el mismo bit 23. Es de quien llegue antes a main; la otra pasa al 24.
+- No hecho, por ser archivo de la otra sesión: `packages/panels/src/supply.rs` compara lo servido con lo pescado; con esta regla lo servido incluye lo guardado de ayer.
+
+**Pruebas** (`tests/fish_trade.rs` y `campaign/fish_trade/tests.rs`, 18 y 9): la moneda de la isla no cambia en tres años de tres islas; el libro cuadra cada día de dos años en cada pueblo,
+y también en una isla vivida hasta que sus pueblos tienen puestos; cada venta mueve su precio justo entre dos casas distintas del pueblo; quien no tiene la moneda no compra; la barca
+come primero de lo suyo; un pueblo sin barcas reparte como siempre; el paso se abre solo con la técnica y un tendero que trabaja, y se pierde; una partida guardada vuelve al mismo
+mundo con su bandera, y cargada a medias sigue igual.
+
+**Sabido**
+- Hay muchos días de pueblo con pesca y sin barca: el escalafón de pesca tiene poca gente (entre 40 y 50 personas por isla al final) y basta que descansen o enfermen. Ese pescado sigue
+  siendo de todos. Si se quiere que siempre tenga dueño, haría falta contar también a quien sale al mar sin ser del oficio.
+- Una casa con una sola barca en un pueblo de mucha pesca se queda con toda: es rica mientras dure. El gravamen la cuenta como riqueza.
+- `Fish` no tiene entrada en `psyche.json`: un cambio de paso no se siente. No tiene personas, así que hoy no le haría nada a nadie.
+- **El día vivo ya lo enseña** (`routine/fishing.rs`): las barcas son las que el juego nombra y cada una se queda con lo suyo; las casas compran en el
+  embarcadero mientras están las barcas; acabado el desembarco **la barca sube a la plaza el pescado que le compraron los puestos**, puesto por puesto, y las casas
+  compran en el puesto solo cuando ha llegado, con el pescado seguido hasta la barca (`TownDay::trace`). (Primero bajaba el tendero: con el embarcadero de Ribera a
+  tres horas y media, los puestos estaban cerrados de siete a dos. El juego solo dice que el puesto le compró a esa barca; quién anda el camino lo elige el plan.)
+  Visto en Ribera, año 62 (`STRATA_PESCA=1`, que arranca una partida con la regla): 10:30 desembarcan Cael L3142 y Hale L2821; 10:56 Cael vende a Hild L2925 en el
+  embarcadero; 14:47 a 15:47 suben el pescado a los cinco puestos; desde las 14:51 las casas lo compran allí; 18:31 Lumi L2091 vende a Reva L2796. Se enseña una venta solo si los dos pueden estar; ninguna se
+  inventa (`fish_changes_hands_as_the_game_says`: en la isla 3, de 19 107 ventas se ven 14 929). Lo regalado al día siguiente no se enseña: el juego no guarda a quién.
+
+**Pendiente.** Que Diego decida si se enciende. El camino (un tendero lleva pescado a otro pueblo de la isla) y el barco (pescado salado con el grano de los mercaderes), que son
+las partes 3 y 4.
 
 ## El trabajo bajo un jefe se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8j) (2026-12-30)
 
@@ -93,7 +186,7 @@ Todo lee el plan del día y la partida; no cambia la simulación ni los archivos
 
 - **Animales** (`habits.rs`): gaviotas sobre la orilla mientras alguien pesca, un gato junto al puesto que vende pescado y un perro con quien guarda el rebaño.
 - **La hora** (`kit/clocks.rs`, `timekeeper.rs`): estaca, reloj de sol, campana, sirena, reloj público, panel y columna; a las 6, 12 y 18 suenan campana, sirena o pitidos (desde la tercera era).
-- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca.
+- **Tumbas y barcas** (`afar.rs`): una tumba por muerto del pueblo (hasta 24) junto a la capilla, y hasta cuatro botes en el agua más cercana mientras alguien está de pesca. Las tumbas van del sitio de duelo hacia la plaza, y dejan libre el lado donde se junta la gente.
 - **Cargas** (`carried.rs`): quien lleva algo lo lleva en la mano. Una puerta cerrada con alguien dentro recibe golpes (`openings.rs`).
 - **Sin comprobar:** en capturas solo se vieron la era primera (estaca, barcas, tumbas, gaviotas); el gato, el perro, las cargas y los golpes solo tienen pruebas; nadie ha oído campana, sirena ni pitidos; las pruebas completas las corre GitHub.
 

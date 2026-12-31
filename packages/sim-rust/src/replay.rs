@@ -779,6 +779,8 @@ struct Save<'a> {
     refuge: bool,
     /// Lore; only layout 2 can record it.
     lore: bool,
+    /// Fish with an owner; only layout 2 can record it.
+    fish_trade: bool,
     revision: u8,
     /// Which rules of surprises; only layout 2 can record it.
     surprise_level: u8,
@@ -961,6 +963,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         survival: false,
         refuge: false,
         lore: false,
+        fish_trade: false,
         revision: ((raw_version & REVISION_MASK) >> REVISION_SHIFT) as u8,
         surprise_level: 0,
         end_month: END_MONTH,
@@ -1032,6 +1035,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         survival,
         refuge,
         lore,
+        fish_trade,
         revision,
         surprise_level,
         end_month,
@@ -1101,6 +1105,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         || deals && !(holdings && choices)
         || landlords && !holdings
         || bosses && !(goods && holdings)
+        || fish_trade && !land
         || goods && !(hands && discoveries && letters && economy)
     {
         return Err("Archivo de partida inválido.");
@@ -1197,6 +1202,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             survival,
             refuge,
             lore,
+            fish_trade,
         };
         let map_rules = match version {
             SETTLEMENT_RULESET => MapRules::Settlement,
@@ -1291,6 +1297,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
         }
         campaign.write_minds(&mut hasher);
         for told in campaign.what_is_remembered() {
+            hasher.u32(told);
+        }
+        for told in campaign.fish_told() {
             hasher.u32(told);
         }
     } else {

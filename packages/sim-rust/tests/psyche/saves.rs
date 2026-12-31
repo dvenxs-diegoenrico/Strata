@@ -57,7 +57,7 @@ const SURVIVAL: u32 = 1 << 18;
 const REFUGE: u32 = 1 << 19;
 const REMEMBRANCE: u32 = 1 << 20;
 const BOSSES: u32 = 1 << 22;
-const DAILY_BREAD: u32 = 1 << 23;
+const DAILY_BREAD: u32 = 1 << 24;
 
 const OTHER_VERSION: &str = "La partida pertenece a otra versión de la simulación.";
 const OTHER_LEVEL: &str = "La partida usa otra versión de la mente de los vecinos.";

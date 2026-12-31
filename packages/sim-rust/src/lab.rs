@@ -468,6 +468,12 @@ pub const LAYERS: &[Layer] = &[
         "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
         ["discoveries", "land"]
     ),
+    layer!(
+        "fish_trade",
+        fish_trade,
+        "Pescado con dueño: la pesca es de quien la saca, que la come, la vende en la orilla y, con puestos, a los tenderos",
+        ["land"]
+    ),
 ];
 
 impl CampaignOptions {
@@ -543,6 +549,7 @@ impl CampaignOptions {
         survival: false,
         refuge: false,
         lore: false,
+        fish_trade: false,
         codes: false,
     };
     /// Every calibrated layer. `era_rules` stays out until calibrated (PROGRESS.md).

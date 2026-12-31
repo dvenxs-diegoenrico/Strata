@@ -38,6 +38,7 @@ mod era_repeal;
 mod era_rules;
 mod era_set;
 mod fire;
+mod fish_trade;
 mod floods;
 mod funerals;
 mod goods;
@@ -130,6 +131,7 @@ pub fn era_fingerprint_known(fingerprint: u32) -> bool {
 }
 pub use epidemics::{EpidemicTotals, EpidemicWatch, OutbreakCase};
 pub use fire::{FireTotals, FireWatch};
+pub use fish_trade::{Buyer, FishDay, FishDeal, FishPlace, FishStep, FishTotals};
 pub use floods::{FloodTotals, FloodWatch};
 pub use funerals::FuneralTotals;
 pub use goods::{
@@ -575,6 +577,8 @@ pub enum EventKind {
     /// What happened between somebody and whoever runs the workshop they work or learn in: news for
     /// them, not for the island (`goods/workshops/bosses.rs`).
     Work,
+    /// A town takes up another way of selling its fish, or loses it (`fish_trade.rs`).
+    Fish,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -823,6 +827,8 @@ pub struct Campaign {
     survival: survival::Survival,
     /// Who takes in those with nobody to keep them (`refuge.rs`).
     refuge: refuge::Refuge,
+    /// Whose the catch is, and who sells it to whom (`fish_trade.rs`).
+    fish: fish_trade::FishTrade,
     /// The inner life of every resident (`psyche.rs`).
     psyche: psyche::Psyche,
     /// Childhood (`childhood.rs`): whom the seat waits for, and children who play.
@@ -1060,6 +1066,7 @@ impl Campaign {
             provision: provision::Provision::default(),
             survival: survival::Survival::default(),
             refuge: refuge::Refuge::default(),
+            fish: fish_trade::FishTrade::default(),
             psyche: psyche::Psyche::default(),
             childhood: childhood::Childhood::default(),
             charter_totals: CharterTotals::default(),
@@ -1779,6 +1786,8 @@ impl Campaign {
         self.pay_shops(world);
         self.note_day_wages(at_work, &paid);
         self.withhold_wages();
+        // With the fish trade the catch of a town with boats is theirs, not everybody's.
+        self.fish_morning(world, &mut fish_left);
         let count = self.active_homes.len();
         let mut hunger_events = Vec::new();
         let mut wild = self.wild_today();
@@ -1790,7 +1799,7 @@ impl Campaign {
             // What the wild gave today, already on the table.
             let mut found = self.seek_food(world, index, &mut wild);
             let just = self.indexed(u64::from(posito::just_price())).max(1);
-            let home = &mut self.homes[index];
+            let mut home = &mut self.homes[index];
             let market = &mut self.markets[home.town];
             let price = u64::from(market.price);
             let members = home.members.len();
@@ -1811,8 +1820,30 @@ impl Campaign {
                     market.daily.severe_hunger += u32::from(resident.hunger >= 70);
                     continue;
                 }
-                if fish_left[home.town] >= need {
-                    fish_left[home.town] -= need;
+                // Fish with an owner: the home's own, given away at the landing, or bought.
+                let owned = self.fish.on && {
+                    // Never dearer than the bread this meal would be: in a dearth the pósito
+                    // sells at the just price to whoever cannot pay the market's.
+                    let reserve = if self.posito_on {
+                        self.posito[home.town].min(market.grain)
+                    } else {
+                        0
+                    };
+                    let buys = market.grain - reserve >= need && home.coins >= price;
+                    let dear = if reserve >= need && price > just && !buys {
+                        just
+                    } else {
+                        price
+                    };
+                    let served = self.fish.serve(&mut self.homes, index, need, (price, dear));
+                    home = &mut self.homes[index];
+                    served
+                };
+                if owned || fish_left[home.town] >= need {
+                    if !owned {
+                        fish_left[home.town] -= need;
+                        self.fish.shared(home.town, need);
+                    }
                     self.diet.ate_fish(id, need);
                     market.daily.fish_served += need;
                     market.month.fish_served += need;
@@ -1913,6 +1944,7 @@ impl Campaign {
                 market.daily.severe_hunger += u32::from(resident.hunger >= 70);
             }
         }
+        self.fish_evening(&fish_left);
         for (town, ration_order) in self
             .ration_orders
             .iter_mut()

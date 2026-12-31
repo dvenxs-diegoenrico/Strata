@@ -9,7 +9,7 @@
 //!   nobody there could buy bread. The rent of a field is taken from what is past the day's bread.
 //!   Owners elsewhere still make a town poor; they no longer starve it.
 //!
-//! No dice and no coin made. Switched on per game (`CampaignOptions::daily_bread`, bit 23 of the
+//! No dice and no coin made. Switched on per game (`CampaignOptions::daily_bread`, bit 24 of the
 //! save's second flag word), so earlier saves replay as they did.
 use super::*;
 use serde::Deserialize;

@@ -21,6 +21,8 @@ pub struct FoodReport {
     pub unaffordable: u32,
     pub harvest: u32,
     pub fish_caught: u32,
+    /// With `fish_trade` it also counts yesterday's kept fish given away today, so it can be
+    /// more than `fish_caught`: never subtract one from the other.
     pub fish_served: u32,
     pub drought_loss: u32,
     pub irrigation_gain: u32,
