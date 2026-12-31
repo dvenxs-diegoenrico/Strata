@@ -1100,6 +1100,55 @@ mod tests {
     }
 
     #[test]
+    fn a_baby_taken_along_to_gather_is_drawn_there_beside_whoever_carries_it() {
+        // Where nobody else can mind it, a baby goes to the woods with whoever looks for food
+        // there (`meet.rs`, `carry`): it is drawn there and nowhere else.
+        let taken = |world: &World| {
+            (0..world.town_count()).any(|town| {
+                let plan = routine::town_day(world, town);
+                let mut stops = plan.people.iter().flat_map(|(_, stops)| stops);
+                stops.any(|stop| {
+                    stop.place == Place::Woods && matches!(stop.because, routine::Because::With(_))
+                })
+            })
+        };
+        let mut world =
+            World::new_seeded_campaign(5, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        let days = (1..=2 * 336).filter(|_| {
+            world.advance_day();
+            taken(&world)
+        });
+        let mut along = 0;
+        for day in days.take(3).collect::<Vec<u32>>() {
+            let (_, towns) = lived(5, day);
+            for town in &towns {
+                let kit = town.cast[0].1;
+                for (id, stops) in &town.plan.people {
+                    for stop in stops {
+                        let routine::Because::With(minder) = stop.because else {
+                            continue;
+                        };
+                        if stop.place != Place::Woods {
+                            continue;
+                        }
+                        along += 1;
+                        let minute = f32::from(stop.from) + 0.5;
+                        let theirs = town.plan.of(minder).expect("the one who carries it");
+                        let place = |id: usize, stops: &[Stop]| {
+                            let (errand, _) = seen(&town.spots, stops, id, &kit, minute)?;
+                            Some(about(errand))
+                        };
+                        let baby = place(*id, stops).expect("the baby is drawn");
+                        let minder = place(minder, theirs).expect("so is whoever carries it");
+                        assert!(flat(baby, minder) < 0.4, "{id}: {baby:?} {minder:?}");
+                    }
+                }
+            }
+        }
+        assert!(along > 0, "no baby was taken along in two years");
+    }
+
+    #[test]
     fn the_hours_of_the_planner_are_those_of_the_sky() {
         // Dawn and dusk of each month, against the sun the game draws.
         for month in 0..12 {

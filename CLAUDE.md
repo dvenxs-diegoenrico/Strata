@@ -113,7 +113,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   text in `data/era_rules/archive/` (and `ARCHIVE` in `era_set.rs`, `rule_files.rs`): saves made with it then load and
   replay with it instead of being refused. Councils repeal era laws they now oppose (`era_repeal.rs`,
   `data/world/era_council.json`). (`campaign/era_rules.rs` parses, `era_layer.rs` applies; replay version-word bit 18 + 10-bit bundle fingerprint in bits 20-29, no version bump; bit 17 is `codes`).
-  **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version (the first bundle's old text goes to the archive, as above).
+  **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version (the first bundle's old text goes to the archive, as above).
 - Discovery layer (`campaign/discoveries.rs`, `data/world/discoveries.json`, DESIGN §9): per-town knowledge per field,
   techniques with prerequisites (held while knowledge stays over the threshold), eras as labels that follow what is held
   (can fall back). Techniques marked `late` (printing, steam, banking, electricity... up to eras 4-7) act only with
@@ -166,14 +166,14 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   routes are per game (`Campaign::island`, `sea_days`); `island_of` and `sea_travel_days` know the founding towns only.
 - Town charters (`campaign/charters.rs`, `data/world/charters.json`, option `charters`, layout-2 extra flag 17, event
   `Charter`, needs hamlets): a town with all its hamlets that stays crowded turns its oldest hamlet into a town in the
-  next free slot, with a quarter of its people, grain and coin and the hamlet's land, three tiles at least (`Terrain::split_town`). **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
-  Alone with `districts` it brings many riots; with the other rules of that day and `psyche` they stay few (PROGRESS). Saves
+  next free slot, with a quarter of its people, grain and coin and the hamlet's land, three tiles at least (`Terrain::split_town`). **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  With daily bread and `psyche` a typical island has three riots in a century, and one in five ends in a cycle of them (PROGRESS). Saves
   with it store town pairs in base 12. A town and the towns chartered out of it are one district
   (`Campaign::district`) and pool the knowledge they earn each year. Panels and main's Bevy view follow `town_count()`.
 - Districts (`campaign/districts.rs`, `data/world/districts.json`, option `districts`, layout-2 extra flag 23, needs
   charters): towns of one district never war on each other and only the mother town declares wars; the yearly chance of
   a fire, epidemic or flood in a town of a district of several is scaled by its people over 500 (`hazard_shares`); a blight strikes the whole
-  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  district; a new town's first ruler keeps the mother town's laws. No dice of its own. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
 - Indexation (`campaign/indexation.rs`, `data/world/indexation.json`, option `indexation`, layout-2 extra flag 25, needs
   the state and the economy layer): coin is fixed while people multiply, so amounts written in founders' coins (bread price
   band and the pósito's just price, levy exemptions, riot thresholds, council treasury lines, works reserve, watch pay,
@@ -183,7 +183,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
 - Minting (`campaign/mint.rs`, `data/world/mint.json`, option `mint`, layout-2 extra flag 21, event `Mint`, needs the
   state and the economy layer): the island starts with unissued coin (the vault, counted by `total_coins`); a ruler with
   an empty treasury and a hungry or restless town strikes coin into the treasury, and the bread price floor follows the
-  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
+  coin in circulation (`circulating_coins`, `money_index`), which is inflation. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version.
   `Campaign::trade_flow(town)` is each town's balance of trade in coin (read-only, no flag). Extra flags 19 and 20
   are left for the `arable` and game-length branches.
 - Building costs (`campaign/building.rs`, option `building`, extra flag 13): a household pays the town firm for its first
@@ -219,7 +219,7 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   keepers at their doors, both hands at a handover, every `because` real) and `tests/routine.rs` that a year planned daily keeps its digest.
   `campaign/onlooker.rs` keeps what the game decides and forgets the same day (whom a week was spent with, who played with whom, who told whom
   a tale, what the dead did, who went out for food and which door gave): like `scene.rs`, no flag, no dice, never read by a rule. A new kind of day goes in `days.rs`/`keeping.rs`/
-  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs`, a thing changing hands in `goods.rs`, the sales of owned fish in `fishing.rs` (boats, landing, stalls: only what `fish_deals` holds); hours by era in the data. `strata-day` prints a town's day.
+  `leisure.rs`/`pulled.rs` (a town's day of remembrance is `keep_the_day`), a meeting in `meet.rs`, going out for food in `fending.rs` (room for it past a meal or out of work in `outing.rs`, never from an open door), a thing changing hands in `goods.rs`, the sales of owned fish in `fishing.rs` (boats, landing, stalls: only what `fish_deals` holds); hours by era in the data. `strata-day` prints a town's day.
 - Accession largesse (`campaign/largesse.rs`, `data/world/largesse.json`, option `largesse`, layout-2 extra flag 16, needs the
   polity): a ruler seated by inheritance or appointment opens the pósito, remits the street's levy for three months and
   gains 100 legitimacy. On in the game and `all`. The audit's civil war ending, with rebellions on, needs a rising that

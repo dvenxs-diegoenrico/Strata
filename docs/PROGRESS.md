@@ -1,9 +1,9 @@
 # STRATA — progress log
 
-## Las cinco reglas viejas, medidas para encenderlas (2026-12-31, rama `claude/relaxed-volta-qg0ad0`, pendiente de Diego)
+## Las cinco reglas viejas, medidas para encenderlas (2026-12-31, rama `claude/relaxed-volta-qg0ad0`)
 
 **Por qué.** Diego pidió encender lo que quedaba apagado: cartas de pueblo (`charters`), distritos, moneda (`mint`), leyes de era (`era_rules`) y señal de precios (`price_signal`).
-En esta rama están encendidas las cuatro primeras. **`price_signal` sigue apagada** y Diego tiene que elegir qué conjunto llega a main: esta entrada se cierra con su respuesta.
+En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-12-31): estas cuatro sí; `price_signal` sigue apagada.** Llegan a main junto con la mente (`psyche`), no antes.
 
 **Medido: 24 islas de cien años, todas con la mente (`psyche`)** (`strata-audit --seeds 24 --years 100`; medianas)
 
@@ -16,7 +16,8 @@ En esta rama están encendidas las cuatro primeras. **`price_signal` sigue apaga
 | Islas que acaban en ciclo de motines | 1 | 0 | **5** | 2 |
 
 - Medido con el pan del día y las costumbres ya en el juego. Antes del pan del día, con los pueblos nuevos había 39 motines y 50 muertes de hambre, y 8 islas acababan en ciclo de motines.
-- **Un límite sin decidir:** `tests/economy.rs` pide que en cada isla de la 1 a la 12 muera alguien de hambre en un siglo. Con las cuatro, en la 2 no muere nadie. La prueba sigue como estaba, y falla, hasta que Diego diga.
+- **El límite del hambre no se toca (Diego, 2026-12-31):** `tests/economy.rs` pide que en cada isla de la 1 a la 12 muera alguien de hambre en un siglo. Con las cuatro y sin la mente, en la 2 no muere nadie y la prueba falla;
+  con la mente encendida mueren en todas (de 4 a 128; en la 2, 10). Por eso la prueba solo pasa cuando la mente está en el juego.
 - **La señal de precios pasa dos límites de `tests/economy.rs`** (islas 1 a 4): el pan está sobre su mínimo el 23, 8, 25 y 9 % de los meses (se pide 15 en cada una y 20 de media) y
   casi ningún pueblo distingue ya a sus vecinos (0, 2, 0 y 0 de 5; se piden 4). Sin ella: 42, 22, 44 y 21 %, y 5 de 5 en todas.
 
@@ -35,8 +36,25 @@ En esta rama están encendidas las cuatro primeras. **`price_signal` sigue apaga
 - En el juego en 3D, quien sale a buscar comida se mira en la isla 7, y la página de «Gente» se enseña un día en que hay con quién hablar. `era_crossing` sigue la isla 7: cinco de las ocho primeras viven las siete eras sin perder ninguna (3, 4, 6, 7 y 8), las mismas que antes en número.
 - `charters`, `economy_series`, `goods` y `mint` contaban solo los cinco pueblos fundadores: ahora cuentan todos.
 
-**Preguntas abiertas.** Qué conjunto se enciende. Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
-**Siguiente.** Con la respuesta y la mente encendida en main: partida congelada, comprobaciones finales y el enlace para jugar.
+**Preguntas abiertas.** Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
+**Siguiente.** Con la mente encendida en main: partida congelada, comprobaciones finales y el enlace para jugar.
+
+## Quien sale a buscar comida se ve también si trabaja (el día vivido; rama `seen-fending`) (2026-12-31)
+
+**Por qué.** Con la vida interior encendida, el día vivido enseñaba a menos de la mitad de quienes de verdad salieron a buscar comida (86 184 de 177 021 en cinco islas; sin ella, 24 503 de 48 175 en la isla 5). Dos causas, las dos de lo que se enseña:
+- **Quien trabaja** (seis de cada diez de los que faltaban): su día no tenía ni un rato libre con luz. El juego ya cuenta que a quien tiene sueldo solo le queda parte del día.
+- **El monte y la orilla quedan lejos:** la comida del mediodía partía el día libre en dos, y en ninguna mitad cabían la ida y la vuelta.
+
+**Hecho** (`routine/outing.rs`, `routine/fending.rs`). Si no basta un rato libre, se pasa de largo la comida del mediodía o la siesta; si no, se deja el trabajo después de una hora al menos, por donde menos desvía: sobre todo al volver a casa. En la plaza se puede pedir hasta 40 minutos después de la puesta del sol; al monte y a la orilla, solo con luz.
+Nadie deja una puerta abierta, una barca en el mar, un puesto que atiende a solas ni a quien cuenta con él a esa hora, y lo que cambia de manos no se mueve. Los tiempos están en `routines.json` (`fendWorked`, `fendLonger`, `fendDusk`, `napMost`): solo se leen, y las partidas congeladas siguen verificándose.
+
+**Los bebés van con quien recolecta** cuando nadie más de su casa puede cuidarlos. Antes, una salida al monte de dos horas los dejaba sin nadie el día entero. Con quien tala, pesca en la mar o hace la ronda siguen sin ir.
+
+**Medido** (doce años, isla 5): se ven 44 657 de 48 175, y todo lo encontrado se lleva a casa. Las entregas de grano, pan y pescado son las mismas. Planear el día de un pueblo donde alguien sale cuesta un 4 % más (632 → 657 µs).
+
+**Quién sigue sin verse, y por qué:** quien guarda cama, quien guarda una puerta abierta hasta la noche, a quien se lleva un suceso del día y la ronda de noche mientras duerme. De los días de bebé en esos pueblos, un 3,3 % pasa sin nadie que lo lleve (3,5 % antes de este cambio).
+
+Solo se lee: ninguna regla ni partida cambia.
 
 ## Pan del día: quien puede trabajar ya no se muere de hambre junto a un granero lleno (2026-12-30, rama `claude/elegant-curie-xsy2o1`)
 

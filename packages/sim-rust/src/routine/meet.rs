@@ -22,7 +22,7 @@ pub(super) struct Meet {
 }
 
 /// Whether somebody can come to a person at this stop.
-fn receives(stop: &Stop) -> bool {
+pub(super) fn receives(stop: &Stop) -> bool {
     let busy = matches!(
         stop.doing,
         Doing::Sleep | Doing::Locked | Doing::Wait | Doing::Travel | Doing::Bury | Doing::Queue
@@ -106,8 +106,22 @@ impl Plan<'_> {
             free: false,
         };
         self.days.get_mut(&a)?.leave(self.ground, ai, errand)?;
-        let day_b = self.days.get_mut(&b)?;
-        if let Some(at) = day_b.cut(bi, from, until) {
+        self.receive(b, (bi, from, until), a, meet);
+        Some((from, place))
+    }
+
+    /// The one who is called on: where they are, with whoever came.
+    pub(super) fn receive(
+        &mut self,
+        b: usize,
+        (at, from, until): (usize, u16, u16),
+        a: usize,
+        meet: Meet,
+    ) {
+        let Some(day_b) = self.days.get_mut(&b) else {
+            return;
+        };
+        if let Some(at) = day_b.cut(at, from, until) {
             let part = &mut day_b.stops[at];
             part.with = Some(a);
             // Whoever is ill in bed stays ill in bed, with company.
@@ -115,11 +129,10 @@ impl Plan<'_> {
                 (part.doing, part.because) = (meet.doing.1, meet.because.1);
             }
         }
-        Some((from, place))
     }
 
     /// Whether a kept place is open for the whole of a stretch.
-    fn open_for(&self, place: Place, from: u16, until: u16) -> bool {
+    pub(super) fn open_for(&self, place: Place, from: u16, until: u16) -> bool {
         self.openings
             .iter()
             .any(|open| open.place == place && open.from <= from && until <= open.until)
@@ -634,7 +647,8 @@ impl Plan<'_> {
         }
     }
 
-    /// The smallest go where whoever minds them goes.
+    /// The smallest go where whoever minds them goes: to the woods only with somebody who gathers
+    /// there, and only when nobody else of their home can mind them.
     fn carry(&mut self) {
         let babies: Vec<&Who> = self
             .town
@@ -652,6 +666,20 @@ impl Plan<'_> {
                     ) && stop.doing != Doing::Locked
                 })
             };
+            // In the woods for food, or stopped there by somebody: not at work with an axe.
+            let gathers = |day: &Day| {
+                day.stops.iter().all(|stop| match stop.place {
+                    Place::Woods => matches!(
+                        stop.because,
+                        Because::Fends { .. }
+                            | Because::Friend(_)
+                            | Because::Rival(_)
+                            | Because::Rumor { .. }
+                    ),
+                    Place::Sea | Place::Rounds | Place::Rock | Place::Graveyard => false,
+                    _ => stop.doing != Doing::Locked,
+                })
+            };
             let stays = |day: &Day| day.stops.iter().all(|stop| stop.place == home);
             let members = self.town.members(baby.home);
             let minder = members
@@ -659,9 +687,10 @@ impl Plan<'_> {
                 .filter_map(|&id| self.town.get(id))
                 .filter(|who| who.id != baby.id && who.age >= 10)
                 .filter_map(|who| Some((who, self.days.get(&who.id)?)))
-                .filter(|(_, day)| tame(day))
+                .filter(|(_, day)| gathers(day))
                 .min_by_key(|(who, day)| {
                     (
+                        !tame(day),
                         // Whoever is home all day first, then the mother, then the eldest.
                         !stays(day),
                         Some(who.id) != baby.mother,

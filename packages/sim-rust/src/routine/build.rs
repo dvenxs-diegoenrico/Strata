@@ -67,10 +67,10 @@ impl Wish {
 pub(super) struct Day {
     pub stops: Vec<Stop>,
     /// The earliest each stop may be left, and whether it is time of their own.
-    least: Vec<u16>,
+    pub least: Vec<u16>,
     pub free: Vec<bool>,
     /// When each stop was meant to end, before the next one said when to leave.
-    meant: Vec<u16>,
+    pub meant: Vec<u16>,
 }
 
 impl Day {
