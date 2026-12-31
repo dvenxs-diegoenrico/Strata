@@ -282,7 +282,8 @@ mod tests {
     fn a_young_island_gives_news_of_every_grave_kind_and_not_too_many() {
         let trial = Trial {
             seed: 42,
-            dice: 0,
+            // The first of its dice with a rising, now that a day of bread costs its price in the cards.
+            dice: 2,
             years: 12,
             difficulty: Difficulty::Gentle,
             // The island this test was written on, before necessity, drive, hands, goods, ties,

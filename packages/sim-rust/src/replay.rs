@@ -775,6 +775,8 @@ struct Save<'a> {
     daily_bread: bool,
     /// Customs; only layout 2 can record it.
     customs: bool,
+    /// Local fame; only layout 2 can record it.
+    fame: bool,
     /// Ties; only layout 2 can record it.
     ties: bool,
     /// Fending for oneself and shelter; only layout 2 can record them.
@@ -963,6 +965,7 @@ fn read_legacy(bytes: &[u8]) -> Result<Save<'_>, &'static str> {
         bosses: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         ties: false,
         survival: false,
         refuge: false,
@@ -1036,6 +1039,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
         bosses,
         daily_bread,
         customs,
+        fame,
         ties,
         survival,
         refuge,
@@ -1204,6 +1208,7 @@ fn begin(save: Save<'_>, expected: Option<format2::Expected>) -> Result<Loading,
             bosses,
             daily_bread,
             customs,
+            fame,
             ties,
             survival,
             refuge,
@@ -1309,6 +1314,9 @@ pub fn state_digest(world: &World) -> [u32; 2] {
             hasher.u32(told);
         }
         for told in campaign.what_is_customary() {
+            hasher.u32(told);
+        }
+        for told in campaign.what_is_told() {
             hasher.u32(told);
         }
     } else {

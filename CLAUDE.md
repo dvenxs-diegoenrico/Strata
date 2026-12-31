@@ -360,7 +360,8 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   The rules have levels (`SURPRISE_LEVEL` in `moments/rules.rs`, no flag: second byte of the balance revision's word): level 0 plays by
   `data/people/archive/surprises.v1.json`, so changing a number means a new level and archiving the old file (leaving and rising read the current
   file at every level). Level 1: the followed life is asked about the levy only when it and its fine are worth a day of the home's bread, homes in debt plead
-  too and for two to seven days of bread, and whoever is the fifth to believe a tale of an unseen theft, counting the one robbed, asks about it as well (`askerBelievers`). The dice are the same whoever is followed.
+  too and for two to seven days of bread, and whoever is the fifth to believe a tale of an unseen theft, counting the one robbed, asks about it as well (`askerBelievers`). Level 2 (same numbers): a day of bread in any card is what the market charges, one price a head
+  (`Campaign::day_cost`); before, tenths of a ration were counted as rations, some nine times as much. The dice are the same whoever is followed.
   Kinds are left to character with tag 217 (`person << 4 | kind << 1 | on`), like promotions. `ChoiceTotals::asked` counts chances when a
   kind is left to character and questions when it is not: they differ for the levy, which counts only chances worth
   a day's bread (level 1). Rules that read a home's coins on a month's last day use
@@ -502,11 +503,17 @@ original TypeScript reference: `docs/RUST_MIGRATION.md`. Dev guide (Spanish): `d
   to begin one before any resident does, to help pay for another's (once for each keeper: `Custom::said`) and to take one on (`Custom::refused` is the home's no). No dice, coin conserved.
   With nobody followed, or the kind left to character, a history is the same. A usual year `is_routine`. Page: «Memoria» (`panels/src/memory.rs`). `strata-report --customs`. Captures
   `--panel mesa|mesa-ajena|mesa-heredada`. **On in the game and in `all`** since 2026-12-30, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Step 2 of 5.
+- Local fame (`campaign/fame.rs` + `fame/{rules,weigh,telling,effects,view}.rs`, `data/world/fame.json`, option `fame`, second flag word, bit 26, event `Fame`): each town tells its children of at most
+  one person of each kind (best master, who fed the hungry at a table, who led the watch while thieves were stopped, a good and a bad ruler). `Deeds` are counted as things happen (`fame_*` hooks) and weighed on the
+  first day of each year; another takes it only by passing the fact by `passes`. No event says which guard stopped a thief, so it goes to whoever led them. Grown people know it as it was; children of 5 to 15 hear it
+  once, at home, and each keeps how far it strays (`Heard::told`, permille), moved by the teller's standing and opinion (`hand_on`), so the page puts what is said beside what happened. It moves a little what a child
+  thinks of that person and pulls to a master's trade at the first one (`pulled`; the rolls stay the same). `pull` at 40 made a quarter of the island farmers: keep it low. No dice, no coin. Page: «Memoria»
+  (`panels/src/famed.rs`). `strata-report --fame`. **On in the game and in `all`** since 2026-12-31, by the user's decision (PROGRESS): a change to its rules or data needs its own flag, level or version. Step 3 of 5.
 - Layout-2 extra flag bits are assigned on main, first come: 0-18 and 20-25 are taken (16 is `largesse`, kept there by the user's
   decision of 2026-12-25; 17 `charters`; 18 `price_signal`; 20 the game length; 21 `mint`; 22 `ecology`; 23 `districts`; 24 `diseases`; 25 `indexation`); 26 is
   `empty_hamlets`, 27 `climate`, 28 `diet`, 29 `credit`, 30 `choices`; 31 means a second flag word follows the header (after the
   last month of a long game), written only when one of its flags is set. In that word bit 0 is `necessity`, 1 `hands`,
-  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade` and 24 `daily_bread`. New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
+  2 `posts`, 3 `holdings`, 4 `goods`, 5 `psyche` (which also writes its level in one more word, the last of the header), 6 `promotions`, 7 `surprises`, 8 `childhood`, 9 `drive`, 10 `era_steps`, 11 `provision`, 12 `childhood_surprises`, 13 `temper`, 14 `ties`, 15 `lore`, 16 `deals`, 17 `landlords`, 18 `survival`, 19 `refuge`, 20 `remembrance`, 21 `customs`, 22 `bosses`, 23 `fish_trade`, 24 `daily_bread` and 26 `fame` (25 is spoken for by `minors`). New layers take its next free bit, in the order they reach main. Spoken for on branches: 19 `arable` (first word). Check
   `replay/format2.rs` on main before choosing.
 - The lab carries the rules of an experiment in a `u128` (`lab/trial.rs`), handed to the web workers as four `u32`: there are more than 64 layers.
 - Sets of rules (`CampaignOptions`) are never written out whole: name what is on and end with `..CampaignOptions::NONE` (`GAME` and

@@ -1,5 +1,52 @@
 # STRATA — progress log
 
+## De quién se habla en cada pueblo (capa `fame`, encendida; paso 3 de la memoria del pueblo) (2026-12-31)
+
+**Encendida en el juego y en «all».** Cada pueblo cuenta en casa de quien mejor sabe su oficio, de quien dio de comer, de quien mandaba la guardia y de sus buenos y malos gobiernos. Quien lo vivió lo sabe como fue; un niño lo oye
+una sola vez, y la cifra cambia según quien se la cuenta. «Memoria», en Gobierno, pone lo que se dice al lado de lo que pasó. Un niño piensa algo mejor (o peor) de esa persona si vive, y un maestro tira un poco de quien elige su primer oficio.
+
+**Dos cambios frente al diseño.** No se habla del «guardia más valiente»: ningún suceso dice qué guardia paró a un ladrón, así que se habla de quien los mandaba. Y cada uno guarda cuánto se aparta la historia, no una cifra fija: si no,
+casi toda la diferencia era que esa persona siguió trabajando después de contarse.
+
+**Lo que encontró la revisión, arreglado antes de encenderla.** A quien muere ya no se le cargan las muertes y revueltas de lo que queda de mes. Quien deja un oficio sigue contándose por el primero. Bajar de rango no es la causa de una fama.
+Quien la perdió y la recupera tiene su cifra entera. Un año en lo más alto es un año entero, y su causa se sabe también si se mudó. Nadie es a la vez buen y mal gobierno. La carta del primer oficio no dice «era» de quien vive.
+
+**Medido, 12 islas de un siglo del juego de hoy, sin la capa y con ella** (las dos con el precio del pan ya bueno en las cartas)
+
+| Por isla | sin | con | diferencia |
+|---|---|---|---|
+| Muertes por hambre | 18,6 | 16,4 | −2,2 ± 1,0 |
+| Vivos al acabar | 2 911 | 2 907 | −5 ± 15 |
+| Motines y revueltas | 23,7 | 25,4 | +1,8 ± 2,8 |
+
+Al acabar el siglo, los 60 pueblos hablan de 174 personas; 19 pueblos tienen las cuatro clases corrientes y los demás, mezclas distintas. Un mal gobierno se cuenta diez veces en las doce islas. Quien menos dice cuenta, en el pueblo típico, el 76 % de lo que
+pasó, y quien más, el 139 %; en el extremo, la mitad y casi el doble. En la primera medida tiraba tanto del oficio del maestro que la labranza pasaba del 16 al 25 % de los oficios: ahora es el 19 %. No cuesta tiempo que se note.
+
+**Pruebas atadas a una isla.** Con el precio nuevo y la fama, otras vidas: el alzamiento de las noticias del laboratorio sale con otros dados (2), y los talleres dejados al carácter se miran en las islas 3, 4, 6 y 10 (antes la 5 y no la 4: en la 5 quien lleva el taller también gobierna, y espera
+las órdenes de quien juega). Ningún límite se ha movido.
+
+## Un día de pan cuesta en las cartas lo que cuesta de verdad (nivel 2 de las sorpresas) (2026-12-31)
+
+`cards.rs::day_cost` tomaba décimas de ración por raciones, y un día de pan salía en las cartas unas nueve veces más caro que en el mercado. Diego pidió arreglarlo **solo para partidas nuevas**: es el nivel 2 de las reglas de
+sorpresas (`REAL_BREAD`), con los mismos números que el 1. Las partidas de los niveles 0 y 1 se repiten como se jugaron. Cambia en el hambre, la enfermedad, el vecino que pide, el gravamen y las cifras que se dicen en días de pan.
+
+**Medido, 16 islas de un siglo del juego de hoy, con el precio de antes y con el bueno**
+
+| Por isla | antes | ahora | diferencia |
+|---|---|---|---|
+| Muertes por hambre | 18,8 | 16,1 | −2,7 ± 5,5 |
+| Vivos al acabar | 2 897 | 2 886 | −11 ± 31 |
+| Motines y revueltas | 24,6 | 20,2 | −4,4 ± 7,0 |
+| Vecinos que dan | 6 550 | 10 944 | +4 394 ± 382 |
+| Vecinos que prestan | 2 057 | 3 691 | +1 634 ± 107 |
+| Robos | 7 959 | 8 553 | +593 ± 192 |
+| Impagos | 11 069 | 15 015 | +3 945 ± 700 |
+
+Nada de lo grave cambia más que el azar. Los vecinos se piden y se dan pan más a menudo, y al haber más préstamos hay más impagos. **A quien se sigue** (8 islas, 16 vidas) le preguntan 1,5 veces al año en vez de 1: el vecino con hambre
+pasa de 0,17 a 0,63 veces al año, porque ahora también se llama a puertas que antes no podían dar una semana de pan «cara», y el gravamen de 0,01 a 0,09. Lo que pide un vecino es la mitad de monedas (mediana 665, antes 1 496).
+
+**Pruebas.** Dos buscaban una isla donde pasa algo raro, y con otras vidas es otra isla: la primera de las 60 con toda clase de preguntas es la 7 (era la 34), y la primera acusación que se puede pagar sale pasada la octava. Partida congelada nueva: `game_surprises_2.save`.
+
 ## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)
 
 **Encendida en el juego y en «all»**, como pidió Diego. Todos tienen sentimientos, recuerdos y un carácter que cambia, y la ficha de la vida seguida tiene siempre la pestaña «Mente». `--mente` se acepta y no hace nada. Las partidas
@@ -119,6 +166,7 @@ casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta is
 - `every_hunger_death_is_classified_once` necesita más de 50 muertes de hambre para decir algo; con la regla hay 37, así que la mira sin ella.
 - `a_workshop_left_to_character_is_run_as_by_anybody` cambia la isla 4 por la 6: con la regla, en la 4 quien lleva el taller también gobierna, y a quien gobierna y es seguido el juego le espera las órdenes.
 - En el juego en 3D, `era_crossing` sigue la isla 5 en vez de la 3: con la regla, cinco de las ocho primeras islas viven las siete eras sin perder ninguna (1, 4, 5, 6 y 7; antes, cuatro). La escena de los talleres cuenta también como enfermo a quien
+- La prueba del laboratorio (`headless.rs`) falló en el Mac de GitHub al subir a `main`: daba 300 segundos en total a las islas, y ese Mac ya tardaba unos 287 antes de esta regla (60 en un equipo libre). Ahora falla si las islas pasan 120 segundos sin vivir un día ni acabar una repetición. Lo que comprueba después no cambia.
   tiene la fiebre de una epidemia, y `childhood_surprises` deja al carácter todas las preguntas del juego: le faltaban las visitas.
 - `posito` mide lo que salvan los graneros con esta regla apagada, como ya hacía con `survival` y `refuge`. No se estorban: a esta regla le queda menos que dejarles. Muertes de hambre por isla en 70 años, sin refugios:
   **182 con graneros y 226 sin ellos** cuando no hay pan del día (64 islas); **80 y 85** cuando lo hay (96 islas, −5 ± 10: dentro del azar). En el juego entero, 19 y 30 (64 islas, −11 ± 13).
@@ -385,7 +433,7 @@ Todo lee el plan del día y la partida; no cambia la simulación ni los archivos
   condición con la que la simulación manda salir a buscar: se separó en `goes_out` y las dos preguntan lo mismo.
 
 **Visto y sin tocar.** `cards.rs::day_cost` multiplica el precio del grano por la ración en décimas: las cartas que miden en días de pan (hambre, petición de un vecino) cuentan un día unas nueve veces más caro
-que la compra de verdad (`bread_cost`). Arreglarlo cambia partidas guardadas y pide su nivel: se decide con Diego.
+que la compra de verdad (`bread_cost`). Arreglado el 2026-12-31 para las partidas nuevas (nivel 2).
 
 ## El día de recuerdo se siente (capa `psyche`, apagada; nivel 2; pieza 1, tarea 8i) (2026-12-30)
 

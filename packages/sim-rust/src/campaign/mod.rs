@@ -38,6 +38,7 @@ mod era_layer;
 mod era_repeal;
 mod era_rules;
 mod era_set;
+mod fame;
 mod fire;
 mod fish_trade;
 mod floods;
@@ -113,6 +114,7 @@ pub use ecology::{EcologyTotals, StockState};
 pub use economy::{EconomyMonth, HungerDeaths, PriceResponse};
 pub use era_layer::EraTotals;
 pub use era_rules::{compile as compile_era_rules, FINGERPRINT_BITS as ERA_FINGERPRINT_BITS};
+pub use fame::{Fact, Fame, FameKind, FameSaid, FameTotals, Heard, Unit};
 pub use husbandry::HusbandryTotals;
 pub use provision::{Policy, ProvisionTotals, TownDebt};
 pub use refuge::RefugeTotals;
@@ -583,6 +585,8 @@ pub enum EventKind {
     Fish,
     /// A table laid every year for whoever is hungry (`customs.rs`).
     Custom,
+    /// A town begins to tell of somebody, tells of another or forgets them (`fame.rs`).
+    Fame,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -821,6 +825,8 @@ pub struct Campaign {
     remembrance: remembrance::Remembrance,
     /// The tables towns lay every year (`customs.rs`).
     customs: customs::Customs,
+    /// Who each town tells its children of (`fame.rs`), and who holds it.
+    fames: fame::Fames,
     /// Promotions (`careers/promotions.rs`): who gives each seat of a trade, and why.
     promotions: careers::Promotions,
     /// Surprises (`moments.rs`): five more kinds of moment; needs `choices_on`.
@@ -1067,6 +1073,7 @@ impl Campaign {
             ties: ties::Ties::default(),
             remembrance: remembrance::Remembrance::default(),
             customs: customs::Customs::default(),
+            fames: fame::Fames::default(),
             promotions: careers::Promotions::default(),
             surprises_on: false,
             surprise_level: 0,
@@ -1518,6 +1525,7 @@ impl Campaign {
         self.lay_tables(world);
         self.psyche_fed(thought);
         self.keep_days(world);
+        self.tell_fames(world);
         self.watch_cradle(world);
         self.turn_year(world);
         self.daily_visits(world);

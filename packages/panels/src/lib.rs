@@ -11,6 +11,7 @@ pub mod cradle;
 pub mod day;
 pub mod decrees;
 pub mod ending;
+mod famed;
 pub mod fend;
 pub mod goods;
 pub mod government;

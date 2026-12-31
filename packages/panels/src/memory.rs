@@ -1,4 +1,5 @@
-//! «Memoria», in the government panel: the days a town keeps (`remembrance`) and its customs (`customs`).
+//! «Memoria», in the government panel: the days a town keeps (`remembrance`), its customs (`customs`)
+//! and those it tells its children of (`famed.rs`).
 use strata_sim::campaign::{Campaign, Custom, EventKind, KeptDay};
 use strata_sim::demo_world::World;
 
@@ -7,7 +8,8 @@ use crate::text::{capital, wrap};
 
 pub fn add(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>) {
     let customs = campaign.customs(town);
-    if campaign.next_kept(town).is_none() && customs.count() == 0 {
+    let fames = campaign.fames(town).count();
+    if campaign.next_kept(town).is_none() && customs.count() == 0 && fames == 0 {
         return;
     }
     out.push(Item::Gap);
@@ -20,6 +22,9 @@ pub fn add(world: &World, campaign: &Campaign, town: usize, out: &mut Vec<Item>)
     days(world, campaign, town, &mut line);
     for custom in campaign.customs(town) {
         line(told(world, campaign, custom), Tone::Plain);
+    }
+    for fame in campaign.fames(town) {
+        line(crate::famed::told(world, campaign, fame), Tone::Plain);
     }
 }
 

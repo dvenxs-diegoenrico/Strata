@@ -231,6 +231,7 @@ impl Campaign {
         };
         let told = self.event_add(EventKind::Custom, Some(town), who, cause, text);
         table.custom.last = Some(told);
+        self.fame_fed(town, keeper, table.eats.len() as u32, told);
         let news = table.ends
             || table.handed_on
             || table.missed

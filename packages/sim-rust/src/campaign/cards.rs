@@ -331,7 +331,13 @@ impl Campaign {
         }
     }
 
+    /// A day's bread for this home, as cards and moments count it: what the market charges, which is
+    /// one price a head whatever their age. Up to level 1 of the surprises it was counted by tenths
+    /// of a ration, some nine times as much, and games of then still replay so.
     pub(super) fn day_cost(&self, home: usize, world: &World) -> u64 {
+        if self.surprise_level() >= moments::REAL_BREAD {
+            return self.bread_cost(home);
+        }
         let price = u64::from(self.markets[self.homes[home].town].price);
         self.homes[home]
             .members
@@ -898,6 +904,34 @@ mod tests {
             .expect("an adult");
         world.campaign.as_mut().unwrap().lives[person].hunger = 60;
         (world, person)
+    }
+
+    /// A day of bread is what the market takes from a home that eats a whole day: the same as credit
+    /// counts. Games of the first two levels of surprises go on counting by tenths of a ration.
+    #[test]
+    fn a_day_of_bread_costs_what_the_market_charges() {
+        let options = CampaignOptions {
+            fish_trade: false,
+            ..CampaignOptions::GAME
+        };
+        let mut world = World::new_campaign_with_options(42, 1_100, Difficulty::Gentle, options);
+        let mut campaign = world.campaign.take().unwrap();
+        let child = |&id: &usize| world.people[id].age(world.month) < 12;
+        let homes = campaign.active_homes.iter().copied();
+        // The largest with a child: it eats less, and its bread is charged the same.
+        let home = homes
+            .filter(|&home| campaign.homes[home].members.iter().any(child))
+            .max_by_key(|&home| campaign.homes[home].members.len())
+            .unwrap();
+        let town = campaign.homes[home].town;
+        let heads = campaign.homes[home].members.len() as u64;
+        let price = u64::from(campaign.markets[town].price);
+        assert_eq!(campaign.day_cost(home, &world), price * heads);
+        assert_eq!(campaign.day_cost(home, &world), campaign.bread_cost(home));
+        for level in 0..=1 {
+            campaign.set_surprise_level(level).unwrap();
+            assert!(campaign.day_cost(home, &world) > 5 * price * heads);
+        }
     }
 
     fn option(world: &World, person: usize, id: &str) -> usize {

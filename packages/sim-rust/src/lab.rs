@@ -469,6 +469,12 @@ pub const LAYERS: &[Layer] = &[
         []
     ),
     layer!(
+        "fame",
+        fame,
+        "Fama local: cada pueblo cuenta en casa de quien mejor sabe su oficio, de quien dio de comer, de su guardia y de sus gobiernos",
+        []
+    ),
+    layer!(
         "lore",
         lore,
         "Saber de todos los oficios: quien labra, extrae, navega o juzga también enseña a su pueblo",
@@ -552,6 +558,7 @@ impl CampaignOptions {
         bosses: false,
         daily_bread: false,
         customs: false,
+        fame: false,
         ties: false,
         survival: false,
         refuge: false,
@@ -616,6 +623,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        fame: true,
         remembrance: true,
         bosses: true,
         daily_bread: true,

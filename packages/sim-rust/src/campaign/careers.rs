@@ -709,6 +709,7 @@ impl Campaign {
         );
         let event = self.event_add(EventKind::Career, Some(town), &[person], cause, text);
         self.psyche_tone(event, if rank > old { 1 } else { -1 });
+        self.fame_ranked(town, person, [old, rank], event);
     }
 
     pub(super) fn monthly_careers(&mut self, world: &mut World) {
@@ -825,7 +826,9 @@ impl Campaign {
             let town = world.people[id].town;
             let shares = self.terrain_shares(town);
             let closed = self.closed_tracks(adults[town], &members[town], total);
-            let track = Self::best_track(&self.lives[id], &noise, None, total, shares, &closed);
+            let pulled = self.pulled(id, &noise);
+            let track = Self::best_track(&self.lives[id], &pulled, None, total, shares, &closed);
+            self.note_followed(id, track);
             if self.offices {
                 members[town][track] += 1;
             }

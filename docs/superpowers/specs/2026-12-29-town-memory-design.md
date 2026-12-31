@@ -91,6 +91,41 @@ tells its beginning, who takes it on, a year with no table, and its end.
 
 **For step 5.** A custom keeps when it began and which homes keep it, so that those who never saw the hunger behind it can want to stop.
 
+## Step 3 in detail: local fame
+
+**What a town tells.** At most one tale of each kind, each about a real person and pointing at the event that earned it:
+
+| Fame | Who earns it | The fact kept with it |
+|---|---|---|
+| The master | whoever has held the top ranks of a trade in the town the longest | years at that rank |
+| The giver | whoever keeps a table for the hungry (step 2) | people who have eaten at it |
+| The watch | whoever led the watch while the most thieves were stopped | thieves stopped in their time |
+| The good ruler | a ruler of some years under whom few went hungry and nobody rose | years in the seat |
+| The bad ruler | a ruler under whom many died of hunger or the town rose | dead of hunger in their time |
+
+**A change from the first idea.** "The bravest guard" cannot be told truly: no event says which guard stopped a thief. The fame goes to whoever **led**
+the watch, whom the game does know.
+
+**How it is earned.** Looked at once a year in each town, from counts kept as things happen. Each kind has a floor, so a town can have nobody to tell of. A new
+person takes a kind only by clearly passing the fact of whoever has it, not what is told of them. The tale outlives its person.
+
+**Who holds it.** Grown people of the town when it begins know it as it was. Children of 5 to 15 hear it at home, once, from whoever holds it most firmly, and
+keep who told them. What was lived does not fade; what was told does. With too few who hold it, it ends.
+
+**How it drifts.** Each person keeps how far their story is from what happened. Whoever tells it hands on their own, moved by what they are: the proud and those who think
+well of that person make it bigger, those who think ill of them make it smaller for a good fame and bigger for a bad one. Never past three times the fact, nor under
+half of it. The fact itself grows only while they go on, so the page can put the two side by side.
+
+**What it does.** A child who hears it thinks a little better, or worse, of that person if they live, through `move_opinion`. A child raised on a master is
+somewhat likelier to choose that trade at 16 if there is room. Nothing else: no coin, no grain, no vote.
+
+**What the player sees.** «Memoria» on the town page: of whom they tell, what is said today, what happened, how many tell it and from whom the followed life
+heard it. The chronicle tells when a fame begins, passes to another and is forgotten. No telling ever names an unseen thief or says why somebody did a thing.
+
+**What others can ask**, read-only: `fames(town)`, `fame_told(person)` (what somebody holds and from whom) and `fame_of(person)`.
+
+**It fails** if every town tells of the same kinds of people, if a tale never changes hands or never ends, if the numbers all end at the limit, or if one trade fills because of it.
+
 ## Measured before it goes on
 
 Twelve islands or more for a century: days begun, turned into feasts and ended; how many each town keeps; how many people hold one; hunger

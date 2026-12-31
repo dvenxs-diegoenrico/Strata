@@ -143,7 +143,7 @@ pub struct Holder {
     /// Coins of wages not paid yet.
     pub owed: u64,
     /// The event that put them there.
-    event: usize,
+    pub(super) event: usize,
 }
 
 /// Someone a ruler could name: what they are to the ruler and what people say.

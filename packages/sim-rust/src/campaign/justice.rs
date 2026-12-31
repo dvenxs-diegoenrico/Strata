@@ -255,6 +255,7 @@ impl Campaign {
                 ),
             );
             self.psyche_tone(sentence, -1);
+            self.fame_stopped(town, sentence);
         }
         Some(rumors::Offence {
             thief,

@@ -56,6 +56,7 @@ use self::rules::rules;
 pub use concern::{Concern, TableCard};
 pub(super) use levy::Levy;
 pub(super) use rising::Stance;
+pub(super) use rules::REAL_BREAD;
 pub use rules::SURPRISE_LEVEL;
 pub use stakes::{Answers, Stakes};
 pub(super) use theft::STEAL;
