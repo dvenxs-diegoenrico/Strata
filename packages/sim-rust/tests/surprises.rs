@@ -167,10 +167,11 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
     let bytes = replay::encode(&new_game(3, ON));
     // The second flag word follows the 56-byte header; surprises are its bit 7
     // and necessity, hands, posts, holdings, goods, drive, era steps, provision, temper, ties, lore, deals,
-    // landlords, fending, shelter, remembrance, bosses and daily bread, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20, 22 and 24.
+    // landlords, fending, shelter, remembrance, bosses, daily bread, lodgers and local fame, on in every new game, its bits 0, 1, 2, 3, 4, 9, 10, 11, 13 to 20, 22, 24, 26 and 27.
     // Customs, bit 21, are left out above.
     const AT: usize = 56;
-    const FLAGS: u32 = 1 << 26
+    const FLAGS: u32 = 1 << 27
+        | 1 << 26
         | 1 << 24
         | 1 << 22
         | 1 << 20
@@ -196,9 +197,9 @@ fn a_save_with_a_flag_nobody_has_taken_is_refused() {
         sealed(data)
     };
     assert_eq!(with_flags(FLAGS), bytes);
-    // From bit 27 on nobody has asked for one.
+    // From bit 28 on nobody has asked for one.
     assert_eq!(
-        replay::restore(&with_flags(FLAGS | 1 << 27)).err(),
+        replay::restore(&with_flags(FLAGS | 1 << 28)).err(),
         Some("La partida pertenece a otra versión de la simulación."),
     );
 }
