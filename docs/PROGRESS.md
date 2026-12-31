@@ -32,7 +32,7 @@ En esta rama están encendidas las cuatro primeras. **`price_signal` sigue apaga
 - `bosses`: con las reglas nuevas un dueño seguido llega a gobernar su pueblo, y un gobernante seguido espera las órdenes de quien juega.
 - `routine`: a quien sale a buscar comida se le ve cerca de la mitad de las veces con cualquier conjunto; la prueba usa la isla 3, donde es claramente más.
 - `economy`: las dos causas del hambre se miran en la isla de antes de estas reglas y del pan del día, que están para acabar con la segunda.
-- En el juego en 3D, quien sale a buscar comida se mira en la isla 7, y la página de «Gente» se enseña un día en que hay con quién hablar.
+- En el juego en 3D, quien sale a buscar comida se mira en la isla 7, y la página de «Gente» se enseña un día en que hay con quién hablar. `era_crossing` sigue la isla 7: cinco de las ocho primeras viven las siete eras sin perder ninguna (3, 4, 6, 7 y 8), las mismas que antes en número.
 - `charters`, `economy_series`, `goods` y `mint` contaban solo los cinco pueblos fundadores: ahora cuentan todos.
 
 **Preguntas abiertas.** Qué conjunto se enciende. Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
