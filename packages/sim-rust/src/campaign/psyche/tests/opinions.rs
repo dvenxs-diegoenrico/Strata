@@ -188,3 +188,50 @@ fn a_false_suspicion_does_not_give_the_thief_away() {
         assert_eq!(thinks(&world, victim, thief), None, "{hidden:?}");
     }
 }
+
+/// Every evening for years: whoever is written down as a friend or a rival of those in the news is
+/// what asking everyone finds, and nobody keeps a reason for an opinion they no longer have.
+#[test]
+fn what_is_written_down_of_opinions_is_what_people_think() {
+    for seed in [2, 9] {
+        let mut world = World::new_seeded_campaign(seed, 1_100, Difficulty::Historical, ON);
+        let (mut found, mut reasons) = (0, 0);
+        for day in 0..12 * DAYS_PER_YEAR {
+            world.advance_day();
+            let campaign = world.campaign().unwrap();
+            let news = campaign.events.len().saturating_sub(60)..campaign.events.len();
+            let asked = campaign.neighbourhood_asked(&world, news.clone());
+            let mut known = campaign.neighbourhood(&world, news).acquaintances;
+            known.retain(|link| world.alive(link.person));
+            assert_eq!(known, asked.acquaintances, "seed {seed}, day {day}");
+            found += known.len();
+            if !day.is_multiple_of(DAYS_PER_YEAR / 4) {
+                continue;
+            }
+            for (person, mind) in campaign.psyche.minds.iter().enumerate() {
+                let known = |peer: usize| campaign.opinion(person, peer).is_some();
+                let kept = mind.reasons.iter().all(|reason| known(reason.peer));
+                assert!(kept || campaign.psyche.stray.contains(&person), "{person}");
+                reasons += mind.reasons.len();
+            }
+        }
+        assert!(found > 1_000 && reasons > 1_000, "{found} {reasons}");
+    }
+}
+
+/// A reason for an opinion they do not have goes with the next change to those they do.
+#[test]
+fn a_reason_without_its_opinion_does_not_stay() {
+    let mut world = island(1_100);
+    let people = neighbours(&world, 0, 3);
+    let [person, stranger, friend] = people[..] else {
+        unreachable!()
+    };
+    let event = tell(&mut world, EventKind::Bond, 0, &[person, stranger]);
+    let campaign = campaign(&mut world);
+    campaign.lives[person].opinions = vec![(friend, 10)];
+    campaign.psyche_opined(person, stranger, event, 5);
+    assert_eq!(campaign.psyche.minds[person].reasons.len(), 1);
+    campaign.move_opinion(person, friend, 5);
+    assert!(campaign.psyche.minds[person].reasons.is_empty());
+}

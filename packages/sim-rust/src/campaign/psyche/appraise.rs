@@ -223,7 +223,7 @@ impl Campaign {
         let Some(entry) = self.entry(event) else {
             return Vec::new();
         };
-        let around = self.neighbourhood(world, event..event + 1);
+        let around = self.neighbourhood_asked(world, event..event + 1);
         self.reached(world, entry, event, &around)
             .iter()
             .filter_map(|reached| {
