@@ -3,7 +3,7 @@
 ## Las cinco reglas viejas, medidas para encenderlas (2026-12-31, rama `claude/relaxed-volta-qg0ad0`)
 
 **Por qué.** Diego pidió encender lo que quedaba apagado: cartas de pueblo (`charters`), distritos, moneda (`mint`), leyes de era (`era_rules`) y señal de precios (`price_signal`).
-En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-12-31): estas cuatro sí; `price_signal` sigue apagada.** Llegan a main junto con la mente (`psyche`), no antes.
+En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-12-31): estas cuatro sí; `price_signal` sigue apagada.** Llegan a main después de la mente (`psyche`), no antes.
 
 **Medido: 24 islas de cien años, todas con la mente (`psyche`)** (`strata-audit --seeds 24 --years 100`; medianas)
 
@@ -37,7 +37,9 @@ En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-1
 - `charters`, `economy_series`, `goods` y `mint` contaban solo los cinco pueblos fundadores: ahora cuentan todos.
 
 **Preguntas abiertas.** Volver a calibrar la señal de precios y los motines de los pueblos nuevos.
-**Siguiente.** Con la mente encendida en main: partida congelada, comprobaciones finales y el enlace para jugar.
+**Con la mente ya encendida (d7c02fb4).** Partida congelada `game_new_towns.save`: el juego de hoy, con un pueblo nacido de una carta y moneda acuñada. `moments` deja también al carácter las preguntas del taller, para que nada más
+distinga las dos vidas que compara. `govern_ai` cuenta los parientes con las cuatro reglas apagadas: con ellas son 39 contra 20, y se piden más del doble.
+**Siguiente.** El enlace para jugar.
 
 ## La vida interior, encendida en toda partida nueva (capa `psyche`, nivel 3) (2026-12-31)
 
