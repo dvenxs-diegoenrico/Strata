@@ -268,7 +268,7 @@ suma de dos pérdidas separadas; «sin nadie mayor» en vez de «sin personas ma
 | El final más raro (48 islas, unos 100 000 adultos muertos) | 10 | 14 |
 | Tiempo de un siglo (2 islas, 3 veces; medido antes de contar por el día, sin repetir) | 64,9 s | 61,9 s |
 
-El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera.
+El final más raro sube de 10 a 14 en 48 islas (+0,08 ± 0,09 por isla): cabe en la suerte, pero con tan pocos casos no se puede descartar una subida pequeña. Mirarlo otra vez al medir la capa entera. **Mirado** el 31 de diciembre con todo junto (también las mesas de los pueblos): 44 en 144 islas de cien años, unos 0,15 por cada mil adultos muertos. Es lo mismo que antes en proporción y queda muy por debajo del tope.
 
 **Queda.** Quien vive encerrado en su duelo acude ese día: lo dice el propio día, que no sabe nada de `psyche`.
 
