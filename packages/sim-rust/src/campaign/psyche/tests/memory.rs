@@ -168,6 +168,17 @@ pub(super) fn counts_agree(mind: &Mind, when: &str) -> [u32; 2] {
         names += u8::from(blamed || memory.sworn.is_some());
     }
     assert_eq!(mind.memories.counts(), (wounds, names), "{when}");
+    // The weeks in which one of them loses weight, over a whole turn of them; and the days they came
+    // are not among those: none has begun to fade yet.
+    let memories = || mind.memories.iter();
+    let last = memories().map(|memory| memory.day).max().unwrap_or(0);
+    for day in last + DAYS_PER_WEEK..last + (1 + rules().memory.fade_weeks) * DAYS_PER_WEEK {
+        let fades = memories().any(|memory| {
+            let weeks = (day - memory.day) / DAYS_PER_WEEK;
+            !memory.formative && weeks.is_multiple_of(rules().memory.fade_weeks)
+        });
+        assert_eq!(mind.memories.may_fade(day), fades, "{when}, day {day}");
+    }
     [wounds.count_ones(), names.into()]
 }
 

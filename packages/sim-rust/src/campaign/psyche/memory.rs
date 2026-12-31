@@ -77,20 +77,16 @@ impl Campaign {
             return;
         }
         let tuning = &rules().memory;
-        let (day, feelings) = (self.day, &mut mind.feelings);
-        mind.memories.change(|memories| {
-            for memory in memories {
-                if memory.is_wound(tuning.wound_from)
-                    && memory.kind == struck.kind
-                    && memory.day < struck.day
-                    && memory.reopened != Some(day)
-                {
-                    memory.reopened = Some(day);
-                    let back = u32::from(memory.weight) * tuning.wound_percent / 100;
-                    let felt = &mut feelings[memory.feeling as usize];
-                    *felt = (*felt).max(back as u8);
-                }
-            }
+        let feelings = &mut mind.feelings;
+        let hurts = |memory: &Memory| {
+            memory.is_wound(tuning.wound_from)
+                && memory.kind == struck.kind
+                && memory.day < struck.day
+        };
+        mind.memories.reopen(self.day, hurts, |memory| {
+            let back = u32::from(memory.weight) * tuning.wound_percent / 100;
+            let felt = &mut feelings[memory.feeling as usize];
+            *felt = (*felt).max(back as u8);
         });
     }
 
@@ -293,6 +289,9 @@ impl Mind {
     /// A week goes by. Counted from the day of each memory, so its weekly turns fall one in each
     /// week it has lasted.
     fn fade(&mut self, day: u32) {
+        if !self.memories.may_fade(day) {
+            return;
+        }
         let every = rules().memory.fade_weeks;
         self.memories.change(|memories| {
             memories.retain_mut(|memory| {
