@@ -40,6 +40,7 @@ En esta rama están encendidas las cuatro primeras. **Decisión de Diego (2026-1
 **Con la mente ya encendida (d7c02fb4).** Partida congelada `game_new_towns.save`: el juego de hoy, con un pueblo nacido de una carta y moneda acuñada. `moments` deja también al carácter las preguntas del taller, para que nada más
 distinga las dos vidas que compara. `govern_ai` cuenta los parientes con las cuatro reglas apagadas: con ellas son 39 contra 20, y se piden más del doble.
 La del cumpleaños (`panels/year`) apaga `deals`: salía a la venta una casa justo en esos días. La del niño que va al bosque mira la isla 6 y la de las guerras de pueblos nuevos la 42; en las de antes ya no pasaba.
+La del pan del día (`daily_bread`) deja fuera las cuatro reglas: con ellas, en sus islas, el pan salva a menos gente (97 muertes por falta de monedas en vez de 168, y pide menos de la mitad). Por qué, no se ha medido.
 **Corregido en el dibujo:** una casa que se terminaba la misma semana de un incendio caía con las demás sin haberse visto arder (`blows.rs`). `lodgers` pasa al bit 26: `minors` llegó antes a main con el 25.
 **Siguiente.** El enlace para jugar.
 
