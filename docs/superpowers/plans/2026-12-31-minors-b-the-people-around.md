@@ -63,7 +63,8 @@ Two facts shape this stage. **The guards see about 70 % of it**, so an owner who
 4. A judge who is a party (the owner, or of the home or the family of either) stands aside for the next one, and then for the ruler. With nobody left, the table of stage A applies as it is.
 5. A sentence goes on being judged the day of the theft; only secrets come out later.
 6. Placing replaces the sentence, never adds to it, and moves no coin.
-7. Spec 11 does not need new days of the living day: whoever is kept from playing simply plays with others.
+7. Hunger may cause a placing, as the approved spec says (part 8), for as long as the hunger lasts and a year at most (Task 6).
+8. Spec 11 does not need new days of the living day: whoever is kept from playing simply plays with others.
 
 ## Review Focus
 
@@ -373,6 +374,7 @@ fn hunger_is_still_the_first_reason()             // `unequal()` with everybody 
 - When: the judge does not pardon, and either it is the second sentence in 96 weeks and the home is hungry (somebody at `hungerFrom`, or fewer coins than a week of bread) or sent them, or nobody grown lives with the child, the first time too. It takes the place of the sentence. Without a host, the usual one.
 - Host: grown family under another roof of the town, by the willingness of `refuge` (`kinNear` 40, `kinFar` 25, `kinFrom` 60); else a master, rank 3 or more of any trade or the boss of a workshop, with `neighbourFrom` 65; both with bread for 25 days for everybody (`keepDays`). Never the owner, the judge or whoever sent them. The most willing, then the lowest id.
 - They move with no coin, unless their home is left empty: then its coins go with them, as always, for nobody would be left to hold them. Each week counts as practice beside the host (`learn_beside`), whoever they are.
+- A child placed for the hunger of their home, and not because it sent them, goes back sooner: from 84 days on (`soonestDays`), on their weekly turn, if somebody grown at home would have them and the home has bread for 25 days for everybody, the child counted. A year is the most, never a punishment for being poor.
 - It ends after 336 days, or that same evening if the host dies, thinks −30 or less of the child, or the child reaches the full age. They go back to a living parent in town, else to the home they left if somebody still lives there, else they stay, and `guardians` looks after them as after anyone.
 - A family that leaves town takes its child: `children_of_leaving_home` runs before the members of the home are counted (`migrate`) and right after `relocation_plan` is accepted, which is worked out again if it moved somebody, for its number of people. A host who leaves gives them back first.
 - Family stays family: no opinion between them moves, and whoever is placed and goes hungry at the host's is no example of anything.
@@ -382,6 +384,7 @@ Texts: ` {j} decide que viva un año en casa de {h}, que es de su familia{why}.`
 - [ ] **Step 1:** failing tests.
 ```rust
 fn the_second_time_in_a_hungry_home_is_a_year_elsewhere() // Placed; an aunt before a master; coins of both homes unchanged; 48 weeks of practice; back after 336 days
+fn a_home_that_has_bread_again_gets_its_child_back()     // hunger: day 83 still away, on the first weekly turn from day 84 with bread for 25 days, home; sent by them: stays the year
 fn a_home_with_bread_keeps_its_child()                    // the same without hunger: Work or Half
 fn nobody_willing_and_the_sentence_stands()               // greedy hosts, or none with bread for 25 days
 fn it_ends_with_the_host()                                // dies; thinks -30; each: the same evening at home
