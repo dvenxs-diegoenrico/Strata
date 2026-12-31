@@ -545,3 +545,23 @@ fn an_event_leads_to_its_own_table_and_to_all_who_ate_at_it() {
     let table = case.campaign().table_of(event.unwrap()).unwrap();
     assert_eq!(table.eats, hungry);
 }
+
+/// Whoever hates the keeper and eats at their table hates them a little less. A game from before the inner
+/// life keeps what it did.
+#[test]
+fn whoever_hates_the_keeper_thinks_a_little_better_of_them_too() {
+    let bond = rules().table.bond;
+    for (inner, after) in [(true, -90 + bond), (false, -100)] {
+        let mut case = Case::begun();
+        let (keeper, fed) = (case.adults[0], case.adults[2]);
+        case.starve(&[(fed, 60)]);
+        case.edit(|campaign, _| {
+            if inner {
+                campaign.psyche_turn_on();
+            }
+            campaign.lives[fed].opinions = vec![(keeper, -90)];
+        });
+        case.lay(1);
+        assert_eq!(case.campaign().opinion_of(fed, keeper), after, "{inner}");
+    }
+}

@@ -20,11 +20,15 @@ pregunta al carácter también cierra el día esa misma tarde, y la última tard
 
 La tierra da lo mismo; se compra algo menos de grano (−1,3 %).
 
+**Un fallo de las costumbres, arreglado para las partidas nuevas.** A quien detestaba de verdad (−78 o menos) a quien guarda una mesa y comía en ella, la cuenta de «piensa un poco mejor» se le daba la vuelta y pasaba a −100. Con la vida
+interior hay odios así. Las partidas sin ella se siguen repitiendo como se jugaron, con el fallo.
+
 **Sin resolver: el tope de la cosecha.** `economy.rs` pide, como mucho, el 112 % en las islas 1-12, un límite que aprobó Diego, y con la capa sale 113 %. No es suerte. No se ha tocado el límite: lo decide él.
 
 **Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas, porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida al 52 % de quienes
 salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.
-`surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. `price_signal` (apagada en el juego) y `provision` dejan
+`surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. En la vista, la ceniza se compara año a año mientras el volcán calla (en esa isla vuelve a estallar
+antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
 la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
 
 **Conocido y aceptado**
