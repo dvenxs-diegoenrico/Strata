@@ -204,8 +204,15 @@ fn starved(runs: &[Century]) -> (u32, u32) {
 /// and asks that with it most of those deaths are gone.
 #[test]
 fn people_starve_from_both_causes_until_grain_travels() {
+    // The island of before 2026-12-30: daily bread and minting are there to end the second, and towns
+    // chartered since starve without that grain (12 000 deaths, 97 in a hundred for want of it).
     let alone = CampaignOptions {
         provision: false,
+        daily_bread: false,
+        charters: false,
+        districts: false,
+        mint: false,
+        era_rules: false,
         ..CampaignOptions::ALL
     };
     let before = simulate_all(TODAY, alone);

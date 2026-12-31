@@ -1045,10 +1045,11 @@ mod tests {
 
     #[test]
     fn whoever_is_out_for_food_is_drawn_as_what_they_do() {
-        // Island 5, two years in: homes short of bread have their people out (`fending.rs`).
+        // Island 7, two years in: homes short of bread have their people out (`fending.rs`). On island 5
+        // nobody is that day, since towns charter others and rulers strike coin (2026-12-31).
         // Nobody who asks is drawn eating or holding out a coin, nobody who forages is drawn
         // at their trade, and a good is in the hand exactly when the plan says it is carried.
-        let (_, towns) = lived(5, 672);
+        let (_, towns) = lived(7, 672);
         let (mut out, mut bearing) = (0, 0);
         for town in &towns {
             let kit = town.cast[0].1;

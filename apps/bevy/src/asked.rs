@@ -335,11 +335,11 @@ fn with_friends(sim: &mut Sim, id: usize, talked: bool) -> bool {
     }
     let free = |one: &&Acquaintance| one.bond == "amistad" && one.acts.contains(&(Act::Talk, None));
     let peer = known.iter().find(free).map(|one| one.id);
-    !talked
-        || peer.is_some_and(|peer| {
-            let talk = Command::Talk(id, peer, Act::Talk);
-            talk.run(sim.world_mut()).is_ok()
-        })
+    // The page is shown on a day when there is somebody to talk to.
+    peer.is_some_and(|peer| {
+        let talk = Command::Talk(id, peer, Act::Talk);
+        !talked || talk.run(sim.world_mut()).is_ok()
+    })
 }
 
 /// Follows one child of six after another, each until sixteen, until something of childhood happens

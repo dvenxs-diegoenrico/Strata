@@ -28,9 +28,9 @@ fn an_alarm_frightens_nobody_and_the_strike_does() {
 /// The kinds that can be good or bad news say which where they happen, and only they do.
 #[test]
 fn the_emit_sites_tell_good_news_from_bad() {
-    // Island 11, where all of this comes in forty years; since towns charter others, rulers strike
+    // Island 5, where all of this comes in forty years; since towns charter others, rulers strike
     // coin and eras bring their laws, no family sells its mill on island 9 (2026-12-31).
-    let mut world = World::new_seeded_campaign(11, 1_100, Difficulty::Historical, ON);
+    let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Historical, ON);
     for _ in 0..40 * DAYS_PER_YEAR {
         world.advance_day();
     }
