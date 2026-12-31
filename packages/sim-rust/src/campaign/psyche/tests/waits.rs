@@ -12,8 +12,8 @@ fn minds(world: &World) -> Vec<(Mind, Vec<(usize, i8)>)> {
     minds.zip(lives.map(|life| life.opinions.clone())).collect()
 }
 
-/// Ends this day three ways (with nothing to answer, answering, and leaving it to the next dawn), and
-/// they are the same. `who` is asked something about a table, and says no.
+/// Ends this day four ways (with nothing to answer, answering, leaving that kind to character and leaving
+/// it to the next dawn), and they are the same. `who` is asked something about a table, and says no.
 fn ends_alike(mut world: World, who: usize, ask: Asked) {
     let campaign_ = campaign(&mut world);
     campaign_.followed = Some(who);
@@ -38,10 +38,17 @@ fn ends_alike(mut world: World, who: usize, ask: Asked) {
     };
     let waits = kept(&world);
 
-    let mut silent = world.clone();
+    let mut over = world.clone();
+    let (mut silent, mut delegated) = (world.clone(), world.clone());
     world.answer(who, Some(NO)).unwrap();
+    let kind = delegated.moment_kind(who).unwrap();
+    delegated.delegate(who, kind, true).unwrap();
+    assert!(
+        delegated.campaign().unwrap().psyche_judged(),
+        "that evening"
+    );
     with(&mut silent, |campaign, world| campaign.psyche_dawn(world));
-    for mut world in [world, silent] {
+    for mut world in [world, silent, delegated] {
         assert!(world.campaign().unwrap().psyche_judged());
         assert!(minds(&world) == felt, "as on any other day");
         assert_eq!(kept(&world), (0, 0), "from {waits:?}, and only for a day");
@@ -50,6 +57,28 @@ fn ends_alike(mut world: World, who: usize, ask: Asked) {
         with(&mut world, |campaign, world| campaign.psyche_dawn(world));
         assert!(minds(&world) == felt, "once");
     }
+
+    // On the last evening of a game nobody can answer: it does not wait.
+    over.month = over.end_month();
+    let campaign_ = campaign(&mut over);
+    campaign_.day = campaign_.end_day();
+    assert!(over.finished() && over.answer(who, Some(NO)).is_err());
+    with(&mut over, |campaign, world| campaign.psyche_evening(world));
+    assert!(over.campaign().unwrap().psyche_judged());
+}
+
+/// The last evening of a game is that of its last day, and the day before it can still wait.
+#[test]
+fn the_last_day_is_the_one_that_does_not_wait() {
+    let mut world = World::new_campaign(1, 60, Difficulty::Gentle);
+    world.month = world.end_month() - 1;
+    let campaign_ = campaign(&mut world);
+    campaign_.day = campaign_.end_day() - 1;
+    assert!(!world.finished());
+    world.advance_day();
+    let campaign = world.campaign().unwrap();
+    assert_eq!(campaign.day(), campaign.end_day());
+    assert!(world.finished());
 }
 
 #[test]

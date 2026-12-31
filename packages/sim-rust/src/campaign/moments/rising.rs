@@ -206,9 +206,9 @@ impl Campaign {
         &mut self,
         world: &World,
         person: usize,
-        town: usize,
-        event: usize,
+        (town, event): (usize, usize),
         option: usize,
+        chosen: bool,
     ) {
         let (stance, does) = match option {
             JOIN => (Stance::Rebels, "se une al alzamiento de"),
@@ -221,7 +221,8 @@ impl Campaign {
             let name = world.people[person].name(person);
             let text = format!("{name} {does} {}.", TOWN_NAMES[town]);
             let told = self.told(world, &[person], Some(event), text);
-            // Taken for all to see: it is news to whoever has them against.
+            // What the player declares is for all to see, and news to whoever has them against. A side
+            // that character takes is as quiet as any resident's.
             let against = match stance {
                 Stance::Rebels => self
                     .seat(town)
@@ -231,7 +232,7 @@ impl Campaign {
                 Stance::Government => self.rebellion(town).map(|war| war.organizer),
                 Stance::Out => None,
             };
-            if let Some(against) = against {
+            if let Some(against) = against.filter(|_| chosen) {
                 self.psyche_tone(told, -2);
                 self.psyche_befell(told, vec![against]);
             }

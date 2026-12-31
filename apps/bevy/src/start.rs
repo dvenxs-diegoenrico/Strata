@@ -1,7 +1,8 @@
 //! What the game is started with: the words of the command line or, in a browser, those the page
-//! writes in its canvas (`<canvas id="strata" data-opciones="--mente">`).
+//! writes in its canvas (`<canvas id="strata" data-opciones="...">`). There is nothing to choose today:
+//! what these flags turned on is in every new game, and a page that still writes them works.
 
-/// The start flags a page may ask for. The rest of the command line is for captures, which a
+/// The start flags a page may write, which do nothing any more. The rest of the command line is for captures, which a
 /// browser cannot save.
 #[cfg(any(target_arch = "wasm32", test))]
 const PAGE_FLAGS: [&str; 2] = ["--decisiones", "--mente"];
