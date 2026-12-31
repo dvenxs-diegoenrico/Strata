@@ -126,6 +126,37 @@ heard it. The chronicle tells when a fame begins, passes to another and is forgo
 
 **It fails** if every town tells of the same kinds of people, if a tale never changes hands or never ends, if the numbers all end at the limit, or if one trade fills because of it.
 
+## Step 4 in detail: between towns
+
+*Draft of 2026-12-31. No plan is written from it until it has been read by whoever keeps the inner life.*
+
+**What happens today.** On three islands of today's game (seeds 1 to 3) a century had 4, 1 and 0 wars, and 37, 34 and 10 deals of grain. Most of that grain went on trust, and more was lost than paid.
+So what towns do to each other in a famine will leave more than wars do. How one town regards another fades by a tenth a month: two years later nothing is left of it.
+
+**What leaves a mark.**
+
+| What happened | Who is marked, towards whom | What |
+|---|---|---|
+| A war ends | both towns, towards the other; more in the one that was attacked or lost | a grudge, with its dead |
+| Grain came when a town was short, given or on trust | the town that ate, towards the one that sold | thanks, with the days of bread |
+| A town short of grain was refused | the town that was refused | a grudge |
+| Grain lent was never paid | the town that lent | a grudge, with the grain lost |
+
+A mark needs a floor (dead, or days of bread for the whole town), so that a usual deal leaves nothing. One of each kind for each pair of towns: a worse one takes its place, a lesser one renews it.
+
+**Who holds it.** As in step 1: whoever was five or older and lived in the town that day; then each child of 5 to 15, once, from whoever holds it most firmly at home, weaker by the child's birth temper. Somebody who lost one of theirs in that war
+holds it firmly for life. Whoever moves away keeps it, but it counts only for the town where it happened. Whoever moves to the very town it is about lets it go little by little.
+
+**What it changes.** One thing only: today a relation fades towards zero, and with this layer it fades towards what the residents hold (thanks less grudges, as a share of the town, within a limit). Pacts, wars and grain on trust
+already read that relation, so nothing else is touched. What the ruler holds counts for more than anybody's, within the same limit. The limit stays well short of what a war asks for: a memory alone never starts one.
+
+**How it ends.** When few hold it. A thanks between the same two towns eases a grudge in whoever holds both, and the other way round.
+
+**What the player sees.** «Memoria», in the town page, says what the town holds against or in favour of each other town, since when, how many lived it and how many were told. A war or a refusal that comes with a grudge behind it says so and
+points at what began it. No new card in this step.
+
+**It fails** if every pair of towns ends up with a grudge, if wars or hunger deaths rise beyond the spread between islands, or if none is ever let go. Coin and grain do not move by themselves.
+
 ## Measured before it goes on
 
 Twelve islands or more for a century: days begun, turned into feasts and ended; how many each town keeps; how many people hold one; hunger
