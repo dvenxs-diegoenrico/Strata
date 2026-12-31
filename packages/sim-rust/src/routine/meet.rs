@@ -22,7 +22,7 @@ pub(super) struct Meet {
 }
 
 /// Whether somebody can come to a person at this stop.
-fn receives(stop: &Stop) -> bool {
+pub(super) fn receives(stop: &Stop) -> bool {
     let busy = matches!(
         stop.doing,
         Doing::Sleep | Doing::Locked | Doing::Wait | Doing::Travel | Doing::Bury | Doing::Queue
@@ -106,8 +106,22 @@ impl Plan<'_> {
             free: false,
         };
         self.days.get_mut(&a)?.leave(self.ground, ai, errand)?;
-        let day_b = self.days.get_mut(&b)?;
-        if let Some(at) = day_b.cut(bi, from, until) {
+        self.receive(b, (bi, from, until), a, meet);
+        Some((from, place))
+    }
+
+    /// The one who is called on: where they are, with whoever came.
+    pub(super) fn receive(
+        &mut self,
+        b: usize,
+        (at, from, until): (usize, u16, u16),
+        a: usize,
+        meet: Meet,
+    ) {
+        let Some(day_b) = self.days.get_mut(&b) else {
+            return;
+        };
+        if let Some(at) = day_b.cut(at, from, until) {
             let part = &mut day_b.stops[at];
             part.with = Some(a);
             // Whoever is ill in bed stays ill in bed, with company.
@@ -115,11 +129,10 @@ impl Plan<'_> {
                 (part.doing, part.because) = (meet.doing.1, meet.because.1);
             }
         }
-        Some((from, place))
     }
 
     /// Whether a kept place is open for the whole of a stretch.
-    fn open_for(&self, place: Place, from: u16, until: u16) -> bool {
+    pub(super) fn open_for(&self, place: Place, from: u16, until: u16) -> bool {
         self.openings
             .iter()
             .any(|open| open.place == place && open.from <= from && until <= open.until)
