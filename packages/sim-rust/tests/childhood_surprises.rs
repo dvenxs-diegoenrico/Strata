@@ -139,13 +139,15 @@ fn left_to_character_a_childhood_is_the_same_as_without_a_seat() {
             let (mut seat, mut none) = (game(seed, ON), game(seed, ON));
             let id = child(&seat);
             seat.follow(id).unwrap();
-            for kind in MomentKind::ALL.into_iter().take(2).chain(MomentKind::YOUNG) {
+            // Everything this game may ask: a list of its own missed the visits, which come to a child too.
+            let kinds = seat.campaign().unwrap().moment_kinds();
+            for kind in kinds.into_iter().chain(MomentKind::YOUNG) {
                 seat.delegate(id, kind, true).unwrap();
             }
             for _ in 0..10 * DAYS {
                 seat.advance_day();
                 none.advance_day();
-                assert!(seat.moment(id).is_none());
+                assert_eq!(seat.moment_kind(id), None);
             }
             assert_eq!(replay::state_digest(&seat), replay::state_digest(&none));
             let totals = seat.campaign().unwrap().choice_totals();
