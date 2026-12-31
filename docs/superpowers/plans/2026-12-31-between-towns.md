@@ -10,10 +10,12 @@
 
 ## Global constraints
 
-- Option `grudges`, second flag word, **bit 27** (look at main before taking it), needs `diplomacy`; `provision` only adds more to remember. No dice. No coin or grain moves. Off: the same bytes.
+- Option `grudges`, second flag word, **bit 28** (27 is local fame; look at main before taking it), needs `diplomacy`; `provision` only adds more to remember. No dice. No coin or grain moves. Off: the same bytes.
 - `Mind`, opinions, unrest, `psyche.json` and `Grief::blame` are not touched.
 - Numbers in `data/world/grudges.json`. Texts in Spanish. A file under 400 lines.
 - What is held never moves a relation past `limit`: `limit` < 300 (`war.relationAtMost` is -300), and a warm trade can still pass the 60 of a pact with a full grudge behind it. Both are asserted when the data is read.
+- An island has up to twelve towns (`charters`). Towns of one district (`Campaign::district`) hold nothing against each other: they never go to war and share what they know. Everything runs over `town_count()`.
+- Whoever leaves with a new town takes what they bear along: a mark names the town that did it and the one it was done to, and counts where the person lives now, so the new town is cold or warm to others from its first day.
 - A town pair is ordered: what A holds towards B is not what B holds towards A.
 
 ## Review focus
@@ -22,6 +24,7 @@
 - Somebody who moves to the very town they hold a grudge against: it counts for neither, and eases.
 - A war between towns that already hold a grudge: the worse one stays, once.
 - A sale paid in full and at once, in plenty: leaves nothing.
+- A town born from the very one the grudge is against: its people do not bear it for their own district.
 - A debt lost years after the grain came: thanks and a grudge between the same two towns, each on its own side.
 
 ## Tasks
