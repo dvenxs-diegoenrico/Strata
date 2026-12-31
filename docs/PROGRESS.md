@@ -1,5 +1,22 @@
 # STRATA — progress log
 
+## Quien sale a buscar comida se ve también si trabaja (el día vivido; rama `seen-fending`) (2026-12-31)
+
+**Por qué.** Con la vida interior encendida, el día vivido enseñaba a menos de la mitad de quienes de verdad salieron a buscar comida (86 184 de 177 021 en cinco islas; sin ella, 24 503 de 48 175 en la isla 5). Dos causas, las dos de lo que se enseña:
+- **Quien trabaja** (seis de cada diez de los que faltaban): su día no tenía ni un rato libre con luz. El juego ya cuenta que a quien tiene sueldo solo le queda parte del día.
+- **El monte y la orilla quedan lejos:** la comida del mediodía partía el día libre en dos, y en ninguna mitad cabían la ida y la vuelta.
+
+**Hecho** (`routine/outing.rs`, `routine/fending.rs`). Si no basta un rato libre, se pasa de largo la comida del mediodía o la siesta; si no, se deja el trabajo después de una hora al menos, por donde menos desvía: sobre todo al volver a casa. En la plaza se puede pedir hasta 40 minutos después de la puesta del sol; al monte y a la orilla, solo con luz.
+Nadie deja una puerta abierta, una barca en el mar, un puesto que atiende a solas ni a quien cuenta con él a esa hora, y lo que cambia de manos no se mueve. Los tiempos están en `routines.json` (`fendWorked`, `fendLonger`, `fendDusk`, `napMost`): solo se leen, y las partidas congeladas siguen verificándose.
+
+**Los bebés van con quien recolecta** cuando nadie más de su casa puede cuidarlos. Antes, una salida al monte de dos horas los dejaba sin nadie el día entero. Con quien tala, pesca en la mar o hace la ronda siguen sin ir.
+
+**Medido** (doce años, isla 5): se ven 44 657 de 48 175, y todo lo encontrado se lleva a casa. Las entregas de grano, pan y pescado son las mismas. Planear el día de un pueblo donde alguien sale cuesta un 4 % más (632 → 657 µs).
+
+**Quién sigue sin verse, y por qué:** quien guarda cama, quien guarda una puerta abierta hasta la noche, a quien se lleva un suceso del día y la ronda de noche mientras duerme. De los días de bebé en esos pueblos, un 3,3 % pasa sin nadie que lo lleve (3,5 % antes de este cambio).
+
+Solo se lee: ninguna regla ni partida cambia.
+
 ## Pan del día: quien puede trabajar ya no se muere de hambre junto a un granero lleno (2026-12-30, rama `claude/elegant-curie-xsy2o1`)
 
 **Por qué.** De 588 muertes por no poder pagar el pan en ocho islas, 455 fueron en casas con alguien en edad de trabajar. Tres causas que se suman:
