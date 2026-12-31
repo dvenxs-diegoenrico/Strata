@@ -112,9 +112,9 @@ person takes a kind only by clearly passing the fact of whoever has it, not what
 **Who holds it.** Grown people of the town when it begins know it as it was. Children of 5 to 15 hear it at home, once, from whoever holds it most firmly, and
 keep who told them. What was lived does not fade; what was told does. With too few who hold it, it ends.
 
-**How it drifts.** Each telling carries a number. Whoever tells it hands on their own number, moved by what they are: the proud and those who think
+**How it drifts.** Each person keeps how far their story is from what happened. Whoever tells it hands on their own, moved by what they are: the proud and those who think
 well of that person make it bigger, those who think ill of them make it smaller for a good fame and bigger for a bad one. Never past three times the fact, nor under
-half of it. The fact itself never changes, so the page can put the two side by side.
+half of it. The fact itself grows only while they go on, so the page can put the two side by side.
 
 **What it does.** A child who hears it thinks a little better, or worse, of that person if they live, through `move_opinion`. A child raised on a master is
 somewhat likelier to choose that trade at 16 if there is room. Nothing else: no coin, no grain, no vote.

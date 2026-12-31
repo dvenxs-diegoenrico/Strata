@@ -27,7 +27,7 @@ town, and children are told at home that same day. What a year will change is wo
 pub enum FameKind { Master, Giver, Watch, GoodRuler, BadRuler }          // COUNT 5, in the order of the data
 pub struct Fame { pub town: usize, pub kind: FameKind, pub person: usize, pub event: usize /* its beginning */,
                   pub earned: usize /* the event behind it */, pub fact: u32, pub since: u32 }
-pub struct Heard { pub event: usize, pub lived: bool, pub from: Option<usize>, pub figure: u32, pub strength: u8 }
+pub struct Heard { pub event: usize, pub lived: bool, pub from: Option<usize>, pub told: u16 /* permille of the fact */, pub strength: u8 }
 impl Campaign {
   pub fn fame_enabled(&self) -> bool;
   pub fn fames(&self, town: usize) -> impl Iterator<Item = &Fame>;
@@ -48,17 +48,17 @@ impl Campaign {
 
 ## Tasks
 
-- [ ] **1. The layer, off.** Option `fame`, its flag, `lab.rs` row and `workshop.rs` tool, rule file, empty state in the digest, `EventKind::Fame` after the last kind, with its matches in
+- [x] **1. The layer, off.** Option `fame`, its flag, `lab.rs` row and `workshop.rs` tool, rule file, empty state in the digest, `EventKind::Fame` after the last kind, with its matches in
   panels and view. Tests in `tests/fame.rs`: `a_save_remembers_the_layer`, `off_nothing_changes` (same digest and bytes over two years).
-- [ ] **2. Who earns one** (`weigh.rs`). Counts by person: years at the top ranks of a trade, thieves stopped while they led the watch, hunger deaths and years while they ruled, people
+- [x] **2. Who earns one** (`weigh.rs`). Counts by person: years at the top ranks of a trade, thieves stopped while they led the watch, hunger deaths and years while they ruled, people
   fed at their tables. `earns(world, town, kind) -> Option<(usize, u32, usize)>` (who, the fact, the event behind it). Settled on the first day of each year; a challenger needs `passes`
   per mille of the fact. Tests: each kind from a made-up town; the floor; a tie goes to whoever has it, then to the lower id; an unseen theft counts for nobody; review focus 1 and 2.
-- [ ] **3. The telling** (`telling.rs`). Who knew it, who hears it, from whom, with which figure: `hand_on(figure, fact, teller, kind) -> u32`. Fading and the end. Tests: heard
+- [x] **3. The telling** (`telling.rs`). Who knew it, who hears it, from whom, with which figure: `hand_on(told, status, opinion, kind) -> u16`. Fading and the end. Tests: heard
   once and at home; the proud and the fond make it bigger; whoever dislikes them the opposite; the fact never moves; over two hundred tellings it stays inside the limits; review focus 3, 4 and 5.
-- [ ] **4. What it does** (`effects.rs`). Opinion of whoever lives, up to a limit; the pull of a master's trade on a first trade, with room only. Tests: nothing past the limit; no pull with the trade
+- [x] **4. What it does** (`effects.rs`). Opinion of whoever lives, up to a limit; the pull of a master's trade on a first trade, with room only. Tests: nothing past the limit; no pull with the trade
   full; the followed life gets the same pull, and its card says where it comes from; with nobody followed or all left to character the history is the same.
-- [ ] **5. What is seen.** `view.rs`, «Memoria» (what is told beside what happened), chronicle, `strata-report --fame`, capture `--panel fama`. Tests: no text with braces; every number shown is
+- [x] **5. What is seen.** `view.rs`, «Memoria» (what is told beside what happened), chronicle, `strata-report --fame`. Tests: no text with braces; every number shown is
   the fact or a figure somebody holds; the island's chronicle tells beginnings, changes and ends only.
-- [ ] **6. Measure, judge, switch on.** 24 islands for a century with and without: fames by kind, years they last, times they pass on, figure over fact, first trades by ladder, hunger deaths, riots,
+- [x] **6. Measure, judge, switch on.** 24 islands for a century with and without: fames by kind, years they last, times they pass on, figure over fact, first trades by ladder, hunger deaths, riots,
   protests, time. Judged by the design's "it fails" list. Then `GAME` and `ALL`, tests tied to one island, CLAUDE.md, PROGRESS, REPERCUSIONES, a frozen save, a fresh reader's review,
   GitHub green, main.

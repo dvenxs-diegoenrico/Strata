@@ -892,14 +892,14 @@ fn write_save_fixtures() {
     // by the first rules of surprises (level 0); `game_surprises_1`, of seed 47 before ties joined the
     // game, by those of level 1. No save of either can be written any more: were a file lost, git has
     // it. In the third a day of bread costs what the market charges (level 2).
-    worlds.push(("game_surprises_2", {
+    if !frozen("game_surprises_2") {
         let (mut world, asked) = every_kind::play(7, 30);
         assert!(every_kind::all_asked(&asked), "{asked:?}");
         for _ in 0..100 {
             world.advance_day();
         }
-        replay::encode(&world)
-    }));
+        worlds.push(("game_surprises_2", replay::encode(&world)));
+    }
     worlds.push(("game_one_flag_word", {
         // Two years of the game, frozen before any save had a second word of flags:
         // `tests/psyche/saves.rs` checks that a save without those layers keeps every byte.
@@ -959,6 +959,20 @@ fn write_save_fixtures() {
             world.advance_day();
         }
         worlds.push(("game_daily_bread", replay::encode(&world)));
+    }
+    // Forty years of the game of 2026-12-31: every town tells of somebody, and children who were told
+    // have grown up and tell it in turn.
+    if !frozen("game_fame") {
+        let mut world =
+            World::new_seeded_campaign(1, 1_100, Difficulty::Gentle, CampaignOptions::GAME);
+        for _ in 0..40 * DAYS {
+            world.advance_day();
+        }
+        let campaign = world.campaign().unwrap();
+        assert!((0..TOWN_COUNT).all(|town| campaign.fames(town).count() > 0));
+        let totals = campaign.fame_totals();
+        assert!(totals.told > 1_000 && totals.passed_on.iter().sum::<u32>() > 0);
+        worlds.push(("game_fame", replay::encode(&world)));
     }
     // These files keep the seed they were made with: another set of rules may need another.
     if !frozen("game_ties") {

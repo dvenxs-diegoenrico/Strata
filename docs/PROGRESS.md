@@ -1,5 +1,25 @@
 # STRATA — progress log
 
+## De quién se habla en cada pueblo (capa `fame`, encendida; paso 3 de la memoria del pueblo) (2026-12-31)
+
+**Encendida en el juego y en «all».** Cada pueblo cuenta en casa de quien mejor sabe su oficio, de quien dio de comer, de quien mandaba la guardia y de sus buenos y malos gobiernos. Quien lo vivió lo sabe como fue; un niño lo oye
+una sola vez, y la cifra cambia según quien se la cuenta. «Memoria», en Gobierno, pone lo que se dice al lado de lo que pasó. Un niño piensa algo mejor (o peor) de esa persona si vive, y un maestro tira un poco de quien elige su primer oficio.
+
+**Dos cambios frente al diseño.** No se habla del «guardia más valiente»: ningún suceso dice qué guardia paró a un ladrón, así que se habla de quien los mandaba. Y cada uno guarda cuánto se aparta la historia, no una cifra fija: si no,
+casi toda la diferencia era que esa persona siguió trabajando después de contarse.
+
+**Medido, 12 islas de un siglo del juego de hoy, sin la capa y con ella**
+
+| Por isla | sin | con | diferencia |
+|---|---|---|---|
+| Muertes por hambre | 23,5 | 25,0 | +1,5 ± 1,3 |
+| Vivos al acabar | 2 912 | 2 872 | −40 ± 45 |
+| Motines y revueltas | 24,8 | 21,3 | −3,4 ± 1,7 |
+
+Al acabar el siglo, los 60 pueblos hablan de 159 personas; 13 pueblos tienen las cuatro clases corrientes y los demás, mezclas distintas. Una historia olvidada duró unos 65 años. La cifra que dice quien menos dice es, en el pueblo típico, el 76 % de lo
+que pasó, y la de quien más, el 140 %; en el extremo, la mitad y el doble. En la primera medida tiraba tanto del oficio del maestro que la labranza pasaba del 16 al 25 % de los oficios: ahora es el 18,5 %. No cuesta tiempo que se note.
+Se midió antes de juntarla con el precio del pan en las cartas (nivel 2 de las sorpresas).
+
 ## Un día de pan cuesta en las cartas lo que cuesta de verdad (nivel 2 de las sorpresas) (2026-12-31)
 
 `cards.rs::day_cost` tomaba décimas de ración por raciones, y un día de pan salía en las cartas unas nueve veces más caro que en el mercado. Diego pidió arreglarlo **solo para partidas nuevas**: es el nivel 2 de las reglas de

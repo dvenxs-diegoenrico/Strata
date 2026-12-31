@@ -623,6 +623,7 @@ impl CampaignOptions {
         holdings: true,
         deals: true,
         landlords: true,
+        fame: true,
         remembrance: true,
         bosses: true,
         daily_bread: true,

@@ -48,6 +48,7 @@ en una captura: `--duenos si`, `--panel hacienda` o `--panel campo`.
 Qué días guarda cada pueblo, por qué, cuántos los recuerdan y cuáles son ya una fiesta: `cargo run --release -p strata-sim --bin strata-report -- --juego --remembrance`.
 
 Qué costumbres tiene cada pueblo, quién las empezó, quién las pone y cuánta gente comió: `cargo run --release -p strata-sim --bin strata-report -- --juego --customs`.
+De quién habla cada pueblo, qué pasó y qué se dice: lo mismo con `--fame`.
 
 Quién muele, hornea y hace cerveza, desde qué año, y cuánto gastan las casas en ello: `cargo run --release -p strata-sim --bin strata-report -- --juego --goods`.
 

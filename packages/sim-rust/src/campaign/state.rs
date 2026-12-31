@@ -323,6 +323,7 @@ impl CampaignOptions {
         bosses: true,
         daily_bread: true,
         customs: true,
+        fame: true,
         posts: true,
         psyche: true,
         ties: true,
