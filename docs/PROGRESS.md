@@ -42,6 +42,58 @@ la capa fuera por su nombre: son de islas concretas. Quien quiera encender `pric
 - Una casa que paga una mesa y se marcha esa misma noche no siente nada.
 - Con dos mesas del mismo dueño en un día y la opinión casi al tope, el tamaño de un motivo puede fallar en uno o dos puntos; la opinión es la correcta.
 
+## Pan del día: quien puede trabajar ya no se muere de hambre junto a un granero lleno (2026-12-30, rama `claude/elegant-curie-xsy2o1`)
+
+**Por qué.** De 588 muertes por no poder pagar el pan en ocho islas, 455 fueron en casas con alguien en edad de trabajar. Tres causas que se suman:
+1. El negocio de cada pueblo apartaba 1 000 monedas al día antes de pagar a nadie, desde el primer motor en Rust. Un pueblo pequeño o repoblado no pagaba **ningún sueldo**.
+2. En esas casas los adultos trabajaban tres de cada diez días de su último mes: descansaban, visitaban o estudiaban.
+3. **Los campos comprados desde otros pueblos** se llevaban la renta durante décadas. En la isla 19 un pueblo de casi 600 vecinos y con grano de sobra pasó de 230 000 a 6 000 monedas en 25 años.
+
+**Decisión de Diego:** «Súbelas encendidas». Queda **encendida en el juego y en «all»** (opción `daily_bread`, segunda palabra de banderas, bit 24: el 23 lo tomó antes `fish_trade`). Las partidas guardadas conservan sus reglas.
+
+**Construido** (`campaign/daily_bread.rs`, `data/world/daily_bread.json`)
+- **Sueldos a la medida del pueblo:** lo que se aparta va según los vecinos (completo desde 220) y sigue a la moneda por vecino.
+- **Con hambre seria se trabaja:** si en casa alguien llega a 55 de hambre y no hay para el pan de hoy, quien está sano y tiene de 16 a 71 años trabaja esa semana. Una orden, una visita pedida o un año planeado mandan más.
+- **La renta de un campo no toca el pan de hoy.** Los dueños de fuera siguen existiendo y pueden empobrecer un pueblo; ya no lo matan de hambre.
+- Sin dados y sin crear moneda. Partida congelada: `game_daily_bread.save`.
+
+**Medido, 50 islas, las mismas con la regla y sin ella** (media por isla; `docs/audit/daily_bread_*`)
+
+| | 100 años sin | 100 años con | 200 años sin | 200 años con |
+|---|---|---|---|---|
+| Muertes por no poder pagar el pan | 55,2 | **14,9** | 176,3 | **18,7** |
+| Lo mismo, isla típica (mediana) | 20 | **5** | 55 | **7** |
+| Islas con 100 o más de esas muertes | 5 | 2 | 20 | 2 |
+| Muertes sin grano | 9,4 | 11,6 | 10,9 | 11,6 |
+| Motines | 4,3 | 3,6 | 6,1 | 4,0 |
+| Protestas | 25,2 | 24,1 | 63,9 | 54,2 |
+| Guerras | 2,6 | 1,9 | 4,3 | 4,1 |
+| Riqueza mediana de una casa | 1 672 | 1 589 | 2 162 | 2 146 |
+| Desigualdad (Gini, por mil) | 655 | 653 | 654 | 646 |
+| Finales de hambruna | 4 % | 2 % | 6 % | 0 % |
+| Finales de guerra civil | 0 % | 0 % | 0 % | 4 % |
+
+**Medido otra vez con las costumbres de los pueblos ya encendidas** (2026-12-31, 50 islas de un siglo; `docs/audit/daily_bread_customs_*`; diferencia media ± error de 95 %):
+muertes por no poder pagar el pan, mediana 16 → 5,5 y media 50,7 → 35,9 (−15 ± 34); bajan en 45 islas y suben en 5. Motines 4,9 → 3,3 (−1,6 ± 1,4), protestas 31,3 → 29,3 (mediana 10 → 10), guerras 2,6 → 2,5,
+riqueza mediana 1 502 → 1 612 (+111 ± 109), Gini 669 → 659; los mismos finales. Islas sin ninguna protesta: de 7 a 13. **La isla 31 empeora mucho: de 156 a 854 muertes**; sin ella la media es 48,6 → 19,2.
+
+**Lo que empeora, dicho claro:** la isla típica es más tranquila (mediana de protestas de 13 a 6 en cien años y de 32 a 18 en doscientos); las islas sin ninguna protesta en un siglo pasan de 6 a 13 de 50 (la 42 es una de ellas); la media casi no cambia porque las islas agitadas lo siguen siendo. La
+casa mediana tiene un 5 % menos de monedas a los cien años. Dos de cincuenta islas acaban en guerra civil a los doscientos años, y antes ninguna: con tan pocas no se sabe si es azar.
+
+**Probado y quitado:** que el pueblo se quedara la mitad de la renta que sale (no salvó a nadie); hacer trabajar ya con 35 de hambre (casi no quedaban protestas); los sueldos solos (más muertes sin grano).
+
+**Pruebas cambiadas a propósito.** Ninguna pide menos que antes.
+- Las que viven reglas o formatos de guardado de antes de esta la llevan apagada, como las demás: `surprises`, `every_kind`, `discoveries` (guardado antiguo), las islas «de antes» de `economy` y `ecology`, las noticias del laboratorio, las historias de
+  `story_lives`, la isla 40 de `provision`, `price_signal` (regla apagada en el juego) y las huellas y alzamientos de `surprises_{leaving,plea,rising,delegated}`.
+- `surprises_levy` mira más islas que antes: al menos dos, y sigue hasta que alguna casa tuvo un gravamen que valiera la pena ocultar.
+- `every_hunger_death_is_classified_once` necesita más de 50 muertes de hambre para decir algo; con la regla hay 37, así que la mira sin ella.
+- `a_workshop_left_to_character_is_run_as_by_anybody` cambia la isla 4 por la 6: con la regla, en la 4 quien lleva el taller también gobierna, y a quien gobierna y es seguido el juego le espera las órdenes.
+- En el juego en 3D, `era_crossing` sigue la isla 5 en vez de la 3: con la regla, cinco de las ocho primeras islas viven las siete eras sin perder ninguna (1, 4, 5, 6 y 7; antes, cuatro). La escena de los talleres cuenta también como enfermo a quien
+  tiene la fiebre de una epidemia, y `childhood_surprises` deja al carácter todas las preguntas del juego: le faltaban las visitas.
+- `posito` mide lo que salvan los graneros con esta regla apagada, como ya hacía con `survival` y `refuge`. No se estorban: a esta regla le queda menos que dejarles. Muertes de hambre por isla en 70 años, sin refugios:
+  **182 con graneros y 226 sin ellos** cuando no hay pan del día (64 islas); **80 y 85** cuando lo hay (96 islas, −5 ± 10: dentro del azar). En el juego entero, 19 y 30 (64 islas, −11 ± 13).
+
+**Pendiente.** Alguna isla (la 7) sigue perdiendo un pueblo: gasta casi toda su moneda en comercio en los primeros años, porque lo que guarda un comerciante (`wageReservePerPerson`) no sigue a la moneda.
 ## La vida interior, más rápida y con los mismos resultados (capa `psyche`, apagada; nivel 2; pieza 1, tarea 9) (2026-12-31)
 
 Ninguna regla, número ni partida cambia: solo se deja de mirar lo que no puede cambiar nada. **No llega al +20-25 % que se buscaba: se queda en +28 %.**

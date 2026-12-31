@@ -286,7 +286,7 @@ mod tests {
             years: 12,
             difficulty: Difficulty::Gentle,
             // The island this test was written on, before necessity, drive, hands, goods, ties,
-            // psyche and the land and office careers joined the game: with necessity, goods, ties or psyche, these twelve years pass without a rising.
+            // psyche, the land and office careers and daily bread joined the game: with necessity, goods, ties or psyche, these twelve years pass without a rising.
             options: CampaignOptions {
                 necessity: false,
                 drive: false,
@@ -301,6 +301,7 @@ mod tests {
                 land: false,
                 offices: false,
                 lore: false,
+                daily_bread: false,
                 ..CampaignOptions::GAME
             },
         };
