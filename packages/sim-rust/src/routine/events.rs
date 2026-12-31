@@ -2,6 +2,7 @@
 use std::collections::BTreeMap;
 
 use super::facts::{Stage, Town};
+use super::judged::Judged;
 use super::keepers::Keepers;
 use super::rules::rules;
 use crate::campaign::{DayPart, EventKind, FendSeen, Lender, Sentence};
@@ -87,6 +88,8 @@ pub(super) struct Today {
     pub talks: Vec<(usize, usize, usize)>,
     /// A theft the watch saw: the event, the thief and the owner.
     pub caught: Vec<(usize, usize, usize)>,
+    /// What the young did and was judged today.
+    pub judged: Vec<Judged>,
     /// The levy was gathered today: its event.
     pub levy: Option<usize>,
     /// Who went out for food because their home could not buy bread.
@@ -255,8 +258,17 @@ impl Today {
             let judged = campaign.is_sentence(event)
                 && campaign.young_sentence(event.id) != Some(Sentence::Warning);
             if let &[thief, owner] = event.actors.as_slice() {
-                if judged && here(thief) {
-                    today.caught.push((event.id, thief, owner));
+                if !judged || !here(thief) {
+                    continue;
+                }
+                let file = campaign.case_of(event.id);
+                match file.and_then(|theft| campaign.case_file(theft)) {
+                    Some(file) => today.judged.push(Judged {
+                        event: event.id,
+                        child: thief,
+                        judge: file.judged.as_ref().and_then(|judged| judged.judge),
+                    }),
+                    None => today.caught.push((event.id, thief, owner)),
                 }
             }
         }

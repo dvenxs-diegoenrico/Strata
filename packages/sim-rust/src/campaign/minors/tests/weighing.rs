@@ -68,6 +68,32 @@ fn need_weighs_more_than_a_stern_judge() {
     }
 }
 
+/// Whoever judges and whatever they think of the family, the first theft for need never gets the
+/// hard sentence. The parts still say what each thing weighed; the second time they decide.
+#[test]
+fn a_first_theft_for_need_is_never_judged_hard() {
+    for (age, mild, hard) in [
+        (13, Sentence::Return, Sentence::Half { fine: 52 }),
+        (9, Sentence::Warning, Sentence::Public),
+    ] {
+        let (mut case, judge) = before([100, 0], age);
+        let (child, small) = (case.child, case.small);
+        let campaign = case.campaign();
+        campaign.lives[judge].values[6] = 0;
+        campaign.move_opinion(judge, child, -100);
+        let (given, text) = judged(&mut case, Reason::Sibling(small));
+        assert_eq!(given.weighing.total(), 10 + 75 - 45 + 50);
+        assert_eq!(given.sentence, mild);
+        let why = " y nada más porque en su casa se pasa hambre.";
+        assert!(text.ends_with(why), "{text}");
+        let (given, _) = judged(&mut case, Reason::Hunger);
+        assert_eq!(given.sentence, hard, "the second time");
+        case.campaign().minors.files.clear();
+        let (given, _) = judged(&mut case, Reason::Wanting);
+        assert_eq!(given.sentence, hard, "for no need");
+    }
+}
+
 #[test]
 fn a_kind_judge_pardons_the_hungry() {
     for age in [9, 13] {
@@ -204,7 +230,8 @@ fn an_unfair_judge_favours_a_friends_child() {
     }
 }
 
-/// Whoever judges and whatever the case, what is told is what the parts add up to.
+/// Whoever judges and whatever the case, what is told is what the parts add up to, but for a first
+/// theft for need, which never gets the hard sentence.
 #[test]
 fn the_parts_add_up_to_the_sentence() {
     let mut seed = 7_u32;
@@ -235,7 +262,9 @@ fn the_parts_add_up_to_the_sentence() {
         let (given, text) = judged(&mut case, reasons[roll(3) as usize]);
         let parts: i32 = given.weighing.parts.iter().map(|part| part.1).sum();
         assert_eq!(given.weighing.total(), parts);
-        let (place, says) = match (given.sentence, parts, age >= 12) {
+        let spared = part(&given, Weighed::Need) != 0 && part(&given, Weighed::Again) == 0;
+        let weighs = if spared { parts.min(14) } else { parts };
+        let (place, says) = match (given.sentence, weighs, age >= 12) {
             (Sentence::Pardon, ..=-55, _) => (0, "no le pone castigo"),
             (Sentence::Warning, -54..=14, false) => (1, "avisa a los suyos"),
             (Sentence::Return, -54..=14, true) => (2, "le manda pedir perdón"),

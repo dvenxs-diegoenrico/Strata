@@ -4,12 +4,14 @@ use super::*;
 
 mod file;
 mod gossip;
+mod hall;
 mod judge;
 mod readers;
 mod reasons;
 mod record;
 mod sentence;
 mod tales;
+mod unjust;
 mod week;
 mod weighing;
 mod work;
@@ -139,7 +141,7 @@ impl Case {
         campaign.homes[victim].coins = 50_000;
         campaign.homes[home].coins = coins;
         let (total, chest) = (campaign.total_coins(), campaign.treasury[town]);
-        let table = campaign.sentence_for(&self.world, child, take);
+        let table = campaign.sentence_for(&self.world, child, town, take);
         // From 16 on it is an adult's theft, and has no file.
         let age = self.world.people[child].age(campaign.day / DAYS_PER_MONTH);
         let young = age < justice::adult_age();

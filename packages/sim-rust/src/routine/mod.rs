@@ -34,6 +34,7 @@ mod fending;
 mod fishing;
 mod goods;
 mod ground;
+mod judged;
 mod keepers;
 mod keeping;
 mod leisure;
@@ -195,6 +196,10 @@ pub enum Doing {
     Recount,
     /// Asks about the plaza for a load to carry or an errand to run, and has none yet.
     Offer,
+    /// At the hall for what they did, when whoever judged it is not there.
+    Answer,
+    /// Judges somebody young who is before them.
+    Hear,
 }
 
 /// A thing that can be carried or change hands. Only things the simulation keeps a real total of,

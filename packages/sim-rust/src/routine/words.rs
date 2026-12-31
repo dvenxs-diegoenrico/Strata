@@ -94,6 +94,8 @@ impl Doing {
             Doing::Read => "lee",
             Doing::Write => "lleva los papeles",
             Doing::Judge => "está ante el juez",
+            Doing::Answer => "responde por lo que hizo",
+            Doing::Hear => "juzga un caso",
             Doing::Govern => "gobierna",
             Doing::Collect => "cobra el gravamen",
             Doing::Guard => "hace la ronda",

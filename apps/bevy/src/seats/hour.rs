@@ -40,7 +40,7 @@ fn gesture(doing: Doing) -> Gesture {
         Doing::Sleep => Gesture::Sleep,
         Doing::Eat => Gesture::SitEat,
         Doing::Ail => Gesture::Ail,
-        Doing::Read | Doing::Learn | Doing::Write | Doing::Judge => Gesture::SitRead,
+        Doing::Read | Doing::Learn | Doing::Write | Doing::Judge | Doing::Hear => Gesture::SitRead,
         Doing::Sell | Doing::Talk | Doing::Visit | Doing::Comfort | Doing::Court | Doing::Tell => {
             Gesture::Talk
         }

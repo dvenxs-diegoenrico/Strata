@@ -565,7 +565,9 @@ fn at_stop(
         Doing::Sell | Doing::Lend | Doing::Dun | Doing::Give => (stay(Pose::Idle), Act::Sell),
         Doing::Buy => (stay(Pose::Eat), Act::Buy),
         Doing::Teach | Doing::Preach | Doing::Govern => (stay(Pose::Idle), Act::Preach),
-        Doing::Learn | Doing::Read | Doing::Write | Doing::Judge => (stay(Pose::Idle), Act::Read),
+        Doing::Learn | Doing::Read | Doing::Write | Doing::Judge | Doing::Hear => {
+            (stay(Pose::Idle), Act::Read)
+        }
         // The round and the drill are walked by the minute, from where they came on to it.
         Doing::Guard | Doing::Drill if rounds(stop) => {
             let on = walked(stops, stop) + (minute - f32::from(stop.from)).max(0.0);

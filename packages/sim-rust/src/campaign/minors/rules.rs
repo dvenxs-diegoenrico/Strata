@@ -78,7 +78,8 @@ pub(in super::super) struct Judge {
     pub again_most: i32,
     pub again_weeks: u32,
     pub denied: i32,
-    /// A sum of this or less is a pardon, and from `hard_from` on the hard sentence.
+    /// A sum of this or less is a pardon, and from `hard_from` on the hard sentence, save the first
+    /// time that need led to it: that is never judged hard, whatever the sum.
     pub pardon_to: i32,
     pub hard_from: i32,
     /// How much better the child thinks of who pardoned them.

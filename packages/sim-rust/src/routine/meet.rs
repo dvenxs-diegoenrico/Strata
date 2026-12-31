@@ -176,6 +176,7 @@ impl Plan<'_> {
         self.caught();
         self.cargoes();
         self.levies();
+        self.judged();
         self.chances();
         self.count_stock();
         self.carry();

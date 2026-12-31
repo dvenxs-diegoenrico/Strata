@@ -58,6 +58,7 @@ pub struct MinorTotals {
     pub by_reason: [u32; 6],
     /// Thefts the guards saw, which took nothing.
     pub seen: u32,
+    /// Warnings, those given before the whole town as well.
     pub warnings: u32,
     pub halves: u32,
     /// Weeks worked for whom they went to rob.
@@ -124,7 +125,8 @@ impl Campaign {
         Some(friend.map_or(Reason::Wanting, |&(peer, _)| Reason::Dare(peer)))
     }
 
-    /// The last sentence of someone for a theft of theirs, while it is still an example at home.
+    /// The last sentence of someone for a theft of theirs, while it is still an example at home. One
+    /// who was pardoned is an example too: what counts at home is that they were caught.
     fn late_sentence(&self, person: usize) -> Option<usize> {
         let lasts = minors().example_weeks * DAYS_PER_WEEK;
         (self.lives[person].history.iter().rev())

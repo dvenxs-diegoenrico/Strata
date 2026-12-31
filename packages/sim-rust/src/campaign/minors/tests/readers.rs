@@ -53,7 +53,7 @@ fn a_clean_start_is_no_example() {
 }
 
 /// A town with every place at two steps, so that whoever is called has time to go.
-struct Near;
+pub(super) struct Near;
 
 impl routine::Ground for Near {
     fn minutes(&self, from: routine::Place, to: routine::Place) -> u16 {

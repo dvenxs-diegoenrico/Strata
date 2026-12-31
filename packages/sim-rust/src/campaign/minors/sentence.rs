@@ -82,13 +82,13 @@ pub(in super::super) struct Case {
 }
 
 impl Campaign {
-    /// What the law gives this thief for so much when nobody judges them. Everybody answers as an
-    /// adult without the layer.
-    pub fn sentence_for(&self, world: &World, thief: usize, take: u64) -> Sentence {
+    /// What the law of this town gives this thief for so much when nobody judges them. Everybody
+    /// answers as an adult without the layer.
+    pub fn sentence_for(&self, world: &World, thief: usize, town: usize, take: u64) -> Sentence {
         let fine = justice::adult_fine(take);
         let home = self.lives[thief].household;
         let age = world.people[thief].age(self.day / DAYS_PER_MONTH);
-        if !self.minors.on || age >= self.full_age(world.people[thief].town) {
+        if !self.minors.on || age >= self.full_age(town) {
             return Sentence::Full {
                 fine: fine.min(self.homes[home].coins),
             };
@@ -99,17 +99,17 @@ impl Campaign {
         self.hard_end(world, thief, take)
     }
 
-    /// What a judge gives somebody young for so much, by what everything weighs together.
-    pub(super) fn sentence_weighed(
-        &self,
-        world: &World,
-        child: usize,
-        take: u64,
-        total: i32,
-    ) -> Sentence {
+    /// What a judge gives in this case, by what everything weighs together. The first time that
+    /// hunger led to it is never given the hard sentence, whoever judges and whatever it all weighs:
+    /// the parts stay what they are, and it is this that does not follow them.
+    pub(super) fn sentence_weighed(&self, world: &World, theft: usize, total: i32) -> Sentence {
         let rule = minors();
+        let file = &self.minors.files[&theft];
+        let (child, take) = (file.child, file.took);
+        let before = self.judged_before(child, self.events.len(), self.day);
+        let spared = file.reason.is_need() && before == 0;
         let age = world.people[child].age(self.day / DAYS_PER_MONTH);
-        let hard = total >= rule.judge.hard_from;
+        let hard = total >= rule.judge.hard_from && !spared;
         match (age < rule.half_from_age, hard) {
             _ if total <= rule.judge.pardon_to => Sentence::Pardon,
             (true, false) => Sentence::Warning,
@@ -159,15 +159,17 @@ impl Campaign {
         }
     }
 
-    /// How a sentence nobody judged is told: the guards saw it, and each age is given its own.
+    /// How a sentence nobody judged is told: the guards of this town saw it, and each age is given
+    /// its own.
     pub(in super::super) fn sentence_text(
         &self,
         world: &World,
         [thief, owner]: [usize; 2],
+        town: usize,
         sentence: Sentence,
     ) -> String {
         let person = &world.people[thief];
-        let (name, town) = (person.name(thief), TOWN_NAMES[person.town]);
+        let (name, town) = (person.name(thief), TOWN_NAMES[town]);
         let age = person.age(self.day / DAYS_PER_MONTH);
         let caught = format!("La guardia de {town} sorprendió a {name}");
         let what = match sentence {
@@ -188,10 +190,20 @@ impl Campaign {
                     name(owner)
                 )
             }
-            _ if self.has_somebody_grown(world, thief) => {
+            Sentence::Warning if self.has_somebody_grown(world, thief) => {
                 format!(", de {age} años, y avisó a los suyos")
             }
-            _ => format!(", de {age} años, y le hizo una advertencia"),
+            Sentence::Warning => format!(", de {age} años, y le hizo una advertencia"),
+            // Only a judge gives these.
+            Sentence::Pardon => format!(", de {age} años, y no le puso castigo"),
+            Sentence::Public => {
+                format!(", de {age} años, y le hizo una advertencia ante el pueblo")
+            }
+            Sentence::Return => format!(", de {age} años, y le mandó pedir perdón"),
+            Sentence::Placed { host } => {
+                let host = world.people[host].name(host);
+                format!(", de {age} años, y decidió que viva en casa de {host}")
+            }
         };
         format!("{caught}{what}; no se llevó nada.")
     }
@@ -209,7 +221,7 @@ impl Campaign {
         let file = &self.minors.files[&theft];
         let (child, owner) = (file.child, file.owner);
         if judge.is_none() && file.foiled {
-            return self.sentence_text(world, [child, owner], sentence);
+            return self.sentence_text(world, [child, owner], file.town, sentence);
         }
         let name = |id: usize| world.people[id].name(id);
         let (town, who) = (TOWN_NAMES[file.town], name(child));

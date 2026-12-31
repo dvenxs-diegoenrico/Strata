@@ -43,8 +43,7 @@ impl Campaign {
     }
 
     /// The theft itself: seen, it is judged (a child's by somebody, `minors/judge.rs`) and nothing is
-    /// taken; unseen,
-    /// the coin changes homes. `None` when there is nothing left to take.
+    /// taken; unseen, the coin changes homes. `None` when there is nothing left to take.
     pub(in super::super) fn commit(
         &mut self,
         world: &World,
@@ -77,7 +76,8 @@ impl Campaign {
             format!("{who} se llevó {take} monedas de un hogar vecino y nadie lo vio.")
         };
         // A child's case is judged once it has a file.
-        let sentence = (noticed && reason.is_none()).then(|| self.sentence_for(world, thief, take));
+        let sentence =
+            (noticed && reason.is_none()).then(|| self.sentence_for(world, thief, town, take));
         let cost = sentence.map_or([0; 2], |sentence| self.carry_out(thief, town, sentence));
         if noticed {
             self.justice_totals.thieves_caught += 1;
@@ -106,7 +106,7 @@ impl Campaign {
             }
         }
         if let Some(sentence) = sentence {
-            let text = self.sentence_text(world, [thief, owner], sentence);
+            let text = self.sentence_text(world, [thief, owner], town, sentence);
             let actors = [thief, owner];
             let event = self.event_add(EventKind::Justice, Some(town), &actors, Some(crime), text);
             if let Some(tone) = sentence.tone() {

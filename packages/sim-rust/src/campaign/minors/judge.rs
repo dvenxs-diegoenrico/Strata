@@ -42,14 +42,20 @@ struct Alike {
     hardness: u8,
 }
 
+/// Who was given less than somebody else, and how little.
+struct Milder {
+    child: usize,
+    hardness: u8,
+}
+
 impl Campaign {
     /// Who judges what this child did to this owner: the highest of the town's judges, or else
-    /// whoever rules; never anybody it touches. `None` when nobody is left.
-    pub fn judge_for(&self, world: &World, child: usize, owner: usize) -> Option<usize> {
-        let town = world.people[child].town;
+    /// whoever rules; never anybody it touches. `None` when nobody is left. The town is that of the
+    /// case, wherever they live now.
+    pub fn judge_for(&self, world: &World, town: usize, parties: [usize; 2]) -> Option<usize> {
         let fits = |id: usize| {
             self.is_grown(world, id)
-                && [child, owner]
+                && parties
                     .iter()
                     .all(|&party| !self.is_close(world, id, party))
         };
@@ -86,12 +92,12 @@ impl Campaign {
         let cause = file.steps.last().map_or(theft, |&(event, _)| event);
         let age = world.people[child].age(self.day / DAYS_PER_MONTH);
         let judge = (age < self.full_age(town))
-            .then(|| self.judge_for(world, child, owner))
+            .then(|| self.judge_for(world, town, [child, owner]))
             .flatten();
         let weighing = judge.map(|judge| self.weigh_case(world, judge, &hearing));
         let sentence = match &weighing {
-            Some(weighing) => self.sentence_weighed(world, child, took, weighing.total()),
-            None => self.sentence_for(world, child, took),
+            Some(weighing) => self.sentence_weighed(world, theft, weighing.total()),
+            None => self.sentence_for(world, child, town, took),
         };
         let weighing = weighing.unwrap_or_default();
         let text = self.judged_text(world, theft, judge, sentence, &weighing);
@@ -153,7 +159,7 @@ impl Campaign {
         let Some(this) = self.alike(world, file) else {
             return;
         };
-        let (child, town) = (file.child, file.town);
+        let (child, town, hardness) = (file.child, file.town, this.hardness);
         let mut harder = Vec::new();
         let mut milder = None;
         for (&id, other) in &self.minors.files {
@@ -179,17 +185,17 @@ impl Campaign {
             }
         }
         for id in harder {
-            self.tell_unjust(world, id, child);
+            self.tell_unjust(world, id, Milder { child, hardness });
         }
-        if let Some((.., other)) = milder {
-            self.tell_unjust(world, theft, other);
+        if let Some((hardness, _, child)) = milder {
+            self.tell_unjust(world, theft, Milder { child, hardness });
         }
     }
 
     /// The town talks of a sentence harder than another child's, and those close to who was given
     /// it lose trust in the judge. It is said once, while both live and only until the town forgets
     /// what the child did; where nobody judged there is nobody to lose trust in.
-    fn tell_unjust(&mut self, world: &World, theft: usize, milder: usize) {
+    fn tell_unjust(&mut self, world: &World, theft: usize, milder: Milder) {
         let file = &self.minors.files[&theft];
         let (child, town) = (file.child, file.town);
         let Some(judged) = file.judged.as_ref().filter(|judged| !judged.unjust) else {
@@ -205,11 +211,16 @@ impl Campaign {
             return;
         }
         let name = |id: usize| world.people[id].name(id);
+        let (child_name, other) = (name(child), name(milder.child));
+        // Beside a pardon there is no other punishment to compare with, and a warning is none.
+        let what = match (milder.hardness, judged.sentence) {
+            (0, Sentence::Warning) => format!("una advertencia y a {other} nada"),
+            (0, _) => format!("un castigo y a {other} ninguno"),
+            _ => format!("un castigo más duro que a {other}"),
+        };
         let text = format!(
-            "En {} se comenta que a {} le tocó un castigo más duro que a {} por algo parecido.",
+            "En {} se comenta que a {child_name} le tocó {what} por algo parecido.",
             TOWN_NAMES[town],
-            name(child),
-            name(milder)
         );
         let event = self.add_step(theft, Step::Unjust, &[child, judge], cause, text);
         self.psyche_tone(event, -4);

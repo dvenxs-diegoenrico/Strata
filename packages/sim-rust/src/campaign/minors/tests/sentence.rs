@@ -168,7 +168,12 @@ fn sixteen_steals_as_an_adult_where_the_young_answer_until_eighteen() {
         campaign.homes[victim].coins = 50_000;
         campaign.homes[home].coins = RICH;
         assert_eq!(
-            campaign.sentence_for(&case.world, case.child, 300),
+            campaign.sentence_for(
+                &case.world,
+                case.child,
+                case.world.people[case.child].town,
+                300
+            ),
             sentence
         );
         let seen = campaign.steal(&case.world, case.child, victim, true, None);

@@ -198,14 +198,17 @@ mod tests {
     #[test]
     fn a_childs_case_is_told_only_in_their_life() {
         // Long enough for every sort of sentence to have been given.
-        let world = lived_with_minors(18, 20);
+        let world = lived_with_minors(3, 20);
         let campaign = world.campaign().unwrap();
         let of = |id| records(campaign, id, 0, usize::MAX - 1);
         let island = of(None);
         assert_eq!(island.len(), total(campaign, None));
         // Only a child's says how old they are.
         let law = |event: &&&Event| matches!(event.kind, EventKind::Crime | EventKind::Justice);
-        let young = |event: &&Event| event.text.contains(" años") || event.text.contains("olvida");
+        let young = |event: &&Event| {
+            let mut says = [" años", "olvida", "se comenta"].iter();
+            says.any(|says| event.text.contains(says))
+        };
         assert_eq!(island.iter().filter(law).find(|event| young(event)), None);
         // An adult's still is.
         assert!(island.iter().any(|event| event.kind == EventKind::Justice));
@@ -213,6 +216,7 @@ mod tests {
             .filter(|event| campaign.is_young_case(event))
             .collect();
         for text in [
+            "se comenta",
             "se llevó",
             "avisa a los suyos",
             "ante el pueblo",
