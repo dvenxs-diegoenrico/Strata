@@ -95,17 +95,19 @@ fn tells_a_step(text: &str) -> bool {
 
 /// A century, checked each month; when each town first reached the workshops, by month.
 ///
-/// How far apart they get there is asked of these islands as they were before daily bread. With it, and an
-/// inner life, one island of the first sixteen (the second) has its towns only four years apart; the
-/// mean is twenty.
+/// They get there five years apart on each of these islands as they were before daily bread, and on
+/// three of the four in today's game: with an inner life as well, island 2 has its towns four years
+/// apart. It is the only one of the first sixteen, whose mean is twenty.
 #[test]
 fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
     let before = CampaignOptions {
         daily_bread: false,
         ..GOODS
     };
+    let apart = std::sync::atomic::AtomicUsize::new(0);
     std::thread::scope(|scope| {
         for (seed, options) in (1..=4).flat_map(|seed| [(seed, before), (seed, GOODS)]) {
+            let apart = &apart;
             scope.spawn(move || {
                 let mut world = start(seed, options);
                 let mut reached = vec![None; world.town_count()];
@@ -149,8 +151,13 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
                 // A town that never gets there in the century is the last of all.
                 let years: Vec<u32> = reached.iter().map(|m| m.map_or(100, |m| m / 12)).collect();
                 let (first, last) = (years.iter().min().unwrap(), years.iter().max().unwrap());
-                let apart = last - first >= 5 || options.daily_bread;
-                assert!(apart, "seed {seed}: {years:?}");
+                if options.daily_bread {
+                    println!("today, seed {seed}: {years:?}");
+                    let far = usize::from(last - first >= 5);
+                    apart.fetch_add(far, std::sync::atomic::Ordering::Relaxed);
+                } else {
+                    assert!(last - first >= 5, "seed {seed}: {years:?}");
+                }
                 // Each change is told once, and a rise names the discovery behind it.
                 let campaign = world.campaign().unwrap();
                 let told: Vec<_> = campaign
@@ -165,6 +172,8 @@ fn towns_reach_each_step_with_its_knowledge_and_in_their_own_time() {
             });
         }
     });
+    let apart = apart.into_inner();
+    assert!(apart >= 3, "{apart} islands of four in today's game");
 }
 
 #[test]

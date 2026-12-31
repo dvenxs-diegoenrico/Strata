@@ -33,15 +33,15 @@ interior hay odios así. Las partidas sin ella se siguen repitiendo como se juga
 
 **Tumbado y con hambre en casa.** Quien está hundido, o se ha encerrado, se levanta y trabaja esa semana si en casa el hambre es seria y no hay para el pan de hoy (`must_earn`). Es a propósito, pasa en menos del 1 % de esas semanas y está probado.
 
-**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas (sin el pan del día), porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida al 52 % de quienes
-salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerme a las horas de luz, y convendría que se los viera más. `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.
+**Pruebas que han cambiado, con los mismos límites.** `economy_series` cuenta el hambre de dos islas (sin el pan del día), porque en la 42 ya solo mueren 47. `routine` mira las cinco primeras islas juntas: se ve buscando comida a nueve de cada diez con las salidas de abajo (161 914 de 177 021;
+antes, la mitad justa, y no llegaba). `moments` cuenta también lo que tentó a alguien y ya no estaba esa misma noche.
 `surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. En la vista, la ceniza se compara año a año mientras el volcán calla (en esa isla vuelve a estallar
 antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
 la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
 
-`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. `economy` mira las dos causas del hambre sin el abasto ni el pan del día, que
+`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. El margen es pequeño. `economy` mira las dos causas del hambre sin el abasto ni el pan del día, que
 están para acabar con ellas. `goods` pide que los pueblos lleguen a los talleres con cinco años de diferencia en sus cuatro islas sin el pan del día, y lo demás también en el juego de hoy: con las dos capas, una de las dieciséis primeras islas (la 2) se
-queda en cuatro años (la media es 20; 24 sin vida interior). `era_crossing` pasa de la isla 5 a la 1: viven las siete eras sin perder ninguna cinco de las ocho primeras (1, 2, 4, 7 y 8), tantas como antes. Las vidas de `wording` se
+queda en cuatro años (la media es 20; 24 sin vida interior). Con las reglas de hoy se pide en tres de las cuatro. `era_crossing` pasa de la isla 5 a la 1: viven las siete eras sin perder ninguna cinco de las ocho primeras (1, 2, 4, 7 y 8), tantas como antes. Las vidas de `wording` se
 siguen sin el pan del día. Al mirar otras se ha visto que una misma petición de mano puede volver con las mismas palabras: esa carta nunca tuvo varias, y queda pendiente.
 
 **Conocido y aceptado**
@@ -54,6 +54,23 @@ siguen sin el pan del día. Al mirar otras se ha visto que una misma petición d
 - Quien lleva un taller mientras el dueño está enfermo, y luego lo hereda, siente las dos cosas.
 - Una casa que paga una mesa y se marcha esa misma noche no siente nada.
 - Con dos mesas del mismo dueño en un día y la opinión casi al tope, el tamaño de un motivo puede fallar en uno o dos puntos; la opinión es la correcta.
+
+## Quien sale a buscar comida se ve también si trabaja (el día vivido; rama `seen-fending`) (2026-12-31)
+
+**Por qué.** Con la vida interior encendida, el día vivido enseñaba a menos de la mitad de quienes de verdad salieron a buscar comida (86 184 de 177 021 en cinco islas; sin ella, 24 503 de 48 175 en la isla 5). Dos causas, las dos de lo que se enseña:
+- **Quien trabaja** (seis de cada diez de los que faltaban): su día no tenía ni un rato libre con luz. El juego ya cuenta que a quien tiene sueldo solo le queda parte del día.
+- **El monte y la orilla quedan lejos:** la comida del mediodía partía el día libre en dos, y en ninguna mitad cabían la ida y la vuelta.
+
+**Hecho** (`routine/outing.rs`, `routine/fending.rs`). Si no basta un rato libre, se pasa de largo la comida del mediodía o la siesta; si no, se deja el trabajo después de una hora al menos, por donde menos desvía: sobre todo al volver a casa. En la plaza se puede pedir hasta 40 minutos después de la puesta del sol; al monte y a la orilla, solo con luz.
+Nadie deja una puerta abierta, una barca en el mar, un puesto que atiende a solas ni a quien cuenta con él a esa hora, y lo que cambia de manos no se mueve. Los tiempos están en `routines.json` (`fendWorked`, `fendLonger`, `fendDusk`, `napMost`): solo se leen, y las partidas congeladas siguen verificándose.
+
+**Los bebés van con quien recolecta** cuando nadie más de su casa puede cuidarlos. Antes, una salida al monte de dos horas los dejaba sin nadie el día entero. Con quien tala, pesca en la mar o hace la ronda siguen sin ir.
+
+**Medido** (doce años, isla 5): se ven 44 657 de 48 175, y todo lo encontrado se lleva a casa. Las entregas de grano, pan y pescado son las mismas. Planear el día de un pueblo donde alguien sale cuesta un 4 % más (632 → 657 µs).
+
+**Quién sigue sin verse, y por qué:** quien guarda cama, quien guarda una puerta abierta hasta la noche, a quien se lleva un suceso del día y la ronda de noche mientras duerme. De los días de bebé en esos pueblos, un 3,3 % pasa sin nadie que lo lleve (3,5 % antes de este cambio).
+
+Solo se lee: ninguna regla ni partida cambia.
 
 ## Pan del día: quien puede trabajar ya no se muere de hambre junto a un granero lleno (2026-12-30, rama `claude/elegant-curie-xsy2o1`)
 

@@ -38,6 +38,7 @@ mod keepers;
 mod keeping;
 mod leisure;
 mod meet;
+mod outing;
 mod plan;
 mod pulled;
 mod rules;

@@ -286,8 +286,8 @@ fn fending(seed: u32) -> Fending {
 fn whoever_goes_out_for_food_is_seen_at_it() {
     // Homes that cannot buy their bread send their people out (`survival`): the day shows who,
     // where and why, and the coin a door gave passes from the giver's hand.
-    // The first five islands together: about half are seen, and island 5 alone is just under it. The
-    // rest have no time of their own by daylight that day.
+    // The first five islands together: nine in ten are seen. The rest lie ill, keep an open door until
+    // dark, or are held by an event of the day.
     let islands: Vec<_> = (1..=5)
         .map(|seed| std::thread::spawn(move || fending(seed)))
         .collect();
