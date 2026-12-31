@@ -168,14 +168,23 @@ fn places_have_keepers_and_things_change_hands() {
     println!("openings {openings}, handovers {handovers} ({goods:?}), waits {waits}, locked in {locked}, traced {traced}");
 }
 
-#[test]
-fn whoever_goes_out_for_food_is_seen_at_it() {
-    // Homes that cannot buy their bread send their people out (`survival`): the day shows who,
-    // where and why, and the coin a door gave passes from the giver's hand.
-    let mut world = game(5);
+/// What twelve years of an island show of whoever goes out for food.
+#[derive(Debug, Default)]
+struct Fending {
+    went: usize,
+    shown: usize,
+    given: usize,
+    handed: usize,
+    found: usize,
+    carried: usize,
+    ways: [usize; 4],
+}
+
+fn fending(seed: u32) -> Fending {
     let (mut went, mut shown, mut given, mut handed) = (0, 0, 0, 0);
     let (mut found, mut carried) = (0, 0);
     let mut ways = [0; 4];
+    let mut world = game(seed);
     for _ in 0..12 * 336 {
         world.advance_day();
         let campaign = world.campaign().expect("a campaign");
@@ -262,6 +271,35 @@ fn whoever_goes_out_for_food_is_seen_at_it() {
             }
         }
     }
+    Fending {
+        went,
+        shown,
+        given,
+        handed,
+        found,
+        carried,
+        ways,
+    }
+}
+
+#[test]
+fn whoever_goes_out_for_food_is_seen_at_it() {
+    // Homes that cannot buy their bread send their people out (`survival`): the day shows who,
+    // where and why, and the coin a door gave passes from the giver's hand.
+    // The first five islands together: nine in ten are seen. The rest lie ill, keep an open door until
+    // dark, or are held by an event of the day.
+    let islands: Vec<_> = (1..=5)
+        .map(|seed| std::thread::spawn(move || fending(seed)))
+        .collect();
+    let islands: Vec<Fending> = islands.into_iter().map(|one| one.join().unwrap()).collect();
+    println!("{islands:#?}");
+    let sum = |of: fn(&Fending) -> usize| islands.iter().map(of).sum::<usize>();
+    let (went, shown) = (sum(|i| i.went), sum(|i| i.shown));
+    let (given, handed) = (sum(|i| i.given), sum(|i| i.handed));
+    let (found, carried) = (sum(|i| i.found), sum(|i| i.carried));
+    let ways: Vec<usize> = (0..4)
+        .map(|way| islands.iter().map(|i| i.ways[way]).sum())
+        .collect();
     println!(
         "went {went}, shown {shown}, by way {ways:?}, found {found} (carried {carried}), \
          given {given}, handed {handed}"
@@ -454,7 +492,7 @@ fn a_child_who_owes_a_week_spends_it_at_the_owners_home() {
     };
     let mut world = World::new_seeded_campaign(5, 1_100, Difficulty::Historical, options);
     let (mut days, mut shown) = (0, 0);
-    for _ in 0..20 * 336 {
+    for _ in 0..30 * 336 {
         world.advance_day();
         for town in 0..world.town_count() {
             let campaign = world.campaign().unwrap();

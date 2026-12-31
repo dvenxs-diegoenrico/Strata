@@ -1433,6 +1433,7 @@ impl Campaign {
     }
 
     pub(super) fn advance(&mut self, world: &mut World) {
+        self.psyche_dawn(world);
         self.day += 1;
         self.settle_moments(world);
         self.update_weather(world);
@@ -1533,7 +1534,7 @@ impl Campaign {
         self.monthly_leavings(world);
         self.young_evening(world);
         self.close_records(world);
-        self.psyche_day(world);
+        self.psyche_evening(world);
     }
 
     fn refresh_markets(&self, world: &mut World) {

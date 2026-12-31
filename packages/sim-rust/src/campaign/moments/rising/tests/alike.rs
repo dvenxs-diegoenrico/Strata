@@ -58,14 +58,15 @@ fn a_resident_and_a_player_leave_the_same_state() {
     }
 }
 
-/// The first round is a month away: the day of the answer matters to nobody.
+/// The first round is a month away: whether character takes that side in the evening or at dawn matters
+/// to nobody.
 #[test]
 fn an_answer_the_next_day_changes_nothing() {
     let mut base = eve();
     base.until_dice(BANDS[1].clone());
     base.month();
     let mut evening = base.clone();
-    evening.answer(JOIN).unwrap();
+    evening.world.answer(evening.who, None).unwrap();
     let mut next = base;
     for case in [&mut evening, &mut next] {
         case.world.advance_day();
@@ -107,4 +108,60 @@ fn following_another_changes_no_side() {
     case.dawn();
     assert_eq!(case.stances().get(&who), Some(&Stance::Out));
     assert_eq!(case.campaign().events.len(), events);
+}
+
+/// What everybody feels and thinks once that evening is judged.
+fn felt(case: &mut Case) -> Vec<(Mind, Vec<(usize, i8)>)> {
+    // What came before is of no matter here, and is the same for all.
+    case.with(|campaign, world| campaign.psyche_evening(world));
+    let campaign = case.campaign();
+    let lives = campaign.lives.iter().enumerate();
+    let each = lives.map(|(id, life)| (campaign.mind(id).unwrap().clone(), life.opinions.clone()));
+    each.collect()
+}
+
+/// A side that character takes is as quiet as a resident's: the leader and the ruler feel nothing of it,
+/// followed or not. One that the player declares is for all to see.
+#[test]
+fn only_a_side_the_player_declares_is_felt_by_whoever_has_them_against() {
+    for (band, answer) in BANDS
+        .into_iter()
+        .zip([Some(DEFEND), Some(JOIN), Some(KEEP_OUT), None])
+    {
+        let mut base = eve();
+        assert!(base.campaign().psyche_enabled());
+        base.until_dice(band);
+        let mut resident = base.clone();
+        resident.edit().followed = None;
+        resident.month();
+        let quiet = felt(&mut resident);
+        for way in ["lets", "delegates", "delegated", "waits"] {
+            let mut player = base.clone();
+            let (who, kind) = (player.who, MomentKind::Rising);
+            if way == "delegated" {
+                player.world.delegate(who, kind, true).unwrap();
+            }
+            player.month();
+            match way {
+                "lets" => player.world.answer(who, None).unwrap(),
+                "delegates" => player.world.delegate(who, kind, true).unwrap(),
+                "waits" => player.dawn(),
+                _ => {}
+            }
+            assert!(felt(&mut player) == quiet, "{way} {answer:?}");
+        }
+        let Some(option) = answer else { continue };
+        let mut player = base.clone();
+        player.month();
+        let against = match option {
+            DEFEND => Some(player.war().organizer),
+            JOIN => Some(player.ruler()),
+            _ => None,
+        };
+        player.answer(option).unwrap();
+        let declared = felt(&mut player);
+        for (id, (now, then)) in declared.iter().zip(&quiet).enumerate() {
+            assert_eq!(now != then, Some(id) == against, "{id} {answer:?}");
+        }
+    }
 }

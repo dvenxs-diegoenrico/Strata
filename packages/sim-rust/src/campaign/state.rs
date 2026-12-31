@@ -324,6 +324,7 @@ impl CampaignOptions {
         daily_bread: true,
         customs: true,
         posts: true,
+        psyche: true,
         ties: true,
         survival: true,
         refuge: true,
