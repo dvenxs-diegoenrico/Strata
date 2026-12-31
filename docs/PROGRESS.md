@@ -10,6 +10,7 @@
 - Quien come piensa mejor de quien la pone. Al faltar esa persona, la toma la casa que más años ha pagado; sin nadie, o tras tres años sin poder ponerla, se acaba.
 - **A la vida seguida se le pregunta** (`MomentKind::Custom`): si empieza una, si su casa ayuda a pagar la de otro (una vez por cada persona que la ponga) y si sigue con una que se ha quedado sin dueño. El coste va en días de pan y en monedas.
 - «Memoria», en la página del pueblo, cuenta cada costumbre. `strata-report --customs`. Capturas `--panel mesa|mesa-ajena|mesa-heredada`. Partida congelada nueva: `game_customs.save`. Sin dados.
+- `game_customs.save` se volvió a congelar antes de llegar a main (resumen `8a671f5d` → `afc45c34`): el suceso `Fish` llegó primero y tomó el número que tenía `Custom`. Con los números de antes la partida da el resumen de antes, así que la historia es la misma.
 
 **Medido, 24 islas de un siglo, las mismas con la regla y sin ella** (diferencia media ± error de 95 %; antes de unir los talleres de las familias)
 
