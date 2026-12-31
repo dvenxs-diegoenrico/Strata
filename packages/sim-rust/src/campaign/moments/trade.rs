@@ -34,9 +34,10 @@ impl Campaign {
             closed[home] = true;
         }
         let life = &self.lives[person];
+        let pulled = self.pulled(person, noise);
         let other = closed
             .contains(&false)
-            .then(|| Self::best_track(life, noise, None, closed.len(), shares, &closed));
+            .then(|| Self::best_track(life, &pulled, None, closed.len(), shares, &closed));
         self.moments.totals.trades += 1;
         self.moments.waiting.push(Moment {
             person,
@@ -119,7 +120,7 @@ impl Campaign {
                     .practised
                     .replace("{skill}", &(skill + practised).to_string());
             }
-            line
+            line + &self.famed_trade(world, person, track)
         };
         let line = |track: Option<usize>| track.map_or_else(String::new, tell);
         let mut blocked = vec![None; texts.options.len()];

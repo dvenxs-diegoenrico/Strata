@@ -120,6 +120,8 @@ fn tool(rule: &str) -> &'static str {
         "fish_trade" => "prop_dock",
         // Where the bread is laid out.
         "customs" => "prop_bench",
+        // Where what is told of somebody is written.
+        "fame" => "prop_notice_board",
         _ => RULE_BOOK,
     }
 }

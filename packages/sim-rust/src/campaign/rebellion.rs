@@ -165,6 +165,7 @@ impl Campaign {
                             event,
                         });
                         self.rebellion_totals.risings += 1;
+                        self.fame_rose(town, event);
                         self.take_sides(world, town, &groups);
                     }
                 }

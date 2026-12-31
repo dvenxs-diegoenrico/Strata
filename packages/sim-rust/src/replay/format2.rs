@@ -136,6 +136,8 @@ const BOSSES: u32 = 1 << 22;
 const FISH_TRADE: u32 = 1 << 23;
 /// Daily bread (`CampaignOptions::daily_bread`).
 const DAILY_BREAD: u32 = 1 << 24;
+/// Local fame (`CampaignOptions::fame`). Bit 25 is spoken for by a layer on its way here.
+const FAME: u32 = 1 << 26;
 const KNOWN_MORE: u32 = NECESSITY
     | HANDS
     | POSTS
@@ -160,7 +162,8 @@ const KNOWN_MORE: u32 = NECESSITY
     | CUSTOMS
     | BOSSES
     | FISH_TRADE
-    | DAILY_BREAD;
+    | DAILY_BREAD
+    | FAME;
 /// Which of its rules the inner life plays by. A save records it, so later rules can take the next
 /// level and still replay the games of this one. Levels 1 and 2 were the layer on trial, before new
 /// games had it: their rules are gone, and a save made with `--mente` then is refused instead of
@@ -306,7 +309,8 @@ pub(super) fn write(world: &World, parts: &Parts) -> Vec<u8> {
         | bit(campaign.customs_enabled(), CUSTOMS)
         | bit(campaign.bosses_enabled(), BOSSES)
         | bit(campaign.fish_trade_enabled(), FISH_TRADE)
-        | bit(campaign.daily_bread_enabled(), DAILY_BREAD);
+        | bit(campaign.daily_bread_enabled(), DAILY_BREAD)
+        | bit(campaign.fame_enabled(), FAME);
     let extra = extra | bit(more != 0, MORE);
     let era = campaign
         .era_bundle()
@@ -476,6 +480,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<(Save<'_>, Expected), &'static str> {
         bosses: more & BOSSES != 0,
         daily_bread: more & DAILY_BREAD != 0,
         customs: more & CUSTOMS != 0,
+        fame: more & FAME != 0,
         lore: more & LORE != 0,
         fish_trade: more & FISH_TRADE != 0,
         revision,

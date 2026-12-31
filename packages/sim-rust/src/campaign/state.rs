@@ -209,6 +209,9 @@ pub struct CampaignOptions {
     /// Customs (`data/world/customs.json`): somebody who saw hunger close by lays a table every year, and
     /// the homes that think well of them pay for its bread.
     pub customs: bool,
+    /// Local fame (`data/world/fame.json`): each town tells its children of its best master, of who fed
+    /// the hungry, of who led its watch and of its good and bad rulers.
+    pub fame: bool,
     /// How a very old rent debt ends (`data/world/landlords.json`, needs `holdings`): each owner who
     /// would go on waiting ends it as they are and as they have lived.
     pub landlords: bool,
@@ -644,6 +647,7 @@ impl World {
             // The boats are of the fisher ladder: without the land ladders there are none.
             campaign.fish.on = options.fish_trade && options.land;
             campaign.customs.on = options.customs;
+            campaign.fames.on = options.fame;
             campaign.lore_on =
                 options.lore && options.discoveries && (options.land || options.offices);
             campaign.promotions.on = options.promotions && options.careers;

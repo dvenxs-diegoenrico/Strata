@@ -176,6 +176,7 @@ impl Campaign {
             levy_permille: law,
             laws: old.map_or(start_laws, |seat| seat.laws),
         });
+        self.fame_seated(town, ruler, event);
     }
 
     /// Month's end: update legitimacy, then handle death and deposition.

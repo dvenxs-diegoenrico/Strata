@@ -734,6 +734,9 @@ impl Campaign {
         self.note_loss(world, id, death);
         self.note_toll(world, id, cause, death);
         self.note_starved(world, id, cause, death);
+        if cause == DeathCause::Hunger {
+            self.fame_starved(town, death);
+        }
         self.grieve(world, id, death);
         self.schedule_funeral(id, death);
         self.scene_death(id, town, event);

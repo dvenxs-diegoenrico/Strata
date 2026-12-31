@@ -269,6 +269,7 @@ impl Campaign {
         self.last_unrest[town] = Some(event);
         self.unrest_episode[town] = Some(event);
         self.credit_riot(town, &poor, event);
+        self.fame_rose(town, event);
         let _ = world;
     }
 }
