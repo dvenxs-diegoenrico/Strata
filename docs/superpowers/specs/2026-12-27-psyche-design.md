@@ -217,6 +217,13 @@ A master can be respected and feared without affection; a brother loved and envi
   the owner wants, since betrayals weigh the most: a place given away by a boss who was dear weighs more, and still less
   than a plea refused by a partner. Good news of work, and having left a boss, are counted apart, so they never make a
   lost place forgettable. Workshops never read the inner life.
+  *A town's table for the hungry (task 8k):* whoever begins one is proud, and eased of some of the fear that hunger left;
+  whoever had gone hungry, if it was somebody else, thanks them. Whoever eats at it is grateful to its keeper and less
+  afraid, whole each year, for so is hunger; its keeper is glad, and the grown of the homes that pay a little, less each
+  year that it is laid. Taking it on is a joy of one's own merit and touches no mourning. A year without bread shames the
+  keeper a little, and leaving it for want of bread more, with some sorrow for whoever had paid; when nobody goes on with
+  it nobody feels anything. Each feels one thing of a table: who eats, then who keeps it, then who pays. Customs move the
+  opinion of whoever eats, and the table is the reason; they never read the inner life.
 
 ### 7. Life stages
 
