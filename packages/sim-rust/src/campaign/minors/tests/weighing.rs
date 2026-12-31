@@ -26,8 +26,8 @@ fn need_weighs_more_than_a_stern_judge() {
             let (mut case, _) = before(STERN, age);
             let (given, text) = judged(&mut case, reason);
             assert_eq!((given.sentence, given.judge), (need, Some(judge)));
-            assert_eq!(part(&given, Weighed::Character), 30);
-            assert_eq!(part(&given, Weighed::Need), -30);
+            assert_eq!(part(&given, Weighed::Character), 45);
+            assert_eq!(part(&given, Weighed::Need), -45);
             let gives = match age {
                 9 => "avisa a los suyos y nada más",
                 _ => "le manda pedir perdón y nada más",
@@ -141,13 +141,13 @@ fn the_second_time_is_judged_harder() {
 /// Owning up tips a doubtful case. A friend can do it too, and the child is not said to have.
 #[test]
 fn the_truth_counts_for_the_child() {
-    let (mut case, judge) = before([60, 45], 13);
+    let (mut case, judge) = before([60, 50], 13);
     let (given, text) = judged(&mut case, Reason::Wanting);
     assert_eq!(given.weighing.total(), 17);
     assert_eq!(given.sentence, Sentence::Half { fine: 52 });
     assert!(!text.contains("porque"), "{text}");
     let theft = judged_theft(&case);
-    let (mut case, _) = before([60, 45], 13);
+    let (mut case, _) = before([60, 50], 13);
     let child = case.child;
     honest(&mut case, child, 50);
     let (given, text) = judged(&mut case, Reason::Wanting);
@@ -236,9 +236,9 @@ fn the_parts_add_up_to_the_sentence() {
         let parts: i32 = given.weighing.parts.iter().map(|part| part.1).sum();
         assert_eq!(given.weighing.total(), parts);
         let (place, says) = match (given.sentence, parts, age >= 12) {
-            (Sentence::Pardon, ..=-40, _) => (0, "no le pone castigo"),
-            (Sentence::Warning, -39..=14, false) => (1, "avisa a los suyos"),
-            (Sentence::Return, -39..=14, true) => (2, "le manda pedir perdón"),
+            (Sentence::Pardon, ..=-55, _) => (0, "no le pone castigo"),
+            (Sentence::Warning, -54..=14, false) => (1, "avisa a los suyos"),
+            (Sentence::Return, -54..=14, true) => (2, "le manda pedir perdón"),
             (Sentence::Public, 15.., false) => (3, "ante el pueblo"),
             (Sentence::Half { .. }, 15.., true) => (4, "la mitad de la multa"),
             (Sentence::Work { .. }, 15.., true) => (5, "le manda trabajar"),

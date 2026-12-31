@@ -135,7 +135,9 @@ impl Campaign {
         let judged = file.judged.as_ref()?;
         let hardness = judged.sentence.hardness()?;
         let day = self.events[judged.event].day;
-        let age = world.people[file.child].age(day / DAYS_PER_MONTH);
+        // Their age that day: `Person::age` stops the clock of whoever has died since.
+        let born = world.people[file.child].born;
+        let age = ((day / DAYS_PER_MONTH) as i32 - born) as u32 / 12;
         let kind = [
             age < minors().half_from_age,
             file.reason.is_need(),

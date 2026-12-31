@@ -66,6 +66,8 @@ pub(in super::super) struct Judge {
     /// The rank of the ladder of judges from which somebody judges.
     pub from_rank: u8,
     pub usual: i32,
+    /// How much of what a judge is by nature counts.
+    pub character_percent: i32,
     pub need: i32,
     /// For the child who owns up, and again for a friend who does.
     pub truth: i32,
@@ -196,6 +198,10 @@ fn parse(text: &str) -> Result<MinorRules, String> {
                 .all(|points| (0..=1_000).contains(points)),
             "weights of the judge",
         ),
+        (
+            (0..=100).contains(&judge.character_percent),
+            "characterPercent",
+        ),
         (judge.truth_from <= 100, "truthFrom"),
         (judge.again_weeks > 0, "againWeeks"),
         (judge.pardon_to < judge.hard_from, "pardonTo and hardFrom"),
@@ -253,8 +259,8 @@ mod tests {
                 "hungerToldDays",
             ),
             (r#""hunger": 200"#, r#""hunger": 100001"#, "chances"),
-            (r#""need": -30"#, r#""need": 30"#, "weights of the judge"),
-            (r#""pardonTo": -40"#, r#""pardonTo": 15"#, "pardonTo"),
+            (r#""need": -45"#, r#""need": 30"#, "weights of the judge"),
+            (r#""pardonTo": -55"#, r#""pardonTo": 15"#, "pardonTo"),
             (r#""fromRank": 4"#, r#""fromRank": 0"#, "fromRank"),
             (r#""note""#, r#""notes""#, "notes"),
         ] {

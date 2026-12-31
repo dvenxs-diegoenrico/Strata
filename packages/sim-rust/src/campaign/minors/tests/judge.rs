@@ -321,6 +321,25 @@ fn the_harder_of_two_alike_is_unjust() {
     }
 }
 
+/// Two children of eleven are alike, though one of them died at twelve.
+#[test]
+fn the_age_that_counts_is_that_of_the_day() {
+    let (mut case, stern) = before(KIND, 11);
+    let first = case.child;
+    judged(&mut case, Reason::Wanting);
+    case.campaign().day += 200;
+    let born = case.world.people[first].born;
+    case.world.people[first].died = Some((born + 12 * 12) as u32);
+    case.child = case.friends[1];
+    let second = case.child;
+    case.aged(second, 11);
+    honest(&mut case, second, 0);
+    purse(&mut case, RICH);
+    seat(&mut case, stern, STERN);
+    judged(&mut case, Reason::Wanting);
+    assert_eq!(unjust(&case).len(), 1);
+}
+
 /// Only what is alike is compared, and only while there is somebody to be wronged and to blame.
 #[test]
 fn what_is_not_alike_is_not_unjust() {

@@ -69,10 +69,11 @@ pub struct Hearing {
 }
 
 impl Campaign {
-    /// How hard somebody is by nature: 0 for whoever is neither hard nor kind.
-    pub(super) fn severity(&self, person: usize) -> i32 {
+    /// How hard somebody is by nature, and how much of it counts: 0 for whoever is neither hard
+    /// nor kind.
+    pub(super) fn severity(&self, person: usize, percent: i32) -> i32 {
         let life = &self.lives[person];
-        (middled(life.values[ORDER]) - middled(life.traits[AGREEABLENESS])) / 2
+        (middled(life.values[ORDER]) - middled(life.traits[AGREEABLENESS])) * percent / 100
     }
 
     /// Whether this child says it was them when asked.
@@ -113,7 +114,10 @@ impl Campaign {
         let child = file.child;
         let mut out = Weighing::default();
         out.add(Weighed::Usual, rule.usual);
-        out.add(Weighed::Character, self.severity(judge));
+        out.add(
+            Weighed::Character,
+            self.severity(judge, rule.character_percent),
+        );
         if file.reason.is_need() {
             out.add(Weighed::Need, rule.need);
         }
