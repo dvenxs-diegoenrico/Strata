@@ -19,7 +19,8 @@ pregunta al carácter también cierra el día esa misma tarde, y la última tard
 | Lo mismo, isla típica (mediana) | 14 | 11,5 |
 | Cosecha frente a lo que se come y se bebe | 112,2 % | 113,0 % (+0,8 ± 0,6) |
 
-La media de muertes la sube la isla 4 sola (185). Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
+La media de muertes la sube la isla 4 sola (185). Allí el quinto pueblo se queda sin una moneda hacia el año 75, **con la capa y sin ella**: con ella mueren 169 vecinos entre los años 95 y 100 junto a un granero
+lleno, y sin ella se libran. Es lo que el pan del día dejó pendiente (pueblos que gastan toda su moneda en comercio), no algo de la vida interior. Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
 
 **La cosecha, cerca de su tope.** `economy.rs` pide, como mucho, el 112 % (redondeado hacia abajo) en las islas 1-12: con la capa sale 112,8 % y pasa; sin ella, 112,05 %. Antes del pan del día salía 113 % y no pasaba. No se ha tocado el límite, y
 la próxima capa que mueva algo el grano puede volver a pasarlo.
@@ -32,6 +33,9 @@ salen (entre el 49,8 % de la isla 5 y el 58 % de la 3); el resto trabaja o duerm
 `surprises_delegated` mira la isla 3, la primera donde a esa vida le llega un alzamiento, y la página del año la isla 4, porque en la 3 la persona muere antes de cumplir. En la vista, la ceniza se compara año a año mientras el volcán calla (en esa isla vuelve a estallar
 antes de dos años), y quien sale a buscar comida se busca desde el segundo año, no en un día fijo. `price_signal` (apagada en el juego) y `provision` dejan
 la capa fuera por su nombre: son de islas concretas. Quien quiera encender `price_signal` tiene que saber que con la vida interior esa prueba falla: 71 subidas en 153 años de sequía.
+
+`childhood` cuenta las amistades sin el juego de la infancia en dieciséis islas en vez de cuatro: con la capa hay 4,6 por isla (2,8 sin ella; con el juego, más de sesenta), y el límite sigue en 5. Las vidas de `wording` se
+siguen sin el pan del día. Al mirar otras se ha visto que una misma petición de mano puede volver con las mismas palabras: esa carta nunca tuvo varias, y queda pendiente.
 
 **Conocido y aceptado**
 - Un recuerdo renovado por tres muertes o más guarda solo la primera y la última.
