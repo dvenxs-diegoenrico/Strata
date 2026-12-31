@@ -19,7 +19,8 @@ pregunta al carácter también cierra el día esa misma tarde, y la última tard
 | Lo mismo, isla típica (mediana) | 14 | 11,5 |
 | Cosecha frente a lo que se come y se bebe | 112,2 % | 113,0 % (+0,8 ± 0,6) |
 
-La media de muertes la sube la isla 4 sola (185). Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
+La media de muertes la sube la isla 4 sola (185). Allí el quinto pueblo se queda sin una moneda hacia el año 75, **con la capa y sin ella**: con ella mueren 169 vecinos entre los años 95 y 100 junto a un granero
+lleno, y sin ella se libran. Es lo que el pan del día dejó pendiente (pueblos que gastan toda su moneda en comercio), no algo de la vida interior. Antes del pan del día la capa bajaba el hambre de 81 a 58 por isla; ahora que muere mucha menos gente, no se nota.
 
 **La cosecha, cerca de su tope.** `economy.rs` pide, como mucho, el 112 % (redondeado hacia abajo) en las islas 1-12: con la capa sale 112,8 % y pasa; sin ella, 112,05 %. Antes del pan del día salía 113 % y no pasaba. No se ha tocado el límite, y
 la próxima capa que mueva algo el grano puede volver a pasarlo.
